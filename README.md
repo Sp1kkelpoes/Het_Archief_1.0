@@ -1,53 +1,57 @@
 # Het Archief
 
-GitHub Pages frontend met Supabase voor accounts, chat, afbeeldingen en gedeelde radio.
+Spotify-geïnspireerde muziekwebsite met GitHub Pages en Supabase.
 
-## 1. GitHub bestanden
-Upload de volledige inhoud van deze map naar de root van je GitHub Pages repository:
-- `index.html`
-- `css/style.css`
-- `js/config.js`
-- `js/app.js`
-- `supabase.sql` (alleen voor installatie, niet nodig op de website)
+## Inhoud
+- Accounts via Supabase Auth.
+- Profielen met gebruikersnaam, profielfoto en bio.
+- Community-pagina met openbare profielen.
+- Chat met afbeeldingen en klikbare gebruikersprofielen.
+- Online-aanwezigheid via Supabase Realtime.
+- Persoonlijke muziekspeler met afspeel/pauze, vorig/volgend, voortgang en volume.
+- Archief Radio met gedeelde track, stemrondes en automatische winnaar na 30 seconden.
+- Muziekbibliotheek automatisch opgebouwd uit de map `music/`.
 
-Maak daarnaast `music/` aan en plaats daar audio in. Onderliggende mappen zijn toegestaan.
+## Installeren / bijwerken
 
-## 2. Supabase instellen
-1. Maak een project op https://supabase.com/.
-2. Open SQL Editor, plak `supabase.sql` en voer uit.
-3. Open Project Settings > API.
-4. Kopieer Project URL en de `anon` / publishable key.
-5. Vul ze in `js/config.js` in.
-6. Vul ook je GitHub username en repositorynaam in.
+1. Pak de ZIP uit over je bestaande lokale `repo`-map en kies **Bestanden vervangen**.
+2. Verwijder je bestaande `.git`-map niet. Die zit bewust niet in deze ZIP, zodat je Git-geschiedenis behouden blijft.
+3. Behoud je eigen `js/config.js` met de bestaande Supabase URL, publishable key en GitHub-repositorygegevens.
+4. Voeg muziek toe in `music/`. De GitHub Actions-workflow bouwt `music.json` automatisch opnieuw op.
+5. Open Supabase SQL Editor:
+   - **Bestaande database:** voer `supabase-upgrade.sql` één keer uit.
+   - **Nieuwe database:** voer `supabase.sql` uit. Dit bestand bevat ook de upgrade.
+6. Wacht tot GitHub Pages klaar is met publiceren en herlaad de website met Ctrl+F5.
 
-Gebruik NOOIT de `service_role` key in de website. Alleen de anon/publishable key hoort in de browser.
+Gebruik NOOIT de `service_role` key in de website. Alleen de publieke anon/publishable key hoort in `js/config.js`.
 
-## 3. E-mail login
-Supabase Authentication > Providers > Email. Voor echte accounts is e-mailverificatie aanbevolen. Zet geen gedeelde demo-wachtwoorden op de site.
+## Supabase URL-instellingen
 
-## 4. Eerste radio-start
-De radio kan niet vanzelf een nummer starten zolang er nog geen huidige track is. Voeg muziek toe aan `music/`. Kies daarna in Supabase SQL Editor één bestaand pad en voer uit:
+Authentication > URL Configuration:
+- Site URL: `https://sp1kkelpoes.github.io/Het_Archief_1.0/`
+- Redirect URL: `https://sp1kkelpoes.github.io/Het_Archief_1.0/**`
+
+Voor e-mailaccounts moet e-mailverificatie volgens je Supabase Auth-instellingen worden afgerond.
+
+## Eerste radio-start
+
+De radio heeft een startnummer nodig. Kies een bestand dat echt in `music/` staat en voer één keer in Supabase SQL Editor uit, met het juiste pad:
 
 ```sql
 update public.radio_state
-set current_path='music/jouw-nummer.mp3',
-    status='playing',
-    round_id=gen_random_uuid(),
-    started_at=now()
-where id=1;
+set current_path = 'music/jouw-nummer.mp3',
+    status = 'playing',
+    round_id = gen_random_uuid(),
+    started_at = now(),
+    updated_at = now()
+where id = 1;
 ```
 
-Wanneer het nummer afgelopen is, opent de stemronde. Om de ronde af te sluiten en het meest gestemde nummer te starten, voer uit:
+Daarna opent de stemronde wanneer het nummer eindigt. Na 30 seconden sluit de database de ronde en start de winnaar. Als niemand stemt, wordt het vorige nummer opnieuw gestart.
 
-```sql
-select public.archive_finish_voting();
-```
-
-Dit is bewust een eerste MVP: automatische stemronde-timer en beheerdersknoppen zijn nog niet toegevoegd. De radio-status en stemmen worden wel gedeeld en realtime bijgewerkt.
-
-## 5. Belangrijke grenzen
-- GitHub Pages is statische hosting; Supabase is nodig voor accounts, chat, afbeeldingen en synchronisatie.
-- GitHub API heeft limieten; de bibliotheek wordt bij openen en daarna elke 5 minuten gescand.
-- De browser moet het audioformaat ondersteunen. MP3 is de veiligste keuze.
-- De browser moet geopend zijn om audio af te spelen. Autoplay kan door browserinstellingen worden geblokkeerd.
-- Voor een openbare chat: voeg later moderatie, rate limits, rapporteren en verwijderfuncties toe. Deel geen privégegevens.
+## Handig om te weten
+- GitHub Pages host alleen de websitebestanden. Accounts, database, chat, aanwezigheid, stemmen en afbeeldingen lopen via Supabase.
+- Je browser moet open blijven om live radio te horen.
+- Browsers kunnen automatisch afspelen blokkeren. Klik dan zelf op de radio-afspeelknop.
+- De persoonlijke speler is onafhankelijk van Archief Radio.
+- Voor een openbare community zijn moderatie, rapporteren en rate limits goede vervolgstappen.

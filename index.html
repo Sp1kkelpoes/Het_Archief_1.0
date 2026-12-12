@@ -33,17 +33,19 @@
       <nav>
         <button class="nav-link active" data-view="library"><span>▦</span> Het Archief</button>
         <button class="nav-link" data-view="radio"><span>◉</span> Archief Radio <i class="live-dot"></i></button>
+        <button class="nav-link" data-view="people"><span>♙</span> Gebruikers</button>
       </nav>
       <div class="side-section">
         <p class="eyebrow">JOUW BIBLIOTHEEK</p>
         <button class="nav-link" data-view="library">♫ Alle nummers</button>
         <button class="nav-link" data-view="radio">☷ Stemmen & radio</button>
+        <button class="nav-link" data-view="people">◎ Community</button>
       </div>
       <div class="sidebar-bottom">
-        <div class="profile-mini">
+        <button id="profile-open" class="profile-mini profile-mini-button">
           <img id="side-avatar" src="" alt="">
-          <div><strong id="side-name">Gebruiker</strong><small>Ingelogd</small></div>
-        </div>
+          <div><strong id="side-name">Gebruiker</strong><small>Mijn profiel aanpassen</small></div>
+        </button>
         <button id="logout-btn" class="text-button">Uitloggen</button>
       </div>
     </aside>
@@ -52,7 +54,7 @@
       <header class="topbar">
         <div class="breadcrumbs">HET ARCHIEF <span>/</span> <b id="page-label">MUZIEK</b></div>
         <div class="top-actions">
-          <button id="profile-open" class="profile-button"><img id="top-avatar" src="" alt=""><span id="top-name">Profiel</span></button>
+          <button id="profile-open-top" class="profile-button"><img id="top-avatar" src="" alt=""><span id="top-name">Profiel</span></button>
         </div>
       </header>
 
@@ -89,16 +91,17 @@
             <p class="eyebrow">NU OP DE RADIO</p>
             <div class="now-track">
               <div id="radio-cover" class="cover-placeholder">♫</div>
-              <div class="track-meta"><h2 id="radio-track-name">Nog geen nummer</h2><p id="radio-track-sub" class="muted">Kies een nummer om de radio te starten.</p></div>
+              <div class="track-meta"><h2 id="radio-track-name">Nog geen nummer</h2><p id="radio-track-sub" class="muted">De radio wacht op een startnummer.</p></div>
             </div>
             <audio id="radio-audio" preload="metadata"></audio>
             <div class="progress"><span id="radio-progress"></span></div>
             <div class="player-controls">
               <span id="radio-current-time">0:00</span>
-              <button id="radio-play" class="play-button" title="Afspelen / pauzeren">▶</button>
+              <button id="radio-play" class="play-button" title="Lokaal geluid aan/uit">▶</button>
               <span id="radio-duration">0:00</span>
             </div>
             <p id="radio-status" class="status">Radio maakt verbinding...</p>
+            <p class="tiny muted">De afspeelknop bedient alleen jouw browser. De gezamenlijke radio blijft voor iedereen gelijk.</p>
           </div>
           <div class="panel vote-panel">
             <div class="section-heading compact"><div><p class="eyebrow">NA DIT NUMMER</p><h2>Stemronde</h2></div><span class="vote-icon">↗</span></div>
@@ -107,13 +110,41 @@
           </div>
         </div>
       </section>
+
+      <section id="people-view" class="view hidden">
+        <div class="hero people-hero">
+          <div><p class="eyebrow">DE COMMUNITY</p><h1>Gebruikers</h1><p class="muted">Ontdek wie er in Het Archief zit en bekijk openbare profielen.</p></div>
+          <div class="hero-orb">◎</div>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">ARCHIEFLEDEN</p><h2>Alle profielen</h2></div><button id="refresh-people" class="secondary">↻ Vernieuwen</button></div>
+        <div class="search-wrap"><span>⌕</span><input id="people-search" type="search" placeholder="Zoek gebruikers..."></div>
+        <p id="people-status" class="status"></p>
+        <div id="people-list" class="people-grid"></div>
+      </section>
+
+      <section class="personal-player" id="personal-player">
+        <div class="personal-art" id="personal-art"><span>♫</span><div class="equalizer"><i></i><i></i><i></i><i></i></div></div>
+        <div class="personal-meta"><strong id="personal-title">Kies een nummer</strong><small id="personal-subtitle">Persoonlijke speler</small></div>
+        <div class="personal-main-controls">
+          <button id="personal-prev" title="Vorig nummer">⏮</button>
+          <button id="personal-play" class="personal-play" title="Afspelen">▶</button>
+          <button id="personal-next" title="Volgend nummer">⏭</button>
+        </div>
+        <div class="personal-timeline">
+          <span id="personal-current">0:00</span>
+          <input id="personal-seek" type="range" min="0" max="1000" value="0" aria-label="Voortgang">
+          <span id="personal-duration">0:00</span>
+        </div>
+        <div class="personal-volume"><span>🔊</span><input id="personal-volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
+        <audio id="personal-audio" preload="metadata"></audio>
+      </section>
     </main>
 
     <aside class="chat-panel">
-      <div class="chat-header"><div><p class="eyebrow">DE COMMUNITY</p><h2>Chat</h2></div><span class="online-label"><i class="live-dot"></i> LIVE</span></div>
+      <div class="chat-header"><div><p class="eyebrow">DE COMMUNITY</p><h2>Chat</h2></div><span class="online-label"><i class="live-dot"></i><span id="online-count">LIVE</span></span></div>
       <div id="chat-messages" class="chat-messages"><div class="empty-state">Nog geen berichten. Begin het gesprek.</div></div>
       <form id="chat-form" class="chat-form">
-        <textarea id="chat-input" rows="2" maxlength="1500" placeholder="Stuur een bericht..." required></textarea>
+        <textarea id="chat-input" rows="2" maxlength="1500" placeholder="Stuur een bericht..."></textarea>
         <div class="chat-tools">
           <label class="upload-button" title="Afbeelding toevoegen">＋<input id="chat-image" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
           <span id="image-name" class="tiny muted"></span>
@@ -128,11 +159,23 @@
       <button type="button" class="modal-close" id="profile-close">×</button>
       <p class="eyebrow">JOUW ACCOUNT</p><h2>Profiel aanpassen</h2>
       <label>Gebruikersnaam<input id="profile-name" maxlength="24" required placeholder="Jouw naam"></label>
+      <label>Bio<textarea id="profile-bio" maxlength="240" rows="4" placeholder="Vertel iets over jezelf..."></textarea></label>
       <label>Profielfoto <input id="profile-image" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
-      <p class="tiny muted">Profielfoto is optioneel. Maximaal 3 MB.</p>
+      <p class="tiny muted">Profielfoto maximaal 3 MB. Bio maximaal 240 tekens.</p>
       <button class="primary" type="submit">Opslaan</button>
       <p id="profile-message" class="status"></p>
     </form>
+  </div>
+
+  <div id="public-profile-modal" class="modal hidden">
+    <div class="modal-card public-profile-card">
+      <button type="button" class="modal-close" id="public-profile-close">×</button>
+      <img id="public-profile-avatar" class="public-profile-avatar" src="" alt="">
+      <p class="eyebrow">ARCHIEFPROFIEL</p>
+      <h2 id="public-profile-name">Gebruiker</h2>
+      <p id="public-profile-bio" class="public-profile-bio">Nog geen bio toegevoegd.</p>
+      <p id="public-profile-date" class="tiny muted"></p>
+    </div>
   </div>
 
   <div id="toast" class="toast"></div>

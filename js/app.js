@@ -1,882 +1,407 @@
-
 const cfg = window.ARCHIVE_CONFIG || {};
-
-const supabase = window.supabase.createClient(
-    cfg.SUPABASE_URL,
-    cfg.SUPABASE_ANON_KEY
-);
-
+const supabase = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
-const audio = $("radio-audio");
+const radioAudio = $("radio-audio");
+const personalAudio = $("personal-audio");
 
-let user = null;
-let profile = null;
-let songs = [];
-let currentView = "library";
-let radioState = null;
-let voted = false;
-let channel = null;
-let personalAudio = new Audio();
-
-let libraryInterval = null;
-let votingInterval = null;
-let starting = false;
+let user = null, profile = null, songs = [], currentView = "library";
+let radioState = null, voted = false, channel = null, presenceChannel = null;
+let personalIndex = -1, libraryInterval = null, votingInterval = null;
+let starting = false, radioWantsPlay = true, seeking = false;
 
 const fallbackAvatar = "data:image/svg+xml," + encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80">
-    <rect width="80" height="80" rx="40" fill="#26382b"/>
-    <text x="40" y="52" text-anchor="middle" font-size="38" fill="#1ed760">☺</text>
-    </svg>`
+  `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" rx="40" fill="#26382b"/><text x="40" y="52" text-anchor="middle" font-size="38" fill="#1ed760">☺</text></svg>`
 );
 
 const toast = msg => {
-    $("toast").textContent = msg;
-    $("toast").classList.add("show");
-    setTimeout(() => $("toast").classList.remove("show"), 2600);
+  $("toast").textContent = msg;
+  $("toast").classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => $("toast").classList.remove("show"), 2600);
 };
-
-const fmt = s => {
-    if (!Number.isFinite(s)) return "0:00";
-    return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-};
-
-function configReady() {
-    return cfg.SUPABASE_URL?.startsWith("https://") &&
-        !cfg.SUPABASE_URL.includes("YOUR-") &&
-        cfg.SUPABASE_ANON_KEY &&
-        !cfg.SUPABASE_ANON_KEY.includes("YOUR_");
-}
+const fmt = s => Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00";
+const configReady = () => cfg.SUPABASE_URL?.startsWith("https://") && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_URL.includes("YOUR-") && !cfg.SUPABASE_ANON_KEY.includes("YOUR_");
 
 function setAvatar(url) {
-    $("side-avatar").src = url || fallbackAvatar;
-    $("top-avatar").src = url || fallbackAvatar;
+  $("side-avatar").src = url || fallbackAvatar;
+  $("top-avatar").src = url || fallbackAvatar;
 }
-
-function showApp() {
-    $("auth-screen").classList.add("hidden");
-    $("app").classList.remove("hidden");
-}
-
-function showAuth() {
-    $("app").classList.add("hidden");
-    $("auth-screen").classList.remove("hidden");
-}
-
+function showApp() { $("auth-screen").classList.add("hidden"); $("app").classList.remove("hidden"); }
+function showAuth() { $("app").classList.add("hidden"); $("auth-screen").classList.remove("hidden"); }
 function setView(view) {
-    currentView = view;
-
-    $("library-view").classList.toggle("hidden", view !== "library");
-    $("radio-view").classList.toggle("hidden", view !== "radio");
-
-    $("page-label").textContent =
-        view === "library" ? "MUZIEK" : "ARCHIEF RADIO";
-
-    document.querySelectorAll(".nav-link").forEach(b =>
-        b.classList.toggle("active", b.dataset.view === view)
-    );
+  currentView = view;
+  ["library", "radio", "people"].forEach(name => $(`${name}-view`).classList.toggle("hidden", name !== view));
+  $("page-label").textContent = ({library:"MUZIEK",radio:"ARCHIEF RADIO",people:"GEBRUIKERS"})[view] || "HET ARCHIEF";
+  document.querySelectorAll(".nav-link[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+  if (view === "people") loadPeople();
 }
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
 
-document.querySelectorAll("[data-view]").forEach(b => {
-    b.addEventListener("click", () => setView(b.dataset.view));
-});
-
-// LOGIN
 $("auth-form").addEventListener("submit", async e => {
-    e.preventDefault();
-
-    if (!configReady()) {
-        $("auth-message").textContent =
-            "Vul eerst je Supabase URL en anon key in js/config.js.";
-        return;
-    }
-
-    const { error } = await supabase.auth.signInWithPassword({
-        email: $("auth-email").value.trim(),
-        password: $("auth-password").value
-    });
-
-    $("auth-message").textContent =
-        error?.message || "Ingelogd.";
+  e.preventDefault();
+  if (!configReady()) return $("auth-message").textContent = "Vul eerst je Supabase URL en publishable key in js/config.js.";
+  $("auth-message").textContent = "Inloggen...";
+  const {error} = await supabase.auth.signInWithPassword({email:$("auth-email").value.trim(),password:$("auth-password").value});
+  $("auth-message").textContent = error?.message || "Ingelogd.";
 });
-
-// ACCOUNT AANMAKEN
 $("signup-btn").addEventListener("click", async () => {
-    if (!configReady()) {
-        $("auth-message").textContent =
-            "Vul eerst je Supabase URL en anon key in js/config.js.";
-        return;
-    }
-
-    const email = $("auth-email").value.trim();
-    const password = $("auth-password").value;
-
-    if (!email || !password) {
-        $("auth-message").textContent =
-            "Vul eerst je e-mailadres en wachtwoord in.";
-        return;
-    }
-
-    $("auth-message").textContent = "Account wordt aangemaakt...";
-
-    const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-            emailRedirectTo:
-                "https://sp1kkelpoes.github.io/Het_Archief_1.0/"
-        }
-    });
-
-    if (error) {
-        $("auth-message").textContent = error.message;
-        return;
-    }
-
-    if (data.user && !data.session) {
-        $("auth-message").textContent =
-            "Account aangemaakt! Controleer je e-mail om je account te bevestigen.";
-    } else {
-        $("auth-message").textContent =
-            "Account aangemaakt en ingelogd!";
-    }
+  if (!configReady()) return $("auth-message").textContent = "Vul eerst je Supabase-configuratie in.";
+  const email = $("auth-email").value.trim(), password = $("auth-password").value;
+  if (!email || !password) return $("auth-message").textContent = "Vul eerst je e-mailadres en wachtwoord in.";
+  $("auth-message").textContent = "Account wordt aangemaakt...";
+  const {data,error} = await supabase.auth.signUp({email,password,options:{emailRedirectTo:"https://sp1kkelpoes.github.io/Het_Archief_1.0/"}});
+  if (error) return $("auth-message").textContent = error.message;
+  $("auth-message").textContent = data.user && !data.session ? "Account aangemaakt! Controleer je e-mail om je account te bevestigen." : "Account aangemaakt en ingelogd!";
 });
+$("logout-btn").addEventListener("click", async () => { await supabase.auth.signOut(); });
 
-// GOOGLE LOGIN
-const googleButton = $("google-login-btn");
-
-if (googleButton) {
-    googleButton.addEventListener("click", async () => {
-        const { error } = await supabase.auth.signInWithOAuth({
-            provider: "google",
-            options: {
-                redirectTo:
-                    "https://sp1kkelpoes.github.io/Het_Archief_1.0/"
-            }
-        });
-
-        if (error) {
-            $("auth-message").textContent = error.message;
-        }
-    });
+function openProfileEditor() {
+  $("profile-name").value = profile?.username || "";
+  $("profile-bio").value = profile?.bio || "";
+  $("profile-message").textContent = "";
+  $("profile-modal").classList.remove("hidden");
 }
-
-// UITLOGGEN
-$("logout-btn").addEventListener("click", async () => {
-    await supabase.auth.signOut();
-});
-
-// PROFIEL
-$("profile-open").addEventListener("click", () => {
-    $("profile-name").value = profile?.username || "";
-    $("profile-modal").classList.remove("hidden");
-});
-
-$("profile-close").addEventListener("click", () => {
-    $("profile-modal").classList.add("hidden");
-});
-
+$("profile-open").addEventListener("click", openProfileEditor);
+$("profile-open-top").addEventListener("click", openProfileEditor);
+$("profile-close").addEventListener("click", () => $("profile-modal").classList.add("hidden"));
+$("public-profile-close").addEventListener("click", () => $("public-profile-modal").classList.add("hidden"));
 $("profile-form").addEventListener("submit", saveProfile);
 $("refresh-library").addEventListener("click", loadLibrary);
+$("refresh-people").addEventListener("click", loadPeople);
 $("song-search").addEventListener("input", renderSongs);
+$("people-search").addEventListener("input", renderPeople);
+$("chat-image").addEventListener("change", () => $("image-name").textContent = $("chat-image").files[0]?.name || "");
 
-$("chat-image").addEventListener("change", () => {
-    $("image-name").textContent =
-        $("chat-image").files[0]?.name || "";
-});
-
-// RADIO
-$("radio-play").addEventListener("click", () => {
-    if (!radioState?.current_path) {
-        return toast("De radio heeft nog geen nummer.");
-    }
-
-    if (audio.paused) {
-        audio.play().catch(() =>
-            toast("Klik nogmaals op afspelen.")
-        );
-    } else {
-        audio.pause();
-    }
-});
-
-audio.addEventListener("play", () => {
-    $("radio-play").textContent = "Ⅱ";
-});
-
-audio.addEventListener("pause", () => {
-    $("radio-play").textContent = "▶";
-});
-
-audio.addEventListener("timeupdate", () => {
-    const p = audio.duration
-        ? audio.currentTime / audio.duration * 100
-        : 0;
-
-    $("radio-progress").style.width = p + "%";
-    $("radio-current-time").textContent = fmt(audio.currentTime);
-});
-
-audio.addEventListener("loadedmetadata", () => {
-    $("radio-duration").textContent = fmt(audio.duration);
-});
-
-audio.addEventListener("ended", async () => {
-    await openVoting();
-});
-
-// PROFIEL OPSLAAN
 async function saveProfile(e) {
-    e.preventDefault();
-
-    const username = $("profile-name").value.trim();
-    if (!username) return;
-
-    let avatar_url = profile?.avatar_url || null;
-    const file = $("profile-image").files[0];
-
-    if (file) {
-        if (file.size > 3 * 1024 * 1024) {
-            return $("profile-message").textContent =
-                "Afbeelding is groter dan 3 MB.";
-        }
-
-        const path =
-            `${user.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-
-        const up = await supabase.storage
-            .from("avatars")
-            .upload(path, file, { upsert: true });
-
-        if (up.error) {
-            return $("profile-message").textContent = up.error.message;
-        }
-
-        avatar_url = supabase.storage
-            .from("avatars")
-            .getPublicUrl(path).data.publicUrl;
-    }
-
-    const { error } = await supabase.from("profiles").upsert({
-        id: user.id,
-        username,
-        avatar_url,
-        updated_at: new Date().toISOString()
-    });
-
-    if (error) {
-        return $("profile-message").textContent = error.message;
-    }
-
-    profile = { ...profile, username, avatar_url };
-
-    updateProfileUI();
-    $("profile-modal").classList.add("hidden");
-
-    toast("Profiel opgeslagen.");
+  e.preventDefault();
+  const username = $("profile-name").value.trim();
+  const bio = $("profile-bio").value.trim();
+  if (!username) return;
+  if (username.length > 24 || bio.length > 240) return $("profile-message").textContent = "Gebruikersnaam of bio is te lang.";
+  let avatar_url = profile?.avatar_url || null;
+  const file = $("profile-image").files[0];
+  if (file) {
+    if (file.size > 3 * 1024 * 1024) return $("profile-message").textContent = "Afbeelding is groter dan 3 MB.";
+    if (!file.type.startsWith("image/")) return $("profile-message").textContent = "Kies een geldige afbeelding.";
+    const path = `${user.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
+    const up = await supabase.storage.from("avatars").upload(path,file,{upsert:true});
+    if (up.error) return $("profile-message").textContent = up.error.message;
+    avatar_url = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+  }
+  const {data,error} = await supabase.from("profiles").upsert({id:user.id,username,bio,avatar_url,updated_at:new Date().toISOString()}).select().single();
+  if (error) return $("profile-message").textContent = error.message;
+  profile = data;
+  updateProfileUI();
+  $("profile-modal").classList.add("hidden");
+  toast("Profiel opgeslagen.");
+  loadPeople();
 }
-
 function updateProfileUI() {
-    const name = profile?.username || "Archiefgebruiker";
-
-    $("side-name").textContent = name;
-    $("top-name").textContent = name;
-
-    setAvatar(profile?.avatar_url);
+  $("side-name").textContent = profile?.username || "Archiefgebruiker";
+  $("top-name").textContent = profile?.username || "Profiel";
+  setAvatar(profile?.avatar_url);
 }
-
 async function getProfile() {
-    const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle();
-
-    if (error) console.warn(error);
-
-    profile = data || {
-        id: user.id,
-        username: "Archiefgebruiker",
-        avatar_url: null
-    };
-
-    if (!data) {
-        await supabase.from("profiles").insert({
-            id: user.id,
-            username: "Archiefgebruiker"
-        });
-    }
-
-    updateProfileUI();
+  const {data,error} = await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
+  if (error) console.warn("Profiel laden:",error.message);
+  profile = data || {id:user.id,username:"Archiefgebruiker",bio:"",avatar_url:null};
+  if (!data) {
+    const {data:created,error:createError} = await supabase.from("profiles").upsert({id:user.id,username:"Archiefgebruiker",bio:""}).select().single();
+    if (!createError && created) profile = created;
+  }
+  updateProfileUI();
 }
 
-// MUZIEKBIBLIOTHEEK
-// Leest music.json rechtstreeks. Geen GitHub API nodig.
 async function loadLibrary() {
-    if (!cfg.GITHUB_OWNER || !cfg.GITHUB_REPO) {
-        $("library-status").textContent =
-            "Controleer GITHUB_OWNER en GITHUB_REPO in js/config.js.";
-        return;
-    }
-
-    $("library-status").textContent = "Muziekbibliotheek laden...";
-
-    try {
-        const branch = cfg.GITHUB_BRANCH || "main";
-
-        const musicJsonUrl =
-            `https://raw.githubusercontent.com/${cfg.GITHUB_OWNER}/${cfg.GITHUB_REPO}/${branch}/music.json`;
-
-        const response = await fetch(musicJsonUrl, {
-            cache: "no-store"
-        });
-
-        if (!response.ok) {
-            throw new Error(
-                `music.json laden mislukt: HTTP ${response.status}`
-            );
-        }
-
-        const data = await response.json();
-
-        if (!Array.isArray(data)) {
-            throw new Error("music.json bevat geen geldige muzieklijst.");
-        }
-
-        songs = data
-            .filter(song =>
-                song &&
-                typeof song.path === "string" &&
-                song.path.startsWith(cfg.MUSIC_FOLDER || "music/")
-            )
-            .map(song => {
-                const encodedPath = song.path
-                    .split("/")
-                    .map(encodeURIComponent)
-                    .join("/");
-
-                return {
-                    name: song.name || song.path.split("/").pop(),
-                    path: song.path,
-                    url:
-                        `https://raw.githubusercontent.com/${cfg.GITHUB_OWNER}/${cfg.GITHUB_REPO}/${branch}/${encodedPath}`
-                };
-            })
-            .sort((a, b) => a.path.localeCompare(b.path));
-
-        $("library-status").textContent =
-            `${songs.length} nummers gevonden in ${cfg.MUSIC_FOLDER || "music/"}`;
-
-        renderSongs();
-        renderVotes();
-
-        if (radioState?.current_path) {
-            syncRadioTrack();
-        }
-
-    } catch (e) {
-        console.error("Muziekbibliotheek:", e);
-
-        $("library-status").textContent =
-            "Muziek laden mislukt: " + e.message;
-    }
+  if (!cfg.GITHUB_OWNER || !cfg.GITHUB_REPO) return $("library-status").textContent = "Controleer GITHUB_OWNER en GITHUB_REPO in js/config.js.";
+  $("library-status").textContent = "Muziekbibliotheek laden...";
+  try {
+    const branch = cfg.GITHUB_BRANCH || "main";
+    const url = `https://raw.githubusercontent.com/${cfg.GITHUB_OWNER}/${cfg.GITHUB_REPO}/${branch}/music.json`;
+    const response = await fetch(url,{cache:"no-store"});
+    if (!response.ok) throw new Error(`music.json laden mislukt: HTTP ${response.status}`);
+    const data = await response.json();
+    if (!Array.isArray(data)) throw new Error("music.json bevat geen geldige muzieklijst.");
+    songs = data.filter(s => s && typeof s.path === "string" && s.path.startsWith(cfg.MUSIC_FOLDER || "music/")).map(s => {
+      const encoded = s.path.split("/").map(encodeURIComponent).join("/");
+      return {name:s.name || s.path.split("/").pop(),path:s.path,url:`https://raw.githubusercontent.com/${cfg.GITHUB_OWNER}/${cfg.GITHUB_REPO}/${branch}/${encoded}`};
+    }).sort((a,b)=>a.path.localeCompare(b.path));
+    $("library-status").textContent = `${songs.length} nummers gevonden in ${cfg.MUSIC_FOLDER || "music/"}`;
+    renderSongs();
+    if (radioState?.current_path) syncRadioTrack();
+    renderVotes();
+  } catch(e) {
+    console.error(e);
+    $("library-status").textContent = "Muziek laden mislukt: " + e.message;
+  }
 }
-
 function renderSongs() {
-    const q = $("song-search").value.toLowerCase();
-    const list = $("song-list");
-
-    list.replaceChildren();
-
-    const filtered = songs.filter(s =>
-        s.name.toLowerCase().includes(q)
-    );
-
-    if (!filtered.length) {
-        list.innerHTML =
-            '<div class="empty-state">Geen nummers gevonden.</div>';
-        return;
-    }
-
-    filtered.forEach((s, i) => {
-        const row = document.createElement("div");
-        row.className = "song-row";
-
-        const n = document.createElement("span");
-        n.className = "song-number";
-        n.textContent = String(i + 1).padStart(2, "0");
-
-        const meta = document.createElement("div");
-
-        meta.innerHTML =
-            '<div class="song-title"></div><div class="song-path"></div>';
-
-        meta.querySelector(".song-title").textContent = s.name;
-        meta.querySelector(".song-path").textContent = s.path;
-
-        const b = document.createElement("button");
-
-        b.className = "song-play";
-        b.textContent = "▶";
-        b.title = "Persoonlijk afspelen";
-
-        b.onclick = () => {
-            personalAudio.src = s.url;
-
-            personalAudio.play().catch(() =>
-                toast("Dit audioformaat wordt mogelijk niet ondersteund.")
-            );
-
-            toast("Persoonlijk afspelen: " + s.name);
-        };
-
-        row.append(n, meta, b);
-        list.append(row);
-    });
+  const q = $("song-search").value.toLowerCase(), list = $("song-list");
+  list.replaceChildren();
+  const filtered = songs.filter(s => s.name.toLowerCase().includes(q));
+  if (!filtered.length) { list.innerHTML = '<div class="empty-state">Geen nummers gevonden.</div>'; return; }
+  filtered.forEach((s,i) => {
+    const row = document.createElement("div");
+    row.className = "song-row" + (personalIndex >= 0 && songs[personalIndex]?.path === s.path && !personalAudio.paused ? " song-playing" : "");
+    const number = document.createElement("span"); number.className="song-number"; number.textContent=String(i+1).padStart(2,"0");
+    const meta=document.createElement("div");
+    const title=document.createElement("div"); title.className="song-title"; title.textContent=s.name;
+    const path=document.createElement("div"); path.className="song-path"; path.textContent=s.path;
+    meta.append(title,path);
+    const play=document.createElement("button"); play.className="song-play"; play.textContent="▶"; play.title="Persoonlijk afspelen"; play.setAttribute("aria-label",`Speel ${s.name} af`);
+    play.addEventListener("click",()=>playSong(songs.findIndex(x=>x.path===s.path)));
+    row.append(number,meta,play); list.append(row);
+  });
 }
-
-// GEZAMENLIJKE RADIO
-async function loadRadioState() {
-    const { data, error } = await supabase
-        .from("radio_state")
-        .select("*")
-        .eq("id", 1)
-        .maybeSingle();
-
-    if (error) {
-        $("radio-status").textContent =
-            "Radio-database nog niet ingesteld. Controleer supabase.sql.";
-        return;
-    }
-
-    radioState = data;
-
-    syncRadioTrack();
-    renderVotes();
+function playSong(index) {
+  if (index < 0 || index >= songs.length) return;
+  personalIndex = index;
+  const song = songs[index];
+  personalAudio.src = song.url;
+  $("personal-title").textContent = song.name;
+  $("personal-subtitle").textContent = "Het Archief · persoonlijke speler";
+  $("personal-art").classList.add("is-playing");
+  personalAudio.play().then(()=>{$("personal-play").textContent="Ⅱ";}).catch(()=>toast("Klik nogmaals op afspelen om de muziek te starten."));
+  renderSongs();
 }
-
-function syncRadioTrack() {
-    if (!radioState?.current_path) return;
-
-    const song = songs.find(s =>
-        s.path === radioState.current_path
-    );
-
-    if (!song) {
-        $("radio-track-name").textContent =
-            radioState.current_path.split("/").pop();
-
-        $("radio-status").textContent =
-            "Nummer staat niet in de huidige bibliotheek.";
-
-        return;
-    }
-
-    $("radio-track-name").textContent = song.name;
-
-    $("radio-track-sub").textContent =
-        "Archief Radio · gezamenlijke luistersessie";
-
-    if (audio.dataset.path !== song.path) {
-        audio.src = song.url;
-        audio.dataset.path = song.path;
-
-        if (radioState.started_at) {
-            const elapsed = Math.max(
-                0,
-                (Date.now() - new Date(radioState.started_at).getTime()) / 1000
-            );
-
-            audio.addEventListener("loadedmetadata", () => {
-                if (
-                    Number.isFinite(audio.duration) &&
-                    elapsed < audio.duration
-                ) {
-                    audio.currentTime = elapsed;
-                }
-
-                audio.play().catch(() => {});
-            }, { once: true });
-        }
-    }
-
-    if (radioState.status === "playing" && audio.paused) {
-        audio.play().catch(() => {});
-    }
-
-    if (radioState.status !== "playing" && !audio.paused) {
-        audio.pause();
-    }
-
-    $("radio-status").textContent =
-        radioState.status === "voting"
-            ? "Stemronde geopend."
-            : "Radio gesynchroniseerd.";
+function togglePersonalPlayback() {
+  if (!personalAudio.src) {
+    if (songs.length) playSong(0);
+    else toast("De muziekbibliotheek is nog leeg.");
+    return;
+  }
+  if (personalAudio.paused) personalAudio.play().catch(()=>toast("Afspelen is niet gelukt."));
+  else personalAudio.pause();
 }
-
-async function openVoting() {
-    if (!radioState || radioState.status !== "playing") return;
-
-    const { error } = await supabase.rpc("archive_open_voting");
-
-    if (error) {
-        $("radio-status").textContent = error.message;
-        return;
-    }
-
-    await loadRadioState();
-
-    toast("Stemronde geopend! Je hebt 30 seconden om te stemmen.");
-}
-
-async function maybeFinishVoting() {
-    if (!radioState || radioState.status !== "voting") return;
-
-    const opened = new Date(radioState.updated_at).getTime();
-
-    if (Date.now() - opened < 30000) return;
-
-    const { error } = await supabase.rpc("archive_finish_voting");
-
-    if (!error) {
-        await loadRadioState();
-        toast("Stemronde gesloten. Het volgende nummer start.");
-    }
-}
-
-async function renderVotes() {
-    const list = $("vote-list");
-
-    list.replaceChildren();
-
-    if (!songs.length) {
-        list.innerHTML =
-            '<div class="empty-state">Voeg eerst nummers toe aan music/.</div>';
-        return;
-    }
-
-    const { data: votes } = await supabase
-        .from("radio_votes")
-        .select("track_path");
-
-    const counts = {};
-
-    (votes || []).forEach(v => {
-        counts[v.track_path] = (counts[v.track_path] || 0) + 1;
-    });
-
-    const { data: mine } = user
-        ? await supabase.from("radio_votes")
-            .select("track_path")
-            .eq("user_id", user.id)
-            .eq(
-                "round_id",
-                radioState?.round_id ||
-                "00000000-0000-0000-0000-000000000000"
-            )
-            .maybeSingle()
-        : { data: null };
-
-    voted = !!mine;
-
-    $("vote-description").textContent =
-        radioState?.status === "voting"
-            ? (voted
-                ? "Je hebt al gestemd. De uitslag volgt zodra de ronde wordt afgesloten."
-                : "Stem op het nummer dat hierna moet spelen.")
-            : "Stemmen worden geopend zodra het huidige nummer is afgelopen.";
-
-    songs.slice(0, 30).forEach(s => {
-        const b = document.createElement("button");
-
-        b.className = "vote-option" +
-            (mine?.track_path === s.path ? " selected" : "");
-
-        const strong = document.createElement("strong");
-        strong.textContent = s.name;
-
-        const span = document.createElement("span");
-        span.textContent = `${counts[s.path] || 0} stemmen`;
-
-        b.append(strong, span);
-
-        b.disabled =
-            radioState?.status !== "voting" || voted;
-
-        b.onclick = () => castVote(s.path);
-
-        list.append(b);
-    });
-}
-
-async function castVote(path) {
-    if (!radioState?.round_id) return;
-
-    const { error } = await supabase.rpc(
-        "archive_cast_vote",
-        { p_track_path: path }
-    );
-
-    if (error) {
-        toast(error.message);
-        return;
-    }
-
-    voted = true;
-
-    toast("Stem uitgebracht.");
-
-    renderVotes();
-}
-
-// CHAT
-$("chat-form").addEventListener("submit", sendMessage);
-
-async function sendMessage(e) {
-    e.preventDefault();
-
-    const text = $("chat-input").value.trim();
-    const file = $("chat-image").files[0];
-
-    if (!text && !file) return;
-
-    let image_url = null;
-
-    if (file) {
-        if (file.size > 5 * 1024 * 1024) {
-            return toast("Afbeelding maximaal 5 MB.");
-        }
-
-        if (!file.type.startsWith("image/")) {
-            return toast("Alleen afbeeldingen toegestaan.");
-        }
-
-        const path =
-            `${user.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-
-        const up = await supabase.storage
-            .from("chat-images")
-            .upload(path, file);
-
-        if (up.error) return toast(up.error.message);
-
-        image_url = supabase.storage
-            .from("chat-images")
-            .getPublicUrl(path).data.publicUrl;
-    }
-
-    const { error } = await supabase.from("messages").insert({
-        user_id: user.id,
-        content: text || "",
-        image_url
-    });
-
-    if (error) return toast(error.message);
-
-    $("chat-input").value = "";
-    $("chat-image").value = "";
-    $("image-name").textContent = "";
-}
-
-function safeTime(v) {
-    return new Date(v).toLocaleTimeString("nl-NL", {
-        hour: "2-digit",
-        minute: "2-digit"
-    });
-}
-
-function addMessage(m) {
-    if (document.querySelector(`[data-message="${m.id}"]`)) return;
-
-    const wrap = document.createElement("div");
-
-    wrap.className = "chat-message";
-    wrap.dataset.message = m.id;
-
-    const img = document.createElement("img");
-
-    img.className = "avatar";
-    img.src = m.profiles?.avatar_url || fallbackAvatar;
-    img.alt = "";
-
-    const body = document.createElement("div");
-    body.className = "message-body";
-
-    const top = document.createElement("div");
-    top.className = "message-top";
-
-    const name = document.createElement("strong");
-
-    name.textContent =
-        m.profiles?.username || "Archiefgebruiker";
-
-    const time = document.createElement("time");
-    time.textContent = safeTime(m.created_at);
-
-    top.append(name, time);
-    body.append(top);
-
-    if (m.content) {
-        const text = document.createElement("div");
-
-        text.className = "message-text";
-        text.textContent = m.content;
-
-        body.append(text);
-    }
-
-    if (m.image_url) {
-        const image = document.createElement("img");
-
-        image.className = "message-image";
-        image.src = m.image_url;
-        image.alt = "Gedeelde afbeelding";
-
-        body.append(image);
-    }
-
-    wrap.append(img, body);
-
-    $("chat-messages").append(wrap);
-
-    $("chat-messages").scrollTop =
-        $("chat-messages").scrollHeight;
-}
-
-async function loadMessages() {
-    const { data, error } = await supabase
-        .from("messages")
-        .select("id,user_id,content,image_url,created_at,profiles(username,avatar_url)")
-        .order("created_at", { ascending: true })
-        .limit(100);
-
-    if (error) {
-        $("chat-messages").innerHTML =
-            '<div class="empty-state">Chat niet beschikbaar. Controleer de database-inrichting.</div>';
-
-        return;
-    }
-
-    $("chat-messages").replaceChildren();
-
-    if (!data.length) {
-        $("chat-messages").innerHTML =
-            '<div class="empty-state">Nog geen berichten. Begin het gesprek.</div>';
-    }
-
-    data.forEach(addMessage);
-}
-
-// REALTIME
-function subscribe() {
-    if (channel) {
-        supabase.removeChannel(channel);
-    }
-
-    channel = supabase.channel("archive-live")
-        .on(
-            "postgres_changes",
-            { event: "INSERT", schema: "public", table: "messages" },
-            async payload => {
-                const { data } = await supabase
-                    .from("messages")
-                    .select("id,user_id,content,image_url,created_at,profiles(username,avatar_url)")
-                    .eq("id", payload.new.id)
-                    .single();
-
-                if (data) addMessage(data);
-            }
-        )
-        .on(
-            "postgres_changes",
-            { event: "*", schema: "public", table: "radio_state" },
-            async () => {
-                await loadRadioState();
-                await renderVotes();
-            }
-        )
-        .on(
-            "postgres_changes",
-            { event: "*", schema: "public", table: "radio_votes" },
-            renderVotes
-        )
-        .subscribe();
-}
-
-// APP STARTEN
-async function start() {
-    if (starting) return;
-
-    starting = true;
-
-    try {
-        if (!configReady()) {
-            showAuth();
-
-            $("auth-message").textContent =
-                "Eerst Supabase instellen: vul js/config.js in en voer supabase.sql uit.";
-
-            return;
-        }
-
-        const { data: { session } } =
-            await supabase.auth.getSession();
-
-        user = session?.user || null;
-
-        if (!user) {
-            showAuth();
-            return;
-        }
-
-        showApp();
-
-        await getProfile();
-
-        await Promise.all([
-            loadLibrary(),
-            loadMessages(),
-            loadRadioState()
-        ]);
-
-        subscribe();
-
-        if (!libraryInterval) {
-            libraryInterval = setInterval(loadLibrary, 300000);
-        }
-
-        if (!votingInterval) {
-            votingInterval = setInterval(maybeFinishVoting, 3000);
-        }
-
-    } finally {
-        starting = false;
-    }
-}
-
-supabase.auth.onAuthStateChange((_event, session) => {
-    user = session?.user || null;
-
-    if (user) {
-        start();
-    } else {
-        if (channel) {
-            supabase.removeChannel(channel);
-        }
-
-        channel = null;
-
-        if (libraryInterval) {
-            clearInterval(libraryInterval);
-            libraryInterval = null;
-        }
-
-        if (votingInterval) {
-            clearInterval(votingInterval);
-            votingInterval = null;
-        }
-
-        showAuth();
-    }
+$("personal-play").addEventListener("click",togglePersonalPlayback);
+$("personal-prev").addEventListener("click",()=>{if(songs.length)playSong((personalIndex-1+songs.length)%songs.length);});
+$("personal-next").addEventListener("click",()=>{if(songs.length)playSong((personalIndex+1)%songs.length);});
+$("personal-volume").addEventListener("input",e=>personalAudio.volume=Number(e.target.value));
+$("personal-seek").addEventListener("input",e=>{seeking=true;if(Number.isFinite(personalAudio.duration))personalAudio.currentTime=Number(e.target.value)/1000*personalAudio.duration;});
+$("personal-seek").addEventListener("change",()=>seeking=false);
+personalAudio.volume=.8;
+personalAudio.addEventListener("play",()=>{$("personal-play").textContent="Ⅱ";$("personal-art").classList.add("is-playing");renderSongs();});
+personalAudio.addEventListener("pause",()=>{$("personal-play").textContent="▶";$("personal-art").classList.remove("is-playing");renderSongs();});
+personalAudio.addEventListener("timeupdate",()=>{
+  $("personal-current").textContent=fmt(personalAudio.currentTime);
+  if(!seeking && Number.isFinite(personalAudio.duration)) $("personal-seek").value=Math.round(personalAudio.currentTime/personalAudio.duration*1000);
 });
+personalAudio.addEventListener("loadedmetadata",()=>{$("personal-duration").textContent=fmt(personalAudio.duration);});
+personalAudio.addEventListener("ended",()=>{if(songs.length)playSong((personalIndex+1)%songs.length);});
 
+$("radio-play").addEventListener("click",()=>{
+  if (!radioState?.current_path) return toast("De radio heeft nog geen nummer.");
+  if (radioAudio.paused) {
+    radioWantsPlay = true;
+    radioAudio.play().catch(()=>toast("Klik nogmaals om de radio te starten."));
+  } else {
+    radioWantsPlay = false;
+    radioAudio.pause();
+  }
+});
+radioAudio.addEventListener("play",()=>{$("radio-play").textContent="Ⅱ";$("radio-cover").classList.add("is-playing");});
+radioAudio.addEventListener("pause",()=>{$("radio-play").textContent="▶";$("radio-cover").classList.remove("is-playing");});
+radioAudio.addEventListener("timeupdate",()=>{
+  const p=radioAudio.duration?radioAudio.currentTime/radioAudio.duration*100:0;
+  $("radio-progress").style.width=p+"%";
+  $("radio-current-time").textContent=fmt(radioAudio.currentTime);
+});
+radioAudio.addEventListener("loadedmetadata",()=>{$("radio-duration").textContent=fmt(radioAudio.duration);});
+radioAudio.addEventListener("ended",openVoting);
+
+async function loadRadioState() {
+  const {data,error}=await supabase.from("radio_state").select("*").eq("id",1).maybeSingle();
+  if(error){$("radio-status").textContent="Radio-database niet beschikbaar: "+error.message;return;}
+  radioState=data;
+  syncRadioTrack();
+  renderVotes();
+}
+function syncRadioTrack() {
+  if(!radioState?.current_path) {
+    $("radio-track-name").textContent="Nog geen nummer";
+    $("radio-status").textContent="De radio wacht op een startnummer.";
+    return;
+  }
+  const song=songs.find(s=>s.path===radioState.current_path);
+  $("radio-track-name").textContent=song?.name || radioState.current_path.split("/").pop();
+  $("radio-track-sub").textContent="Archief Radio · gezamenlijke luistersessie";
+  if(!song){$("radio-status").textContent="Nummer staat niet in de huidige bibliotheek.";return;}
+  if(radioAudio.dataset.path!==song.path) {
+    radioAudio.pause();
+    radioAudio.dataset.path=song.path;
+    radioAudio.src=song.url;
+    radioAudio.load();
+    radioAudio.addEventListener("loadedmetadata",()=>{
+      const elapsed=radioState?.started_at?Math.max(0,(Date.now()-new Date(radioState.started_at).getTime())/1000):0;
+      if(Number.isFinite(radioAudio.duration) && elapsed<radioAudio.duration) radioAudio.currentTime=elapsed;
+      if(radioState?.status==="playing" && radioWantsPlay) radioAudio.play().catch(()=>{});
+    },{once:true});
+  } else if(radioState.status==="playing" && radioWantsPlay && radioAudio.paused) {
+    radioAudio.play().catch(()=>{});
+  }
+  if(radioState.status!=="playing" && !radioAudio.paused) radioAudio.pause();
+  $("radio-status").textContent=radioState.status==="voting"?"Stemronde geopend. Er kan gestemd worden.":radioState.status==="playing"?"Radio gesynchroniseerd.":"Radio staat stil.";
+  $("radio-play").disabled=radioState.status!=="playing";
+}
+async function openVoting() {
+  if(!radioState || radioState.status!=="playing") return;
+  const {error}=await supabase.rpc("archive_open_voting");
+  if(error){$("radio-status").textContent=error.message;return;}
+  await loadRadioState();
+  toast("Stemronde geopend! Je hebt 30 seconden om te stemmen.");
+}
+async function maybeFinishVoting() {
+  if(!radioState || radioState.status!=="voting") return;
+  const opened=new Date(radioState.updated_at).getTime();
+  if(Date.now()-opened<30000) return;
+  const {error}=await supabase.rpc("archive_finish_voting");
+  if(!error){await loadRadioState();toast("Stemronde gesloten. Het volgende nummer start.");}
+}
+async function renderVotes() {
+  const list=$("vote-list"); list.replaceChildren();
+  if(!songs.length){list.innerHTML='<div class="empty-state">Voeg eerst nummers toe aan music/.</div>';return;}
+  if(!radioState?.round_id){$("vote-description").textContent="De radio is nog niet gestart.";return;}
+  const {data:votes,error}=await supabase.from("radio_votes").select("track_path,user_id").eq("round_id",radioState.round_id);
+  if(error){$("vote-description").textContent="Stemmen laden mislukt: "+error.message;return;}
+  const counts={}; (votes||[]).forEach(v=>counts[v.track_path]=(counts[v.track_path]||0)+1);
+  const mine=(votes||[]).find(v=>v.user_id===user.id);
+  voted=!!mine;
+  $("vote-description").textContent=radioState.status==="voting"?(voted?"Je hebt al gestemd. De uitslag volgt na de stemronde.":"Stem op het nummer dat hierna moet spelen."):"Stemmen worden geopend zodra het huidige nummer is afgelopen.";
+  const ordered=[...songs].sort((a,b)=>(counts[b.path]||0)-(counts[a.path]||0)||a.name.localeCompare(b.name));
+  ordered.forEach(s=>{
+    const b=document.createElement("button"); b.className="vote-option"+(mine?.track_path===s.path?" selected":"");
+    const strong=document.createElement("strong");strong.textContent=s.name;
+    const span=document.createElement("span");span.textContent=`${counts[s.path]||0} stemmen`;
+    b.append(strong,span);b.disabled=radioState.status!=="voting"||voted;b.addEventListener("click",()=>castVote(s.path));list.append(b);
+  });
+}
+async function castVote(path) {
+  const {error}=await supabase.rpc("archive_cast_vote",{p_track_path:path});
+  if(error){toast(error.message);return;}
+  voted=true;toast("Stem uitgebracht.");await renderVotes();
+}
+
+$("chat-form").addEventListener("submit",sendMessage);
+async function sendMessage(e) {
+  e.preventDefault();
+  const content=$("chat-input").value.trim(),file=$("chat-image").files[0];
+  if(!content&&!file)return;
+  let image_url=null;
+  if(file){
+    if(file.size>5*1024*1024)return toast("Afbeelding maximaal 5 MB.");
+    if(!file.type.startsWith("image/"))return toast("Alleen afbeeldingen toegestaan.");
+    const path=`${user.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
+    const up=await supabase.storage.from("chat-images").upload(path,file);
+    if(up.error)return toast(up.error.message);
+    image_url=supabase.storage.from("chat-images").getPublicUrl(path).data.publicUrl;
+  }
+  const {error}=await supabase.from("messages").insert({user_id:user.id,content:content||"",image_url});
+  if(error)return toast(error.message);
+  $("chat-input").value="";$("chat-image").value="";$("image-name").textContent="";
+}
+function safeTime(v){return new Date(v).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});}
+async function showPublicProfile(id) {
+  if(!id)return;
+  const {data,error}=await supabase.from("profiles").select("id,username,bio,avatar_url,updated_at").eq("id",id).maybeSingle();
+  if(error||!data){toast("Profiel kon niet worden geladen.");return;}
+  $("public-profile-avatar").src=data.avatar_url||fallbackAvatar;
+  $("public-profile-name").textContent=data.username||"Archiefgebruiker";
+  $("public-profile-bio").textContent=data.bio||"Deze gebruiker heeft nog geen bio toegevoegd.";
+  $("public-profile-date").textContent="Laatst bijgewerkt: "+new Date(data.updated_at).toLocaleDateString("nl-NL");
+  $("public-profile-modal").classList.remove("hidden");
+}
+function addMessage(m) {
+  if(document.querySelector(`[data-message="${m.id}"]`))return;
+  const wrap=document.createElement("div");wrap.className="chat-message";wrap.dataset.message=m.id;
+  const img=document.createElement("img");img.className="avatar clickable-avatar";img.src=m.profiles?.avatar_url||fallbackAvatar;img.alt="Profielfoto";img.title="Bekijk profiel";img.addEventListener("click",()=>showPublicProfile(m.user_id));
+  const body=document.createElement("div");body.className="message-body";
+  const top=document.createElement("div");top.className="message-top";
+  const name=document.createElement("button");name.className="chat-profile-link";name.textContent=m.profiles?.username||"Archiefgebruiker";name.addEventListener("click",()=>showPublicProfile(m.user_id));
+  const time=document.createElement("time");time.textContent=safeTime(m.created_at);top.append(name,time);body.append(top);
+  if(m.content){const text=document.createElement("div");text.className="message-text";text.textContent=m.content;body.append(text);}
+  if(m.image_url){const image=document.createElement("img");image.className="message-image";image.src=m.image_url;image.alt="Gedeelde afbeelding";body.append(image);}
+  wrap.append(img,body);$("chat-messages").append(wrap);$("chat-messages").scrollTop=$("chat-messages").scrollHeight;
+}
+async function loadMessages() {
+  const {data,error}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,profiles(username,avatar_url)").order("created_at",{ascending:true}).limit(100);
+  if(error){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Chat niet beschikbaar: "+error.message;$("chat-messages").replaceChildren(empty);return;}
+  $("chat-messages").replaceChildren();
+  if(!data.length)$("chat-messages").innerHTML='<div class="empty-state">Nog geen berichten. Begin het gesprek.</div>';
+  data.forEach(addMessage);
+}
+
+let peopleCache=[];
+async function loadPeople() {
+  $("people-status").textContent="Profielen laden...";
+  const {data,error}=await supabase.from("profiles").select("id,username,bio,avatar_url,updated_at").order("username",{ascending:true}).limit(200);
+  if(error){$("people-status").textContent="Gebruikers laden mislukt: "+error.message;return;}
+  peopleCache=data||[];renderPeople();
+  $("people-status").textContent=`${peopleCache.length} profielen in Het Archief`;
+}
+function renderPeople() {
+  const q=$("people-search").value.trim().toLowerCase(),list=$("people-list");list.replaceChildren();
+  const people=peopleCache.filter(p=>(p.username||"").toLowerCase().includes(q)||(p.bio||"").toLowerCase().includes(q));
+  if(!people.length){list.innerHTML='<div class="empty-state">Geen gebruikers gevonden.</div>';return;}
+  people.forEach(p=>{
+    const card=document.createElement("button");card.className="person-card";card.addEventListener("click",()=>showPublicProfile(p.id));
+    const img=document.createElement("img");img.src=p.avatar_url||fallbackAvatar;img.alt="";
+    const name=document.createElement("strong");name.textContent=p.username||"Archiefgebruiker";
+    const bio=document.createElement("span");bio.textContent=p.bio||"Nog geen bio toegevoegd.";
+    card.append(img,name,bio);list.append(card);
+  });
+}
+function subscribe() {
+  if(channel)supabase.removeChannel(channel);
+  channel=supabase.channel("archive-live")
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},async payload=>{
+      const {data}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,profiles(username,avatar_url)").eq("id",payload.new.id).single();
+      if(data)addMessage(data);
+    })
+    .on("postgres_changes",{event:"*",schema:"public",table:"radio_state"},async()=>{await loadRadioState();})
+    .on("postgres_changes",{event:"*",schema:"public",table:"radio_votes"},renderVotes)
+    .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},()=>{if(currentView==="people")loadPeople();})
+    .subscribe();
+  if(presenceChannel)supabase.removeChannel(presenceChannel);
+  presenceChannel=supabase.channel("archive-presence",{config:{presence:{key:user.id}}});
+  presenceChannel.on("presence",{event:"sync"},()=>{
+    const state=presenceChannel.presenceState();
+    const count=Object.keys(state).length;
+    $("online-count").textContent=`${count} online`;
+  }).subscribe(async status=>{
+    if(status==="SUBSCRIBED"){
+      await presenceChannel.track({user_id:user.id,username:profile?.username||"Gebruiker",online_at:new Date().toISOString()});
+    }
+  });
+}
+async function start() {
+  if(starting)return;
+  starting=true;
+  try {
+    if(!configReady()){showAuth();$("auth-message").textContent="Eerst Supabase instellen: vul js/config.js in.";return;}
+    const {data:{session}}=await supabase.auth.getSession();
+    user=session?.user||null;
+    if(!user){showAuth();return;}
+    showApp();
+    await getProfile();
+    await Promise.all([loadLibrary(),loadMessages(),loadRadioState()]);
+    subscribe();
+    if(!libraryInterval)libraryInterval=setInterval(loadLibrary,300000);
+    if(!votingInterval)votingInterval=setInterval(maybeFinishVoting,3000);
+  } finally {starting=false;}
+}
+supabase.auth.onAuthStateChange((_event,session)=>{
+  user=session?.user||null;
+  if(user)start();
+  else {
+    if(channel)supabase.removeChannel(channel);
+    if(presenceChannel)supabase.removeChannel(presenceChannel);
+    channel=null;presenceChannel=null;
+    personalAudio.pause();
+    radioWantsPlay=false;
+    radioAudio.pause();
+    if(libraryInterval){clearInterval(libraryInterval);libraryInterval=null;}
+    if(votingInterval){clearInterval(votingInterval);votingInterval=null;}
+    showAuth();
+  }
+});
 start();
