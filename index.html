@@ -22,7 +22,11 @@
           <button class="secondary" type="button" id="signup-btn">Account maken</button>
         </div>
       </form>
-      <p id="auth-message" class="status"></p>
+      <div class="auth-extra">
+        <button id="forgot-password-btn" class="text-link" type="button">Wachtwoord vergeten?</button>
+        <button id="google-login-btn" class="google-button" type="button"><span aria-hidden="true">G</span> Doorgaan met Google</button>
+      </div>
+      <p id="auth-message" class="status" role="status" aria-live="polite"></p>
       <p class="tiny muted">Gebruik een e-mailadres dat je kunt verifiëren. Deel nooit je wachtwoord.</p>
     </div>
   </div>
@@ -106,6 +110,8 @@
           <div class="panel vote-panel">
             <div class="section-heading compact"><div><p class="eyebrow">NA DIT NUMMER</p><h2>Stemronde</h2></div><span class="vote-icon">↗</span></div>
             <p id="vote-description" class="muted">Stem op welk nummer hierna moet spelen.</p>
+            <div class="vote-timer-row"><span id="vote-phase">WACHT OP HET EINDE VAN HET NUMMER</span><strong id="vote-countdown">--:--</strong></div>
+            <div class="vote-timer-track"><span id="vote-timer-fill"></span></div>
             <div id="vote-list" class="vote-list"></div>
           </div>
         </div>
@@ -164,6 +170,18 @@
       <p class="tiny muted">Profielfoto maximaal 3 MB. Bio maximaal 240 tekens.</p>
       <button class="primary" type="submit">Opslaan</button>
       <p id="profile-message" class="status"></p>
+    </form>
+  </div>
+
+  <div id="password-modal" class="modal hidden">
+    <form id="password-form" class="modal-card">
+      <button type="button" class="modal-close" id="password-close">×</button>
+      <p class="eyebrow">ACCOUNT BEVEILIGING</p>
+      <h2>Nieuw wachtwoord</h2>
+      <p class="muted">Kies een nieuw wachtwoord voor je account.</p>
+      <label>Nieuw wachtwoord<input id="new-password" type="password" minlength="6" autocomplete="new-password" required placeholder="Minimaal 6 tekens"></label>
+      <button class="primary" type="submit">Wachtwoord opslaan</button>
+      <p id="password-message" class="status" role="status" aria-live="polite"></p>
     </form>
   </div>
 

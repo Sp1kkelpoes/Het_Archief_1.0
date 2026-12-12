@@ -7,7 +7,7 @@ const personalAudio = $("personal-audio");
 let user = null, profile = null, songs = [], currentView = "library";
 let radioState = null, voted = false, channel = null, presenceChannel = null;
 let personalIndex = -1, libraryInterval = null, votingInterval = null;
-let starting = false, radioWantsPlay = true, seeking = false;
+let starting = false, radioWantsPlay = true, seeking = false, finishingVoting = false, voteClock = null;
 
 const fallbackAvatar = "data:image/svg+xml," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" rx="40" fill="#26382b"/><text x="40" y="52" text-anchor="middle" font-size="38" fill="#1ed760">☺</text></svg>`
@@ -37,22 +37,62 @@ function setView(view) {
 }
 document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
 
+const authRedirect = "https://sp1kkelpoes.github.io/Het_Archief_1.0/";
 $("auth-form").addEventListener("submit", async e => {
   e.preventDefault();
   if (!configReady()) return $("auth-message").textContent = "Vul eerst je Supabase URL en publishable key in js/config.js.";
+  $("login-btn").disabled = true;
   $("auth-message").textContent = "Inloggen...";
   const {error} = await supabase.auth.signInWithPassword({email:$("auth-email").value.trim(),password:$("auth-password").value});
-  $("auth-message").textContent = error?.message || "Ingelogd.";
+  $("login-btn").disabled = false;
+  $("auth-message").textContent = error ? friendlyAuthError(error) : "Ingelogd.";
 });
 $("signup-btn").addEventListener("click", async () => {
   if (!configReady()) return $("auth-message").textContent = "Vul eerst je Supabase-configuratie in.";
   const email = $("auth-email").value.trim(), password = $("auth-password").value;
   if (!email || !password) return $("auth-message").textContent = "Vul eerst je e-mailadres en wachtwoord in.";
+  if (password.length < 6) return $("auth-message").textContent = "Gebruik minimaal 6 tekens voor je wachtwoord.";
+  $("signup-btn").disabled = true;
   $("auth-message").textContent = "Account wordt aangemaakt...";
-  const {data,error} = await supabase.auth.signUp({email,password,options:{emailRedirectTo:"https://sp1kkelpoes.github.io/Het_Archief_1.0/"}});
-  if (error) return $("auth-message").textContent = error.message;
+  const {data,error} = await supabase.auth.signUp({email,password,options:{emailRedirectTo:authRedirect}});
+  $("signup-btn").disabled = false;
+  if (error) return $("auth-message").textContent = friendlyAuthError(error);
   $("auth-message").textContent = data.user && !data.session ? "Account aangemaakt! Controleer je e-mail om je account te bevestigen." : "Account aangemaakt en ingelogd!";
 });
+$("google-login-btn").addEventListener("click", async () => {
+  if (!configReady()) return $("auth-message").textContent = "Vul eerst je Supabase-configuratie in.";
+  $("google-login-btn").disabled = true;
+  $("auth-message").textContent = "Google-login openen...";
+  const {error} = await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:authRedirect}});
+  if (error) { $("google-login-btn").disabled = false; $("auth-message").textContent = friendlyAuthError(error); }
+});
+$("forgot-password-btn").addEventListener("click", async () => {
+  const email = $("auth-email").value.trim();
+  if (!email) return $("auth-message").textContent = "Vul eerst je e-mailadres in.";
+  const {error} = await supabase.auth.resetPasswordForEmail(email,{redirectTo:authRedirect});
+  $("auth-message").textContent = error ? friendlyAuthError(error) : "Als dit account bestaat, ontvang je een e-mail met een herstelkoppeling.";
+});
+function friendlyAuthError(error) {
+  const m = (error?.message || "Onbekende fout").toLowerCase();
+  if (m.includes("invalid login credentials")) return "E-mailadres of wachtwoord is onjuist.";
+  if (m.includes("email not confirmed")) return "Bevestig eerst je e-mailadres via de e-mail die je hebt ontvangen.";
+  if (m.includes("already registered")) return "Voor dit e-mailadres bestaat al een account. Log in of herstel je wachtwoord.";
+  if (m.includes("password should be at least")) return "Je wachtwoord moet minimaal 6 tekens bevatten.";
+  if (m.includes("rate limit")) return "Te veel pogingen achter elkaar. Wacht even en probeer opnieuw.";
+  return error?.message || "Er ging iets mis. Probeer het opnieuw.";
+}
+$("password-close").addEventListener("click", () => $("password-modal").classList.add("hidden"));
+$("password-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const password = $("new-password").value;
+  if (password.length < 6) return $("password-message").textContent = "Gebruik minimaal 6 tekens.";
+  const {error} = await supabase.auth.updateUser({password});
+  if (error) return $("password-message").textContent = friendlyAuthError(error);
+  $("password-message").textContent = "Je wachtwoord is bijgewerkt.";
+  $("password-form").reset();
+  setTimeout(() => $("password-modal").classList.add("hidden"), 1200);
+});
+
 $("logout-btn").addEventListener("click", async () => { await supabase.auth.signOut(); });
 
 function openProfileEditor() {
@@ -214,6 +254,7 @@ async function loadRadioState() {
   if(error){$("radio-status").textContent="Radio-database niet beschikbaar: "+error.message;return;}
   radioState=data;
   syncRadioTrack();
+  updateVoteClock();
   renderVotes();
 }
 function syncRadioTrack() {
@@ -226,9 +267,10 @@ function syncRadioTrack() {
   $("radio-track-name").textContent=song?.name || radioState.current_path.split("/").pop();
   $("radio-track-sub").textContent="Archief Radio · gezamenlijke luistersessie";
   if(!song){$("radio-status").textContent="Nummer staat niet in de huidige bibliotheek.";return;}
-  if(radioAudio.dataset.path!==song.path) {
+  if(radioAudio.dataset.path!==song.path || radioAudio.dataset.roundId!==radioState.round_id) {
     radioAudio.pause();
     radioAudio.dataset.path=song.path;
+    radioAudio.dataset.roundId=radioState.round_id;
     radioAudio.src=song.url;
     radioAudio.load();
     radioAudio.addEventListener("loadedmetadata",()=>{
@@ -245,18 +287,42 @@ function syncRadioTrack() {
 }
 async function openVoting() {
   if(!radioState || radioState.status!=="playing") return;
-  const {error}=await supabase.rpc("archive_open_voting");
+  const {error}=await supabase.rpc("archive_open_voting",{p_round_id:radioState.round_id});
   if(error){$("radio-status").textContent=error.message;return;}
   await loadRadioState();
   toast("Stemronde geopend! Je hebt 30 seconden om te stemmen.");
 }
-async function maybeFinishVoting() {
-  if(!radioState || radioState.status!=="voting") return;
-  const opened=new Date(radioState.updated_at).getTime();
-  if(Date.now()-opened<30000) return;
-  const {error}=await supabase.rpc("archive_finish_voting");
-  if(!error){await loadRadioState();toast("Stemronde gesloten. Het volgende nummer start.");}
+function updateVoteClock() {
+  const voting = radioState?.status === "voting";
+  const phase = $("vote-phase"), countdown = $("vote-countdown"), fill = $("vote-timer-fill");
+  if (!voting) {
+    phase.textContent = "WACHT OP HET EINDE VAN HET NUMMER";
+    countdown.textContent = "--:--";
+    fill.style.width = "0%";
+    return;
+  }
+  const opened = new Date(radioState.updated_at).getTime();
+  const remaining = Math.max(0, 30000 - (Date.now() - opened));
+  countdown.textContent = `0:${String(Math.ceil(remaining / 1000)).padStart(2,"0")}`;
+  phase.textContent = remaining > 0 ? "STEMRONDE ACTIEF" : "UITSLAG WORDT VERWERKT";
+  fill.style.width = `${Math.min(100, ((30000 - remaining) / 30000) * 100)}%`;
 }
+async function maybeFinishVoting() {
+  updateVoteClock();
+  if (!radioState || radioState.status !== "voting" || finishingVoting) return;
+  const opened = new Date(radioState.updated_at).getTime();
+  if (!Number.isFinite(opened) || Date.now() - opened < 30000) return;
+  finishingVoting = true;
+  const {data,error} = await supabase.rpc("archive_finish_voting");
+  finishingVoting = false;
+  if (!error) {
+    await loadRadioState();
+    toast(data ? `Stemronde gesloten. Volgende nummer: ${data.split("/").pop()}` : "Stemronde gesloten. Het volgende nummer start.");
+  } else if (!/geen actieve stemronde|no active voting/i.test(error.message || "")) {
+    console.warn("Stemronde afronden:", error.message);
+  }
+}
+
 async function renderVotes() {
   const list=$("vote-list"); list.replaceChildren();
   if(!songs.length){list.innerHTML='<div class="empty-state">Voeg eerst nummers toe aan music/.</div>';return;}
@@ -386,10 +452,14 @@ async function start() {
     await Promise.all([loadLibrary(),loadMessages(),loadRadioState()]);
     subscribe();
     if(!libraryInterval)libraryInterval=setInterval(loadLibrary,300000);
-    if(!votingInterval)votingInterval=setInterval(maybeFinishVoting,3000);
+    if(!votingInterval)votingInterval=setInterval(maybeFinishVoting,1000);
   } finally {starting=false;}
 }
-supabase.auth.onAuthStateChange((_event,session)=>{
+supabase.auth.onAuthStateChange((event,session)=>{
+  if (event === "PASSWORD_RECOVERY") {
+    $("password-message").textContent = "";
+    $("password-modal").classList.remove("hidden");
+  }
   user=session?.user||null;
   if(user)start();
   else {
@@ -401,6 +471,7 @@ supabase.auth.onAuthStateChange((_event,session)=>{
     radioAudio.pause();
     if(libraryInterval){clearInterval(libraryInterval);libraryInterval=null;}
     if(votingInterval){clearInterval(votingInterval);votingInterval=null;}
+    radioState=null; updateVoteClock();
     showAuth();
   }
 });

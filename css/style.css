@@ -74,3 +74,47 @@
   .people-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .person-card{padding:12px}
 }
+
+
+/* Het Archief 1.2: auth, voting timer and interaction polish */
+.auth-extra{display:grid;gap:12px;margin-top:14px}
+.text-link{justify-self:center;background:none;color:#a8c6ae;text-decoration:underline;text-underline-offset:3px;font-size:11px;padding:5px}
+.google-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:12px;border:1px solid #35473a;border-radius:9px;background:#1a241d;color:#eef5ef;font-size:12px;font-weight:800}
+.google-button span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#fff;color:#4285f4;font:bold 14px Arial}
+.google-button:hover{background:#243329;border-color:#58745e}
+button:disabled{opacity:.48;cursor:not-allowed}
+.vote-timer-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;color:#8fa296;font-size:9px;letter-spacing:1px;font-weight:800}
+.vote-timer-row strong{font:700 19px 'Space Grotesk';color:var(--green);font-variant-numeric:tabular-nums;letter-spacing:0}
+.vote-timer-track{height:5px;border-radius:20px;background:#29372d;overflow:hidden;margin-top:8px}
+.vote-timer-track span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#168d42,#42ef7c);transition:width .25s linear}
+.vote-option:disabled{opacity:.8}
+.auth-card{backdrop-filter:blur(16px)}
+.auth-card input:focus,.modal-card input:focus,.modal-card textarea:focus,.chat-form textarea:focus{border-color:#45b96a;box-shadow:0 0 0 3px #1ed76018}
+@media(max-width:650px){.auth-extra{gap:9px}.vote-timer-row{font-size:8px}.vote-timer-row strong{font-size:17px}}
+
+
+/* 1.2 visual refresh */
+:root{--bg:#080d0a;--panel:#101913;--panel2:#17251b;--line:#24372a;--text:#f4faf5;--muted:#91a398;--green:#32e875;--green2:#18b95a}
+body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#080d0a;background-attachment:fixed}
+.sidebar{background:rgba(7,13,9,.94);border-right-color:#1d3023}
+.main{background:linear-gradient(180deg,#0c140e55,transparent 360px)}
+.topbar{position:sticky;top:0;z-index:2;background:#0b120dd9;backdrop-filter:blur(18px);border-bottom-color:#26372b}
+.hero,.radio-hero{position:relative;border:1px solid #365a3e;background:radial-gradient(circle at 82% 18%,#347d47 0,transparent 34%),linear-gradient(125deg,#183d26,#101a13 68%);box-shadow:0 22px 65px #0005}
+.hero:after,.radio-hero:after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,transparent,#6fe18b88,transparent)}
+.hero h1,.radio-hero h1{letter-spacing:-2.6px;text-shadow:0 8px 35px #0005}
+.panel,.person-card,.auth-card,.modal-card{box-shadow:0 14px 45px #0003}
+.panel{background:linear-gradient(145deg,#131e16,#0e1711);border-color:#2a4030}
+.song-row{padding:12px;border:1px solid transparent;transition:background .16s,border-color .16s,transform .16s}
+.song-row:hover{background:#17251b;border-color:#263d2c;transform:translateX(2px)}
+.song-play,.play-button,.personal-main-controls .personal-play{box-shadow:0 5px 18px #1ed76025}
+.vote-option{background:linear-gradient(110deg,#17241a,#121b15);border-color:#293b2e;transition:border-color .15s,background .15s,transform .15s}
+.vote-option:hover:not(:disabled){transform:translateY(-1px);background:#203427}
+.chat-panel{background:rgba(10,16,12,.96);border-left-color:#26372b}
+.chat-header{background:linear-gradient(120deg,#121d15,#0d150f)}
+.personal-player{background:rgba(10,17,12,.94);border-color:#304535;box-shadow:0 -10px 40px #0007,0 12px 35px #0004}
+.search-wrap{background:#111b14;border-color:#2a3d30}
+.auth-card{border-color:#35553b;background:linear-gradient(150deg,#142219,#101711);box-shadow:0 30px 90px #0009}
+.auth-screen{background:radial-gradient(ellipse at 50% 5%,#245a33 0,transparent 42%),#080d0a}
+.primary,.send-button{background:linear-gradient(135deg,#45ed83,#22c766);box-shadow:0 6px 20px #1ed76025}
+.primary:hover,.send-button:hover{filter:brightness(1.06)}
+@media(min-width:1500px){.app{grid-template-columns:250px minmax(500px,1fr) 370px}.main{padding-left:42px;padding-right:42px}.radio-grid{gap:20px}.panel{padding:24px}}
