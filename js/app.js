@@ -9,6 +9,7 @@ let radioState = null, voted = false, channel = null, presenceChannel = null;
 let personalIndex = -1, libraryInterval = null;
 let starting = false, seeking = false, advancingRadio = false;
 let radioMuted = false, radioNormalVolume = 0.8;
+let radioServerOffsetMs = 0, radioSyncTimer = null, radioLoadSequence = 0;
 function updateRadioVolume() {
   // Personal music only mutes this browser's radio output. It never pauses the shared stream.
   radioAudio.volume = (radioMuted || !personalAudio.paused) ? 0 : radioNormalVolume;
@@ -253,10 +254,50 @@ radioAudio.addEventListener("loadedmetadata",()=>{$("radio-duration").textConten
 radioAudio.addEventListener("ended",advanceRadio);
 
 async function loadRadioState() {
-  const {data,error}=await supabase.from("radio_state").select("*").eq("id",1).maybeSingle();
-  if(error){$("radio-status").textContent="Radio-database niet beschikbaar: "+error.message;return;}
-  radioState=data;
+  // Read state and database clock in one round trip. Every browser uses the
+  // same Supabase clock rather than trusting its own PC clock.
+  const sequence = ++radioLoadSequence;
+  const {data,error}=await supabase.rpc("archive_get_radio_sync");
+  if(error){
+    // Compatibility fallback keeps the radio visible if the sync migration
+    // has not been installed yet, but exact cross-device timing needs the RPC.
+    console.warn("Radio-kloksynchronisatie niet beschikbaar:",error.message);
+    const fallback=await supabase.from("radio_state").select("*").eq("id",1).maybeSingle();
+    if(fallback.error){$("radio-status").textContent="Radio-database niet beschikbaar: "+fallback.error.message;return;}
+    if(sequence!==radioLoadSequence)return;
+    radioState=fallback.data;
+    radioServerOffsetMs=0;
+  } else {
+    if(sequence!==radioLoadSequence)return;
+    const serverNow=Date.parse(data?.server_now);
+    if(Number.isFinite(serverNow)) radioServerOffsetMs=serverNow-Date.now();
+    radioState=data?.state || null;
+  }
   syncRadioTrack();
+}
+function radioExpectedPosition() {
+  if(!radioState?.started_at)return 0;
+  const started=Date.parse(radioState.started_at);
+  if(!Number.isFinite(started))return 0;
+  return Math.max(0,((Date.now()+radioServerOffsetMs)-started)/1000);
+}
+function syncRadioPosition(force=false) {
+  if(!radioState || radioState.status!=="playing" || radioAudio.readyState<1)return;
+  const expected=radioExpectedPosition();
+  if(Number.isFinite(radioAudio.duration) && expected>=radioAudio.duration){
+    advanceRadio();
+    return;
+  }
+  const drift=expected-radioAudio.currentTime;
+  // Small differences are harmless; larger ones accumulate after buffering,
+  // background-tab throttling, or a late page refresh.
+  if(force || Math.abs(drift)>1.25) {
+    try { radioAudio.currentTime=Math.min(expected,Math.max(0,(radioAudio.duration||expected)-0.25)); }
+    catch(e) { console.warn("Radiopositie synchroniseren:",e); }
+  }
+  if(radioAudio.paused) radioAudio.play().catch(()=>{
+    $("radio-status").textContent="Klik één keer op het radio-geluid om afspelen toe te staan.";
+  });
 }
 function syncRadioTrack() {
   if(!radioState?.current_path) {
@@ -268,47 +309,49 @@ function syncRadioTrack() {
   $("radio-track-name").textContent=song?.name || radioState.current_path.split("/").pop();
   $("radio-track-sub").textContent="Archief Radio · gezamenlijke luistersessie";
   if(!song){$("radio-status").textContent="Nummer staat niet in de huidige bibliotheek.";return;}
-  if(radioAudio.dataset.path!==song.path || radioAudio.dataset.roundId!==radioState.round_id) {
+
+  const newTrack=radioAudio.dataset.path!==song.path || radioAudio.dataset.roundId!==String(radioState.round_id);
+  if(newTrack) {
     radioAudio.dataset.path=song.path;
-    radioAudio.dataset.roundId=radioState.round_id;
+    radioAudio.dataset.roundId=String(radioState.round_id);
     radioAudio.src=song.url;
     radioAudio.load();
-    radioAudio.addEventListener("loadedmetadata",()=>{
-      const state=radioState;
-      if(!state || state.current_path!==song.path) return;
-      const elapsed=state.started_at?Math.max(0,(Date.now()-new Date(state.started_at).getTime())/1000):0;
-      if(Number.isFinite(radioAudio.duration) && elapsed>=radioAudio.duration) {
-        advanceRadio();
-        return;
-      }
-      if(Number.isFinite(radioAudio.duration)) radioAudio.currentTime=elapsed;
-      if(state.status==="playing") radioAudio.play().catch(()=>{$("radio-status").textContent="Klik op het radio-geluid om afspelen in deze browser toe te staan.";});
-    },{once:true});
-  } else if(radioState.status==="playing" && radioAudio.paused) {
-    radioAudio.play().catch(()=>{});
+    radioAudio.onloadedmetadata=()=>{
+      // Ignore metadata from a previous track if the shared state changed
+      // while this file was downloading.
+      if(!radioState || radioState.current_path!==song.path || String(radioState.round_id)!==radioAudio.dataset.roundId)return;
+      $("radio-duration").textContent=fmt(radioAudio.duration);
+      syncRadioPosition(true);
+    };
+  } else {
+    syncRadioPosition(false);
   }
-  // Never pause the shared radio because of a local preference or personal playback.
-  $("radio-status").textContent=radioState.status==="playing"?"Radio speelt · automatisch shuffle":"Radio wordt klaargemaakt…";
+  $("radio-status").textContent=radioState.status==="playing"?"Radio speelt · synchroon automatisch shuffle":"Radio wordt klaargemaakt…";
   updateRadioVolume();
   $("radio-play").disabled=false;
 }
 async function advanceRadio() {
-  if(advancingRadio || !radioState || radioState.status!=="playing" || !songs.length) return;
+  if(advancingRadio || !radioState || radioState.status!=="playing" || !songs.length)return;
   advancingRadio=true;
   const previous=radioState.current_path;
   let choices=songs.filter(song=>song.path!==previous);
-  if(!choices.length) choices=songs;
+  if(!choices.length)choices=songs;
   const next=choices[Math.floor(Math.random()*choices.length)];
   const expectedRound=radioState.round_id;
-  const {data,error}=await supabase.rpc("archive_advance_radio",{
-    p_expected_round_id:expectedRound,
-    p_next_track_path:next.path
-  });
-  advancingRadio=false;
-  if(error){console.warn("Automatisch volgend radionummer:",error.message);$("radio-status").textContent="Volgend nummer starten mislukt: "+error.message;return;}
-  // Other listeners may have advanced first; always read the authoritative shared state.
-  await loadRadioState();
+  try {
+    const {error}=await supabase.rpc("archive_advance_radio",{
+      p_expected_round_id:expectedRound,
+      p_next_track_path:next.path
+    });
+    if(error){console.warn("Automatisch volgend radionummer:",error.message);$("radio-status").textContent="Volgend nummer starten mislukt: "+error.message;return;}
+    await loadRadioState();
+  } finally { advancingRadio=false; }
 }
+// Re-align after returning to a background tab and periodically correct drift.
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadRadioState();});
+if(!radioSyncTimer)radioSyncTimer=setInterval(()=>{
+  if(!document.hidden && radioState?.status==="playing")syncRadioPosition(false);
+},5000);
 
 $("chat-form").addEventListener("submit",sendMessage);
 async function sendMessage(e) {
