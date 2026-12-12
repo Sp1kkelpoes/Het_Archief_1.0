@@ -1,0 +1,63 @@
+﻿name: Generate music library
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "music/**"
+      - ".github/workflows/generate-music-json.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate music.json
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          extensions = {
+              ".mp3", ".wav", ".ogg", ".oga", ".opus",
+              ".flac", ".m4a", ".aac", ".mp4", ".webm",
+              ".aiff", ".aif"
+          }
+
+          files = sorted(
+              p for p in Path("music").rglob("*")
+              if p.is_file() and p.suffix.lower() in extensions
+          )
+
+          songs = [
+              {
+                  "name": p.name,
+                  "path": p.as_posix(),
+                  "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/" + p.as_posix()
+              }
+              for p in files
+          ]
+
+          Path("music.json").write_text(
+              json.dumps(songs, ensure_ascii=False, indent=2),
+              encoding="utf-8"
+          )
+
+          print(f"{len(songs)} nummers gevonden.")
+          PY
+
+      - name: Commit music.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add music.json
+          git diff --cached --quiet || git commit -m "Update music library"
+          git push
