@@ -229,15 +229,22 @@ personalAudio.addEventListener("timeupdate",()=>{
 personalAudio.addEventListener("loadedmetadata",()=>{$("personal-duration").textContent=fmt(personalAudio.duration);});
 personalAudio.addEventListener("ended",()=>{if(songs.length)playSong((personalIndex+1)%songs.length);});
 
-$("radio-play").addEventListener("click",()=>{
+$("radio-play").addEventListener("click", async()=>{
   if (!radioState?.current_path) return toast("De radio heeft nog geen nummer.");
-  if (radioAudio.paused) {
-    radioWantsPlay = true;
-    radioAudio.play().catch(()=>toast("Klik nogmaals om de radio te starten."));
-  } else {
-    radioWantsPlay = false;
-    radioAudio.pause();
-  }
+  if (!["playing","paused"].includes(radioState.status)) return;
+  const action = radioState.status === "playing" ? "pause" : "resume";
+  const position = Number.isFinite(radioAudio.currentTime)
+    ? radioAudio.currentTime
+    : Number(radioState.position_seconds || 0);
+  const button = $("radio-play");
+  button.disabled = true;
+  const {error} = await supabase.rpc("archive_set_radio_playback", {
+    p_action: action,
+    p_position_seconds: position
+  });
+  button.disabled = false;
+  if (error) return toast(error.message);
+  await loadRadioState();
 });
 radioAudio.addEventListener("play",()=>{$("radio-play").textContent="Ⅱ";$("radio-cover").classList.add("is-playing");});
 radioAudio.addEventListener("pause",()=>{$("radio-play").textContent="▶";$("radio-cover").classList.remove("is-playing");});
@@ -274,16 +281,25 @@ function syncRadioTrack() {
     radioAudio.src=song.url;
     radioAudio.load();
     radioAudio.addEventListener("loadedmetadata",()=>{
-      const elapsed=radioState?.started_at?Math.max(0,(Date.now()-new Date(radioState.started_at).getTime())/1000):0;
-      if(Number.isFinite(radioAudio.duration) && elapsed<radioAudio.duration) radioAudio.currentTime=elapsed;
-      if(radioState?.status==="playing" && radioWantsPlay) radioAudio.play().catch(()=>{});
+      if(radioState?.status==="paused") {
+        radioAudio.currentTime=Math.max(0,Number(radioState.position_seconds||0));
+      } else {
+        const elapsed=radioState?.started_at?Math.max(0,(Date.now()-new Date(radioState.started_at).getTime())/1000):0;
+        if(Number.isFinite(radioAudio.duration) && elapsed<radioAudio.duration) radioAudio.currentTime=elapsed;
+      }
+      if(radioState?.status==="playing") radioAudio.play().catch(()=>{});
     },{once:true});
-  } else if(radioState.status==="playing" && radioWantsPlay && radioAudio.paused) {
+  } else if(radioState.status==="playing" && radioAudio.paused) {
     radioAudio.play().catch(()=>{});
+  } else if(radioState.status==="paused") {
+    if(!radioAudio.paused) radioAudio.pause();
+    if(Number.isFinite(Number(radioState.position_seconds))) {
+      radioAudio.currentTime=Math.max(0,Number(radioState.position_seconds));
+    }
   }
   if(radioState.status!=="playing" && !radioAudio.paused) radioAudio.pause();
-  $("radio-status").textContent=radioState.status==="voting"?"Stemronde geopend. Er kan gestemd worden.":radioState.status==="playing"?"Radio gesynchroniseerd.":"Radio staat stil.";
-  $("radio-play").disabled=radioState.status!=="playing";
+  $("radio-status").textContent=radioState.status==="voting"?"Stemronde geopend. Er kan gestemd worden.":radioState.status==="paused"?"Gezamenlijke radio gepauzeerd.":radioState.status==="playing"?"Radio gesynchroniseerd.":"Radio staat stil.";
+  $("radio-play").disabled=!["playing","paused"].includes(radioState.status);
 }
 async function openVoting() {
   if(!radioState || radioState.status!=="playing") return;
