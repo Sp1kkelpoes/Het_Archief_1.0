@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101510">
+  <title>Het Archief</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="brand-mark">◉</div>
+      <p class="eyebrow">JOUW MUZIEK. JOUW PLEK.</p>
+      <h1>Het Archief</h1>
+      <p class="muted">Log in of maak een account om mee te luisteren en te chatten.</p>
+      <form id="auth-form">
+        <label>E-mailadres<input id="auth-email" type="email" autocomplete="email" required placeholder="jij@voorbeeld.nl"></label>
+        <label>Wachtwoord<input id="auth-password" type="password" minlength="6" autocomplete="current-password" required placeholder="Minimaal 6 tekens"></label>
+        <div class="auth-actions">
+          <button class="primary" type="submit" id="login-btn">Inloggen</button>
+          <button class="secondary" type="button" id="signup-btn">Account maken</button>
+        </div>
+      </form>
+      <p id="auth-message" class="status"></p>
+      <p class="tiny muted">Gebruik een e-mailadres dat je kunt verifiëren. Deel nooit je wachtwoord.</p>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <a class="brand" href="#"><span class="brand-mark small">◉</span><span>Het Archief</span></a>
+      <nav>
+        <button class="nav-link active" data-view="library"><span>▦</span> Het Archief</button>
+        <button class="nav-link" data-view="radio"><span>◉</span> Archief Radio <i class="live-dot"></i></button>
+      </nav>
+      <div class="side-section">
+        <p class="eyebrow">JOUW BIBLIOTHEEK</p>
+        <button class="nav-link" data-view="library">♫ Alle nummers</button>
+        <button class="nav-link" data-view="radio">☷ Stemmen & radio</button>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="profile-mini">
+          <img id="side-avatar" src="" alt="">
+          <div><strong id="side-name">Gebruiker</strong><small>Ingelogd</small></div>
+        </div>
+        <button id="logout-btn" class="text-button">Uitloggen</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumbs">HET ARCHIEF <span>/</span> <b id="page-label">MUZIEK</b></div>
+        <div class="top-actions">
+          <button id="profile-open" class="profile-button"><img id="top-avatar" src="" alt=""><span id="top-name">Profiel</span></button>
+        </div>
+      </header>
+
+      <section id="library-view" class="view">
+        <div class="hero">
+          <div>
+            <p class="eyebrow">JOUW MUZIEKVERZAMELING</p>
+            <h1>Het Archief</h1>
+            <p class="muted">Blader door alle nummers en speel af waar je zin in hebt.</p>
+          </div>
+          <div class="hero-orb">♫</div>
+        </div>
+        <div class="section-heading">
+          <div><p class="eyebrow">BIBLIOTHEEK</p><h2>Alle nummers</h2></div>
+          <button id="refresh-library" class="secondary">↻ Vernieuwen</button>
+        </div>
+        <div class="search-wrap"><span>⌕</span><input id="song-search" type="search" placeholder="Zoek een nummer..."></div>
+        <p id="library-status" class="status">Muziekbibliotheek laden...</p>
+        <div id="song-list" class="song-list"></div>
+      </section>
+
+      <section id="radio-view" class="view hidden">
+        <div class="radio-hero">
+          <div>
+            <p class="eyebrow">ÉÉN RADIO. IEDEREEN LUISTERT.</p>
+            <h1>Archief Radio</h1>
+            <p class="muted">Luister samen, chat samen en bepaal met stemmen wat hierna speelt.</p>
+            <span class="live-pill"><i class="live-dot"></i> GEZAMENLIJKE SESSIE</span>
+          </div>
+          <div class="radio-disc">◉</div>
+        </div>
+        <div class="radio-grid">
+          <div class="panel now-playing">
+            <p class="eyebrow">NU OP DE RADIO</p>
+            <div class="now-track">
+              <div id="radio-cover" class="cover-placeholder">♫</div>
+              <div class="track-meta"><h2 id="radio-track-name">Nog geen nummer</h2><p id="radio-track-sub" class="muted">Kies een nummer om de radio te starten.</p></div>
+            </div>
+            <audio id="radio-audio" preload="metadata"></audio>
+            <div class="progress"><span id="radio-progress"></span></div>
+            <div class="player-controls">
+              <span id="radio-current-time">0:00</span>
+              <button id="radio-play" class="play-button" title="Afspelen / pauzeren">▶</button>
+              <span id="radio-duration">0:00</span>
+            </div>
+            <p id="radio-status" class="status">Radio maakt verbinding...</p>
+          </div>
+          <div class="panel vote-panel">
+            <div class="section-heading compact"><div><p class="eyebrow">NA DIT NUMMER</p><h2>Stemronde</h2></div><span class="vote-icon">↗</span></div>
+            <p id="vote-description" class="muted">Stem op welk nummer hierna moet spelen.</p>
+            <div id="vote-list" class="vote-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="chat-panel">
+      <div class="chat-header"><div><p class="eyebrow">DE COMMUNITY</p><h2>Chat</h2></div><span class="online-label"><i class="live-dot"></i> LIVE</span></div>
+      <div id="chat-messages" class="chat-messages"><div class="empty-state">Nog geen berichten. Begin het gesprek.</div></div>
+      <form id="chat-form" class="chat-form">
+        <textarea id="chat-input" rows="2" maxlength="1500" placeholder="Stuur een bericht..." required></textarea>
+        <div class="chat-tools">
+          <label class="upload-button" title="Afbeelding toevoegen">＋<input id="chat-image" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+          <span id="image-name" class="tiny muted"></span>
+          <button class="send-button" type="submit">Verstuur ↗</button>
+        </div>
+      </form>
+    </aside>
+  </div>
+
+  <div id="profile-modal" class="modal hidden">
+    <form id="profile-form" class="modal-card">
+      <button type="button" class="modal-close" id="profile-close">×</button>
+      <p class="eyebrow">JOUW ACCOUNT</p><h2>Profiel aanpassen</h2>
+      <label>Gebruikersnaam<input id="profile-name" maxlength="24" required placeholder="Jouw naam"></label>
+      <label>Profielfoto <input id="profile-image" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+      <p class="tiny muted">Profielfoto is optioneel. Maximaal 3 MB.</p>
+      <button class="primary" type="submit">Opslaan</button>
+      <p id="profile-message" class="status"></p>
+    </form>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
