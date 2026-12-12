@@ -6,8 +6,13 @@ const personalAudio = $("personal-audio");
 
 let user = null, profile = null, songs = [], currentView = "library";
 let radioState = null, voted = false, channel = null, presenceChannel = null;
-let personalIndex = -1, libraryInterval = null, votingInterval = null;
-let starting = false, radioWantsPlay = true, seeking = false, finishingVoting = false, voteClock = null;
+let personalIndex = -1, libraryInterval = null;
+let starting = false, seeking = false, advancingRadio = false;
+let radioMuted = false, radioNormalVolume = 0.8;
+function updateRadioVolume() {
+  // Personal music only mutes this browser's radio output. It never pauses the shared stream.
+  radioAudio.volume = (radioMuted || !personalAudio.paused) ? 0 : radioNormalVolume;
+}
 
 const fallbackAvatar = "data:image/svg+xml," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" rx="40" fill="#26382b"/><text x="40" y="52" text-anchor="middle" font-size="38" fill="#1ed760">☺</text></svg>`
@@ -169,7 +174,6 @@ async function loadLibrary() {
     $("library-status").textContent = `${songs.length} nummers gevonden in ${cfg.MUSIC_FOLDER || "music/"}`;
     renderSongs();
     if (radioState?.current_path) syncRadioTrack();
-    renderVotes();
   } catch(e) {
     console.error(e);
     $("library-status").textContent = "Muziek laden mislukt: " + e.message;
@@ -220,8 +224,8 @@ $("personal-volume").addEventListener("input",e=>personalAudio.volume=Number(e.t
 $("personal-seek").addEventListener("input",e=>{seeking=true;if(Number.isFinite(personalAudio.duration))personalAudio.currentTime=Number(e.target.value)/1000*personalAudio.duration;});
 $("personal-seek").addEventListener("change",()=>seeking=false);
 personalAudio.volume=.8;
-personalAudio.addEventListener("play",()=>{$("personal-play").textContent="Ⅱ";$("personal-art").classList.add("is-playing");renderSongs();});
-personalAudio.addEventListener("pause",()=>{$("personal-play").textContent="▶";$("personal-art").classList.remove("is-playing");renderSongs();});
+personalAudio.addEventListener("play",()=>{$("personal-play").textContent="Ⅱ";$("personal-art").classList.add("is-playing");updateRadioVolume();renderSongs();});
+personalAudio.addEventListener("pause",()=>{$("personal-play").textContent="▶";$("personal-art").classList.remove("is-playing");updateRadioVolume();renderSongs();});
 personalAudio.addEventListener("timeupdate",()=>{
   $("personal-current").textContent=fmt(personalAudio.currentTime);
   if(!seeking && Number.isFinite(personalAudio.duration)) $("personal-seek").value=Math.round(personalAudio.currentTime/personalAudio.duration*1000);
@@ -229,40 +233,30 @@ personalAudio.addEventListener("timeupdate",()=>{
 personalAudio.addEventListener("loadedmetadata",()=>{$("personal-duration").textContent=fmt(personalAudio.duration);});
 personalAudio.addEventListener("ended",()=>{if(songs.length)playSong((personalIndex+1)%songs.length);});
 
-$("radio-play").addEventListener("click", async()=>{
-  if (!radioState?.current_path) return toast("De radio heeft nog geen nummer.");
-  if (!["playing","paused"].includes(radioState.status)) return;
-  const action = radioState.status === "playing" ? "pause" : "resume";
-  const position = Number.isFinite(radioAudio.currentTime)
-    ? radioAudio.currentTime
-    : Number(radioState.position_seconds || 0);
-  const button = $("radio-play");
-  button.disabled = true;
-  const {error} = await supabase.rpc("archive_set_radio_playback", {
-    p_action: action,
-    p_position_seconds: position
-  });
-  button.disabled = false;
-  if (error) return toast(error.message);
-  await loadRadioState();
+$("radio-play").title="Lokaal radio-geluid aan/uit";
+$("radio-play").setAttribute("aria-label","Lokaal radio-geluid aan/uit");
+$("radio-play").addEventListener("click",()=>{
+  radioMuted=!radioMuted;
+  updateRadioVolume();
+  // A click is also a browser gesture: retry playback if autoplay was blocked.
+  if(radioAudio.paused && radioState?.status==="playing") radioAudio.play().catch(()=>toast("Klik nogmaals om de radio te starten."));
+  $("radio-play").textContent=radioMuted?"×":"♫";
 });
-radioAudio.addEventListener("play",()=>{$("radio-play").textContent="Ⅱ";$("radio-cover").classList.add("is-playing");});
-radioAudio.addEventListener("pause",()=>{$("radio-play").textContent="▶";$("radio-cover").classList.remove("is-playing");});
+radioAudio.addEventListener("play",()=>{$("radio-cover").classList.add("is-playing");});
+radioAudio.addEventListener("pause",()=>{$("radio-cover").classList.remove("is-playing");});
 radioAudio.addEventListener("timeupdate",()=>{
   const p=radioAudio.duration?radioAudio.currentTime/radioAudio.duration*100:0;
   $("radio-progress").style.width=p+"%";
   $("radio-current-time").textContent=fmt(radioAudio.currentTime);
 });
 radioAudio.addEventListener("loadedmetadata",()=>{$("radio-duration").textContent=fmt(radioAudio.duration);});
-radioAudio.addEventListener("ended",openVoting);
+radioAudio.addEventListener("ended",advanceRadio);
 
 async function loadRadioState() {
   const {data,error}=await supabase.from("radio_state").select("*").eq("id",1).maybeSingle();
   if(error){$("radio-status").textContent="Radio-database niet beschikbaar: "+error.message;return;}
   radioState=data;
   syncRadioTrack();
-  updateVoteClock();
-  renderVotes();
 }
 function syncRadioTrack() {
   if(!radioState?.current_path) {
@@ -275,92 +269,45 @@ function syncRadioTrack() {
   $("radio-track-sub").textContent="Archief Radio · gezamenlijke luistersessie";
   if(!song){$("radio-status").textContent="Nummer staat niet in de huidige bibliotheek.";return;}
   if(radioAudio.dataset.path!==song.path || radioAudio.dataset.roundId!==radioState.round_id) {
-    radioAudio.pause();
     radioAudio.dataset.path=song.path;
     radioAudio.dataset.roundId=radioState.round_id;
     radioAudio.src=song.url;
     radioAudio.load();
     radioAudio.addEventListener("loadedmetadata",()=>{
-      if(radioState?.status==="paused") {
-        radioAudio.currentTime=Math.max(0,Number(radioState.position_seconds||0));
-      } else {
-        const elapsed=radioState?.started_at?Math.max(0,(Date.now()-new Date(radioState.started_at).getTime())/1000):0;
-        if(Number.isFinite(radioAudio.duration) && elapsed<radioAudio.duration) radioAudio.currentTime=elapsed;
+      const state=radioState;
+      if(!state || state.current_path!==song.path) return;
+      const elapsed=state.started_at?Math.max(0,(Date.now()-new Date(state.started_at).getTime())/1000):0;
+      if(Number.isFinite(radioAudio.duration) && elapsed>=radioAudio.duration) {
+        advanceRadio();
+        return;
       }
-      if(radioState?.status==="playing") radioAudio.play().catch(()=>{});
+      if(Number.isFinite(radioAudio.duration)) radioAudio.currentTime=elapsed;
+      if(state.status==="playing") radioAudio.play().catch(()=>{$("radio-status").textContent="Klik op het radio-geluid om afspelen in deze browser toe te staan.";});
     },{once:true});
   } else if(radioState.status==="playing" && radioAudio.paused) {
     radioAudio.play().catch(()=>{});
-  } else if(radioState.status==="paused") {
-    if(!radioAudio.paused) radioAudio.pause();
-    if(Number.isFinite(Number(radioState.position_seconds))) {
-      radioAudio.currentTime=Math.max(0,Number(radioState.position_seconds));
-    }
   }
-  if(radioState.status!=="playing" && !radioAudio.paused) radioAudio.pause();
-  $("radio-status").textContent=radioState.status==="voting"?"Stemronde geopend. Er kan gestemd worden.":radioState.status==="paused"?"Gezamenlijke radio gepauzeerd.":radioState.status==="playing"?"Radio gesynchroniseerd.":"Radio staat stil.";
-  $("radio-play").disabled=!["playing","paused"].includes(radioState.status);
+  // Never pause the shared radio because of a local preference or personal playback.
+  $("radio-status").textContent=radioState.status==="playing"?"Radio speelt · automatisch shuffle":"Radio wordt klaargemaakt…";
+  updateRadioVolume();
+  $("radio-play").disabled=false;
 }
-async function openVoting() {
-  if(!radioState || radioState.status!=="playing") return;
-  const {error}=await supabase.rpc("archive_open_voting",{p_round_id:radioState.round_id});
-  if(error){$("radio-status").textContent=error.message;return;}
-  await loadRadioState();
-  toast("Stemronde geopend! Je hebt 30 seconden om te stemmen.");
-}
-function updateVoteClock() {
-  const voting = radioState?.status === "voting";
-  const phase = $("vote-phase"), countdown = $("vote-countdown"), fill = $("vote-timer-fill");
-  if (!voting) {
-    phase.textContent = "WACHT OP HET EINDE VAN HET NUMMER";
-    countdown.textContent = "--:--";
-    fill.style.width = "0%";
-    return;
-  }
-  const opened = new Date(radioState.updated_at).getTime();
-  const remaining = Math.max(0, 30000 - (Date.now() - opened));
-  countdown.textContent = `0:${String(Math.ceil(remaining / 1000)).padStart(2,"0")}`;
-  phase.textContent = remaining > 0 ? "STEMRONDE ACTIEF" : "UITSLAG WORDT VERWERKT";
-  fill.style.width = `${Math.min(100, ((30000 - remaining) / 30000) * 100)}%`;
-}
-async function maybeFinishVoting() {
-  updateVoteClock();
-  if (!radioState || radioState.status !== "voting" || finishingVoting) return;
-  const opened = new Date(radioState.updated_at).getTime();
-  if (!Number.isFinite(opened) || Date.now() - opened < 30000) return;
-  finishingVoting = true;
-  const {data,error} = await supabase.rpc("archive_finish_voting");
-  finishingVoting = false;
-  if (!error) {
-    await loadRadioState();
-    toast(data ? `Stemronde gesloten. Volgende nummer: ${data.split("/").pop()}` : "Stemronde gesloten. Het volgende nummer start.");
-  } else if (!/geen actieve stemronde|no active voting/i.test(error.message || "")) {
-    console.warn("Stemronde afronden:", error.message);
-  }
-}
-
-async function renderVotes() {
-  const list=$("vote-list"); list.replaceChildren();
-  if(!songs.length){list.innerHTML='<div class="empty-state">Voeg eerst nummers toe aan music/.</div>';return;}
-  if(!radioState?.round_id){$("vote-description").textContent="De radio is nog niet gestart.";return;}
-  const {data:votes,error}=await supabase.from("radio_votes").select("track_path,user_id").eq("round_id",radioState.round_id);
-  if(error){$("vote-description").textContent="Stemmen laden mislukt: "+error.message;return;}
-  const counts={}; (votes||[]).forEach(v=>counts[v.track_path]=(counts[v.track_path]||0)+1);
-  const mine=(votes||[]).find(v=>v.user_id===user.id);
-  voted=!!mine;
-  $("vote-description").textContent=radioState.status==="voting"?(voted?"Je hebt al gestemd. De uitslag volgt na de stemronde.":"Stem op het nummer dat hierna moet spelen."):"Stemmen worden geopend zodra het huidige nummer is afgelopen.";
-  const ordered=[...songs].sort((a,b)=>(counts[b.path]||0)-(counts[a.path]||0)||a.name.localeCompare(b.name));
-  ordered.forEach(s=>{
-    const b=document.createElement("button"); b.className="vote-option"+(mine?.track_path===s.path?" selected":"");
-    const strong=document.createElement("strong");strong.textContent=s.name;
-    const span=document.createElement("span");span.textContent=`${counts[s.path]||0} stemmen`;
-    b.append(strong,span);b.disabled=radioState.status!=="voting"||voted;b.addEventListener("click",()=>castVote(s.path));list.append(b);
+async function advanceRadio() {
+  if(advancingRadio || !radioState || radioState.status!=="playing" || !songs.length) return;
+  advancingRadio=true;
+  const previous=radioState.current_path;
+  let choices=songs.filter(song=>song.path!==previous);
+  if(!choices.length) choices=songs;
+  const next=choices[Math.floor(Math.random()*choices.length)];
+  const expectedRound=radioState.round_id;
+  const {data,error}=await supabase.rpc("archive_advance_radio",{
+    p_expected_round_id:expectedRound,
+    p_next_track_path:next.path
   });
-}
-async function castVote(path) {
-  const {error}=await supabase.rpc("archive_cast_vote",{p_track_path:path});
-  if(error){toast(error.message);return;}
-  voted=true;toast("Stem uitgebracht.");await renderVotes();
+  advancingRadio=false;
+  if(error){console.warn("Automatisch volgend radionummer:",error.message);$("radio-status").textContent="Volgend nummer starten mislukt: "+error.message;return;}
+  // Other listeners may have advanced first; always read the authoritative shared state.
+  await loadRadioState();
 }
 
 $("chat-form").addEventListener("submit",sendMessage);
@@ -440,7 +387,6 @@ function subscribe() {
       if(data)addMessage(data);
     })
     .on("postgres_changes",{event:"*",schema:"public",table:"radio_state"},async()=>{await loadRadioState();})
-    .on("postgres_changes",{event:"*",schema:"public",table:"radio_votes"},renderVotes)
     .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},()=>{if(currentView==="people")loadPeople();})
     .subscribe();
   if(presenceChannel)supabase.removeChannel(presenceChannel);
@@ -468,7 +414,7 @@ async function start() {
     await Promise.all([loadLibrary(),loadMessages(),loadRadioState()]);
     subscribe();
     if(!libraryInterval)libraryInterval=setInterval(loadLibrary,300000);
-    if(!votingInterval)votingInterval=setInterval(maybeFinishVoting,1000);
+
   } finally {starting=false;}
 }
 supabase.auth.onAuthStateChange((event,session)=>{
@@ -483,11 +429,10 @@ supabase.auth.onAuthStateChange((event,session)=>{
     if(presenceChannel)supabase.removeChannel(presenceChannel);
     channel=null;presenceChannel=null;
     personalAudio.pause();
-    radioWantsPlay=false;
     radioAudio.pause();
     if(libraryInterval){clearInterval(libraryInterval);libraryInterval=null;}
-    if(votingInterval){clearInterval(votingInterval);votingInterval=null;}
-    radioState=null; updateVoteClock();
+
+    radioState=null;
     showAuth();
   }
 });
