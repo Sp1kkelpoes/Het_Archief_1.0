@@ -1,4 +1,4 @@
-﻿name: Generate music library
+name: Generate music library
 
 on:
   push:
@@ -12,6 +12,12 @@ on:
 permissions:
   contents: write
 
+# Serialize library generation runs. The retry loop below also handles
+# commits pushed by the upload process while this workflow is running.
+concurrency:
+  group: generate-music-library-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   generate:
     runs-on: ubuntu-latest
@@ -19,10 +25,25 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Generate music.json
+      - name: Generate and publish music.json safely
         run: |
-          python3 - <<'PY'
+          set -e
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for attempt in 1 2 3 4 5; do
+            echo "Music library sync attempt ${attempt}/5"
+
+            # Always rebuild from the latest main so a concurrent upload
+            # cannot be lost or overwritten by an older workflow checkout.
+            git fetch origin main
+            git reset --hard origin/main
+
+            python3 - <<'PY'
           import json
           from pathlib import Path
 
@@ -47,17 +68,30 @@ jobs:
           ]
 
           Path("music.json").write_text(
-              json.dumps(songs, ensure_ascii=False, indent=2),
+              json.dumps(songs, ensure_ascii=False, indent=2) + "\\n",
               encoding="utf-8"
           )
 
           print(f"{len(songs)} nummers gevonden.")
           PY
 
-      - name: Commit music.json
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add music.json
-          git diff --cached --quiet || git commit -m "Update music library"
-          git push
+            git add music.json
+
+            if git diff --cached --quiet; then
+              echo "music.json is already up to date."
+              exit 0
+            fi
+
+            git commit -m "Update music library"
+
+            if git push origin HEAD:main; then
+              echo "Music library published successfully."
+              exit 0
+            fi
+
+            echo "main changed during push; retrying with the newest version..."
+            sleep 2
+          done
+
+          echo "Could not publish music.json after 5 attempts."
+          exit 1
