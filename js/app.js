@@ -1094,7 +1094,7 @@ function renderMentionSuggestions(query){
 }
 async function updateMentionSuggestions(){
   const input=$("chat-input"),before=input.value.slice(0,input.selectionStart);
-  const match=before.match(/(^|\s)@([^\\n]{0,24})$/);
+  const match=before.match(/(^|\s)@([^\n]{0,24})$/);
   if(!match){hideMentionSuggestions();return;}
   await getMentionCandidates();
   const current=$("chat-input").value.slice(0,$("chat-input").selectionStart).match(/(^|\s)@([^\n]{0,24})$/);
@@ -1115,7 +1115,7 @@ function handleMentionKeydown(event){
   if(!picker||picker.classList.contains("hidden"))return;
   if(event.key==="ArrowDown"||event.key==="ArrowUp"){
     event.preventDefault();mentionActiveIndex=(mentionActiveIndex+(event.key==="ArrowDown"?1:-1)+mentionMatches.length)%mentionMatches.length;
-    renderMentionSuggestions($("chat-input").value.slice(0,$("chat-input").selectionStart).match(/@([^\n]{0,24})$/)?.[1]||"");
+    renderMentionSuggestions($("chat-input").value.slice(0,$("chat-input").selectionStart).match(/@([^\n]{0,24})$/)?.[1]?.trim()||"");
   }else if(event.key==="Enter"||event.key==="Tab"){
     event.preventDefault();selectMention(mentionActiveIndex);
   }else if(event.key==="Escape")hideMentionSuggestions();
