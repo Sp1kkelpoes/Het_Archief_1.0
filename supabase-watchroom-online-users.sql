@@ -27,7 +27,7 @@ begin
     from public.watchroom_votes v
     join public.watchroom_state s on s.current_item_id=v.item_id
    where s.id=1;
-  needed := greatest(1,ceil(greatest(online_total,1)/2.0)::integer);
+  needed := greatest(1,floor(greatest(online_total,1)/2.0)::integer + 1);
   return jsonb_build_object('current',current_row,'queue',queue_rows,'online',online_total,'votes',vote_total,'needed',needed);
 end;
 $$;
@@ -57,7 +57,7 @@ begin
     from public.site_admissions
    where last_seen > clock_timestamp()-interval '75 seconds';
   online_total := greatest(online_total,1);
-  needed := greatest(1,ceil(online_total/2.0)::integer);
+  needed := greatest(1,floor(online_total/2.0)::integer + 1);
 
   select count(*)::integer into vote_total
     from public.watchroom_votes
