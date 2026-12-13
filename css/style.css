@@ -893,3 +893,22 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 /* Clickable links in every chat message */
 .message-text a.gem-source-link{color:#8edca0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;overflow-wrap:anywhere;cursor:pointer}
 .message-text a.gem-source-link:hover{color:#c1ffd0}
+
+/* Chat replies and message actions */
+.message-actions{display:flex;gap:3px;margin-left:4px;opacity:.35;transition:opacity .15s}
+.chat-message:hover .message-actions,.message-actions:focus-within{opacity:1}
+.message-action{background:transparent;color:#aab9ad;border:1px solid transparent;border-radius:5px;padding:2px 5px;font-size:13px;line-height:1.2}
+.message-action:hover{background:#243329;color:#dfffe7;border-color:#3a5140}
+.message-action.message-delete:hover{color:#ffaaa3;background:#38201e;border-color:#69413d}
+.chat-replying{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;margin-bottom:8px;border-left:3px solid var(--green);border-radius:6px;background:#1a2a1e}
+.chat-replying>div{display:grid;gap:3px;min-width:0}
+.chat-replying strong{font-size:10px;color:#b9f5c5}
+.chat-replying span{font-size:11px;color:#b6c4ba;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-replying>button{background:transparent;color:#b7c5ba;font-size:20px}
+.message-reply-preview{display:grid;gap:2px;text-align:left;max-width:100%;margin-top:7px;padding:6px 9px;border-left:2px solid #6d9e78;border-radius:4px;background:#19271d;color:#b8c8bc;cursor:pointer}
+.message-reply-preview strong{font-size:10px;color:#a9e8b6}
+.message-reply-preview span{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.message-reply-preview:hover{background:#22372a}
+.message-reply-loading{display:block;font-size:9px;color:#78897c;margin-top:5px}
+.chat-message.message-highlight{background:#203b28;outline:1px solid #69b879;border-radius:9px;padding:7px;margin:-7px;animation:reply-highlight 2.2s ease}
+@keyframes reply-highlight{0%,100%{background:transparent}25%,75%{background:#294b32}}
