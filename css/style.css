@@ -773,3 +773,5 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .profile-crop-banner{background-size:cover;cursor:grab;touch-action:none;user-select:none}
 .profile-crop-avatar img.is-cropping,.profile-crop-banner.is-cropping{cursor:grabbing}
 .person-card>img,.public-profile-avatar,.chat-message .avatar,.friend-row img,.admin-user-row>img{image-rendering:auto;object-fit:cover}
+
+.profile-crop-banner{height:auto;aspect-ratio:3.2;min-height:0;max-height:none}
