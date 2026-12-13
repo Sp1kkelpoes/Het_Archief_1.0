@@ -78,8 +78,10 @@ function setChatOpen(open) {
   if (navTab) {
     navTab.setAttribute("aria-expanded", String(open));
     navTab.classList.toggle("active", open);
-    const stateLabel = navTab.querySelector(".chat-nav-state");
-    if (stateLabel) stateLabel.textContent = open ? "Sluiten" : "Openen";
+    const arrow = navTab.querySelector(".chat-nav-arrow");
+    if (arrow) arrow.textContent = open ? "×" : "↗";
+    navTab.setAttribute("aria-label", open ? "Chat sluiten" : "Chat openen");
+    navTab.removeAttribute("title");
   }
 
   const toggle = $("chat-toggle");

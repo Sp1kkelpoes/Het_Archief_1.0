@@ -522,3 +522,49 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
     justify-content: center !important;
   }
 }
+/* Definitieve chatknop: alleen een statusicoon */
+.chat-nav-link {
+  display: inline-flex !important;
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  max-width: 36px !important;
+  height: 36px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 0 !important;
+  font-size: 0 !important;
+  overflow: hidden !important;
+}
+
+.chat-nav-link .chat-nav-label,
+.chat-nav-link .chat-nav-state,
+.chat-nav-link .chat-nav-icon {
+  display: none !important;
+}
+
+.chat-nav-link::after {
+  content: none !important;
+  display: none !important;
+}
+
+.chat-nav-arrow {
+  display: inline-flex !important;
+  font-size: 22px !important;
+  line-height: 1 !important;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 650px) {
+  .sidebar nav .chat-nav-link {
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    height: 36px !important;
+    padding: 0 !important;
+  }
+}
