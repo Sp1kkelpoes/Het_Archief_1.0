@@ -155,8 +155,10 @@ async function startPlayer(item, offset) {
 }
 
 async function advanceEnded(itemId) {
-  const { error } = await client.rpc("watchroom_advance_ended", { p_item_id: itemId });
-  if (error) setStatus("Volgende video starten mislukt: " + error.message);
+  // Elke ingelogde kijker stemt automatisch wanneer de video natuurlijk eindigt.
+  // Dezelfde gebruiker kan per video maar één stem uitbrengen.
+  const { error } = await client.rpc("watchroom_vote_skip", { p_item_id: itemId });
+  if (error) setStatus("Video automatisch afronden mislukt: " + error.message);
   else await fetchSnapshot();
 }
 
