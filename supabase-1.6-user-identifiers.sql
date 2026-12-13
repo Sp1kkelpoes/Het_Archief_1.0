@@ -44,7 +44,7 @@ as $$
 begin
   if tg_op = 'UPDATE' then
     new.public_id := old.public_id;
-  elsif new.public_id is null or new.public_id = '' then
+  else
     new.public_id := public.generate_profile_public_id();
   end if;
   return new;
