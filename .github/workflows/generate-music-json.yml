@@ -68,7 +68,7 @@ jobs:
           ]
 
           Path("music.json").write_text(
-              json.dumps(songs, ensure_ascii=False, indent=2) + "\\n",
+              json.dumps(songs, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8"
           )
 
