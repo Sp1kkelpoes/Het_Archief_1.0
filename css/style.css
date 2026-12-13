@@ -597,3 +597,8 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .watchroom-queue-info strong{font-size:12px;overflow-wrap:anywhere}
 .watchroom-queue-info small{font-size:9px;color:var(--muted);letter-spacing:1px}
 @media(max-width:850px){.watchroom-layout{grid-template-columns:1fr}}
+
+.watchroom-volume-control{display:flex;align-items:center;gap:9px;min-width:170px;flex:1;font-size:12px;color:var(--muted)}
+.watchroom-volume-control input{width:100%;min-width:70px;accent-color:var(--green);cursor:pointer}
+.watchroom-volume-control output{min-width:34px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text)}
+@media(max-width:520px){.watchroom-volume-control{order:3;flex-basis:100%}}
