@@ -742,6 +742,9 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .notifications-heading{display:flex;align-items:center;justify-content:space-between;padding:14px 15px;border-bottom:1px solid var(--line)}
 .notifications-heading strong{font:700 15px 'Space Grotesk'}
 .notifications-heading .text-button{padding:5px 0}
+.notifications-heading-actions{display:flex;align-items:center;gap:12px}
+.notifications-close{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;padding:0;border:1px solid #3a4b3e;border-radius:9px;background:#1b2920;color:#f4faf5;font-size:25px;line-height:1;font-weight:400;cursor:pointer}
+.notifications-close:hover{background:#294332;border-color:#6a9272}
 .notifications-list{max-height:410px;overflow:auto;padding:6px 10px}
 .notification-item{padding:12px 10px;border-bottom:1px solid #26342a;border-radius:7px}
 .notification-item:last-child{border-bottom:0}
