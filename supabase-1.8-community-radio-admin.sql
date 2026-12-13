@@ -2,7 +2,17 @@
 begin;
 
 alter table public.profiles
-  add column if not exists profile_tags text[] not null default '{}';
+ add column if not exists profile_tags text[] not null default '{}',
+ add column if not exists avatar_position text not null default '50% 50%',
+ add column if not exists banner_position text not null default '50% 50%';
+drop policy if exists "Admins upload profile banners" on storage.objects;
+create policy "Admins upload profile banners" on storage.objects for insert to authenticated with check (bucket_id='profile-banners' and public.archive_is_admin());
+drop policy if exists "Admins update profile banners" on storage.objects;
+create policy "Admins update profile banners" on storage.objects for update to authenticated using (bucket_id='profile-banners' and public.archive_is_admin()) with check (bucket_id='profile-banners' and public.archive_is_admin());
+drop policy if exists "Admins upload avatars" on storage.objects;
+create policy "Admins upload avatars" on storage.objects for insert to authenticated with check (bucket_id='avatars' and public.archive_is_admin());
+drop policy if exists "Admins update avatars" on storage.objects;
+create policy "Admins update avatars" on storage.objects for update to authenticated using (bucket_id='avatars' and public.archive_is_admin());
 
 create or replace function public.archive_admin_set_profile_tags(
   p_target_user_id uuid,
@@ -104,4 +114,21 @@ grant execute on function public.archive_admin_radio_skip(uuid) to authenticated
 grant execute on function public.archive_admin_radio_reshuffle(text[]) to authenticated;
 grant execute on function public.archive_admin_radio_force_next(text,text[]) to authenticated;
 
+create or replace function public.archive_admin_update_profile(
+ p_target_user_id uuid,p_username text,p_bio text,p_avatar_url text,p_banner_url text,
+ p_avatar_position text default '50% 50%',p_banner_position text default '50% 50%'
+) returns void language plpgsql security definer set search_path=public as $
+declare target_role text;
+begin
+ if not public.archive_is_admin() then raise exception 'Geen toestemming.'; end if;
+ select role into target_role from public.profiles where id=p_target_user_id;
+ if target_role is null then raise exception 'Gebruiker niet gevonden.'; end if;
+ if target_role='owner' then raise exception 'Het ownerprofiel kan niet door admins worden aangepast.'; end if;
+ if target_role='admin' and not public.archive_is_owner() then raise exception 'Alleen de owner kan adminprofielen aanpassen.'; end if;
+ if length(trim(coalesce(p_username,'')))<1 or length(p_username)>24 or length(coalesce(p_bio,''))>240 then raise exception 'Gebruikersnaam of bio heeft een ongeldige lengte.'; end if;
+ update public.profiles set username=trim(p_username),bio=coalesce(p_bio,''),avatar_url=nullif(p_avatar_url,''),
+ banner_url=nullif(p_banner_url,''),avatar_position=coalesce(nullif(p_avatar_position,''),'50% 50%'),
+ banner_position=coalesce(nullif(p_banner_position,''),'50% 50%'),updated_at=now() where id=p_target_user_id;
+end $;
+grant execute on function public.archive_admin_update_profile(uuid,text,text,text,text,text,text) to authenticated;
 commit;
