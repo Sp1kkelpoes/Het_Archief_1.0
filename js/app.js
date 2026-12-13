@@ -81,6 +81,9 @@ function setChatOpen(open) {
     navTab.classList.toggle("chat-is-open", open);
     navTab.setAttribute("aria-label", open ? "Chat sluiten" : "Chat openen");
     navTab.removeAttribute("title");
+    navTab.classList.toggle("chat-is-open", open);
+    navTab.setAttribute("aria-label", open ? "Chat sluiten" : "Chat openen");
+    navTab.removeAttribute("title");
     const arrow = navTab.querySelector(".chat-nav-arrow");
     if (arrow) arrow.textContent = open ? "×" : "↗";
     navTab.setAttribute("aria-label", open ? "Chat sluiten" : "Chat openen");
