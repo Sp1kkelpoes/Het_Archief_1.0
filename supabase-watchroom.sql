@@ -99,7 +99,7 @@ begin
    where s.id=1;
   select coalesce(jsonb_agg(to_jsonb(q) order by q.shuffle_order), '[]'::jsonb)
     into queue_rows from public.watchroom_queue q where q.status='pending';
-  select count(*)::integer into online_total from public.watchroom_presence where last_seen > now()-interval '45 seconds';
+  select count(*)::integer into online_total from public.site_admissions where last_seen > clock_timestamp()-interval '75 seconds';
   select count(*)::integer into vote_total from public.watchroom_votes v join public.watchroom_state s on s.current_item_id=v.item_id where s.id=1;
   needed := greatest(1,ceil(greatest(online_total,1)/2.0)::integer);
   return jsonb_build_object('current',current_row,'queue',queue_rows,'online',online_total,'votes',vote_total,'needed',needed);
@@ -122,7 +122,7 @@ begin
   select current_item_id into current_id from public.watchroom_state where id=1;
   if current_id is distinct from p_item_id then raise exception 'Deze video is niet meer actief.'; end if;
   insert into public.watchroom_votes(item_id,user_id) values(p_item_id,auth.uid()) on conflict do nothing;
-  select count(*)::integer into online_total from public.watchroom_presence where last_seen > now()-interval '45 seconds';
+  select count(*)::integer into online_total from public.site_admissions where last_seen > clock_timestamp()-interval '75 seconds';
   online_total := greatest(online_total,1);
   needed := greatest(1,ceil(online_total/2.0)::integer);
   select count(*)::integer into vote_total from public.watchroom_votes where item_id=p_item_id;
