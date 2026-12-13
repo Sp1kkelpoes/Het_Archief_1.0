@@ -67,7 +67,18 @@ Deno.serve(async (req: Request) => {
   };
 
   if (body.action === "rename") {
-    if (typeof body.path !== "string" || !/^music\/[\w\u0080-\uFFFF .()'!&,\[\]-]+\.(mp3|webm|mp4)$/i.test(body.path)) {
+    // Validate the folder and extension, but do not restrict valid Unicode/special
+    // characters in existing filenames. The exact path is checked against music.json below.
+    const requestedPath = body.path;
+    const requestedFile = typeof requestedPath === "string" ? requestedPath.slice("music/".length) : "";
+    if (
+      typeof requestedPath !== "string" ||
+      !requestedPath.startsWith("music/") ||
+      !requestedFile ||
+      requestedFile.includes("/") ||
+      requestedFile.includes("\\") ||
+      !/\.(mp3|webm|mp4)$/i.test(requestedFile)
+    ) {
       return json({ error: "Ongeldig muziekbestand." }, 400);
     }
     if (typeof body.name !== "string") return json({ error: "Vul een nieuwe naam in." }, 400);
