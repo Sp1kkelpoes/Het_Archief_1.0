@@ -1,5 +1,5 @@
 -- Het Archief 3.3: maak standaardnamen veilig uniek, ook bij gelijktijdige registraties.
--- Voer deze migratie EENMALIG uit in Supabase SQL Editor.
+-- Voer deze bijgewerkte migratie opnieuw uit in Supabase SQL Editor.
 
 begin;
 
@@ -12,11 +12,12 @@ as $$
 declare
   candidate text;
 begin
-  -- Een controle vooraf alleen is niet voldoende: twee gelijktijdige
-  -- registraties kunnen dezelfde vrije naam kiezen. Vang de unieke-indexfout
-  -- op en genereer dan een nieuwe code.
+  -- Gebruik de ingebouwde PostgreSQL UUID-generator. gen_random_bytes()
+  -- vereist pgcrypto en is niet in iedere Supabase-installatie beschikbaar
+  -- via de lege search_path van deze security-definerfunctie.
   loop
-    candidate := 'Archiefgebruiker-' || substr(encode(gen_random_bytes(4), 'hex'), 1, 7);
+    candidate := 'Archiefgebruiker-' ||
+      substr(replace(pg_catalog.gen_random_uuid()::text, '-', ''), 1, 7);
     begin
       insert into public.profiles (id, username, joined_at)
       values (new.id, candidate, new.created_at)
@@ -24,7 +25,7 @@ begin
       return new;
     exception
       when unique_violation then
-        -- Alleen de username-index kan hier normaal botsen. Probeer opnieuw.
+        -- Bij een naamconflict een nieuwe willekeurige code proberen.
         null;
     end;
   end loop;
