@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
       .select("content,is_gem,user_id,created_at")
       .not("content", "is", null)
       .order("created_at", { ascending: false })
-      .limit(12);
+      ;
     if (historyError) console.warn("GEM kon chatgeschiedenis niet laden:", historyError.message);
 
     const context = (history || []).reverse().map((m: any) => {
