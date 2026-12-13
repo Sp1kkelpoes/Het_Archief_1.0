@@ -1150,8 +1150,8 @@ function bindCropPreview(prefix,initial="50% 50%"){
   stage.addEventListener("pointermove",event=>{
     if(!dragging)return;
     const box=stage.getBoundingClientRect(),factor=Math.max(.25,Number(zoom.value)||1);
-    x.value=String(Math.max(0,Math.min(100,Number(x.value)-(event.clientX-lastX)*50/(box.width*factor)*factor)));
-    y.value=String(Math.max(0,Math.min(100,Number(y.value)-(event.clientY-lastY)*50/(box.height*factor)*factor)));
+    x.value=String(Math.max(0,Math.min(100,Number(x.value)-(event.clientX-lastX)*50/(box.width*factor))));
+    y.value=String(Math.max(0,Math.min(100,Number(y.value)-(event.clientY-lastY)*50/(box.height*factor))));
     lastX=event.clientX;lastY=event.clientY;update();
   });
   const stop=()=>{dragging=false;stage.classList.remove("is-cropping");};
