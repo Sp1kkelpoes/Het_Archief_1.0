@@ -457,7 +457,7 @@ async function loadLibrary() {
 }
 
 window.addEventListener("archive:music-uploaded", () => loadLibrary());
-window.addEventListener("archive:music-cover-updated",event=>{const {path,cover_url}=event.detail||{};const song=songs.find(item=>item.path===path);if(!song)return;song.cover_url=cover_url||null;if(songs[personalIndex]?.path===path)setPersonalPlayerCover(song.cover_url);renderSongs();});
+window.addEventListener("archive:music-cover-updated",event=>{const {path,cover_url}=event.detail||{};const song=songs.find(item=>item.path===path);if(!song)return;song.cover_url=cover_url||null;if(songs[personalIndex]?.path===path)setPersonalPlayerCover(song.cover_url);if(radioState?.current_path===path)setRadioCover(song.cover_url);renderSongs();});
 
 // A rename changes metadata only. Update visible titles immediately without
 // touching either audio element or restarting the current radio stream.
@@ -728,6 +728,23 @@ function syncRadioPosition(force=false) {
   });
 }
 
+function setRadioCover(url) {
+  const cover=$("radio-cover");
+  if(!cover)return;
+  cover.replaceChildren();
+  if(url){
+    const img=document.createElement("img");
+    img.className="radio-cover-image";
+    img.src=url;
+    img.alt="Albumcover";
+    img.loading="lazy";
+    img.onerror=()=>{cover.replaceChildren();cover.textContent="♫";};
+    cover.append(img);
+  } else {
+    cover.textContent="♫";
+  }
+}
+
 function syncRadioTrack() {
   if(!radioState?.current_path) {
     $("radio-track-name").textContent="Nog geen nummer";
@@ -736,6 +753,7 @@ function syncRadioTrack() {
   }
   const song=songs.find(s=>s.path===radioState.current_path);
   $("radio-track-name").textContent=song?.name || radioState.current_path.split("/").pop();
+  setRadioCover(song?.cover_url);
   $("radio-track-sub").textContent="Archief Radio · gezamenlijke luistersessie";
   if(!song){$("radio-status").textContent="Nummer staat niet in de huidige bibliotheek.";return;}
 
