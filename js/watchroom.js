@@ -65,6 +65,22 @@ function updateRemainingTime() {
   if (fill) fill.style.width = Math.min(100, Math.max(0, current / duration * 100)) + "%";
 }
 
+function canPlayWatchroomAudio() {
+  const app = window.ArchiveApp;
+  if (!app || $w("watchroom-view")?.classList.contains("hidden")) return false;
+  try { return localStorage.getItem(app.audioOwnerKey || "archive-audio-owner") === app.audioTabId; }
+  catch { return false; }
+}
+
+function applyEffectiveMute() {
+  const shouldMute = muted || !canPlayWatchroomAudio();
+  const video = $w("watchroom-mp4");
+  if (video) video.muted = shouldMute;
+  if (ytPlayer?.mute && ytPlayer?.unMute) { if (shouldMute) ytPlayer.mute(); else ytPlayer.unMute(); }
+  const button = $w("watchroom-sound");
+  if (button) button.textContent = shouldMute ? "Geluid aan" : "Dempen";
+}
+
 function setStatus(message) {
   const node = $w("watchroom-status");
   if (node) node.textContent = message;
@@ -156,7 +172,7 @@ async function startPlayer(item, offset) {
   if (item.provider === "mp4") {
     stage.innerHTML = '<video id="watchroom-mp4" class="watchroom-media" autoplay playsinline disablepictureinpicture></video>';
     const video = $w("watchroom-mp4");
-    video.muted = muted;
+    video.muted = muted || !canPlayWatchroomAudio();
     video.volume = localVolume;
     video.src = item.url;
     video.addEventListener("loadedmetadata", () => {
@@ -178,13 +194,13 @@ async function startPlayer(item, offset) {
     if (activeItemId !== item.id) return;
     ytPlayer = new window.YT.Player("watchroom-player", {
       videoId: id,
-      playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, start: Math.floor(offset), mute: 1 },
+      playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, start: Math.floor(offset), mute: !canPlayWatchroomAudio() || muted },
       events: {
         onReady: event => {
           const iframe = event.target.getIframe?.();
           if (iframe) { iframe.style.pointerEvents = "none"; iframe.setAttribute("tabindex", "-1"); }
           event.target.setVolume(Math.round(localVolume * 100));
-          if (muted) event.target.mute(); else event.target.unMute();
+          if (muted || !canPlayWatchroomAudio()) event.target.mute(); else event.target.unMute();
           event.target.playVideo();
           if (ytCountdownTimer) clearInterval(ytCountdownTimer);
           ytCountdownTimer = setInterval(() => {
@@ -278,13 +294,12 @@ function applyLocalVolume() {
   localVolume = Math.max(0, Math.min(1, value / 100));
   muted = value === 0;
   const video = $w("watchroom-mp4");
-  if (video) { video.volume = localVolume; video.muted = muted; }
+  if (video) { video.volume = localVolume; video.muted = muted || !canPlayWatchroomAudio(); }
   if (ytPlayer?.setVolume) {
     ytPlayer.setVolume(value);
-    if (muted) ytPlayer.mute(); else ytPlayer.unMute();
+    if (muted || !canPlayWatchroomAudio()) ytPlayer.mute(); else ytPlayer.unMute();
   }
-  const button = $w("watchroom-sound");
-  if (button) button.textContent = muted ? "Geluid aan" : "Dempen";
+  applyEffectiveMute();
   const label = $w("watchroom-volume-value");
   if (label) label.textContent = value + "%";
 }
@@ -300,8 +315,7 @@ function toggleLocalSound() {
     ytPlayer.setVolume(Math.round(localVolume * 100));
     if (muted) ytPlayer.mute(); else ytPlayer.unMute();
   }
-  const button = $w('watchroom-sound');
-  if (button) button.textContent = muted ? 'Geluid aan' : 'Dempen';
+  applyEffectiveMute();
 }
 
 function startSync() {
@@ -347,4 +361,9 @@ function init() {
 window.addEventListener("archive:ready", init);
 window.addEventListener("archive:view-changed", event => {
   if (event.detail?.view === "watchroom") init();
+  applyEffectiveMute();
+});
+window.addEventListener("archive:audio-owner-changed", applyEffectiveMute);
+window.addEventListener("storage", event => {
+  if (event.key === (window.ArchiveApp?.audioOwnerKey || "archive-audio-owner")) applyEffectiveMute();
 });
