@@ -665,8 +665,9 @@ radioAudio.addEventListener("loadedmetadata",()=>{$("radio-duration").textConten
 radioAudio.addEventListener("ended",advanceRadio);
 
 async function loadRadioState() {
-  // Read state and database clock in one round trip. Every browser uses the
-  // same Supabase clock rather than trusting its own PC clock.
+  // The radio tables and RPC are authenticated-only. Visibility changes can
+  // fire before the auth session has finished restoring, so never query as anon.
+  if (!user) return;
   const sequence = ++radioLoadSequence;
   const {data,error}=await supabase.rpc("archive_get_radio_sync");
   if(error){
