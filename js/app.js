@@ -457,6 +457,7 @@ async function loadLibrary() {
 }
 
 window.addEventListener("archive:music-uploaded", () => loadLibrary());
+window.addEventListener("archive:music-cover-updated",event=>{const {path,cover_url}=event.detail||{};const song=songs.find(item=>item.path===path);if(!song)return;song.cover_url=cover_url||null;if(songs[personalIndex]?.path===path)setPersonalPlayerCover(song.cover_url);renderSongs();});
 
 // A rename changes metadata only. Update visible titles immediately without
 // touching either audio element or restarting the current radio stream.
