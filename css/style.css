@@ -573,3 +573,27 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .shuffle-queue-row{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:10px;padding:9px 7px;border-radius:7px}
 .shuffle-queue-row:hover{background:#18231b}
 .shuffle-queue-row .song-title{white-space:normal;overflow-wrap:anywhere}
+
+
+/* Archief Watchroom */
+.watchroom-hero{background:radial-gradient(circle at 85% 20%,#315d78 0,transparent 36%),linear-gradient(120deg,#1b2e3b,#111b14 75%)}
+.watchroom-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:16px}
+.watchroom-main-panel{min-width:0}
+.watchroom-side{display:grid;align-content:start;gap:16px;min-width:0}
+.watchroom-side h2{font:700 19px 'Space Grotesk';margin:0 0 15px}
+.watchroom-player-stage{width:100%;aspect-ratio:16/9;background:#050806;border:1px solid #29372d;border-radius:11px;overflow:hidden;margin:15px 0}
+.watchroom-media,.watchroom-player-placeholder{width:100%;height:100%;display:block;border:0}
+.watchroom-player-placeholder{display:grid;place-items:center;color:var(--muted);font-size:13px}
+.watchroom-media{object-fit:contain;background:#000}
+.watchroom-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.watchroom-controls button{min-height:39px}
+.watchroom-add-form{display:grid;gap:9px}
+.watchroom-add-form input{width:100%;min-width:0;background:#0c120e;border:1px solid #2d3b31;border-radius:8px;padding:12px;color:white;outline:none}
+.watchroom-queue{display:grid;gap:5px;max-height:430px;overflow:auto}
+.watchroom-queue-row{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:center;padding:10px 8px;border-radius:8px}
+.watchroom-queue-row:hover{background:#1a241d}
+.watchroom-queue-number{color:var(--green);font-size:11px}
+.watchroom-queue-info{display:grid;gap:3px;min-width:0}
+.watchroom-queue-info strong{font-size:12px;overflow-wrap:anywhere}
+.watchroom-queue-info small{font-size:9px;color:var(--muted);letter-spacing:1px}
+@media(max-width:850px){.watchroom-layout{grid-template-columns:1fr}}
