@@ -48,11 +48,63 @@ Deno.serve(async (req: Request) => {
   const { data: authData, error: authError } = await db.auth.getUser(jwt);
   if (authError || !authData.user) return json({ error: "Je moet ingelogd zijn om muziek te uploaden." }, 401);
 
-  let body: { filename?: string; content?: string };
+  let body: { action?: string; path?: string; name?: string; filename?: string; content?: string };
   try {
     body = await req.json();
   } catch {
     return json({ error: "Ongeldige uploadgegevens." }, 400);
+  }
+
+  const owner = "sp1kkelpoes";
+  const repo = "Het_Archief_1.0";
+  const branch = "main";
+  const apiBase = `https://api.github.com/repos/${owner}/${repo}`;
+  const headers = {
+    "Accept": "application/vnd.github+json",
+    "Authorization": `Bearer ${githubToken}`,
+    "X-GitHub-Api-Version": "2022-11-28",
+    "Content-Type": "application/json"
+  };
+
+  if (body.action === "rename") {
+    if (typeof body.path !== "string" || !/^music\/[\w\u0080-\uFFFF .()'!&,\[\]-]+\.(mp3|webm|mp4)$/i.test(body.path)) {
+      return json({ error: "Ongeldig muziekbestand." }, 400);
+    }
+    if (typeof body.name !== "string") return json({ error: "Vul een nieuwe naam in." }, 400);
+    const cleanName = body.name.normalize("NFKC")
+      .replace(/\.(mp3|webm|mp4)$/i, "")
+      .replace(/[\/\\]/g, "")
+      .replace(/[^\p{L}\p{N} ._()'!&,-]/gu, "")
+      .trim().replace(/\s+/g, " ").slice(0, 100);
+    if (!cleanName) return json({ error: "De naam is ongeldig." }, 400);
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const manifestResponse = await fetch(`${apiBase}/contents/music.json?ref=${branch}`, { headers });
+      if (!manifestResponse.ok) return json({ error: "Muzieklijst ophalen mislukt." }, 502);
+      const manifestFile = await manifestResponse.json();
+      const library = JSON.parse(new TextDecoder().decode(decodeBase64(manifestFile.content || "")));
+      if (!Array.isArray(library)) return json({ error: "Ongeldige muzieklijst." }, 500);
+      const song = library.find((entry: { path?: string }) => entry.path === body.path);
+      if (!song) return json({ error: "Dit nummer staat niet (meer) in de muzieklijst." }, 404);
+
+      song.name = cleanName;
+      const updatedBytes = new TextEncoder().encode(JSON.stringify(library, null, 2) + "\n");
+      const saveResponse = await fetch(`${apiBase}/contents/music.json`, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({
+          message: `Wijzig muzieknaam: ${cleanName}`,
+          content: encodeBase64(updatedBytes),
+          sha: manifestFile.sha,
+          branch
+        })
+      });
+      if (saveResponse.ok) return json({ success: true, name: cleanName });
+      if (saveResponse.status !== 409 && saveResponse.status !== 422) {
+        return json({ error: `Naam wijzigen mislukt (HTTP ${saveResponse.status}).` }, 502);
+      }
+    }
+    return json({ error: "De muzieklijst veranderde tegelijk. Probeer het nog een keer." }, 409);
   }
 
   if (typeof body.filename !== "string" || typeof body.content !== "string") {
@@ -84,18 +136,7 @@ Deno.serve(async (req: Request) => {
   if (bytes.length === 0) return json({ error: "Het bestand is leeg." }, 400);
   if (bytes.length > 20 * 1024 * 1024) return json({ error: "Maximale bestandsgrootte is 20 MB." }, 413);
 
-  const owner = "sp1kkelpoes";
-  const repo = "Het_Archief_1.0";
-  const branch = "main";
   const filename = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}-${safeName}`;
-  const apiBase = `https://api.github.com/repos/${owner}/${repo}`;
-  const headers = {
-    "Accept": "application/vnd.github+json",
-    "Authorization": `Bearer ${githubToken}`,
-    "X-GitHub-Api-Version": "2022-11-28",
-    "Content-Type": "application/json"
-  };
-
   try {
     const uploadResponse = await fetch(`${apiBase}/contents/music/${encodeURIComponent(filename)}`, {
       method: "PUT",
@@ -140,7 +181,7 @@ Deno.serve(async (req: Request) => {
       }
 
       library.push({
-        name: filename,
+        name: safeName.replace(/\.(mp3|webm|mp4)$/i, ""),
         path: `music/${filename}`,
         url: `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/music/${encodeURIComponent(filename)}`
       });
