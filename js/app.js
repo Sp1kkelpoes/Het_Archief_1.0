@@ -1003,14 +1003,30 @@ async function showFollowList(mode){
 $("public-followers").addEventListener("click",()=>showFollowList("followers"));
 $("public-following").addEventListener("click",()=>showFollowList("following"));
 
+let mentionCandidates=null, mentionCandidatesPromise=null, mentionMatches=[], mentionActiveIndex=0;
 function appendMessageText(element, content, linkify=false) {
   if(!linkify){element.textContent=content;return;}
-  const pattern=/https?:\/\/[^\s<>"']+|(^|[^\w@])(@[A-Za-z0-9_]{1,24})/gm;
+  const candidates=[...(mentionCandidates||[])].filter(p=>p.username&&p.id).sort((a,b)=>b.username.length-a.username.length);
+  const pattern=/https?:\\/\\/[^\\s<>"']+|@/g;
   let lastIndex=0,match;
   while((match=pattern.exec(content))!==null){
-    element.append(document.createTextNode(content.slice(lastIndex,match.index)));
-    if(match[0].startsWith("http")){
-      const raw=match[0],clean=raw.replace(/[.,!?;:)\]]+$/,"");
+    const isUrl=match[0].startsWith("http"), at=match.index;
+    let mention=null;
+    if(!isUrl){
+      const previous=content[at-1]||"";
+      if(previous&&!/[\\s([{]/.test(previous))continue;
+      const tail=content.slice(at+1);
+      mention=candidates.find(person=>{
+        const name=person.username;
+        if(tail.slice(0,name.length).toLocaleLowerCase("nl-NL")!==name.toLocaleLowerCase("nl-NL"))return false;
+        const next=tail[name.length]||"";
+        return !next||!/[\\p{L}\\p{N}_]/u.test(next);
+      });
+      if(!mention)continue;
+    }
+    element.append(document.createTextNode(content.slice(lastIndex,at)));
+    if(isUrl){
+      const raw=match[0],clean=raw.replace(/[.,!?;:)\\]]+$/,"");
       try{
         const url=new URL(clean);
         if(url.protocol==="https:"||url.protocol==="http:"){
@@ -1018,20 +1034,26 @@ function appendMessageText(element, content, linkify=false) {
           element.append(document.createTextNode(raw.slice(clean.length)));
         }else element.append(document.createTextNode(raw));
       }catch{element.append(document.createTextNode(raw));}
+      lastIndex=at+raw.length;
     }else{
-      if(match[1])element.append(document.createTextNode(match[1]));
-      const mention=document.createElement("button");mention.type="button";mention.className="chat-mention chat-mention-link";mention.textContent=match[2];mention.title="Bekijk profiel";mention.setAttribute("aria-label","Open profiel van "+match[2].slice(1));mention.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openMentionProfile(match[2].slice(1));});element.append(mention);
+      const button=document.createElement("button");
+      button.type="button";button.className="chat-mention chat-mention-link";
+      button.textContent="@"+mention.username;button.title="Bekijk profiel";
+      button.setAttribute("aria-label","Open profiel van "+mention.username);
+      button.addEventListener("click",event=>{
+        event.preventDefault();event.stopPropagation();
+        openMentionProfile(mention.id);
+      });
+      element.append(button);
+      lastIndex=at+1+mention.username.length;
+      pattern.lastIndex=lastIndex;
     }
-    lastIndex=match.index+match[0].length;
   }
   element.append(document.createTextNode(content.slice(lastIndex)));
 }
-let mentionCandidates=null, mentionCandidatesPromise=null, mentionMatches=[], mentionActiveIndex=0;
-async function openMentionProfile(username){
-  const {data,error}=await supabase.from("profiles").select("id").ilike("username",String(username)).maybeSingle();
-  if(error){console.warn("Profiel via chatmention openen:",error.message);toast("Profiel kon niet worden geopend.");return;}
-  if(!data?.id){toast("Gebruiker niet gevonden.");return;}
-  await showPublicProfile(data.id);
+async function openMentionProfile(profileId){
+  if(!profileId){toast("Gebruiker niet gevonden.");return;}
+  await showPublicProfile(profileId);
 }
 async function getMentionCandidates(){
   if(mentionCandidates)return mentionCandidates;
@@ -1039,7 +1061,7 @@ async function getMentionCandidates(){
     mentionCandidatesPromise=(async()=>{
       const {data,error}=await supabase.from("profiles").select("id,username").not("username","is",null).order("username",{ascending:true}).limit(500);
       if(error){console.warn("Gebruikers voor mentions laden:",error.message);return [];}
-      mentionCandidates=(data||[]).filter(p=>p.id!==user?.id&&p.username).map(p=>({id:p.id,username:p.username,kind:"user"}));
+      mentionCandidates=(data||[]).filter(p=>p.username).map(p=>({id:p.id,username:p.username,kind:"user"}));
       return mentionCandidates;
     })();
   }
@@ -1072,12 +1094,12 @@ function renderMentionSuggestions(query){
 }
 async function updateMentionSuggestions(){
   const input=$("chat-input"),before=input.value.slice(0,input.selectionStart);
-  const match=before.match(/(^|\s)@([A-Za-z0-9_]*)$/);
+  const match=before.match(/(^|\s)@([^\\n]{0,24})$/);
   if(!match){hideMentionSuggestions();return;}
   await getMentionCandidates();
   const current=$("chat-input").value.slice(0,$("chat-input").selectionStart).match(/(^|\s)@([A-Za-z0-9_]*)$/);
   if(!current)return;
-  mentionActiveIndex=0;renderMentionSuggestions(current[2]);
+  mentionActiveIndex=0;renderMentionSuggestions(current[2].trim());
 }
 function selectMention(index){
   const input=$("chat-input"),before=input.value.slice(0,input.selectionStart),after=input.value.slice(input.selectionStart);
@@ -1622,6 +1644,7 @@ async function start() {
     showApp();
     startAdmissionHeartbeat();
     await getProfile();
+    await getMentionCandidates();
     await Promise.all([loadLibrary(),loadMessages(),loadRadioState(),getMyChatMute()]);
     subscribe();
     window.dispatchEvent(new Event("archive:ready"));
