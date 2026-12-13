@@ -829,7 +829,7 @@ async function showPublicProfile(id) {
   if(!id)return;
   openPublicProfileId=id;
   await loadFriendData();
-  const {data,error}=await supabase.from("profiles").select("id,username,public_id,bio,avatar_url,banner_url,avatar_position,banner_position,profile_tags,updated_at,role").eq("id",id).maybeSingle();
+  const {data,error}=await supabase.from("profiles").select("id,username,public_id,bio,avatar_url,banner_url,avatar_position,banner_position,profile_tags,profile_tag_colors,updated_at,role").eq("id",id).maybeSingle();
   if(error||!data){toast("Profiel kon niet worden geladen.");return;}
   $("public-profile-avatar").src=data.avatar_url||fallbackAvatar;
   $("public-profile-avatar").style.objectPosition=data.avatar_position||"50% 50%";
@@ -841,7 +841,7 @@ async function showPublicProfile(id) {
   addRoleBadge($("public-profile-name"),data.role);
   $("public-profile-id").textContent=data.public_id?"Accountcode: #"+data.public_id:"Accountcode wordt geladen...";
   $("public-profile-bio").textContent=data.bio||"Deze gebruiker heeft nog geen bio toegevoegd.";
-  $("public-profile-tags").replaceChildren();addProfileTags($("public-profile-tags"),data.profile_tags);
+  $("public-profile-tags").replaceChildren();addProfileTags($("public-profile-tags"),data.profile_tags,data.profile_tag_colors);
   $("public-profile-date").textContent="Laatst bijgewerkt: "+new Date(data.updated_at).toLocaleDateString("nl-NL");
   await updatePublicFriendButton(id);
   await loadPublicFollowData(id);
@@ -878,7 +878,7 @@ async function showFollowList(mode){
   if(error){list.textContent="Lijst laden mislukt: "+error.message;return;}
   const ids=(data||[]).map(row=>row[column]);
   if(!ids.length){list.textContent=mode==="followers"?"Nog geen volgers.":"Volgt nog niemand.";return;}
-  const {data:profiles}=await supabase.from("profiles").select("id,username,avatar_url,avatar_position,profile_tags,role").in("id",ids);
+  const {data:profiles}=await supabase.from("profiles").select("id,username,avatar_url,avatar_position,profile_tags,profile_tag_colors,role").in("id",ids);
   const byId=new Map((profiles||[]).map(p=>[p.id,p]));
   ids.forEach(id=>{
     const p=byId.get(id);if(!p)return;
@@ -1103,7 +1103,7 @@ async function updatePublicFriendButton(id) {
 async function loadPeople() {
   $("people-status").textContent="Profielen laden...";
   await loadFriendData();
-  const {data,error}=await supabase.from("profiles").select("id,username,public_id,bio,avatar_url,banner_url,avatar_position,banner_position,profile_tags,updated_at,role").order("username",{ascending:true}).limit(200);
+  const {data,error}=await supabase.from("profiles").select("id,username,public_id,bio,avatar_url,banner_url,avatar_position,banner_position,profile_tags,profile_tag_colors,updated_at,role").order("username",{ascending:true}).limit(200);
   if(error){$("people-status").textContent="Gebruikers laden mislukt: "+error.message;return;}
   peopleCache=data||[];
   renderPeople();
@@ -1138,7 +1138,7 @@ function renderPeople() {
 async function loadAdminUsers(){
   if(!isAdmin())return;
   $("admin-status").textContent="Gebruikers laden...";
-  const {data,error}=await supabase.from("profiles").select("id,public_id,username,bio,avatar_url,banner_url,avatar_position,banner_position,profile_tags,role").order("username",{ascending:true}).limit(500);
+  const {data,error}=await supabase.from("profiles").select("id,public_id,username,bio,avatar_url,banner_url,avatar_position,banner_position,profile_tags,profile_tag_colors,role").order("username",{ascending:true}).limit(500);
   if(error){$("admin-status").textContent="Laden mislukt: "+error.message;return;}
   adminUsersCache.splice(0,adminUsersCache.length,...(data||[]));renderAdminUsers();
   $("admin-status").textContent=adminUsersCache.length+" gebruikers";
