@@ -42,6 +42,47 @@ const toast = msg => {
   toast.timer = setTimeout(() => $("toast").classList.remove("show"), 2600);
 };
 
+// Persoonlijk notificatiecentrum
+let notificationChannel = null;
+async function loadNotifications(){
+  if(!user)return;
+  const list=$("notifications-list");
+  if(!list)return;
+  const {data,error}=await supabase.from("notifications").select("id,kind,title,message,created_at,read_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(30);
+  if(error){list.textContent="Meldingen laden mislukt. Voer SQL 2.0 uit.";return;}
+  list.replaceChildren();
+  const unread=(data||[]).filter(n=>!n.read_at).length;
+  $("notification-count").textContent=unread>99?"99+":String(unread);
+  $("notification-count").classList.toggle("hidden",unread===0);
+  if(!data?.length){const empty=document.createElement("p");empty.className="tiny muted";empty.textContent="Je hebt nog geen meldingen.";list.append(empty);return;}
+  data.forEach(n=>{
+    const item=document.createElement("article");item.className="notification-item"+(n.read_at?"":" unread");
+    const title=document.createElement("strong");title.textContent=n.title;
+    const message=document.createElement("p");message.textContent=n.message;
+    const date=document.createElement("small");date.textContent=new Date(n.created_at).toLocaleString("nl-NL",{dateStyle:"short",timeStyle:"short"});
+    item.append(title,message,date);list.append(item);
+  });
+}
+async function markNotificationsRead(){
+  if(!user)return;
+  const {error}=await supabase.from("notifications").update({read_at:new Date().toISOString()}).eq("user_id",user.id).is("read_at",null);
+  if(error){toast("Meldingen konden niet worden bijgewerkt.");return;}
+  await loadNotifications();
+}
+$("notifications-toggle")?.addEventListener("click",async()=>{
+  const menu=$("notifications-menu"),open=menu.classList.contains("hidden");
+  menu.classList.toggle("hidden",!open);
+  $("notifications-toggle").setAttribute("aria-expanded",String(open));
+  if(open)await loadNotifications();
+});
+$("notifications-read-all")?.addEventListener("click",markNotificationsRead);
+document.addEventListener("click",event=>{
+  if(!event.target.closest(".notification-wrap")){
+    $("notifications-menu")?.classList.add("hidden");
+    $("notifications-toggle")?.setAttribute("aria-expanded","false");
+  }
+});
+
 const fmt = s => Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00";
 const configReady = () => cfg.SUPABASE_URL?.startsWith("https://") && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_URL.includes("YOUR-") && !cfg.SUPABASE_ANON_KEY.includes("YOUR_");
 
@@ -334,6 +375,7 @@ async function saveProfile(e) {
   $("profile-modal").classList.add("hidden");
   toast("Profiel opgeslagen.");
   loadPeople();
+  loadNotifications();
 }
 
 function updateProfileUI() {
@@ -359,6 +401,7 @@ async function getProfile() {
     if (!createError && created) profile = created;
   }
   updateProfileUI();
+  loadNotifications();
 }
 
 async function loadLibrary() {
