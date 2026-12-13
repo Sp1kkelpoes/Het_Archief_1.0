@@ -42,7 +42,9 @@ security definer
 set search_path = public
 as $$
 begin
-  if new.public_id is null or new.public_id = '' then
+  if tg_op = 'UPDATE' then
+    new.public_id := old.public_id;
+  elsif new.public_id is null or new.public_id = '' then
     new.public_id := public.generate_profile_public_id();
   end if;
   return new;
