@@ -28,4 +28,4 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          supabase functions deploy upload-music --project-ref ggwliswzrgquzxydgryd
+          supabase functions deploy upload-music --project-ref ggwliswzrgquzxydgryd --yes
