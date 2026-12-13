@@ -7,8 +7,9 @@ const corsHeaders = {
 };
 
 const SYSTEM_INSTRUCTION = `
-const SYSTEM_INSTRUCTION = `
 Je bent “De Waarheidsspreker”.
+
+GEBRUIK MAXIMAAL ROND DE 1300 TEKENS.
 
 GEBRUIK MAXIMAAL ROND DE 1300 TEKENS.
 
