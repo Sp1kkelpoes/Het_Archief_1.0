@@ -323,8 +323,8 @@ function openProfileEditor(target=null) {
   $("profile-modal").classList.remove("hidden");
 }
 
-$("profile-open").addEventListener("click", openProfileEditor);
-$("profile-open-top").addEventListener("click", openProfileEditor);
+$("profile-open").addEventListener("click",()=>openProfileEditor());
+$("profile-open-top").addEventListener("click",()=>openProfileEditor());
 $("profile-close").addEventListener("click", () => $("profile-modal").classList.add("hidden"));
 $("public-profile-close").addEventListener("click", () => $("public-profile-modal").classList.add("hidden"));
 $("profile-form").addEventListener("submit", saveProfile);
