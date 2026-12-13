@@ -867,3 +867,13 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 #radio-cover{position:relative;overflow:hidden;contain:paint;flex:0 0 88px;width:88px;height:88px;min-width:88px;min-height:88px}
 #radio-cover .radio-cover-image{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:center;overflow:hidden}
 @media(max-width:650px){.personal-art{width:36px;height:36px;min-width:36px;min-height:36px;flex-basis:36px}#radio-cover{flex-basis:88px}}
+
+/* Drag-only crop frames */
+#profile-modal .crop-drag-hint{margin:0 auto 8px;text-align:center;color:#a8b8ac;font-size:11px;line-height:1.5}
+#profile-modal .crop-stage{touch-action:none;cursor:grab}
+#profile-modal .crop-stage.is-cropping{cursor:grabbing}
+#profile-modal .crop-stage-avatar img,#profile-modal .crop-stage-banner img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;display:block;object-fit:cover;object-position:50% 50%;pointer-events:none;user-select:none;-webkit-user-drag:none}
+#profile-modal .crop-stage-banner{height:auto!important;max-height:190px;aspect-ratio:3.2/1;background:none}
+#profile-modal .crop-stage-banner img{border-radius:10px}
+#profile-modal .crop-grid{z-index:2}
+#profile-modal .crop-editor{overflow:hidden}
