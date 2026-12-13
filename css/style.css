@@ -461,12 +461,19 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
     display: flex !important;
     flex: 1 1 auto !important;
     min-width: 0 !important;
+    max-width: 100% !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
     justify-content: flex-start !important;
-    gap: 2px !important;
+    gap: 4px !important;
+    scrollbar-width: thin !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
   }
 
   .sidebar nav .chat-nav-link {
-    order: 999 !important;
+    order: 0 !important;
     display: inline-flex !important;
     flex: 0 0 38px !important;
     width: 38px !important;
