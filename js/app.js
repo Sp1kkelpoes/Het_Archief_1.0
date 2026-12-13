@@ -255,7 +255,11 @@ $("logout-btn").addEventListener("click", async () => {
 function openProfileEditor() {
   $("profile-name").value = profile?.username || "";
   $("profile-bio").value = profile?.bio || "";
+  $("profile-email").value = user?.email || "";
+  $("profile-banner").value = "";
+  $("profile-image").value = "";
   $("profile-message").textContent = "";
+  $("account-message").textContent = "";
   $("profile-modal").classList.remove("hidden");
 }
 
@@ -264,6 +268,19 @@ $("profile-open-top").addEventListener("click", openProfileEditor);
 $("profile-close").addEventListener("click", () => $("profile-modal").classList.add("hidden"));
 $("public-profile-close").addEventListener("click", () => $("public-profile-modal").classList.add("hidden"));
 $("profile-form").addEventListener("submit", saveProfile);
+$("profile-email-save").addEventListener("click", async()=>{
+  const email=$("profile-email").value.trim();
+  if(!email||email===user.email)return $("account-message").textContent="Vul een ander e-mailadres in.";
+  const {error}=await supabase.auth.updateUser({email});
+  $("account-message").textContent=error?friendlyAuthError(error):"Controleer je nieuwe e-mailadres om de wijziging te bevestigen.";
+});
+$("profile-password-save").addEventListener("click", async()=>{
+  const password=$("profile-new-password").value;
+  if(password.length<8)return $("account-message").textContent="Gebruik minimaal 8 tekens.";
+  const {error}=await supabase.auth.updateUser({password});
+  $("account-message").textContent=error?friendlyAuthError(error):"Wachtwoord bijgewerkt.";
+  if(!error)$("profile-new-password").value="";
+});
 $("refresh-library").addEventListener("click", loadLibrary);
 $("refresh-people").addEventListener("click", loadPeople);
 $("song-search").addEventListener("input", renderSongs);
@@ -277,6 +294,7 @@ async function saveProfile(e) {
   if (!username) return;
   if (username.length > 24 || bio.length > 240) return $("profile-message").textContent = "Gebruikersnaam of bio is te lang.";
   let avatar_url = profile?.avatar_url || null;
+  let banner_url = profile?.banner_url || null;
   const file = $("profile-image").files[0];
   if (file) {
     if (file.size > 3 * 1024 * 1024) return $("profile-message").textContent = "Afbeelding is groter dan 3 MB.";
@@ -286,7 +304,16 @@ async function saveProfile(e) {
     if (up.error) return $("profile-message").textContent = up.error.message;
     avatar_url = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
   }
-  const {data,error} = await supabase.from("profiles").upsert({id:user.id,username,bio,avatar_url,updated_at:new Date().toISOString()}).select().single();
+  const bannerFile = $("profile-banner").files[0];
+  if (bannerFile) {
+    if (bannerFile.size > 5 * 1024 * 1024) return $("profile-message").textContent = "Banner is groter dan 5 MB.";
+    if (!["image/png","image/jpeg","image/webp"].includes(bannerFile.type)) return $("profile-message").textContent = "Banner moet PNG, JPG of WebP zijn.";
+    const path = user.id + "/" + Date.now() + "-" + bannerFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    const up = await supabase.storage.from("profile-banners").upload(path,bannerFile,{upsert:true});
+    if (up.error) return $("profile-message").textContent = up.error.message;
+    banner_url = supabase.storage.from("profile-banners").getPublicUrl(path).data.publicUrl;
+  }
+  const {data,error} = await supabase.from("profiles").upsert({id:user.id,username,bio,avatar_url,banner_url,updated_at:new Date().toISOString()}).select().single();
   if (error) return $("profile-message").textContent = error.message;
   profile = data;
   updateProfileUI();
@@ -780,12 +807,15 @@ function safeTime(v){return new Date(v).toLocaleTimeString("nl-NL",{hour:"2-digi
 
 async function showPublicProfile(id) {
   if(!id)return;
-  const {data,error}=await supabase.from("profiles").select("id,username,bio,avatar_url,updated_at").eq("id",id).maybeSingle();
+  const {data,error}=await supabase.from("profiles").select("id,username,bio,avatar_url,banner_url,updated_at").eq("id",id).maybeSingle();
   if(error||!data){toast("Profiel kon niet worden geladen.");return;}
   $("public-profile-avatar").src=data.avatar_url||fallbackAvatar;
+  $("public-profile-banner").style.backgroundImage=data.banner_url?'url("'+data.banner_url+'")':"none";
+  $("public-profile-banner").classList.toggle("has-banner",!!data.banner_url);
   $("public-profile-name").textContent=data.username||"Archiefgebruiker";
   $("public-profile-bio").textContent=data.bio||"Deze gebruiker heeft nog geen bio toegevoegd.";
   $("public-profile-date").textContent="Laatst bijgewerkt: "+new Date(data.updated_at).toLocaleDateString("nl-NL");
+  await updatePublicFriendButton(id);
   $("public-profile-modal").classList.remove("hidden");
 }
 
@@ -905,16 +935,90 @@ async function loadMessages() {
 }
 
 let peopleCache=[];
+let friendRows=[];
+
+async function loadFriendData() {
+  const {data,error}=await supabase.from("friend_requests").select("id,sender_id,receiver_id,status,created_at").or("sender_id.eq."+user.id+",receiver_id.eq."+user.id).order("created_at",{ascending:false});
+  if(error){$("friends-status").textContent="Vrienden laden mislukt: "+error.message;return;}
+  friendRows=data||[];
+  renderFriendData();
+}
+
+function renderFriendData() {
+  const friends=$("friends-list"),incoming=$("friend-requests-list");
+  friends.replaceChildren(); incoming.replaceChildren();
+  const accepted=friendRows.filter(x=>x.status==="accepted");
+  const pending=friendRows.filter(x=>x.status==="pending" && x.receiver_id===user.id);
+  $("friends-count").textContent=String(accepted.length);
+  const renderUsers=async (target,rows,kind)=>{
+    if(!rows.length){target.innerHTML=kind==="friend"?'<p class="tiny muted">Je hebt nog geen vrienden toegevoegd.</p>':'<p class="tiny muted">Geen openstaande verzoeken.</p>';return;}
+    const {data}=await supabase.from("profiles").select("id,username,avatar_url").in("id",rows.map(x=>x.id));
+    const byId=new Map((data||[]).map(x=>[x.id,x]));
+    rows.forEach(row=>{
+      const p=byId.get(row.id); if(!p)return;
+      const item=document.createElement("div"); item.className="friend-row";
+      const img=document.createElement("img"); img.src=p.avatar_url||fallbackAvatar; img.alt="";
+      const name=document.createElement("button"); name.className="friend-name"; name.textContent=p.username||"Archiefgebruiker"; name.addEventListener("click",()=>showPublicProfile(p.id));
+      item.append(img,name);
+      if(kind==="incoming"){
+        const accept=document.createElement("button"); accept.className="secondary friend-action"; accept.textContent="Accepteren"; accept.addEventListener("click",()=>respondFriendRequest(row.requestId,"accepted"));
+        const decline=document.createElement("button"); decline.className="secondary friend-action"; decline.textContent="Weigeren"; decline.addEventListener("click",()=>removeFriend(row.requestId)); item.append(accept,decline);
+      } else {
+        const remove=document.createElement("button"); remove.className="secondary friend-action"; remove.textContent="Verwijderen"; remove.addEventListener("click",()=>removeFriend(row.requestId)); item.append(remove);
+      }
+      target.append(item);
+    });
+  };
+  renderUsers(friends,accepted.map(x=>({id:x.sender_id===user.id?x.receiver_id:x.sender_id,requestId:x.id})),"friend");
+  renderUsers(incoming,pending.map(x=>({id:x.sender_id,requestId:x.id})),"incoming");
+  $("friends-status").textContent=accepted.length+" vrienden · "+pending.length+" verzoeken";
+}
+
+async function respondFriendRequest(id,status) {
+  const {error}=await supabase.from("friend_requests").update({status,updated_at:new Date().toISOString()}).eq("id",id);
+  if(error){toast("Verzoek bijwerken mislukt: "+error.message);return;}
+  await loadFriendData();
+}
+
+async function removeFriend(id) {
+  const {error}=await supabase.from("friend_requests").delete().eq("id",id);
+  if(error){toast("Verwijderen mislukt: "+error.message);return;}
+  await loadFriendData();
+}
+
+async function sendFriendRequest(id) {
+  if(!id||id===user.id)return;
+  const existing=friendRows.find(x=>(x.sender_id===user.id&&x.receiver_id===id)||(x.sender_id===id&&x.receiver_id===user.id));
+  if(existing){
+    if(existing.status==="accepted"){toast("Jullie zijn al vrienden.");return;}
+    if(existing.receiver_id===user.id){await respondFriendRequest(existing.id,"accepted");toast("Vriendschapsverzoek geaccepteerd.");return;}
+    toast("Je verzoek staat al open.");return;
+  }
+  const {error}=await supabase.from("friend_requests").insert({sender_id:user.id,receiver_id:id,status:"pending"});
+  if(error){toast("Verzoek versturen mislukt: "+error.message);return;}
+  toast("Vriendschapsverzoek verstuurd."); await loadFriendData(); updatePublicFriendButton(id);
+}
+
+async function updatePublicFriendButton(id) {
+  const button=$("public-profile-friend"); if(!button)return;
+  if(id===user.id){button.classList.add("hidden");return;}
+  const row=friendRows.find(x=>(x.sender_id===user.id&&x.receiver_id===id)||(x.sender_id===id&&x.receiver_id===user.id));
+  button.classList.remove("hidden"); button.disabled=false; button.onclick=null;
+  if(row?.status==="accepted"){button.textContent="Vrienden";button.disabled=true;}
+  else if(row?.receiver_id===user.id){button.textContent="Verzoek accepteren";button.onclick=()=>respondFriendRequest(row.id,"accepted");}
+  else if(row){button.textContent="Verzoek verstuurd";button.disabled=true;}
+  else {button.textContent="＋ Vriend toevoegen";button.onclick=()=>sendFriendRequest(id);}
+}
 
 async function loadPeople() {
   $("people-status").textContent="Profielen laden...";
-  const {data,error}=await supabase.from("profiles").select("id,username,bio,avatar_url,updated_at").order("username",{ascending:true}).limit(200);
+  await loadFriendData();
+  const {data,error}=await supabase.from("profiles").select("id,username,bio,avatar_url,banner_url,updated_at").order("username",{ascending:true}).limit(200);
   if(error){$("people-status").textContent="Gebruikers laden mislukt: "+error.message;return;}
   peopleCache=data||[];
   renderPeople();
-  $("people-status").textContent=`${peopleCache.length} profielen in Het Archief`;
+  $("people-status").textContent=peopleCache.length+" profielen in Het Archief";
 }
-
 function renderPeople() {
   const q=$("people-search").value.trim().toLowerCase(),list=$("people-list");
   list.replaceChildren();
@@ -962,6 +1066,7 @@ function subscribe() {
     })
     .on("postgres_changes",{event:"*",schema:"public",table:"radio_state"},async()=>{await loadRadioState();})
     .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},()=>{if(currentView==="people")loadPeople();})
+    .on("postgres_changes",{event:"*",schema:"public",table:"friend_requests"},()=>{loadFriendData();})
     .subscribe();
     window.dispatchEvent(new Event("archive:ready"));
 
