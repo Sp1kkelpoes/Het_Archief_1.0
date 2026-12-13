@@ -385,13 +385,22 @@ async function saveProfile(e) {
     try{cropFile=await loadProfileCropSource(bannerFile,banner_url,"profile-banner.webp");}
     catch(error){return $("profile-message").textContent=error.message;}
     if(cropFile.size>20*1024*1024)return $("profile-message").textContent="Banner is groter dan 20 MB.";
-    if(!["image/png","image/jpeg","image/webp"].includes(cropFile.type))return $("profile-message").textContent="Banner moet PNG, JPG of WebP zijn.";
-    $("profile-message").textContent="Banner wordt op hoge kwaliteit uitgesneden...";
-    let cropped;try{cropped=await createProfileCrop(cropFile,3.2,$("banner-crop-x").value,$("banner-crop-y").value,Number($("banner-crop-zoom").value),1920,600);}catch(error){return $("profile-message").textContent=error.message;}
-    const path=targetId+"/"+Date.now()+"-"+cropFile.name.replace(/[^a-zA-Z0-9._-]/g,"_").replace(/\.[^.]+$/,"")+".webp";
-    const up=await supabase.storage.from("profile-banners").upload(path,cropped,{upsert:true,contentType:"image/webp",cacheControl:"31536000"});
-    if(up.error)return $("profile-message").textContent=up.error.message;
-    banner_url=supabase.storage.from("profile-banners").getPublicUrl(path).data.publicUrl;banner_position="50% 50%";
+    if(cropFile.type==="image/gif"){
+      $("profile-message").textContent="Geanimeerde GIF-banner wordt opgeslagen...";
+      const path=targetId+"/"+Date.now()+"-"+cropFile.name.replace(/[^a-zA-Z0-9._-]/g,"_").replace(/\.[^.]+$/,"")+".gif";
+      const up=await supabase.storage.from("profile-banners").upload(path,cropFile,{upsert:true,contentType:"image/gif",cacheControl:"31536000"});
+      if(up.error)return $("profile-message").textContent=up.error.message;
+      banner_url=supabase.storage.from("profile-banners").getPublicUrl(path).data.publicUrl;
+      banner_position=Number($("banner-crop-x").value)+"% "+Number($("banner-crop-y").value)+"%";
+    }else{
+      if(!["image/png","image/jpeg","image/webp"].includes(cropFile.type))return $("profile-message").textContent="Banner moet PNG, JPG, WebP of GIF zijn.";
+      $("profile-message").textContent="Banner wordt op hoge kwaliteit uitgesneden...";
+      let cropped;try{cropped=await createProfileCrop(cropFile,3.2,$("banner-crop-x").value,$("banner-crop-y").value,Number($("banner-crop-zoom").value),1920,600);}catch(error){return $("profile-message").textContent=error.message;}
+      const path=targetId+"/"+Date.now()+"-"+cropFile.name.replace(/[^a-zA-Z0-9._-]/g,"_").replace(/\.[^.]+$/,"")+".webp";
+      const up=await supabase.storage.from("profile-banners").upload(path,cropped,{upsert:true,contentType:"image/webp",cacheControl:"31536000"});
+      if(up.error)return $("profile-message").textContent=up.error.message;
+      banner_url=supabase.storage.from("profile-banners").getPublicUrl(path).data.publicUrl;banner_position="50% 50%";
+    }
   }
   let data,error;
   if(target)({data,error}=await supabase.rpc("archive_admin_update_profile",{p_target_user_id:targetId,p_username:username,p_bio:bio,p_avatar_url:avatar_url,p_banner_url:banner_url,p_avatar_position:avatar_position,p_banner_position:banner_position}));
