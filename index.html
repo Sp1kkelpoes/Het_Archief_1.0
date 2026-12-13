@@ -66,6 +66,7 @@
       <header class="topbar">
         <div class="breadcrumbs">HET ARCHIEF <span>/</span> <b id="page-label">MUZIEK</b></div>
         <div class="top-actions">
+          <button id="chat-toggle" class="secondary chat-toggle" type="button" aria-expanded="true">Chat sluiten</button>
           <button id="profile-open-top" class="profile-button"><img id="top-avatar" src="" alt=""><span id="top-name">Profiel</span></button>
         </div>
       </header>
@@ -231,7 +232,7 @@
     </main>
 
     <aside class="chat-panel">
-      <div class="chat-header"><div><p class="eyebrow">DE COMMUNITY</p><h2>Chat</h2></div><span class="online-label"><i class="live-dot"></i><span id="online-count">LIVE</span></span></div>
+      <div class="chat-header"><div><p class="eyebrow">DE COMMUNITY</p><h2>Chat</h2></div><div class="chat-header-actions"><span class="online-label"><i class="live-dot"></i><span id="online-count">LIVE</span></span><button id="chat-toggle-close" class="chat-close-button" type="button" aria-label="Chat sluiten">×</button></div></div>
       <div id="chat-messages" class="chat-messages"><div class="empty-state">Nog geen berichten. Begin het gesprek.</div></div>
       <form id="chat-form" class="chat-form">
         <textarea id="chat-input" rows="2" maxlength="1500" placeholder="Stuur een bericht..."></textarea>

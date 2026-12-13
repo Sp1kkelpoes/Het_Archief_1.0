@@ -66,6 +66,46 @@ function setView(view) {
 
 document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
 
+// Chat inklappen en openen op desktop en mobiel.
+function setChatOpen(open) {
+  const mobile = window.matchMedia("(max-width: 650px)").matches;
+  const appElement = $("app");
+
+  if (mobile) {
+    appElement.classList.toggle("chat-open-mobile", open);
+  } else {
+    appElement.classList.toggle("chat-collapsed", !open);
+  }
+
+  const toggle = $("chat-toggle");
+  if (toggle) {
+    toggle.textContent = open ? "Chat sluiten" : "Chat openen";
+    toggle.setAttribute("aria-expanded", String(open));
+  }
+}
+
+function toggleChat() {
+  const mobile = window.matchMedia("(max-width: 650px)").matches;
+  const open = mobile
+    ? !$("app").classList.contains("chat-open-mobile")
+    : $("app").classList.contains("chat-collapsed");
+
+  setChatOpen(open);
+}
+
+$("chat-toggle")?.addEventListener("click", toggleChat);
+$("chat-toggle-close")?.addEventListener("click", () => setChatOpen(false));
+
+let previousMobileChatMode = window.matchMedia("(max-width: 650px)").matches;
+window.addEventListener("resize", () => {
+  const mobile = window.matchMedia("(max-width: 650px)").matches;
+  if (mobile !== previousMobileChatMode) {
+    previousMobileChatMode = mobile;
+    $("app").classList.remove("chat-open-mobile", "chat-collapsed");
+    setChatOpen(!mobile);
+  }
+});
+
 const authRedirect = "https://sp1kkelpoes.github.io/Het_Archief_1.0/";
 
 $("auth-form").addEventListener("submit", async e => {
