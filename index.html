@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101510">
   <title>Het Archief</title>
-  <link rel="stylesheet" href="css/style.css?v=mobile-notifications-29">
+  <link rel="stylesheet" href="css/style.css?v=mentions-gem-30">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="css/playlists.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -347,9 +347,10 @@
       <div id="chat-messages" class="chat-messages"><div class="empty-state">Nog geen berichten. Begin het gesprek.</div></div>
       <form id="chat-form" class="chat-form">
         <div id="chat-replying" class="chat-replying hidden"><div><strong>Antwoord aan <span id="chat-replying-name"></span></strong><span id="chat-replying-text"></span></div><button id="chat-reply-cancel" type="button" aria-label="Antwoord annuleren">×</button></div>
+        <div id="chat-mention-picker" class="chat-mention-picker hidden" role="listbox" aria-label="Gebruikers taggen"></div>
         <p id="chat-muted-status" class="hidden"></p>
         <textarea id="chat-input" rows="2" maxlength="1500" placeholder="Stuur een bericht..."></textarea>
-        <div class="chat-input-meta"><span id="chat-hint">Tip: typ <strong>/gem</strong> gevolgd door je vraag voor GEM.</span><span id="chat-counter">0 / 1500</span></div>
+        <div class="chat-input-meta"><span id="chat-hint">Tip: typ <strong>@</strong> om iemand te taggen of <strong>@gem</strong> voor GEM.</span><span id="chat-counter">0 / 1500</span></div>
         <div class="chat-tools">
           <label class="upload-button" title="Afbeelding toevoegen">＋<input id="chat-image" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
           <span id="image-name" class="tiny muted"></span>
@@ -427,7 +428,7 @@
   <script src="js/config.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module" src="js/community-music.js"></script>
-  <script type="module" src="js/app.js?v=chat-replies-delete-27"></script>
+  <script type="module" src="js/app.js?v=mentions-gem-30"></script>
   <script type="module" src="js/watchroom.js?v=audio-tabs-1"></script>
   <script type="module" src="js/playlists.js"></script>
 <script type="module" src="js/map.js"></script>
