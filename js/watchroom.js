@@ -1,6 +1,6 @@
 const $w = id => document.getElementById(id);
 let client = null, activeItemId = null, ytPlayer = null, ytReady = false, ytReadyPromise = null;
-let snapshotTimer = null, heartbeatTimer = null, syncTimer = null, realtime = null;
+let snapshotTimer = null, heartbeatTimer = null, syncTimer = null, countdownTimer = null, realtime = null;
 let currentSnapshot = null, muted = true, busy = false, localVolume = 0.7;
 
 function loadYouTubeApi() {
@@ -34,6 +34,35 @@ function youtubeId(url) {
 function expectedSeconds() {
   if (!currentSnapshot?.current?.started_at) return 0;
   return Math.max(0, (Date.now() - new Date(currentSnapshot.current.started_at).getTime()) / 1000);
+}
+
+function formatTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "--:--";
+  const total = Math.floor(seconds);
+  return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+}
+
+function updateRemainingTime() {
+  const display = $w("watchroom-remaining-time");
+  const fill = $w("watchroom-time-fill");
+  if (!display) return;
+  const video = $w("watchroom-mp4");
+  let duration = 0, current = 0;
+  if (video && Number.isFinite(video.duration)) {
+    duration = video.duration;
+    current = video.currentTime;
+  } else if (ytPlayer?.getDuration && ytPlayer?.getCurrentTime) {
+    duration = ytPlayer.getDuration();
+    current = ytPlayer.getCurrentTime();
+  }
+  if (!Number.isFinite(duration) || duration <= 0) {
+    display.textContent = "Resterend: --:--";
+    if (fill) fill.style.width = "0%";
+    return;
+  }
+  const remaining = Math.max(0, duration - current);
+  display.textContent = "Nog " + formatTime(remaining);
+  if (fill) fill.style.width = Math.min(100, Math.max(0, current / duration * 100)) + "%";
 }
 
 function setStatus(message) {
@@ -116,6 +145,7 @@ function stopPlayer() {
   ytPlayer = null;
   const stage = $w("watchroom-player-stage");
   if (stage) stage.innerHTML = '<div id="watchroom-player" class="watchroom-player-placeholder">Wachten op video…</div>';
+  updateRemainingTime();
 }
 
 async function startPlayer(item, offset) {
@@ -247,6 +277,8 @@ function toggleLocalSound() {
 
 function startSync() {
   if (syncTimer) clearInterval(syncTimer);
+  if (countdownTimer) clearInterval(countdownTimer);
+  countdownTimer = setInterval(updateRemainingTime, 1000);
   syncTimer = setInterval(() => {
     if (!currentSnapshot?.current?.item || !activeItemId) return;
     const target = expectedSeconds();
