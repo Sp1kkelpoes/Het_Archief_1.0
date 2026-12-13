@@ -449,7 +449,7 @@ async function sendMessage(e) {
       gemStatus.setAttribute("role","status");
       $("chat-form").append(gemStatus);
     }
-    gemStatus.textContent="GEM doorzoekt het internet";
+    gemStatus.textContent="GEM denkt na";
 
     try {
       // Sla de vraag eerst op als normaal chatbericht,
