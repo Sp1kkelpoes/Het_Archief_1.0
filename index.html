@@ -368,34 +368,12 @@
       <div class="crop-editor">
         <div class="crop-editor-heading"><strong>Profielfoto uitsnede</strong><span>Vierkant · sleep de foto</span></div>
         <div class="crop-stage crop-stage-avatar"><img id="avatar-preview" src="" alt="Voorbeeld profielfoto uitsnede"><div class="crop-grid"></div></div>
-        <div class="crop-toolbar" aria-label="Profielfoto uitsnede bedienen">
-          <div class="crop-pad">
-            <button type="button" data-crop-target="avatar" data-crop-x="0" data-crop-y="-1" aria-label="Omhoog">↑</button>
-            <button type="button" data-crop-target="avatar" data-crop-x="-1" data-crop-y="0" aria-label="Links">←</button>
-            <button type="button" class="crop-center" data-crop-center="avatar" aria-label="Centreren">•</button>
-            <button type="button" data-crop-target="avatar" data-crop-x="1" data-crop-y="0" aria-label="Rechts">→</button>
-            <button type="button" data-crop-target="avatar" data-crop-x="0" data-crop-y="1" aria-label="Omlaag">↓</button>
-          </div>
-          <div class="crop-stepper"><span>Verplaatsing</span><button type="button" data-crop-step-select="avatar" data-step="1" aria-pressed="true">Fijn</button><button type="button" data-crop-step-select="avatar" data-step="6" aria-pressed="false">Groot</button></div>
-          <p>Sleep de foto of gebruik de pijltjes. Fijn = nauwkeurig, Groot = sneller.</p>
-        </div>
-      </div>
+        <p class="crop-drag-hint">Profielfoto: sleep de afbeelding binnen het kader om de uitsnede te bepalen.</p>  </div>
       <label>Profielbanner <input id="profile-banner" type="file" accept="image/png,image/jpeg,image/webp"></label>
       <div class="crop-editor">
         <div class="crop-editor-heading"><strong>Banner uitsnede</strong><span>Brede banner · sleep de foto</span></div>
-        <div id="banner-preview" class="crop-stage crop-stage-banner"><div class="crop-grid"></div></div>
-        <div class="crop-toolbar" aria-label="Banner uitsnede bedienen">
-          <div class="crop-pad">
-            <button type="button" data-crop-target="banner" data-crop-x="0" data-crop-y="-1" aria-label="Omhoog">↑</button>
-            <button type="button" data-crop-target="banner" data-crop-x="-1" data-crop-y="0" aria-label="Links">←</button>
-            <button type="button" class="crop-center" data-crop-center="banner" aria-label="Centreren">•</button>
-            <button type="button" data-crop-target="banner" data-crop-x="1" data-crop-y="0" aria-label="Rechts">→</button>
-            <button type="button" data-crop-target="banner" data-crop-x="0" data-crop-y="1" aria-label="Omlaag">↓</button>
-          </div>
-          <div class="crop-stepper"><span>Verplaatsing</span><button type="button" data-crop-step-select="banner" data-step="1" aria-pressed="true">Fijn</button><button type="button" data-crop-step-select="banner" data-step="6" aria-pressed="false">Groot</button></div>
-          <p>Sleep de foto of gebruik de pijltjes. Fijn = nauwkeurig, Groot = sneller.</p>
-        </div>
-      </div>
+        <div class="crop-stage crop-stage-banner"><img id="banner-preview" src="" alt="Voorbeeld banner uitsnede"><div class="crop-grid"></div></div>
+        <p class="crop-drag-hint">Banner: sleep de afbeelding binnen het kader om de uitsnede te bepalen.</p>  </div>
       <input id="avatar-crop-x" type="range" min="0" max="100" value="50" hidden>
       <input id="avatar-crop-y" type="range" min="0" max="100" value="50" hidden>
       <input id="banner-crop-x" type="range" min="0" max="100" value="50" hidden>
@@ -448,7 +426,7 @@
   <script src="js/config.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module" src="js/community-music.js"></script>
-  <script type="module" src="js/app.js?v=profile-crop-redesign-22"></script>
+  <script type="module" src="js/app.js?v=drag-only-profile-crop-23"></script>
   <script type="module" src="js/watchroom.js?v=audio-tabs-1"></script>
   <script type="module" src="js/playlists.js"></script>
 <script type="module" src="js/map.js"></script>
