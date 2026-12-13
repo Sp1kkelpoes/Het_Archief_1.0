@@ -500,3 +500,32 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
     opacity: 1 !important;
   }
 }
+/* Mobiele afspeelknoppen: vaste, herkenbare play/pause-symbolen */
+@media (max-width: 650px) {
+  #personal-play,
+  #radio-play {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-family: Arial, sans-serif !important;
+    font-size: 19px !important;
+    font-weight: 700 !important;
+    font-style: normal !important;
+    line-height: 1 !important;
+    text-align: center !important;
+    text-indent: 0 !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+  }
+
+  #personal-play::before,
+  #personal-play::after,
+  #radio-play::before,
+  #radio-play::after {
+    content: none !important;
+    display: none !important;
+  }
+}
