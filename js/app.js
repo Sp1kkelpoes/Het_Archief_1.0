@@ -259,6 +259,12 @@ function openProfileEditor() {
   $("profile-email").value = user?.email || "";
   $("profile-banner").value = "";
   $("profile-image").value = "";
+  $("avatar-preview").src=profile?.avatar_url||fallbackAvatar;
+  $("avatar-preview").style.objectPosition=profile?.avatar_position||"50% 50%";
+  $("banner-preview").style.backgroundImage=profile?.banner_url?'url("'+profile.banner_url+'")':"none";
+  $("banner-preview").style.backgroundPosition=profile?.banner_position||"50% 50%";
+  bindCropPreview("avatar-crop",profile?.avatar_position||"50% 50%");
+  bindCropPreview("banner-crop",profile?.banner_position||"50% 50%");
   $("profile-message").textContent = "";
   $("account-message").textContent = "";
   $("profile-modal").classList.remove("hidden");
@@ -269,6 +275,8 @@ $("profile-open-top").addEventListener("click", openProfileEditor);
 $("profile-close").addEventListener("click", () => $("profile-modal").classList.add("hidden"));
 $("public-profile-close").addEventListener("click", () => $("public-profile-modal").classList.add("hidden"));
 $("profile-form").addEventListener("submit", saveProfile);
+$("profile-image").addEventListener("change",()=>{const f=$("profile-image").files[0];if(f){$("avatar-preview").src=URL.createObjectURL(f);$("avatar-preview").style.objectPosition=cropPosition($("avatar-crop-x").value,$("avatar-crop-y").value);}});
+$("profile-banner").addEventListener("change",()=>{const f=$("profile-banner").files[0];if(f){$("banner-preview").style.backgroundImage='url("'+URL.createObjectURL(f)+'")';$("banner-preview").style.backgroundPosition=cropPosition($("banner-crop-x").value,$("banner-crop-y").value);}});
 $("profile-email-save").addEventListener("click", async()=>{
   const email=$("profile-email").value.trim();
   if(!email||email===user.email)return $("account-message").textContent="Vul een ander e-mailadres in.";
@@ -296,6 +304,8 @@ async function saveProfile(e) {
   if (username.length > 24 || bio.length > 240) return $("profile-message").textContent = "Gebruikersnaam of bio is te lang.";
   let avatar_url = profile?.avatar_url || null;
   let banner_url = profile?.banner_url || null;
+  const avatar_position=cropPosition($("avatar-crop-x").value,$("avatar-crop-y").value);
+  const banner_position=cropPosition($("banner-crop-x").value,$("banner-crop-y").value);
   const file = $("profile-image").files[0];
   if (file) {
     if (file.size > 3 * 1024 * 1024) return $("profile-message").textContent = "Afbeelding is groter dan 3 MB.";
@@ -314,7 +324,7 @@ async function saveProfile(e) {
     if (up.error) return $("profile-message").textContent = up.error.message;
     banner_url = supabase.storage.from("profile-banners").getPublicUrl(path).data.publicUrl;
   }
-  const {data,error} = await supabase.from("profiles").upsert({id:user.id,username,bio,avatar_url,banner_url,updated_at:new Date().toISOString()}).select().single();
+  const {data,error} = await supabase.from("profiles").upsert({id:user.id,username,bio,avatar_url,banner_url,avatar_position,banner_position,updated_at:new Date().toISOString()}).select().single();
   if (error) return $("profile-message").textContent = error.message;
   profile = data;
   updateProfileUI();
@@ -325,7 +335,9 @@ async function saveProfile(e) {
 
 function updateProfileUI() {
   $("side-name").textContent = profile?.username || "Archiefgebruiker";
+  $("side-name").querySelectorAll(".profile-tags").forEach(n=>n.remove());addProfileTags($("side-name"),profile?.profile_tags);
   $("top-name").textContent = profile?.username || "Profiel";
+  $("top-name").querySelectorAll(".profile-tags").forEach(n=>n.remove());addProfileTags($("top-name"),profile?.profile_tags);
   $("side-name").querySelectorAll(".role-badge").forEach(node=>node.remove());
   $("top-name").parentElement.querySelectorAll(".role-badge").forEach(node=>node.remove());
   addRoleBadge($("side-name"),profile?.role);
@@ -826,16 +838,19 @@ async function showPublicProfile(id) {
   if(!id)return;
   openPublicProfileId=id;
   await loadFriendData();
-  const {data,error}=await supabase.from("profiles").select("id,username,public_id,bio,avatar_url,banner_url,updated_at,role").eq("id",id).maybeSingle();
+  const {data,error}=await supabase.from("profiles").select("id,username,public_id,bio,avatar_url,banner_url,avatar_position,banner_position,profile_tags,updated_at,role").eq("id",id).maybeSingle();
   if(error||!data){toast("Profiel kon niet worden geladen.");return;}
   $("public-profile-avatar").src=data.avatar_url||fallbackAvatar;
+  $("public-profile-avatar").style.objectPosition=data.avatar_position||"50% 50%";
   $("public-profile-banner").style.backgroundImage=data.banner_url?'url("'+data.banner_url+'")':"none";
   $("public-profile-banner").classList.toggle("has-banner",!!data.banner_url);
+  $("public-profile-banner").style.backgroundPosition=data.banner_position||"50% 50%";
   $("public-profile-name").textContent=data.username||"Archiefgebruiker";
   $("public-profile-name").querySelectorAll(".role-badge").forEach(node=>node.remove());
   addRoleBadge($("public-profile-name"),data.role);
   $("public-profile-id").textContent=data.public_id?"Accountcode: #"+data.public_id:"Accountcode wordt geladen...";
   $("public-profile-bio").textContent=data.bio||"Deze gebruiker heeft nog geen bio toegevoegd.";
+  $("public-profile-tags").replaceChildren();addProfileTags($("public-profile-tags"),data.profile_tags);
   $("public-profile-date").textContent="Laatst bijgewerkt: "+new Date(data.updated_at).toLocaleDateString("nl-NL");
   await updatePublicFriendButton(id);
   await loadPublicFollowData(id);
@@ -1008,6 +1023,9 @@ let followTargetId=null;
 const adminUsersCache=[];
 const isAdmin=()=>["owner","admin"].includes(profile?.role);
 const isOwner=()=>profile?.role==="owner";
+function addProfileTags(parent,tags){if(!Array.isArray(tags)||!tags.length)return;const wrap=document.createElement("span");wrap.className="profile-tags";tags.slice(0,8).forEach(tag=>{const el=document.createElement("span");el.className="profile-tag";el.textContent=tag;wrap.append(el);});parent.append(wrap);}
+function cropPosition(x,y){return Math.max(0,Math.min(100,Number(x)||50))+"% "+Math.max(0,Math.min(100,Number(y)||50))+"%";}
+function bindCropPreview(prefix,initial="50% 50%"){const parts=initial.split(/\s+/).map(v=>parseFloat(v)||50),x=$(prefix+"-x"),y=$(prefix+"-y"),preview=$(prefix+"-preview");if(!x||!y||!preview)return;x.value=parts[0];y.value=parts[1];const update=()=>preview.style.objectPosition=cropPosition(x.value,y.value);x.oninput=update;y.oninput=update;update();}
 function addRoleBadge(parent,role){
   if(!role||role==="user")return;
   const badge=document.createElement("span");
@@ -1128,7 +1146,7 @@ function renderPeople() {
 async function loadAdminUsers(){
   if(!isAdmin())return;
   $("admin-status").textContent="Gebruikers laden...";
-  const {data,error}=await supabase.from("profiles").select("id,public_id,username,bio,avatar_url,banner_url,role").order("username",{ascending:true}).limit(500);
+  const {data,error}=await supabase.from("profiles").select("id,public_id,username,bio,avatar_url,banner_url,avatar_position,banner_position,profile_tags,role").order("username",{ascending:true}).limit(500);
   if(error){$("admin-status").textContent="Laden mislukt: "+error.message;return;}
   adminUsersCache.splice(0,adminUsersCache.length,...(data||[]));renderAdminUsers();
   $("admin-status").textContent=adminUsersCache.length+" gebruikers";
