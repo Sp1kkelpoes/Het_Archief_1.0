@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="css/playlists.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/map.css">
 </head>
 <body>
   <div id="auth-screen" class="auth-screen">
@@ -41,6 +43,7 @@
         <button class="nav-link" data-view="radio"><span>◉</span> Archief Radio <i class="live-dot"></i></button>
         <button class="nav-link" data-view="people"><span>♙</span> Gebruikers</button>
         <button class="nav-link" data-view="playlists"><span>♫</span> Playlists</button>
+        <button class="nav-link" data-view="map"><span>&#9992;</span> Kaart</button>
       </nav>
       <div class="side-section">
         <p class="eyebrow">JOUW BIBLIOTHEEK</p>
@@ -48,6 +51,7 @@
         <button class="nav-link" data-view="radio">☷ Archief Radio</button>
         <button class="nav-link" data-view="people">◎ Community</button>
         <button class="nav-link" data-view="playlists"><span>♫</span> Playlists</button>
+        <button class="nav-link" data-view="map"><span>&#9992;</span> Kaart</button>
       </div>
       <div class="sidebar-bottom">
         <button id="profile-open" class="profile-mini profile-mini-button">
@@ -177,6 +181,26 @@
         </div>
       </section>
 
+      <section id="map-view" class="view hidden">
+  <div class="hero map-hero">
+    <div>
+      <p class="eyebrow">LIVE VLUCHTVERKEER</p>
+      <h1>Vliegtuigkaart</h1>
+      <p class="muted">Live vliegtuigposities boven Nederland en omgeving.</p>
+    </div>
+    <div class="map-status">
+      <span class="live-dot"></span>
+      <span id="aircraft-status">Kaart wordt geladen...</span>
+    </div>
+  </div>
+  <div class="aircraft-map-panel">
+    <div id="aircraft-map" role="application" aria-label="Live vliegtuigkaart"></div>
+    <div class="aircraft-map-footer">
+      <span id="aircraft-count">Wachten op vliegtuiggegevens...</span>
+      <span>Gegevens: <a href="https://adsb.fi/" target="_blank" rel="noopener noreferrer">adsb.fi</a></span>
+    </div>
+  </div>
+</section>
       <section id="people-view" class="view hidden">
         <div class="hero people-hero">
           <div><p class="eyebrow">DE COMMUNITY</p><h1>Gebruikers</h1><p class="muted">Ontdek wie er in Het Archief zit en bekijk openbare profielen.</p></div>
@@ -260,7 +284,9 @@
   <div id="toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
-  <script type="module" src="js/app.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module" src="js/app.js"></script>
   <script type="module" src="js/playlists.js"></script>
+<script type="module" src="js/map.js"></script>
 </body>
 </html>

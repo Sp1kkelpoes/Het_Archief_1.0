@@ -1,0 +1,11 @@
+.map-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.map-status{display:flex;align-items:center;gap:8px;color:var(--muted,#a0a0a0);font-size:13px}
+.aircraft-map-panel{background:#101812;border:1px solid #2a4030;border-radius:14px;overflow:hidden}
+#aircraft-map{width:100%;height:min(68vh,720px);min-height:420px;background:#dce5e8;z-index:1}
+.aircraft-map-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 15px;color:var(--muted,#a0a0a0);font-size:12px}
+.aircraft-map-footer a{color:inherit;text-decoration:underline}
+.aircraft-div-icon{background:transparent;border:0}
+.aircraft-div-icon span{display:block;color:#f5f7f5;font-size:23px;line-height:28px;text-shadow:0 1px 3px #000,0 0 5px #000;transform-origin:50% 50%}
+.aircraft-popup{min-width:170px;font:13px/1.5 system-ui,sans-serif}
+.aircraft-popup strong{font-size:14px}
+@media(max-width:600px){#aircraft-map{height:60vh;min-height:360px}.map-hero{align-items:flex-start}}
