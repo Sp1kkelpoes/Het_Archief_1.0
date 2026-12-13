@@ -913,28 +913,51 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .chat-message.message-highlight{background:#203b28;outline:1px solid #69b879;border-radius:9px;padding:7px;margin:-7px;animation:reply-highlight 2.2s ease}
 @keyframes reply-highlight{0%,100%{background:transparent}25%,75%{background:#294b32}}
 
-/* Mobiel notificatiecentrum: binnen schermbreedte, grotere tikvlakken en leesbare tekst */
+/* Mobiel notificatiecentrum: schermvullend, zoals de mobiele chat */
 @media(max-width:650px){
   .top-actions{gap:7px;min-width:0}
   .notification-button{width:38px;height:38px;flex:0 0 38px}
   .notifications-menu{
     position:fixed!important;
-    top:62px!important;
-    right:10px!important;
-    left:10px!important;
-    width:auto!important;
+    inset:0!important;
+    z-index:10000!important;
+    width:100vw!important;
+    height:100dvh!important;
+    min-height:100dvh!important;
     max-width:none!important;
-    max-height:min(72dvh,620px)!important;
-    border-radius:14px!important;
-    box-shadow:0 16px 48px #000b!important;
+    max-height:100dvh!important;
+    margin:0!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    display:flex!important;
+    flex-direction:column!important;
+    overflow:hidden!important;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+    background:#101812!important;
   }
-  .notifications-heading{padding:14px 15px}
-  .notifications-heading strong{font-size:16px}
-  .notifications-heading .text-button{font-size:12px;padding:9px 4px}
-  .notifications-list{max-height:calc(min(72dvh,620px) - 58px)!important;padding:7px 9px}
-  .notification-item{padding:14px 11px;margin:3px 0}
-  .notification-item strong{font-size:14px;line-height:1.35}
-  .notification-item p{font-size:13px;line-height:1.5;margin:6px 0}
+  .notifications-menu.hidden{display:none!important}
+  .notifications-heading{
+    flex:0 0 auto;
+    min-height:64px;
+    padding:14px 16px;
+    background:#152219!important;
+  }
+  .notifications-heading strong{font-size:18px}
+  .notifications-heading .text-button{font-size:12px;padding:10px 8px}
+  .notifications-list{
+    flex:1 1 auto;
+    min-height:0;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    padding:10px 12px!important;
+  }
+  .notification-item{padding:15px 12px;margin:3px 0}
+  .notification-item strong{font-size:15px;line-height:1.4}
+  .notification-item p{font-size:14px;line-height:1.5;margin:7px 0}
   .notification-item small{font-size:11px}
 }
 
