@@ -328,7 +328,7 @@ function openProfileEditor(target=null) {
   $("profile-name").value=source.username||"";
   $("profile-bio").value=source.bio||"";
   $("profile-email").value=user?.email||"";
-  $("profile-banner").value="";$("profile-image").value="";
+  $("profile-banner").value="";$("profile-image").value="";selectedKlipyAvatarUrl=null;selectedKlipyBannerUrl=null;
   $("avatar-crop-zoom").value="1";$("banner-crop-zoom").value="1";
   $("avatar-preview").src=source.avatar_url||fallbackAvatar;$("banner-preview").src=source.banner_url||"";
   bindCropPreview("avatar-crop",source.avatar_position||"50% 50%");
@@ -370,7 +370,7 @@ async function saveProfile(e) {
   if(target&&!isAdmin())return $("profile-message").textContent="Je hebt geen toestemming om dit profiel te wijzigen.";
   const username=$("profile-name").value.trim(),bio=$("profile-bio").value.trim();
   if(!username||username.length>24||bio.length>240)return $("profile-message").textContent="Gebruikersnaam of bio is ongeldig.";
-  let avatar_url=target?.avatar_url??profile?.avatar_url??null,banner_url=target?.banner_url??profile?.banner_url??null;
+  let avatar_url=selectedKlipyAvatarUrl||(target?.avatar_url??profile?.avatar_url??null),banner_url=selectedKlipyBannerUrl||(target?.banner_url??profile?.banner_url??null);
   let avatar_position=target?.avatar_position||profile?.avatar_position||"50% 50%",banner_position=target?.banner_position||profile?.banner_position||"50% 50%";
   const targetId=target?.id||user.id,file=$("profile-image").files[0];
   // Controleer eerst of de naam al door iemand anders wordt gebruikt.
@@ -393,7 +393,7 @@ async function saveProfile(e) {
   const avatarCropChanged=Number($("avatar-crop-x").value)!==Number(avatarStage?.dataset.cropStartX??50)
     ||Number($("avatar-crop-y").value)!==Number(avatarStage?.dataset.cropStartY??50)
     ||Number($("avatar-crop-zoom").value)!==1;
-  const avatarIsGif=file?.type==="image/gif"||(!file&&/\.gif(?:$|[?#])/i.test(avatar_url||""));
+  const avatarIsGif=file?.type==="image/gif"||(!file&&/\.gif(?:$|[?#])/i.test(avatar_url||""))||!!selectedKlipyAvatarUrl;
   if(file?.type==="image/gif"){
     if(file.size>12*1024*1024)return $("profile-message").textContent="GIF-profielfoto is groter dan 12 MB.";
     $("profile-message").textContent="Geanimeerde GIF-profielfoto wordt opgeslagen...";
@@ -423,7 +423,7 @@ async function saveProfile(e) {
   const bannerCropChanged=Number($("banner-crop-x").value)!==Number(bannerStage?.dataset.cropStartX??50)
     ||Number($("banner-crop-y").value)!==Number(bannerStage?.dataset.cropStartY??50)
     ||Number($("banner-crop-zoom").value)!==1;
-  if(bannerFile||(banner_url&&bannerCropChanged)){
+  if(bannerFile||(banner_url&&bannerCropChanged&&!selectedKlipyBannerUrl)){
     let cropFile;
     try{cropFile=await loadProfileCropSource(bannerFile,banner_url,"profile-banner.webp");}
     catch(error){return $("profile-message").textContent=error.message;}
@@ -452,7 +452,7 @@ async function saveProfile(e) {
     const duplicateName = error.code === "23505" || /duplicate key|profiles_username/i.test(error.message || "");
     return $("profile-message").textContent = duplicateName ? "Deze gebruikersnaam is al in gebruik. Kies een andere." : error.message;
   }
-  $("profile-modal").classList.add("hidden");editingProfileTarget=null;
+  $("profile-modal").classList.add("hidden");editingProfileTarget=null;selectedKlipyAvatarUrl=null;selectedKlipyBannerUrl=null;
   if(target){Object.assign(target,{username,bio,avatar_url,banner_url,avatar_position,banner_position});toast("Profiel van "+username+" bijgewerkt.");await loadAdminUsers();if(openPublicProfileId===targetId)await showPublicProfile(targetId);if(peopleCache.some(p=>p.id===targetId))await loadPeople();}
   else{profile=data;updateProfileUI();toast("Profiel opgeslagen.");loadPeople();loadNotifications();}
 }
@@ -984,6 +984,14 @@ async function sendMessage(e) {
   updateChatCounter();
 }
 
+let selectedKlipyAvatarUrl=null,selectedKlipyBannerUrl=null;
+window.addEventListener("archive:klipy-selected",event=>{
+ const {context,url}=event.detail||{};
+ if(context==="avatar"){selectedKlipyAvatarUrl=url;$("avatar-preview").src=url;$("profile-image").value="";$("profile-message").textContent="GIF gekozen. Klik op Opslaan om je profielfoto bij te werken.";}
+ if(context==="banner"){selectedKlipyBannerUrl=url;$("banner-preview").src=url;$("profile-banner").value="";$("profile-message").textContent="GIF gekozen. Klik op Opslaan om je banner bij te werken.";}
+});
+window.addEventListener("archive:klipy-sent",()=>{$("chat-input").value="";$("chat-image").value="";$("image-name").textContent="";updateChatCounter();loadMessages();});
+window.addEventListener("archive:klipy-error",event=>toast(event.detail||"GIF versturen is mislukt."));
 async function getMyChatMute(){
   const {data,error}=await supabase.rpc("archive_get_my_chat_mute");
   if(error){console.warn("Chatmute controleren:",error.message);return null;}
