@@ -1,0 +1,251 @@
+const $w = id => document.getElementById(id);
+let client = null, activeItemId = null, ytPlayer = null, ytReady = false, ytReadyPromise = null;
+let snapshotTimer = null, heartbeatTimer = null, syncTimer = null, realtime = null;
+let currentSnapshot = null, muted = true, busy = false;
+
+function loadYouTubeApi() {
+  if (window.YT?.Player) return Promise.resolve();
+  if (ytReadyPromise) return ytReadyPromise;
+  ytReadyPromise = new Promise(resolve => {
+    const previous = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (typeof previous === "function") previous();
+      resolve();
+    };
+    if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+      const script = document.createElement("script");
+      script.src = "https://www.youtube.com/iframe_api";
+      document.head.append(script);
+    }
+  });
+  return ytReadyPromise;
+}
+
+function youtubeId(url) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname === "youtu.be") return parsed.pathname.slice(1).split("/")[0];
+    if (parsed.pathname === "/watch") return parsed.searchParams.get("v");
+    const match = parsed.pathname.match(/\/embed\/([A-Za-z0-9_-]{11})/);
+    return match?.[1] || null;
+  } catch { return null; }
+}
+
+function expectedSeconds() {
+  if (!currentSnapshot?.current?.started_at) return 0;
+  return Math.max(0, (Date.now() - new Date(currentSnapshot.current.started_at).getTime()) / 1000);
+}
+
+function setStatus(message) {
+  const node = $w("watchroom-status");
+  if (node) node.textContent = message;
+}
+
+function renderQueue(queue = []) {
+  const list = $w("watchroom-queue");
+  if (!list) return;
+  list.replaceChildren();
+  if (!queue.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted tiny";
+    empty.textContent = "De wachtrij is nog leeg. Voeg de eerste video toe.";
+    list.append(empty);
+    return;
+  }
+  queue.forEach((item, index) => {
+    const row = document.createElement("div");
+    row.className = "watchroom-queue-row";
+    const number = document.createElement("span");
+    number.className = "watchroom-queue-number";
+    number.textContent = String(index + 1).padStart(2, "0");
+    const info = document.createElement("div");
+    info.className = "watchroom-queue-info";
+    const title = document.createElement("strong");
+    title.textContent = item.title || (item.provider === "youtube" ? "YouTube-video" : "MP4-video");
+    const source = document.createElement("small");
+    source.textContent = item.provider === "youtube" ? "YOUTUBE" : "DIRECTE MP4";
+    info.append(title, source);
+    row.append(number, info);
+    list.append(row);
+  });
+}
+
+async function fetchSnapshot() {
+  if (!client) return;
+  const { data, error } = await client.rpc("watchroom_snapshot");
+  if (error) {
+    setStatus("Watchroom-database nog niet ingesteld. Voer eerst supabase-watchroom.sql uit in Supabase.");
+    return;
+  }
+  currentSnapshot = data;
+  const online = Number(data.online || 0);
+  $w("watchroom-online").textContent = online + (online === 1 ? " online" : " online");
+  renderQueue(data.queue || []);
+  const item = data.current?.item;
+  if (!item) {
+    $w("watchroom-current-title").textContent = "Nog geen video";
+    $w("watchroom-current-source").textContent = "Voeg een YouTube- of MP4-link toe.";
+    $w("watchroom-skip-count").textContent = "0 stemmen";
+    if (activeItemId) {
+      stopPlayer();
+      activeItemId = null;
+    }
+    setStatus("De Watchroom wacht op de eerste video.");
+    return;
+  }
+  $w("watchroom-current-title").textContent = item.title || (item.provider === "youtube" ? "YouTube-video" : "MP4-video");
+  $w("watchroom-current-source").textContent = item.provider === "youtube" ? "AFSPELEN VIA YOUTUBE" : "DIRECTE MP4-STREAM";
+  if (item.id !== activeItemId) {
+    activeItemId = item.id;
+    startPlayer(item, expectedSeconds());
+    setStatus("Gezamenlijke video actief. Pauzeren is uitgeschakeld.");
+  }
+  await updateVoteCount(item.id);
+}
+
+async function updateVoteCount(itemId) {
+  const { data } = await client.from("watchroom_votes").select("user_id", { count: "exact", head: true }).eq("item_id", itemId);
+  const online = Math.max(1, Number(currentSnapshot?.online || 1));
+  const needed = Math.max(1, Math.ceil(online / 2));
+  $w("watchroom-skip-count").textContent = (data?.length || 0) + " / " + needed + " skips nodig";
+}
+
+function stopPlayer() {
+  if (ytPlayer?.destroy) {
+    try { ytPlayer.destroy(); } catch {}
+  }
+  ytPlayer = null;
+  const stage = $w("watchroom-player-stage");
+  if (stage) stage.innerHTML = '<div id="watchroom-player" class="watchroom-player-placeholder">Wachten op video…</div>';
+}
+
+async function startPlayer(item, offset) {
+  const stage = $w("watchroom-player-stage");
+  if (!stage) return;
+  if (item.provider === "mp4") {
+    stage.innerHTML = '<video id="watchroom-mp4" class="watchroom-media" autoplay muted playsinline disablepictureinpicture></video>';
+    const video = $w("watchroom-mp4");
+    video.src = item.url;
+    video.addEventListener("loadedmetadata", () => {
+      if (Number.isFinite(video.duration) && offset < video.duration) video.currentTime = offset;
+      video.play().catch(() => setStatus("Klik op Geluid aan om de video te starten."));
+    }, { once: true });
+    video.addEventListener("ended", () => advanceEnded(item.id));
+    video.addEventListener("error", () => setStatus("Deze MP4-link kan niet rechtstreeks worden afgespeeld."));
+    return;
+  }
+  const id = youtubeId(item.url);
+  if (!id) return setStatus("Deze YouTube-link is ongeldig.");
+  stage.innerHTML = '<div id="watchroom-player" class="watchroom-media"></div>';
+  try {
+    await loadYouTubeApi();
+    if (activeItemId !== item.id) return;
+    ytPlayer = new window.YT.Player("watchroom-player", {
+      videoId: id,
+      playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, start: Math.floor(offset), mute: 1 },
+      events: {
+        onReady: event => { event.target.mute(); event.target.playVideo(); },
+        onStateChange: event => { if (event.data === window.YT.PlayerState.ENDED) advanceEnded(item.id); },
+        onError: () => setStatus("YouTube staat insluiten voor deze video niet toe.")
+      }
+    });
+  } catch (error) {
+    setStatus("YouTube-speler kon niet worden geladen.");
+  }
+}
+
+async function advanceEnded(itemId) {
+  const { error } = await client.rpc("watchroom_advance_ended", { p_item_id: itemId });
+  if (error) setStatus("Volgende video starten mislukt: " + error.message);
+  else await fetchSnapshot();
+}
+
+async function heartbeat() {
+  const { error } = await client.rpc("watchroom_heartbeat");
+  if (error) console.warn("Watchroom heartbeat:", error.message);
+}
+
+async function addVideo(event) {
+  event.preventDefault();
+  if (busy) return;
+  const input = $w("watchroom-url");
+  const url = input.value.trim();
+  if (!url) return;
+  busy = true;
+  $w("watchroom-add").disabled = true;
+  setStatus("Video toevoegen…");
+  const { error } = await client.rpc("watchroom_add_video", { p_url: url });
+  busy = false;
+  $w("watchroom-add").disabled = false;
+  if (error) {
+    setStatus(error.message);
+    return;
+  }
+  input.value = "";
+  setStatus("Video toegevoegd aan de gezamenlijke wachtrij.");
+  await fetchSnapshot();
+}
+
+async function voteSkip() {
+  const item = currentSnapshot?.current?.item;
+  if (!item) return;
+  $w("watchroom-skip").disabled = true;
+  const { data, error } = await client.rpc("watchroom_vote_skip", { p_item_id: item.id });
+  $w("watchroom-skip").disabled = false;
+  if (error) return setStatus(error.message);
+  $w("watchroom-skip-count").textContent = data.votes + " / " + data.needed + " skips";
+  setStatus(data.advanced ? "De skipdrempel is gehaald. Volgende video wordt gestart." : "Skipstem geregistreerd.");
+  await fetchSnapshot();
+}
+
+function toggleLocalSound() {
+  muted = !muted;
+  const button = $w("watchroom-sound");
+  button.textContent = muted ? "Geluid aan" : "Geluid uit";
+  const video = $w("watchroom-mp4");
+  if (video) video.muted = muted;
+  if (ytPlayer?.mute) {
+    if (muted) ytPlayer.mute();
+    else { ytPlayer.unMute(); ytPlayer.setVolume(80); }
+  }
+}
+
+function startSync() {
+  if (syncTimer) clearInterval(syncTimer);
+  syncTimer = setInterval(() => {
+    if (!currentSnapshot?.current?.item || !activeItemId) return;
+    const target = expectedSeconds();
+    const video = $w("watchroom-mp4");
+    if (video && Number.isFinite(video.duration) && Math.abs(video.currentTime - target) > 4 && target < video.duration) {
+      video.currentTime = target;
+      video.play().catch(() => {});
+    }
+    if (ytPlayer?.getCurrentTime && ytPlayer.getPlayerState?.() === window.YT?.PlayerState?.PLAYING) {
+      const drift = Math.abs(ytPlayer.getCurrentTime() - target);
+      if (drift > 5) ytPlayer.seekTo(target, true);
+    }
+  }, 6000);
+}
+
+function init() {
+  if (client) return;
+  client = window.ArchiveApp?.supabase;
+  if (!client) return;
+  $w("watchroom-add-form")?.addEventListener("submit", addVideo);
+  $w("watchroom-skip")?.addEventListener("click", voteSkip);
+  $w("watchroom-sound")?.addEventListener("click", toggleLocalSound);
+  fetchSnapshot();
+  heartbeat();
+  heartbeatTimer = setInterval(heartbeat, 15000);
+  snapshotTimer = setInterval(fetchSnapshot, 7000);
+  startSync();
+  realtime = client.channel("watchroom-live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "watchroom_queue" }, fetchSnapshot)
+    .on("postgres_changes", { event: "*", schema: "public", table: "watchroom_state" }, fetchSnapshot)
+    .subscribe();
+}
+
+window.addEventListener("archive:ready", init);
+window.addEventListener("archive:view-changed", event => {
+  if (event.detail?.view === "watchroom") init();
+});
