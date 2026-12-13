@@ -118,3 +118,11 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .primary,.send-button{background:linear-gradient(135deg,#45ed83,#22c766);box-shadow:0 6px 20px #1ed76025}
 .primary:hover,.send-button:hover{filter:brightness(1.06)}
 @media(min-width:1500px){.app{grid-template-columns:250px minmax(500px,1fr) 370px}.main{padding-left:42px;padding-right:42px}.radio-grid{gap:20px}.panel{padding:24px}}
+
+/* GEM chat identity and input counter */
+.chat-input-meta{display:flex;justify-content:space-between;gap:10px;padding:5px 2px 8px;color:#829187;font-size:9px}
+.chat-input-meta strong{color:#8ab4f8}
+#chat-counter{font-variant-numeric:tabular-nums}
+#chat-counter.limit-reached{color:#ff8585}
+.gem-name{color:#9fc4ff!important;font-weight:800;font-size:11px;letter-spacing:.35px}
+.chat-message:has(.gem-name) .message-text{color:#e0e5f4}

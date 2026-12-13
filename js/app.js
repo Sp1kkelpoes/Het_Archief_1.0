@@ -15,6 +15,9 @@ function updateRadioVolume() {
   radioAudio.volume = (radioMuted || !personalAudio.paused) ? 0 : radioNormalVolume;
 }
 
+const gemAvatar = "data:image/svg+xml," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><defs><linearGradient id="g"><stop stop-color="#4285f4"/><stop offset="1" stop-color="#9b59b6"/></linearGradient></defs><rect width="80" height="80" rx="40" fill="#172333"/><circle cx="40" cy="40" r="31" fill="url(#g)"/><text x="40" y="52" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="35" fill="white">G</text></svg>`
+);
 const fallbackAvatar = "data:image/svg+xml," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" rx="40" fill="#26382b"/><text x="40" y="52" text-anchor="middle" font-size="38" fill="#1ed760">☺</text></svg>`
 );
@@ -354,10 +357,42 @@ if(!radioSyncTimer)radioSyncTimer=setInterval(()=>{
 },5000);
 
 $("chat-form").addEventListener("submit",sendMessage);
+$("chat-input").addEventListener("input",updateChatCounter);
+function updateChatCounter() {
+  const length=$("chat-input").value.length;
+  $("chat-counter").textContent=`${length} / 1500`;
+  $("chat-counter").classList.toggle("limit-reached",length>=1500);
+}
+let gemBusy=false, lastGemRequestAt=0;
 async function sendMessage(e) {
   e.preventDefault();
   const content=$("chat-input").value.trim(),file=$("chat-image").files[0];
   if(!content&&!file)return;
+  if(content.length>1500)return toast("Een chatbericht mag maximaal 1.500 tekens bevatten.");
+  if(/^\/gem(?:\s|$)/i.test(content)) {
+    if(file)return toast("Voeg geen afbeelding toe aan een /gem-opdracht.");
+    const prompt=content.replace(/^\/gem\s*/i,"").trim();
+    if(!prompt)return toast("Gebruik: /gem gevolgd door je vraag.");
+    if(prompt.length>1000)return toast("Een GEM-vraag mag maximaal 1.000 tekens bevatten.");
+    if(gemBusy)return toast("GEM is nog bezig. Even wachten.");
+    const now=Date.now();
+    if(now-lastGemRequestAt<5000)return toast("Wacht even voordat je GEM opnieuw aanroept.");
+    gemBusy=true;lastGemRequestAt=now;
+    const submit=$("chat-form").querySelector('button[type="submit"]');
+    submit.disabled=true;submit.textContent="GEM denkt…";
+    try {
+      const {data,error}=await supabase.functions.invoke("gem-chat",{body:{prompt}});
+      if(error)throw error;
+      if(data?.error)throw new Error(data.error);
+      $("chat-input").value="";updateChatCounter();
+    } catch(err) {
+      console.error("GEM:",err);
+      toast(err?.message||"GEM kon niet antwoorden. Controleer de Supabase Edge Function en Gemini API-key.");
+    } finally {
+      gemBusy=false;submit.disabled=false;submit.textContent="Verstuur ↗";
+    }
+    return;
+  }
   let image_url=null;
   if(file){
     if(file.size>5*1024*1024)return toast("Afbeelding maximaal 5 MB.");
@@ -369,7 +404,7 @@ async function sendMessage(e) {
   }
   const {error}=await supabase.from("messages").insert({user_id:user.id,content:content||"",image_url});
   if(error)return toast(error.message);
-  $("chat-input").value="";$("chat-image").value="";$("image-name").textContent="";
+  $("chat-input").value="";$("chat-image").value="";$("image-name").textContent="";updateChatCounter();
 }
 function safeTime(v){return new Date(v).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});}
 async function showPublicProfile(id) {
@@ -385,17 +420,21 @@ async function showPublicProfile(id) {
 function addMessage(m) {
   if(document.querySelector(`[data-message="${m.id}"]`))return;
   const wrap=document.createElement("div");wrap.className="chat-message";wrap.dataset.message=m.id;
-  const img=document.createElement("img");img.className="avatar clickable-avatar";img.src=m.profiles?.avatar_url||fallbackAvatar;img.alt="Profielfoto";img.title="Bekijk profiel";img.addEventListener("click",()=>showPublicProfile(m.user_id));
+  const img=document.createElement("img");img.className="avatar";img.src=m.is_gem?gemAvatar:(m.profiles?.avatar_url||fallbackAvatar);img.alt=m.is_gem?"GEM":"Profielfoto";
+  if(!m.is_gem){img.classList.add("clickable-avatar");img.title="Bekijk profiel";img.addEventListener("click",()=>showPublicProfile(m.user_id));}
   const body=document.createElement("div");body.className="message-body";
   const top=document.createElement("div");top.className="message-top";
-  const name=document.createElement("button");name.className="chat-profile-link";name.textContent=m.profiles?.username||"Archiefgebruiker";name.addEventListener("click",()=>showPublicProfile(m.user_id));
+  const name=document.createElement(m.is_gem?"strong":"button");
+  if(!m.is_gem){name.className="chat-profile-link";name.addEventListener("click",()=>showPublicProfile(m.user_id));}
+  else name.className="gem-name";
+  name.textContent=m.is_gem?"GEM — DE WAARHEIDSMACHINE":(m.profiles?.username||"Archiefgebruiker");
   const time=document.createElement("time");time.textContent=safeTime(m.created_at);top.append(name,time);body.append(top);
   if(m.content){const text=document.createElement("div");text.className="message-text";text.textContent=m.content;body.append(text);}
   if(m.image_url){const image=document.createElement("img");image.className="message-image";image.src=m.image_url;image.alt="Gedeelde afbeelding";body.append(image);}
   wrap.append(img,body);$("chat-messages").append(wrap);$("chat-messages").scrollTop=$("chat-messages").scrollHeight;
 }
 async function loadMessages() {
-  const {data,error}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,profiles(username,avatar_url)").order("created_at",{ascending:true}).limit(100);
+  const {data,error}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,is_gem,profiles(username,avatar_url)").order("created_at",{ascending:true}).limit(100);
   if(error){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Chat niet beschikbaar: "+error.message;$("chat-messages").replaceChildren(empty);return;}
   $("chat-messages").replaceChildren();
   if(!data.length)$("chat-messages").innerHTML='<div class="empty-state">Nog geen berichten. Begin het gesprek.</div>';
@@ -426,7 +465,7 @@ function subscribe() {
   if(channel)supabase.removeChannel(channel);
   channel=supabase.channel("archive-live")
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},async payload=>{
-      const {data}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,profiles(username,avatar_url)").eq("id",payload.new.id).single();
+      const {data}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,is_gem,profiles(username,avatar_url)").eq("id",payload.new.id).single();
       if(data)addMessage(data);
     })
     .on("postgres_changes",{event:"*",schema:"public",table:"radio_state"},async()=>{await loadRadioState();})
