@@ -681,3 +681,11 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 @media(max-height:760px){.modal{padding:10px}.modal-card{max-height:calc(100dvh - 20px);padding:22px}#profile-modal .modal-card{max-height:calc(100dvh - 20px)}}
 @media(max-width:900px){.app{grid-template-columns:200px minmax(0,1fr)}.chat-panel{display:none}.main{padding-left:clamp(12px,3vw,34px);padding-right:clamp(12px,3vw,34px)}}
 @media(max-width:650px){.app{display:block}.main{padding:0 12px 80px}.radio-grid{grid-template-columns:1fr}.admin-user-row{align-items:stretch}.admin-profile-editor{width:100%}}
+
+.admin-setlist-order{padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);min-width:0}
+.admin-setlist-order>strong{font-size:11px}
+.admin-setlist-order ol{display:grid;gap:6px;padding-left:24px;margin:10px 0 0}
+.admin-setlist-order li{padding:6px 0;overflow-wrap:anywhere;font-size:12px}
+.admin-setlist-order li:not(:has(.admin-setlist-actions)){color:var(--muted)}
+.admin-setlist-actions{display:inline-flex;gap:4px;float:right}
+.admin-setlist-actions button{padding:4px 8px;min-width:28px}
