@@ -78,6 +78,8 @@ function setChatOpen(open) {
   if (navTab) {
     navTab.setAttribute("aria-expanded", String(open));
     navTab.classList.toggle("active", open);
+    const stateLabel = navTab.querySelector(".chat-nav-state");
+    if (stateLabel) stateLabel.textContent = open ? "Sluiten" : "Openen";
   }
 
   const toggle = $("chat-toggle");
@@ -92,11 +94,16 @@ function setChatOpen(open) {
 function toggleChat() {
   const mobile = window.matchMedia("(max-width: 650px)").matches;
   const appElement = $("app");
-  const open = mobile
-    ? !appElement.classList.contains("chat-open-mobile")
-    : appElement.classList.contains("chat-collapsed");
+  if (!appElement) return;
 
-  setChatOpen(open);
+  const navTab = $("chat-nav-toggle");
+  const currentlyOpen = navTab
+    ? navTab.getAttribute("aria-expanded") === "true"
+    : mobile
+      ? appElement.classList.contains("chat-open-mobile")
+      : !appElement.classList.contains("chat-collapsed");
+
+  setChatOpen(!currentlyOpen);
 }
 
 $("chat-toggle")?.addEventListener("click", toggleChat);
