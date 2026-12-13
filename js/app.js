@@ -1,3 +1,4 @@
+
 const cfg = window.ARCHIVE_CONFIG || {};
 const supabase = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
@@ -10,6 +11,7 @@ let personalIndex = -1, libraryInterval = null;
 let starting = false, seeking = false, advancingRadio = false;
 let radioMuted = false, radioNormalVolume = 0.8;
 let radioServerOffsetMs = 0, radioSyncTimer = null, radioLoadSequence = 0;
+
 function updateRadioVolume() {
   // Personal music only mutes this browser's radio output. It never pauses the shared stream.
   radioAudio.volume = (radioMuted || !personalAudio.paused) ? 0 : radioNormalVolume;
@@ -28,6 +30,7 @@ const toast = msg => {
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => $("toast").classList.remove("show"), 2600);
 };
+
 const fmt = s => Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00";
 const configReady = () => cfg.SUPABASE_URL?.startsWith("https://") && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_URL.includes("YOUR-") && !cfg.SUPABASE_ANON_KEY.includes("YOUR_");
 
@@ -35,8 +38,17 @@ function setAvatar(url) {
   $("side-avatar").src = url || fallbackAvatar;
   $("top-avatar").src = url || fallbackAvatar;
 }
-function showApp() { $("auth-screen").classList.add("hidden"); $("app").classList.remove("hidden"); }
-function showAuth() { $("app").classList.add("hidden"); $("auth-screen").classList.remove("hidden"); }
+
+function showApp() {
+  $("auth-screen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+}
+
+function showAuth() {
+  $("app").classList.add("hidden");
+  $("auth-screen").classList.remove("hidden");
+}
+
 function setView(view) {
   currentView = view;
   ["library", "radio", "people"].forEach(name => $(`${name}-view`).classList.toggle("hidden", name !== view));
@@ -44,9 +56,11 @@ function setView(view) {
   document.querySelectorAll(".nav-link[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   if (view === "people") loadPeople();
 }
+
 document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
 
 const authRedirect = "https://sp1kkelpoes.github.io/Het_Archief_1.0/";
+
 $("auth-form").addEventListener("submit", async e => {
   e.preventDefault();
   if (!configReady()) return $("auth-message").textContent = "Vul eerst je Supabase URL en publishable key in js/config.js.";
@@ -56,6 +70,7 @@ $("auth-form").addEventListener("submit", async e => {
   $("login-btn").disabled = false;
   $("auth-message").textContent = error ? friendlyAuthError(error) : "Ingelogd.";
 });
+
 $("signup-btn").addEventListener("click", async () => {
   if (!configReady()) return $("auth-message").textContent = "Vul eerst je Supabase-configuratie in.";
   const email = $("auth-email").value.trim(), password = $("auth-password").value;
@@ -68,19 +83,25 @@ $("signup-btn").addEventListener("click", async () => {
   if (error) return $("auth-message").textContent = friendlyAuthError(error);
   $("auth-message").textContent = data.user && !data.session ? "Account aangemaakt! Controleer je e-mail om je account te bevestigen." : "Account aangemaakt en ingelogd!";
 });
+
 $("google-login-btn").addEventListener("click", async () => {
   if (!configReady()) return $("auth-message").textContent = "Vul eerst je Supabase-configuratie in.";
   $("google-login-btn").disabled = true;
   $("auth-message").textContent = "Google-login openen...";
   const {error} = await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:authRedirect}});
-  if (error) { $("google-login-btn").disabled = false; $("auth-message").textContent = friendlyAuthError(error); }
+  if (error) {
+    $("google-login-btn").disabled = false;
+    $("auth-message").textContent = friendlyAuthError(error);
+  }
 });
+
 $("forgot-password-btn").addEventListener("click", async () => {
   const email = $("auth-email").value.trim();
   if (!email) return $("auth-message").textContent = "Vul eerst je e-mailadres in.";
   const {error} = await supabase.auth.resetPasswordForEmail(email,{redirectTo:authRedirect});
   $("auth-message").textContent = error ? friendlyAuthError(error) : "Als dit account bestaat, ontvang je een e-mail met een herstelkoppeling.";
 });
+
 function friendlyAuthError(error) {
   const m = (error?.message || "Onbekende fout").toLowerCase();
   if (m.includes("invalid login credentials")) return "E-mailadres of wachtwoord is onjuist.";
@@ -90,7 +111,9 @@ function friendlyAuthError(error) {
   if (m.includes("rate limit")) return "Te veel pogingen achter elkaar. Wacht even en probeer opnieuw.";
   return error?.message || "Er ging iets mis. Probeer het opnieuw.";
 }
+
 $("password-close").addEventListener("click", () => $("password-modal").classList.add("hidden"));
+
 $("password-form").addEventListener("submit", async e => {
   e.preventDefault();
   const password = $("new-password").value;
@@ -102,7 +125,9 @@ $("password-form").addEventListener("submit", async e => {
   setTimeout(() => $("password-modal").classList.add("hidden"), 1200);
 });
 
-$("logout-btn").addEventListener("click", async () => { await supabase.auth.signOut(); });
+$("logout-btn").addEventListener("click", async () => {
+  await supabase.auth.signOut();
+});
 
 function openProfileEditor() {
   $("profile-name").value = profile?.username || "";
@@ -110,6 +135,7 @@ function openProfileEditor() {
   $("profile-message").textContent = "";
   $("profile-modal").classList.remove("hidden");
 }
+
 $("profile-open").addEventListener("click", openProfileEditor);
 $("profile-open-top").addEventListener("click", openProfileEditor);
 $("profile-close").addEventListener("click", () => $("profile-modal").classList.add("hidden"));
@@ -145,11 +171,13 @@ async function saveProfile(e) {
   toast("Profiel opgeslagen.");
   loadPeople();
 }
+
 function updateProfileUI() {
   $("side-name").textContent = profile?.username || "Archiefgebruiker";
   $("top-name").textContent = profile?.username || "Profiel";
   setAvatar(profile?.avatar_url);
 }
+
 async function getProfile() {
   const {data,error} = await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
   if (error) console.warn("Profiel laden:",error.message);
@@ -183,24 +211,40 @@ async function loadLibrary() {
     $("library-status").textContent = "Muziek laden mislukt: " + e.message;
   }
 }
+
 function renderSongs() {
   const q = $("song-search").value.toLowerCase(), list = $("song-list");
   list.replaceChildren();
   const filtered = songs.filter(s => s.name.toLowerCase().includes(q));
-  if (!filtered.length) { list.innerHTML = '<div class="empty-state">Geen nummers gevonden.</div>'; return; }
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty-state">Geen nummers gevonden.</div>';
+    return;
+  }
   filtered.forEach((s,i) => {
     const row = document.createElement("div");
     row.className = "song-row" + (personalIndex >= 0 && songs[personalIndex]?.path === s.path && !personalAudio.paused ? " song-playing" : "");
-    const number = document.createElement("span"); number.className="song-number"; number.textContent=String(i+1).padStart(2,"0");
+    const number = document.createElement("span");
+    number.className="song-number";
+    number.textContent=String(i+1).padStart(2,"0");
     const meta=document.createElement("div");
-    const title=document.createElement("div"); title.className="song-title"; title.textContent=s.name;
-    const path=document.createElement("div"); path.className="song-path"; path.textContent=s.path;
+    const title=document.createElement("div");
+    title.className="song-title";
+    title.textContent=s.name;
+    const path=document.createElement("div");
+    path.className="song-path";
+    path.textContent=s.path;
     meta.append(title,path);
-    const play=document.createElement("button"); play.className="song-play"; play.textContent="▶"; play.title="Persoonlijk afspelen"; play.setAttribute("aria-label",`Speel ${s.name} af`);
+    const play=document.createElement("button");
+    play.className="song-play";
+    play.textContent="▶";
+    play.title="Persoonlijk afspelen";
+    play.setAttribute("aria-label",`Speel ${s.name} af`);
     play.addEventListener("click",()=>playSong(songs.findIndex(x=>x.path===s.path)));
-    row.append(number,meta,play); list.append(row);
+    row.append(number,meta,play);
+    list.append(row);
   });
 }
+
 function playSong(index) {
   if (index < 0 || index >= songs.length) return;
   personalIndex = index;
@@ -212,6 +256,7 @@ function playSong(index) {
   personalAudio.play().then(()=>{$("personal-play").textContent="Ⅱ";}).catch(()=>toast("Klik nogmaals op afspelen om de muziek te starten."));
   renderSongs();
 }
+
 function togglePersonalPlayback() {
   if (!personalAudio.src) {
     if (songs.length) playSong(0);
@@ -221,6 +266,7 @@ function togglePersonalPlayback() {
   if (personalAudio.paused) personalAudio.play().catch(()=>toast("Afspelen is niet gelukt."));
   else personalAudio.pause();
 }
+
 $("personal-play").addEventListener("click",togglePersonalPlayback);
 $("personal-prev").addEventListener("click",()=>{if(songs.length)playSong((personalIndex-1+songs.length)%songs.length);});
 $("personal-next").addEventListener("click",()=>{if(songs.length)playSong((personalIndex+1)%songs.length);});
@@ -228,6 +274,7 @@ $("personal-volume").addEventListener("input",e=>personalAudio.volume=Number(e.t
 $("personal-seek").addEventListener("input",e=>{seeking=true;if(Number.isFinite(personalAudio.duration))personalAudio.currentTime=Number(e.target.value)/1000*personalAudio.duration;});
 $("personal-seek").addEventListener("change",()=>seeking=false);
 personalAudio.volume=.8;
+
 personalAudio.addEventListener("play",()=>{$("personal-play").textContent="Ⅱ";$("personal-art").classList.add("is-playing");updateRadioVolume();renderSongs();});
 personalAudio.addEventListener("pause",()=>{$("personal-play").textContent="▶";$("personal-art").classList.remove("is-playing");updateRadioVolume();renderSongs();});
 personalAudio.addEventListener("timeupdate",()=>{
@@ -246,6 +293,7 @@ $("radio-play").addEventListener("click",()=>{
   if(radioAudio.paused && radioState?.status==="playing") radioAudio.play().catch(()=>toast("Klik nogmaals om de radio te starten."));
   $("radio-play").textContent=radioMuted?"×":"♫";
 });
+
 radioAudio.addEventListener("play",()=>{$("radio-cover").classList.add("is-playing");});
 radioAudio.addEventListener("pause",()=>{$("radio-cover").classList.remove("is-playing");});
 radioAudio.addEventListener("timeupdate",()=>{
@@ -278,12 +326,14 @@ async function loadRadioState() {
   }
   syncRadioTrack();
 }
+
 function radioExpectedPosition() {
   if(!radioState?.started_at)return 0;
   const started=Date.parse(radioState.started_at);
   if(!Number.isFinite(started))return 0;
   return Math.max(0,((Date.now()+radioServerOffsetMs)-started)/1000);
 }
+
 function syncRadioPosition(force=false) {
   if(!radioState || radioState.status!=="playing" || radioAudio.readyState<1)return;
   const expected=radioExpectedPosition();
@@ -302,6 +352,7 @@ function syncRadioPosition(force=false) {
     $("radio-status").textContent="Klik één keer op het radio-geluid om afspelen toe te staan.";
   });
 }
+
 function syncRadioTrack() {
   if(!radioState?.current_path) {
     $("radio-track-name").textContent="Nog geen nummer";
@@ -333,6 +384,7 @@ function syncRadioTrack() {
   updateRadioVolume();
   $("radio-play").disabled=false;
 }
+
 async function advanceRadio() {
   if(advancingRadio || !radioState || radioState.status!=="playing" || !songs.length)return;
   advancingRadio=true;
@@ -350,6 +402,7 @@ async function advanceRadio() {
     await loadRadioState();
   } finally { advancingRadio=false; }
 }
+
 // Re-align after returning to a background tab and periodically correct drift.
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadRadioState();});
 if(!radioSyncTimer)radioSyncTimer=setInterval(()=>{
@@ -358,41 +411,70 @@ if(!radioSyncTimer)radioSyncTimer=setInterval(()=>{
 
 $("chat-form").addEventListener("submit",sendMessage);
 $("chat-input").addEventListener("input",updateChatCounter);
+
 function updateChatCounter() {
   const length=$("chat-input").value.length;
   $("chat-counter").textContent=`${length} / 1500`;
   $("chat-counter").classList.toggle("limit-reached",length>=1500);
 }
+
 let gemBusy=false, lastGemRequestAt=0;
+
 async function sendMessage(e) {
   e.preventDefault();
   const content=$("chat-input").value.trim(),file=$("chat-image").files[0];
   if(!content&&!file)return;
   if(content.length>1500)return toast("Een chatbericht mag maximaal 1.500 tekens bevatten.");
+
   if(/^\/gem(?:\s|$)/i.test(content)) {
     if(file)return toast("Voeg geen afbeelding toe aan een /gem-opdracht.");
     const prompt=content.replace(/^\/gem\s*/i,"").trim();
     if(!prompt)return toast("Gebruik: /gem gevolgd door je vraag.");
     if(prompt.length>1000)return toast("Een GEM-vraag mag maximaal 1.000 tekens bevatten.");
     if(gemBusy)return toast("GEM is nog bezig. Even wachten.");
+
     const now=Date.now();
     if(now-lastGemRequestAt<5000)return toast("Wacht even voordat je GEM opnieuw aanroept.");
-    gemBusy=true;lastGemRequestAt=now;
+
+    gemBusy=true;
+    lastGemRequestAt=now;
     const submit=$("chat-form").querySelector('button[type="submit"]');
-    submit.disabled=true;submit.textContent="GEM denkt…";
+    submit.disabled=true;
+    submit.textContent="GEM denkt…";
+
     try {
+      // Sla de vraag eerst op als normaal chatbericht,
+      // zodat iedereen in de chat de vraag kan zien.
+      const {error:messageError}=await supabase.from("messages").insert({
+        user_id:user.id,
+        content:prompt,
+        image_url:null
+      });
+
+      if(messageError)throw messageError;
+
+      $("chat-input").value="";
+      updateChatCounter();
+
+      // Haal de chat opnieuw op zodat de vraag direct zichtbaar is.
+      await loadMessages();
+
+      // Laat GEM daarna antwoorden op dezelfde vraag.
       const {data,error}=await supabase.functions.invoke("gem-chat",{body:{prompt}});
       if(error)throw error;
       if(data?.error)throw new Error(data.error);
-      $("chat-input").value="";updateChatCounter();
+
     } catch(err) {
       console.error("GEM:",err);
       toast(err?.message||"GEM kon niet antwoorden. Controleer de Supabase Edge Function en Gemini API-key.");
     } finally {
-      gemBusy=false;submit.disabled=false;submit.textContent="Verstuur ↗";
+      gemBusy=false;
+      submit.disabled=false;
+      submit.textContent="Verstuur ↗";
     }
     return;
   }
+
   let image_url=null;
   if(file){
     if(file.size>5*1024*1024)return toast("Afbeelding maximaal 5 MB.");
@@ -402,11 +484,17 @@ async function sendMessage(e) {
     if(up.error)return toast(up.error.message);
     image_url=supabase.storage.from("chat-images").getPublicUrl(path).data.publicUrl;
   }
+
   const {error}=await supabase.from("messages").insert({user_id:user.id,content:content||"",image_url});
   if(error)return toast(error.message);
-  $("chat-input").value="";$("chat-image").value="";$("image-name").textContent="";updateChatCounter();
+  $("chat-input").value="";
+  $("chat-image").value="";
+  $("image-name").textContent="";
+  updateChatCounter();
 }
+
 function safeTime(v){return new Date(v).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});}
+
 async function showPublicProfile(id) {
   if(!id)return;
   const {data,error}=await supabase.from("profiles").select("id,username,bio,avatar_url,updated_at").eq("id",id).maybeSingle();
@@ -417,50 +505,100 @@ async function showPublicProfile(id) {
   $("public-profile-date").textContent="Laatst bijgewerkt: "+new Date(data.updated_at).toLocaleDateString("nl-NL");
   $("public-profile-modal").classList.remove("hidden");
 }
+
 function addMessage(m) {
   if(document.querySelector(`[data-message="${m.id}"]`))return;
-  const wrap=document.createElement("div");wrap.className="chat-message";wrap.dataset.message=m.id;
-  const img=document.createElement("img");img.className="avatar";img.src=m.is_gem?gemAvatar:(m.profiles?.avatar_url||fallbackAvatar);img.alt=m.is_gem?"GEM":"Profielfoto";
-  if(!m.is_gem){img.classList.add("clickable-avatar");img.title="Bekijk profiel";img.addEventListener("click",()=>showPublicProfile(m.user_id));}
-  const body=document.createElement("div");body.className="message-body";
-  const top=document.createElement("div");top.className="message-top";
+  const wrap=document.createElement("div");
+  wrap.className="chat-message";
+  wrap.dataset.message=m.id;
+  const img=document.createElement("img");
+  img.className="avatar";
+  img.src=m.is_gem?gemAvatar:(m.profiles?.avatar_url||fallbackAvatar);
+  img.alt=m.is_gem?"GEM":"Profielfoto";
+  if(!m.is_gem){
+    img.classList.add("clickable-avatar");
+    img.title="Bekijk profiel";
+    img.addEventListener("click",()=>showPublicProfile(m.user_id));
+  }
+  const body=document.createElement("div");
+  body.className="message-body";
+  const top=document.createElement("div");
+  top.className="message-top";
   const name=document.createElement(m.is_gem?"strong":"button");
-  if(!m.is_gem){name.className="chat-profile-link";name.addEventListener("click",()=>showPublicProfile(m.user_id));}
+  if(!m.is_gem){
+    name.className="chat-profile-link";
+    name.addEventListener("click",()=>showPublicProfile(m.user_id));
+  }
   else name.className="gem-name";
   name.textContent=m.is_gem?"GEM — DE WAARHEIDSMACHINE":(m.profiles?.username||"Archiefgebruiker");
-  const time=document.createElement("time");time.textContent=safeTime(m.created_at);top.append(name,time);body.append(top);
-  if(m.content){const text=document.createElement("div");text.className="message-text";text.textContent=m.content;body.append(text);}
-  if(m.image_url){const image=document.createElement("img");image.className="message-image";image.src=m.image_url;image.alt="Gedeelde afbeelding";body.append(image);}
-  wrap.append(img,body);$("chat-messages").append(wrap);$("chat-messages").scrollTop=$("chat-messages").scrollHeight;
+  const time=document.createElement("time");
+  time.textContent=safeTime(m.created_at);
+  top.append(name,time);
+  body.append(top);
+  if(m.content){
+    const text=document.createElement("div");
+    text.className="message-text";
+    text.textContent=m.content;
+    body.append(text);
+  }
+  if(m.image_url){
+    const image=document.createElement("img");
+    image.className="message-image";
+    image.src=m.image_url;
+    image.alt="Gedeelde afbeelding";
+    body.append(image);
+  }
+  wrap.append(img,body);
+  $("chat-messages").append(wrap);
+  $("chat-messages").scrollTop=$("chat-messages").scrollHeight;
 }
+
 async function loadMessages() {
   const {data,error}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,is_gem,profiles(username,avatar_url)").order("created_at",{ascending:true}).limit(100);
-  if(error){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Chat niet beschikbaar: "+error.message;$("chat-messages").replaceChildren(empty);return;}
+  if(error){
+    const empty=document.createElement("div");
+    empty.className="empty-state";
+    empty.textContent="Chat niet beschikbaar: "+error.message;
+    $("chat-messages").replaceChildren(empty);
+    return;
+  }
   $("chat-messages").replaceChildren();
   if(!data.length)$("chat-messages").innerHTML='<div class="empty-state">Nog geen berichten. Begin het gesprek.</div>';
   data.forEach(addMessage);
 }
 
 let peopleCache=[];
+
 async function loadPeople() {
   $("people-status").textContent="Profielen laden...";
   const {data,error}=await supabase.from("profiles").select("id,username,bio,avatar_url,updated_at").order("username",{ascending:true}).limit(200);
   if(error){$("people-status").textContent="Gebruikers laden mislukt: "+error.message;return;}
-  peopleCache=data||[];renderPeople();
+  peopleCache=data||[];
+  renderPeople();
   $("people-status").textContent=`${peopleCache.length} profielen in Het Archief`;
 }
+
 function renderPeople() {
-  const q=$("people-search").value.trim().toLowerCase(),list=$("people-list");list.replaceChildren();
+  const q=$("people-search").value.trim().toLowerCase(),list=$("people-list");
+  list.replaceChildren();
   const people=peopleCache.filter(p=>(p.username||"").toLowerCase().includes(q)||(p.bio||"").toLowerCase().includes(q));
   if(!people.length){list.innerHTML='<div class="empty-state">Geen gebruikers gevonden.</div>';return;}
   people.forEach(p=>{
-    const card=document.createElement("button");card.className="person-card";card.addEventListener("click",()=>showPublicProfile(p.id));
-    const img=document.createElement("img");img.src=p.avatar_url||fallbackAvatar;img.alt="";
-    const name=document.createElement("strong");name.textContent=p.username||"Archiefgebruiker";
-    const bio=document.createElement("span");bio.textContent=p.bio||"Nog geen bio toegevoegd.";
-    card.append(img,name,bio);list.append(card);
+    const card=document.createElement("button");
+    card.className="person-card";
+    card.addEventListener("click",()=>showPublicProfile(p.id));
+    const img=document.createElement("img");
+    img.src=p.avatar_url||fallbackAvatar;
+    img.alt="";
+    const name=document.createElement("strong");
+    name.textContent=p.username||"Archiefgebruiker";
+    const bio=document.createElement("span");
+    bio.textContent=p.bio||"Nog geen bio toegevoegd.";
+    card.append(img,name,bio);
+    list.append(card);
   });
 }
+
 function subscribe() {
   if(channel)supabase.removeChannel(channel);
   channel=supabase.channel("archive-live")
@@ -471,6 +609,7 @@ function subscribe() {
     .on("postgres_changes",{event:"*",schema:"public",table:"radio_state"},async()=>{await loadRadioState();})
     .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},()=>{if(currentView==="people")loadPeople();})
     .subscribe();
+
   if(presenceChannel)supabase.removeChannel(presenceChannel);
   presenceChannel=supabase.channel("archive-presence",{config:{presence:{key:user.id}}});
   presenceChannel.on("presence",{event:"sync"},()=>{
@@ -483,6 +622,7 @@ function subscribe() {
     }
   });
 }
+
 async function start() {
   if(starting)return;
   starting=true;
@@ -496,9 +636,11 @@ async function start() {
     await Promise.all([loadLibrary(),loadMessages(),loadRadioState()]);
     subscribe();
     if(!libraryInterval)libraryInterval=setInterval(loadLibrary,300000);
-
-  } finally {starting=false;}
+  } finally {
+    starting=false;
+  }
 }
+
 supabase.auth.onAuthStateChange((event,session)=>{
   if (event === "PASSWORD_RECOVERY") {
     $("password-message").textContent = "";
@@ -509,13 +651,14 @@ supabase.auth.onAuthStateChange((event,session)=>{
   else {
     if(channel)supabase.removeChannel(channel);
     if(presenceChannel)supabase.removeChannel(presenceChannel);
-    channel=null;presenceChannel=null;
+    channel=null;
+    presenceChannel=null;
     personalAudio.pause();
     radioAudio.pause();
     if(libraryInterval){clearInterval(libraryInterval);libraryInterval=null;}
-
     radioState=null;
     showAuth();
   }
 });
+
 start();
