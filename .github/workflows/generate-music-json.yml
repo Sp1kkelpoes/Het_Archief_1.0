@@ -58,14 +58,23 @@ jobs:
               if p.is_file() and p.suffix.lower() in extensions
           )
 
-          songs = [
-              {
-                  "name": p.name,
-                  "path": p.as_posix(),
-                  "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/" + p.as_posix()
-              }
-              for p in files
-          ]
+          try:
+              previous = json.loads(Path("music.json").read_text(encoding="utf-8"))
+              previous_names = {item["path"]: item.get("name", "") for item in previous if isinstance(item, dict)}
+          except (OSError, ValueError, TypeError):
+              previous_names = {}
+
+          songs = []
+          for p in files:
+              path = p.as_posix()
+              previous_name = previous_names.get(path, "")
+              # Keep a custom title; otherwise use the filename without its extension.
+              name = previous_name if previous_name and previous_name != p.name else p.stem
+              songs.append({
+                  "name": name,
+                  "path": path,
+                  "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/" + path
+              })
 
           Path("music.json").write_text(
               json.dumps(songs, ensure_ascii=False, indent=2) + "\n",
