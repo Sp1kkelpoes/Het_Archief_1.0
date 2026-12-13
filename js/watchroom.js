@@ -221,9 +221,16 @@ function applyLocalVolume() {
 function toggleLocalSound() {
   muted = !muted;
   if (!muted && localVolume === 0) localVolume = 0.7;
-  const slider = $w("watchroom-volume");
+  const slider = $w('watchroom-volume');
   if (slider && Number(slider.value) === 0 && !muted) slider.value = String(Math.round(localVolume * 100));
-  applyLocalVolume();
+  const video = $w('watchroom-mp4');
+  if (video) { video.volume = localVolume; video.muted = muted; }
+  if (ytPlayer?.setVolume) {
+    ytPlayer.setVolume(Math.round(localVolume * 100));
+    if (muted) ytPlayer.mute(); else ytPlayer.unMute();
+  }
+  const button = $w('watchroom-sound');
+  if (button) button.textContent = muted ? 'Geluid aan' : 'Dempen';
 }
 
 function startSync() {
@@ -251,7 +258,6 @@ function init() {
   $w("watchroom-skip")?.addEventListener("click", voteSkip);
   $w("watchroom-sound")?.addEventListener("click", toggleLocalSound);
   $w("watchroom-volume")?.addEventListener("input", applyLocalVolume);
-  applyLocalVolume();
   fetchSnapshot();
   heartbeat();
   heartbeatTimer = setInterval(heartbeat, 15000);
