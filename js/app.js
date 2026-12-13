@@ -312,8 +312,8 @@ function openProfileEditor() {
   $("profile-image").value = "";
   $("avatar-preview").src=profile?.avatar_url||fallbackAvatar;
   $("avatar-preview").style.objectPosition=profile?.avatar_position||"50% 50%";
-  $("banner-preview").style.backgroundImage=profile?.banner_url?'url("'+profile.banner_url+'")':"none";
-  $("banner-preview").style.backgroundPosition=profile?.banner_position||"50% 50%";
+  $("banner-preview").src=profile?.banner_url||"";
+  $("banner-preview").style.objectPosition=profile?.banner_position||"50% 50%";
   bindCropPreview("avatar-crop",profile?.avatar_position||"50% 50%");
   bindCropPreview("banner-crop",profile?.banner_position||"50% 50%");
   $("profile-message").textContent = "";
@@ -327,7 +327,7 @@ $("profile-close").addEventListener("click", () => $("profile-modal").classList.
 $("public-profile-close").addEventListener("click", () => $("public-profile-modal").classList.add("hidden"));
 $("profile-form").addEventListener("submit", saveProfile);
 $("profile-image").addEventListener("change",()=>{const f=$("profile-image").files[0];if(f){$("avatar-preview").src=URL.createObjectURL(f);$("avatar-preview").style.objectPosition=cropPosition($("avatar-crop-x").value,$("avatar-crop-y").value);}});
-$("profile-banner").addEventListener("change",()=>{const f=$("profile-banner").files[0];if(f){$("banner-preview").style.backgroundImage='url("'+URL.createObjectURL(f)+'")';$("banner-preview").style.backgroundPosition=cropPosition($("banner-crop-x").value,$("banner-crop-y").value);}});
+$("profile-banner").addEventListener("change",()=>{const f=$("profile-banner").files[0];if(f){$("banner-preview").src=URL.createObjectURL(f);$("banner-preview").style.objectPosition=cropPosition($("banner-crop-x").value,$("banner-crop-y").value);}});
 $("profile-email-save").addEventListener("click", async()=>{
   const email=$("profile-email").value.trim();
   if(!email||email===user.email)return $("account-message").textContent="Vul een ander e-mailadres in.";
@@ -379,7 +379,7 @@ async function saveProfile(e) {
     if(up.error)return $("profile-message").textContent=up.error.message;
     banner_url=supabase.storage.from("profile-banners").getPublicUrl(path).data.publicUrl;banner_position="50% 50%";
   }
-  const {data,error} = await supabase.from("profiles").upsert({id:user.id,username,bio,avatar_url,banner_url,avatar_position,banner_position,updated_at:new Date().toISOString()}).select().single();
+  const {data,error} = await supabase.rpc("archive_update_own_profile",{p_username:username,p_bio:bio,p_avatar_url:avatar_url,p_banner_url:banner_url,p_avatar_position:avatar_position,p_banner_position:banner_position});
   if (error) return $("profile-message").textContent = error.message;
   profile = data;
   updateProfileUI();
@@ -1122,52 +1122,40 @@ function bindCropPreview(prefix,initial="50% 50%"){
   const x=$(prefix+"-x"),y=$(prefix+"-y");
   const preview=$(isBanner?"banner-preview":"avatar-preview");
   if(!x||!y||!preview)return;
-  const parts=initial.split(/\s+/).map(v=>parseFloat(v)||50);
+  const parts=initial.split(/\\s+/).map(v=>parseFloat(v)||50);
   x.value=parts[0];y.value=parts[1];
-  const update=()=>{
-    const value=cropPosition(x.value,y.value);
-    if(isBanner)preview.style.backgroundPosition=value;
-    else preview.style.objectPosition=value;
-  };
+  const update=()=>{preview.style.objectPosition=cropPosition(x.value,y.value);};
   x.oninput=update;y.oninput=update;update();
-  const target=isBanner?"banner":"avatar";
   const stage=preview.closest(".crop-stage");
-  const getStep=()=>Number(stage?.dataset.cropStep||1);
-  document.querySelectorAll('[data-crop-target="'+target+'"]').forEach(button=>{
-    button.onclick=()=>{
-      x.value=String(Math.max(0,Math.min(100,Number(x.value)+Number(button.dataset.cropX||0)*getStep())));
-      y.value=String(Math.max(0,Math.min(100,Number(y.value)+Number(button.dataset.cropY||0)*getStep())));
-      update();
-    };
+  if(!stage||stage.dataset.dragBound)return;
+  stage.dataset.dragBound="true";
+  let dragging=false,lastX=0,lastY=0;
+  const overflow=()=>{
+    const width=preview.naturalWidth,height=preview.naturalHeight;
+    if(!width||!height)return {x:0,y:0};
+    const box=stage.getBoundingClientRect();
+    const scale=Math.max(box.width/width,box.height/height);
+    return {x:Math.max(0,width*scale-box.width),y:Math.max(0,height*scale-box.height)};
+  };
+  stage.addEventListener("pointerdown",event=>{
+    if(event.button!==undefined&&event.button!==0)return;
+    if(!preview.complete||!preview.naturalWidth)return;
+    dragging=true;lastX=event.clientX;lastY=event.clientY;
+    stage.setPointerCapture?.(event.pointerId);
+    stage.classList.add("is-cropping");
+    event.preventDefault();
   });
-  document.querySelectorAll('[data-crop-step-select="'+target+'"]').forEach(button=>{
-    button.onclick=()=>{
-      if(stage)stage.dataset.cropStep=button.dataset.step||"1";
-      document.querySelectorAll('[data-crop-step-select="'+target+'"]').forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
-    };
+  stage.addEventListener("pointermove",event=>{
+    if(!dragging)return;
+    const extra=overflow();
+    if(extra.x>0)x.value=String(Math.max(0,Math.min(100,Number(x.value)-(event.clientX-lastX)/extra.x*100)));
+    if(extra.y>0)y.value=String(Math.max(0,Math.min(100,Number(y.value)-(event.clientY-lastY)/extra.y*100)));
+    lastX=event.clientX;lastY=event.clientY;update();
   });
-  document.querySelectorAll('[data-crop-center="'+target+'"]').forEach(button=>{
-    button.onclick=()=>{x.value="50";y.value="50";update();};
-  });
-  if(stage&&!stage.dataset.dragBound){
-    stage.dataset.dragBound="true";
-    let dragging=false,lastX=0,lastY=0;
-    stage.addEventListener("pointerdown",event=>{
-      if(event.target.closest("button"))return;
-      dragging=true;lastX=event.clientX;lastY=event.clientY;
-      stage.setPointerCapture?.(event.pointerId);stage.classList.add("is-cropping");
-    });
-    stage.addEventListener("pointermove",event=>{
-      if(!dragging)return;
-      const rect=stage.getBoundingClientRect();
-      const scaleX=65/Math.max(120,rect.width),scaleY=65/Math.max(120,rect.height);
-      x.value=String(Math.max(0,Math.min(100,Number(x.value)-(event.clientX-lastX)*scaleX)));
-      y.value=String(Math.max(0,Math.min(100,Number(y.value)-(event.clientY-lastY)*scaleY)));
-      lastX=event.clientX;lastY=event.clientY;update();
-    });
-    const stop=()=>{dragging=false;stage.classList.remove("is-cropping");};
-    stage.addEventListener("pointerup",stop);stage.addEventListener("pointercancel",stop);stage.addEventListener("lostpointercapture",stop);
-  }
+  const stop=()=>{dragging=false;stage.classList.remove("is-cropping");};
+  stage.addEventListener("pointerup",stop);
+  stage.addEventListener("pointercancel",stop);
+  stage.addEventListener("lostpointercapture",stop);
 }
 async function createProfileCrop(file,aspect,focusX,focusY,outWidth,outHeight){
   const objectUrl=URL.createObjectURL(file);
