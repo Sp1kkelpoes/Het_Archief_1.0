@@ -427,9 +427,11 @@ async function loadLibrary() {
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error("music.json bevat geen geldige muzieklijst.");
     const activePath = personalIndex >= 0 ? songs[personalIndex]?.path : null;
+    let coverMap = new Map();
+    try{const {data:coverRows,error:coverError}=await supabase.from("music_covers").select("path,cover_url");if(!coverError)coverMap=new Map((coverRows||[]).map(row=>[row.path,row.cover_url]));}catch(error){console.warn("Muziekcovers niet beschikbaar:",error);}
     songs = data.filter(s => s && typeof s.path === "string" && s.path.startsWith(cfg.MUSIC_FOLDER || "music/")).map(s => {
       const encoded = s.path.split("/").map(encodeURIComponent).join("/");
-      return {name:s.name || s.path.split("/").pop(),path:s.path,url:`https://raw.githubusercontent.com/${cfg.GITHUB_OWNER}/${cfg.GITHUB_REPO}/${branch}/${encoded}`};
+      return {name:s.name || s.path.split("/").pop(),path:s.path,url:`https://raw.githubusercontent.com/${cfg.GITHUB_OWNER}/${cfg.GITHUB_REPO}/${branch}/${encoded}`,cover_url:coverMap.get(s.path)||null};
     }).sort((a,b)=>a.path.localeCompare(b.path));
 
     // Houd de actieve audiostream ongemoeid, maar ververs de zichtbare titel.
@@ -438,6 +440,7 @@ async function loadLibrary() {
       if (activeIndex >= 0) {
         personalIndex = activeIndex;
         $("personal-title").textContent = songs[activeIndex].name;
+        setPersonalPlayerCover(songs[activeIndex].cover_url);
       }
     }
 
@@ -516,6 +519,7 @@ function playSong(index, keepPlaylistQueue = false) {
   personalAudio.src = song.url;
   $("personal-title").textContent = song.name;
   $("personal-subtitle").textContent = "Het Archief · persoonlijke speler";
+  setPersonalPlayerCover(song.cover_url);
   $("personal-art").classList.add("is-playing");
   personalAudio.play().then(()=>{$("personal-play").textContent="Ⅱ";}).catch(()=>toast("Klik nogmaals op afspelen om de muziek te starten."));
   renderSongs();
@@ -1491,6 +1495,8 @@ window.addEventListener("pagehide", () => { try { if (localStorage.getItem(AUDIO
 
 const personalPlayer=$("personal-player");
 const personalPlayerToggle=$("personal-player-toggle");
+const personalPlayerHide=$("personal-player-hide");
+const personalPlayerShow=$("personal-player-show");
 if(personalPlayer&&personalPlayerToggle){
   personalPlayer.classList.add("is-collapsed");
   personalPlayerToggle.addEventListener("click",()=>{
@@ -1499,4 +1505,18 @@ if(personalPlayer&&personalPlayerToggle){
     personalPlayerToggle.setAttribute("aria-label",collapsed?"Speler uitklappen":"Speler inklappen");
     personalPlayerToggle.textContent=collapsed?"⌃":"⌄";
   });
+  const setPlayerHidden=hidden=>{
+    personalPlayer.classList.toggle("is-hidden",hidden);
+    personalPlayerShow?.classList.toggle("hidden",!hidden);
+    try{localStorage.setItem("archive-personal-player-hidden",hidden?"1":"0");}catch{}
+  };
+  personalPlayerHide?.addEventListener("click",()=>setPlayerHidden(true));
+  personalPlayerShow?.addEventListener("click",()=>setPlayerHidden(false));
+  try{setPlayerHidden(localStorage.getItem("archive-personal-player-hidden")==="1");}catch{}
+}
+function setPersonalPlayerCover(url){
+  const cover=$("personal-art-cover"),art=$("personal-art");
+  if(!cover||!art)return;
+  if(url){cover.src=url;cover.classList.remove("hidden");art.classList.add("has-cover");}
+  else{cover.removeAttribute("src");cover.classList.add("hidden");art.classList.remove("has-cover");}
 }
