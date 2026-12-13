@@ -130,6 +130,7 @@ function showRenameEditor(row, song, title, editButton) {
       if (data?.error) throw new Error(data.error);
       song.name = name;
       title.textContent = name;
+      window.dispatchEvent(new CustomEvent("archive:music-renamed", { detail: { path: song.path, name } }));
       editButton.textContent = "✓ Opgeslagen";
       form.remove();
       window.dispatchEvent(new Event("archive:music-uploaded"));
