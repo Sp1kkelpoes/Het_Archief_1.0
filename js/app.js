@@ -1209,9 +1209,45 @@ function refreshRadioAdminTracks(){const select=$("radio-admin-force-track");if(
 $("radio-admin-skip").addEventListener("click",async()=>{if(!isAdmin()||!radioState?.round_id)return;const {error}=await supabase.rpc("archive_admin_radio_skip",{p_expected_round_id:radioState.round_id});if(error)return toast(error.message);toast("Nummer overgeslagen voor iedereen.");await loadRadioState();});
 $("radio-admin-reshuffle").addEventListener("click",async()=>{if(!isAdmin())return;const {data,error}=await supabase.rpc("archive_admin_radio_reshuffle",{p_available_tracks:songs.map(s=>s.path)});if(error)return toast(error.message);toast("Nieuwe gezamenlijke shufflelijst: "+data.queued+" nummers.");await loadShuffleQueue();});
 $("radio-admin-force").addEventListener("click",async()=>{if(!isAdmin())return;const path=$("radio-admin-force-track").value;if(!path)return toast("Kies eerst een nummer.");const {error}=await supabase.rpc("archive_admin_radio_force_next",{p_track_path:path,p_available_tracks:songs.map(s=>s.path)});if(error)return toast(error.message);toast("Nummer staat bovenaan de gezamenlijke wachtrij.");await loadShuffleQueue();});
-function refreshRadioAdminSetlist(){const select=$("radio-admin-setlist-tracks");if(!select)return;const selected=new Set(Array.from(select.selectedOptions).map(o=>o.value));select.replaceChildren();songs.forEach(song=>{const o=document.createElement("option");o.value=song.path;o.textContent=song.name;if(selected.has(song.path))o.selected=true;select.append(o);});}
-$("radio-admin-setlist-start").addEventListener("click",async()=>{if(!isAdmin())return;const paths=Array.from($("radio-admin-setlist-tracks").selectedOptions).map(o=>o.value);if(!paths.length)return toast("Selecteer minimaal één nummer.");const {data,error}=await supabase.rpc("archive_admin_radio_setlist",{p_track_paths:paths,p_available_tracks:songs.map(s=>s.path)});if(error)return toast(error.message);toast("Gezamenlijke setlist gestart ("+data.count+" nummers).");await loadRadioState();await loadShuffleQueue();});
-
+let radioAdminSetlist=[];
+function refreshRadioAdminSetlist(){
+  const select=$("radio-admin-setlist-source");if(!select)return;
+  const current=select.value;select.replaceChildren();
+  const first=document.createElement("option");first.value="";first.textContent="Kies een nummer...";select.append(first);
+  songs.forEach(song=>{const o=document.createElement("option");o.value=song.path;o.textContent=song.name;select.append(o);});
+  if(songs.some(s=>s.path===current))select.value=current;
+  renderRadioAdminSetlist();
+}
+function renderRadioAdminSetlist(){
+  const list=$("radio-admin-setlist-order");if(!list)return;list.replaceChildren();
+  radioAdminSetlist.forEach((path,index)=>{
+    const song=songs.find(s=>s.path===path);const li=document.createElement("li");
+    const name=document.createElement("span");name.textContent=song?.name||path.split("/").pop();
+    const controls=document.createElement("span");controls.className="admin-setlist-actions";
+    [["↑",index-1,"Omhoog"],["↓",index+1,"Omlaag"]].forEach(([label,target,title])=>{
+      const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=label;b.title=title;b.disabled=target<0||target>=radioAdminSetlist.length;
+      b.addEventListener("click",()=>{const copy=[...radioAdminSetlist];[copy[index],copy[target]]=[copy[target],copy[index]];radioAdminSetlist=copy;renderRadioAdminSetlist();});controls.append(b);
+    });
+    const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="×";remove.title="Verwijderen";
+    remove.addEventListener("click",()=>{radioAdminSetlist=radioAdminSetlist.filter((_,i)=>i!==index);renderRadioAdminSetlist();});
+    controls.append(remove);li.append(name,controls);list.append(li);
+  });
+  if(!radioAdminSetlist.length){const empty=document.createElement("li");empty.className="muted tiny";empty.textContent="Nog geen nummers toegevoegd.";list.append(empty);}
+}
+$("radio-admin-setlist-add").addEventListener("click",()=>{
+  const path=$("radio-admin-setlist-source").value;
+  if(!path)return toast("Kies eerst een nummer.");
+  if(radioAdminSetlist.includes(path))return toast("Dit nummer staat al in de setlist.");
+  radioAdminSetlist.push(path);renderRadioAdminSetlist();
+});
+$("radio-admin-setlist-start").addEventListener("click",async()=>{
+  if(!isAdmin())return;
+  if(!radioAdminSetlist.length)return toast("Voeg minimaal één nummer toe.");
+  const {data,error}=await supabase.rpc("archive_admin_radio_setlist",{p_track_paths:radioAdminSetlist,p_available_tracks:songs.map(s=>s.path)});
+  if(error)return toast(error.message);
+  toast("Gezamenlijke setlist gestart ("+data.count+" nummers).");
+  await loadRadioState();await loadShuffleQueue();
+});
 function subscribe() {
   if(channel)supabase.removeChannel(channel);
   channel=supabase.channel("archive-live")
