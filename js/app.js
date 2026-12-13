@@ -595,9 +595,22 @@ async function advanceRadio() {
   advancingRadio=true;
   const expectedRound=radioState.round_id;
   try {
-    const {error}=await supabase.rpc("archive_advance_radio",{
+    let {error}=await supabase.rpc("archive_advance_radio",{
       p_expected_round_id:expectedRound
     });
+    // Houd de bestaande radio werkend als de nieuwe SQL-migratie nog niet is uitgevoerd.
+    if(error && (error.code==="PGRST202" || /archive_advance_radio/i.test(error.message||""))) {
+      const previous=radioState.current_path;
+      const choices=songs.filter(song=>song.path!==previous);
+      const fallback=(choices.length?choices:songs)[Math.floor(Math.random()*(choices.length||songs.length))];
+      if(fallback) {
+        const legacy=await supabase.rpc("archive_advance_radio",{
+          p_expected_round_id:expectedRound,
+          p_next_track_path:fallback.path
+        });
+        error=legacy.error;
+      }
+    }
     if(error){console.warn("Automatisch volgend radionummer:",error.message);$("radio-status").textContent="Volgend nummer starten mislukt: "+error.message;return;}
     await loadRadioState();
   } finally { advancingRadio=false; }
