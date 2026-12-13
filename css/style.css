@@ -766,3 +766,10 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .notification-bell{display:block;line-height:1;font-size:21px;color:#eaf4ec}
 .notification-count{display:grid!important}
 .notification-count.hidden{display:none!important}
+
+
+/* Echte, versleepbare profieluitsnede en scherpe previews */
+.profile-crop-avatar img{object-fit:cover;image-rendering:auto;cursor:grab;touch-action:none;user-select:none;-webkit-user-drag:none}
+.profile-crop-banner{background-size:cover;cursor:grab;touch-action:none;user-select:none}
+.profile-crop-avatar img.is-cropping,.profile-crop-banner.is-cropping{cursor:grabbing}
+.person-card>img,.public-profile-avatar,.chat-message .avatar,.friend-row img,.admin-user-row>img{image-rendering:auto;object-fit:cover}
