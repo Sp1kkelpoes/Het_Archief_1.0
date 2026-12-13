@@ -1,0 +1,31 @@
+name: Deploy Supabase upload-music
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/upload-music/**"
+      - ".github/workflows/deploy-supabase-upload-music.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy upload-music Edge Function
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          supabase functions deploy upload-music --project-ref ggwliswzrgquzxydgryd
