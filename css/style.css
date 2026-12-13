@@ -623,3 +623,10 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .capacity-card .muted{line-height:1.7}
 .capacity-card button{margin:18px auto 10px;min-width:190px}
 .capacity-card .tiny{font-size:11px}
+
+/* Sociale profielen en accountbeheer */
+.social-panels{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0 24px}
+.friend-list{display:grid;gap:8px}.friend-row{display:flex;align-items:center;gap:9px;min-width:0;padding:8px;border-radius:9px;background:#172119}
+.friend-row img{width:34px;height:34px;border-radius:50%;object-fit:cover}.friend-name{flex:1;min-width:0;text-align:left;background:none;color:var(--text);font-weight:700;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.friend-action{padding:7px 9px;font-size:10px;white-space:nowrap}.public-profile-card{overflow:hidden;padding-top:0}.public-profile-banner{height:135px;margin:0 -32px 54px;background:linear-gradient(120deg,#1d3825,#182b20);background-size:cover;background-position:center}.public-profile-banner.has-banner{background-color:#17251b}.public-profile-avatar{margin-top:-103px;position:relative;background:#17251b}.public-profile-card #public-profile-friend{margin:18px auto 0;min-width:180px}.account-settings{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}.account-settings .secondary{width:100%;margin:0 0 8px}.account-settings label{margin:10px 0}.account-settings input{width:100%}
+@media(max-width:650px){.social-panels{grid-template-columns:1fr}.friend-row{flex-wrap:wrap}.public-profile-banner{height:105px}}
