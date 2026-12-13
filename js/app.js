@@ -337,9 +337,9 @@ async function saveProfile(e) {
 
 function updateProfileUI() {
   $("side-name").textContent = profile?.username || "Archiefgebruiker";
-  $("side-name").querySelectorAll(".profile-tags").forEach(n=>n.remove());addProfileTags($("side-name"),profile?.profile_tags);
+  $("side-name").querySelectorAll(".profile-tags").forEach(n=>n.remove());addProfileTags($("side-name"),profile?.profile_tags,profile?.profile_tag_colors);
   $("top-name").textContent = profile?.username || "Profiel";
-  $("top-name").querySelectorAll(".profile-tags").forEach(n=>n.remove());addProfileTags($("top-name"),profile?.profile_tags);
+  $("top-name").querySelectorAll(".profile-tags").forEach(n=>n.remove());addProfileTags($("top-name"),profile?.profile_tags,profile?.profile_tag_colors);
   $("side-name").querySelectorAll(".role-badge").forEach(node=>node.remove());
   $("top-name").parentElement.querySelectorAll(".role-badge").forEach(node=>node.remove());
   addRoleBadge($("side-name"),profile?.role);
@@ -707,19 +707,7 @@ async function advanceRadio() {
     let {error}=await supabase.rpc("archive_advance_radio",{
       p_expected_round_id:expectedRound
     });
-    // Houd de bestaande radio werkend als de nieuwe SQL-migratie nog niet is uitgevoerd.
-    if(error && (error.code==="PGRST202" || /archive_advance_radio/i.test(error.message||""))) {
-      const previous=radioState.current_path;
-      const choices=songs.filter(song=>song.path!==previous);
-      const fallback=(choices.length?choices:songs)[Math.floor(Math.random()*(choices.length||songs.length))];
-      if(fallback) {
-        const legacy=await supabase.rpc("archive_advance_radio",{
-          p_expected_round_id:expectedRound,
-          p_next_track_path:fallback.path
-        });
-        error=legacy.error;
-      }
-    }
+    // Geen willekeurige fallback: alleen de centrale SQL-wachtrij bepaalt het volgende nummer.
     if(error){console.warn("Automatisch volgend radionummer:",error.message);$("radio-status").textContent="Volgend nummer starten mislukt: "+error.message;return;}
     await loadRadioState();
   } finally { advancingRadio=false; }
@@ -897,7 +885,7 @@ async function showFollowList(mode){
     const row=document.createElement("button");row.className="friend-row";
     const img=document.createElement("img");img.src=p.avatar_url||fallbackAvatar;img.style.objectPosition=p.avatar_position||"50% 50%";
     const name=document.createElement("strong");name.textContent=p.username||"Archiefgebruiker";
-    row.append(img,name);addRoleBadge(row,p.role);addProfileTags(row,p.profile_tags);row.addEventListener("click",()=>showPublicProfile(id));list.append(row);
+    row.append(img,name);addRoleBadge(row,p.role);addProfileTags(row,p.profile_tags,p.profile_tag_colors);row.addEventListener("click",()=>showPublicProfile(id));list.append(row);
   });
 }
 $("public-followers").addEventListener("click",()=>showFollowList("followers"));
@@ -971,7 +959,7 @@ function addMessage(m) {
   }
   else name.className="gem-name";
   name.textContent=m.is_gem?"GEM — DE WAARHEIDSMACHINE":(m.profiles?.username||"Archiefgebruiker");
-  if(!m.is_gem)addRoleBadge(top,m.profiles?.role);
+  if(!m.is_gem)addRoleBadge(top,m.profiles?.role);if(!m.is_gem)addProfileTags(top,m.profiles?.profile_tags,m.profiles?.profile_tag_colors);
   const time=document.createElement("time");
   time.textContent=safeTime(m.created_at);
   top.append(name,time);
@@ -995,7 +983,7 @@ function addMessage(m) {
 }
 
 async function loadMessages() {
-  const {data,error}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,is_gem,profiles(username,avatar_url,role)").order("created_at",{ascending:false}).limit(100);
+  const {data,error}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,is_gem,profiles(username,avatar_url,role,profile_tags,profile_tag_colors)").order("created_at",{ascending:false}).limit(100);
   if(error){
     console.error("Chat ophalen mislukt:",error);
     if(!$("chat-messages").querySelector(".chat-message")){
@@ -1026,7 +1014,7 @@ let followTargetId=null;
 const adminUsersCache=[];
 const isAdmin=()=>["owner","admin"].includes(profile?.role);
 const isOwner=()=>profile?.role==="owner";
-function addProfileTags(parent,tags){if(!Array.isArray(tags)||!tags.length)return;const wrap=document.createElement("span");wrap.className="profile-tags";tags.slice(0,8).forEach(tag=>{const el=document.createElement("span");el.className="profile-tag";el.textContent=tag;wrap.append(el);});parent.append(wrap);}
+function addProfileTags(parent,tags,colors={}){if(!Array.isArray(tags)||!tags.length)return;const wrap=document.createElement("span");wrap.className="profile-tags";tags.slice(0,8).forEach(tag=>{const el=document.createElement("span");el.className="profile-tag";el.textContent=tag;const color=colors?.[tag];if(/^#[0-9a-f]{6}$/i.test(color||"")){el.style.setProperty("--tag-color",color);el.style.color=color;el.style.borderColor=color;el.style.backgroundColor=color+"22";}wrap.append(el);});parent.append(wrap);}
 function cropPosition(x,y){return Math.max(0,Math.min(100,Number(x)||50))+"% "+Math.max(0,Math.min(100,Number(y)||50))+"%";}
 function bindCropPreview(prefix,initial="50% 50%"){const parts=initial.split(/\s+/).map(v=>parseFloat(v)||50),x=$(prefix+"-x"),y=$(prefix+"-y"),preview=$(prefix+"-preview");if(!x||!y||!preview)return;x.value=parts[0];y.value=parts[1];const update=()=>{const value=cropPosition(x.value,y.value);if(prefix==="banner-crop")preview.style.backgroundPosition=value;else preview.style.objectPosition=value;};x.oninput=update;y.oninput=update;update();}
 function addRoleBadge(parent,role){
@@ -1136,7 +1124,7 @@ function renderPeople() {
     img.alt="";
     const name=document.createElement("strong");
     name.textContent=p.username||"Archiefgebruiker";
-    addRoleBadge(card,p.role);addProfileTags(card,p.profile_tags);
+    addRoleBadge(card,p.role);addProfileTags(card,p.profile_tags,p.profile_tag_colors);
     const bio=document.createElement("span");
     bio.textContent=p.bio||"Nog geen bio toegevoegd.";
     const code=document.createElement("small");
@@ -1188,10 +1176,14 @@ function renderAdminUsers(){
       });card.append(editor);
     });card.append(edit);
     if(isAdmin()){
-      const tags=document.createElement("div");tags.className="admin-tag-editor";const input=document.createElement("input");input.placeholder="Tags, gescheiden door komma's";input.value=(p.profile_tags||[]).join(", ");
-      const save=document.createElement("button");save.className="secondary";save.textContent="Tags opslaan";
-      save.addEventListener("click",async()=>{const values=input.value.split(",").map(x=>x.trim()).filter(Boolean);const {error}=await supabase.rpc("archive_admin_set_profile_tags",{p_target_user_id:p.id,p_tags:values});if(error)return toast(error.message);p.profile_tags=values;toast("Profieltags opgeslagen.");if(openPublicProfileId===p.id)await showPublicProfile(p.id);});
-      tags.append(input,save);card.append(tags);
+      const tags=document.createElement("div");tags.className="admin-tag-editor";
+      const input=document.createElement("input");input.placeholder="Tags, gescheiden door komma's";input.value=(p.profile_tags||[]).join(", ");
+      const colors=document.createElement("div");colors.className="admin-tag-colors";
+      const drawColors=()=>{colors.replaceChildren();input.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,8).forEach(tag=>{const label=document.createElement("label");label.textContent=tag;const color=document.createElement("input");color.type="color";color.value=p.profile_tag_colors?.[tag]||"#b9f5c5";color.dataset.tag=tag;label.append(color);colors.append(label);});};
+      input.addEventListener("input",drawColors);drawColors();
+      const save=document.createElement("button");save.className="secondary";save.textContent="Tags + kleuren opslaan";
+      save.addEventListener("click",async()=>{const values=input.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,8);const colorMap={};colors.querySelectorAll('input[type="color"]').forEach(el=>colorMap[el.dataset.tag]=el.value);const {error}=await supabase.rpc("archive_admin_set_profile_tags",{p_target_user_id:p.id,p_tags:values,p_colors:colorMap});if(error)return toast(error.message);p.profile_tags=values;p.profile_tag_colors=colorMap;toast("Tags en kleuren opgeslagen.");if(openPublicProfileId===p.id)await showPublicProfile(p.id);});
+      tags.append(input,colors,save);card.append(tags);
     }
     if(p.role!=="owner"){
       const duration=document.createElement("select");duration.className="admin-mute-select";
@@ -1213,10 +1205,12 @@ function renderAdminUsers(){
 }
 $("admin-search").addEventListener("input",renderAdminUsers);
 $("admin-refresh").addEventListener("click",loadAdminUsers);
-function refreshRadioAdminTracks(){const select=$("radio-admin-force-track");if(!select)return;const current=select.value;select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent="Kies een nummer...";select.append(first);songs.forEach(song=>{const o=document.createElement("option");o.value=song.path;o.textContent=song.name;select.append(o);});if(songs.some(s=>s.path===current))select.value=current;}
+function refreshRadioAdminTracks(){const select=$("radio-admin-force-track");if(!select)return;const current=select.value;select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent="Kies een nummer...";select.append(first);songs.forEach(song=>{const o=document.createElement("option");o.value=song.path;o.textContent=song.name;select.append(o);});if(songs.some(s=>s.path===current))select.value=current;refreshRadioAdminSetlist();}
 $("radio-admin-skip").addEventListener("click",async()=>{if(!isAdmin()||!radioState?.round_id)return;const {error}=await supabase.rpc("archive_admin_radio_skip",{p_expected_round_id:radioState.round_id});if(error)return toast(error.message);toast("Nummer overgeslagen voor iedereen.");await loadRadioState();});
 $("radio-admin-reshuffle").addEventListener("click",async()=>{if(!isAdmin())return;const {data,error}=await supabase.rpc("archive_admin_radio_reshuffle",{p_available_tracks:songs.map(s=>s.path)});if(error)return toast(error.message);toast("Nieuwe gezamenlijke shufflelijst: "+data.queued+" nummers.");await loadShuffleQueue();});
 $("radio-admin-force").addEventListener("click",async()=>{if(!isAdmin())return;const path=$("radio-admin-force-track").value;if(!path)return toast("Kies eerst een nummer.");const {error}=await supabase.rpc("archive_admin_radio_force_next",{p_track_path:path,p_available_tracks:songs.map(s=>s.path)});if(error)return toast(error.message);toast("Nummer staat bovenaan de gezamenlijke wachtrij.");await loadShuffleQueue();});
+function refreshRadioAdminSetlist(){const select=$("radio-admin-setlist-tracks");if(!select)return;const selected=new Set(Array.from(select.selectedOptions).map(o=>o.value));select.replaceChildren();songs.forEach(song=>{const o=document.createElement("option");o.value=song.path;o.textContent=song.name;if(selected.has(song.path))o.selected=true;select.append(o);});}
+$("radio-admin-setlist-start").addEventListener("click",async()=>{if(!isAdmin())return;const paths=Array.from($("radio-admin-setlist-tracks").selectedOptions).map(o=>o.value);if(!paths.length)return toast("Selecteer minimaal één nummer.");const {data,error}=await supabase.rpc("archive_admin_radio_setlist",{p_track_paths:paths,p_available_tracks:songs.map(s=>s.path)});if(error)return toast(error.message);toast("Gezamenlijke setlist gestart ("+data.count+" nummers).");await loadRadioState();await loadShuffleQueue();});
 
 function subscribe() {
   if(channel)supabase.removeChannel(channel);
@@ -1230,7 +1224,7 @@ function subscribe() {
 
       // Haal de profielgegevens apart op; dit mag de weergave niet blokkeren.
       if(!message.is_gem){
-        supabase.from("profiles").select("username,avatar_url,role").eq("id",message.user_id).maybeSingle()
+        supabase.from("profiles").select("username,avatar_url,role,profile_tags,profile_tag_colors").eq("id",message.user_id).maybeSingle()
           .then(({data,error})=>{
             if(error || !data)return;
             const element=document.querySelector(`[data-message="${message.id}"]`);
