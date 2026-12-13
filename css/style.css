@@ -973,5 +973,5 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .chat-mention-option-avatar{width:29px;height:29px;display:grid;place-items:center;flex:0 0 29px;border-radius:50%;background:#294b35;color:#a8e7b9;font-weight:800}
 .chat-mention-option-label{font-size:13px;font-weight:700}
 .chat-mention-option small{margin-left:auto;color:#8da795;font-size:9px;letter-spacing:.07em}
-.chat-mention{display:inline;color:#78b8ff;background:#18334d;border-radius:4px;padding:0 3px;font-weight:700}
+.chat-mention{display:inline;color:#78b8ff;background:#18334d;border-radius:4px;padding:0 3px;font-weight:700} .chat-mention-link{font:inherit;border:0;cursor:pointer;vertical-align:baseline}.chat-mention-link:hover{color:#b6d9ff;background:#244b6b;text-decoration:underline}
 @media(max-width:650px){.chat-mention-picker{left:8px;right:8px;max-height:40vh}.chat-mention-option{padding:11px 10px;min-height:44px}}
