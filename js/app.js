@@ -281,6 +281,7 @@ async function loadLibrary() {
     $("library-status").textContent = `${songs.length} nummers gevonden in ${cfg.MUSIC_FOLDER || "music/"}`;
     renderSongs();
     if (radioState?.current_path) syncRadioTrack();
+    await loadShuffleQueue();
   } catch(e) {
     console.error(e);
     $("library-status").textContent = "Muziek laden mislukt: " + e.message;
@@ -476,6 +477,59 @@ async function loadRadioState() {
     radioState=data?.state || null;
   }
   syncRadioTrack();
+  await loadShuffleQueue();
+}
+
+let radioShuffleQueue = [];
+
+async function loadShuffleQueue() {
+  if (!user || !songs.length) {
+    radioShuffleQueue = [];
+    renderShuffleQueue();
+    return;
+  }
+  const {data,error}=await supabase.rpc("archive_get_shuffle_queue",{
+    p_available_tracks:songs.map(song=>song.path)
+  });
+  if(error) {
+    console.warn("Gezamenlijke shufflewachtrij:",error.message);
+    $("radio-queue-status").textContent="Shufflewachtrij laden mislukt: "+error.message;
+    return;
+  }
+  radioShuffleQueue=Array.isArray(data?.queue)?data.queue:[];
+  renderShuffleQueue();
+}
+
+function renderShuffleQueue() {
+  const list=$("radio-queue-list");
+  if(!list)return;
+  list.replaceChildren();
+  const next=radioShuffleQueue[0]?.path;
+  $("radio-next-name").textContent=next
+    ? (songs.find(song=>song.path===next)?.name || next.split("/").pop())
+    : "Wordt geselecteerd…";
+  $("radio-queue-status").textContent=radioShuffleQueue.length
+    ? `${radioShuffleQueue.length} nummers in de gezamenlijke shufflewachtrij`
+    : "Shufflewachtrij wordt opgebouwd…";
+  radioShuffleQueue.slice(0,10).forEach((item,index)=>{
+    const song=songs.find(entry=>entry.path===item.path);
+    const row=document.createElement("div");
+    row.className="shuffle-queue-row";
+    const number=document.createElement("span");
+    number.className="song-number";
+    number.textContent=String(index+1).padStart(2,"0");
+    const name=document.createElement("strong");
+    name.className="song-title";
+    name.textContent=song?.name || item.path.split("/").pop();
+    row.append(number,name);
+    list.append(row);
+  });
+  if(!radioShuffleQueue.length){
+    const empty=document.createElement("p");
+    empty.className="muted tiny";
+    empty.textContent="Er staan nog geen nummers klaar.";
+    list.append(empty);
+  }
 }
 
 function radioExpectedPosition() {
@@ -539,15 +593,10 @@ function syncRadioTrack() {
 async function advanceRadio() {
   if(advancingRadio || !radioState || radioState.status!=="playing" || !songs.length)return;
   advancingRadio=true;
-  const previous=radioState.current_path;
-  let choices=songs.filter(song=>song.path!==previous);
-  if(!choices.length)choices=songs;
-  const next=choices[Math.floor(Math.random()*choices.length)];
   const expectedRound=radioState.round_id;
   try {
     const {error}=await supabase.rpc("archive_advance_radio",{
-      p_expected_round_id:expectedRound,
-      p_next_track_path:next.path
+      p_expected_round_id:expectedRound
     });
     if(error){console.warn("Automatisch volgend radionummer:",error.message);$("radio-status").textContent="Volgend nummer starten mislukt: "+error.message;return;}
     await loadRadioState();
