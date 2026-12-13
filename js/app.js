@@ -10,13 +10,13 @@ let radioState = null, voted = false, channel = null, presenceChannel = null;
 let personalIndex = -1, libraryInterval = null;
 let playlistQueue = null;
 let starting = false, seeking = false, advancingRadio = false;
-let radioMuted = false, radioNormalVolume = 0.8;
+let radioMuted = false, radioNormalVolume = 0.8, watchroomActive = false;
 let radioServerOffsetMs = 0, radioSyncTimer = null, radioLoadSequence = 0;
 
 function updateRadioVolume() {
-  // Persoonlijke muziek dempt alleen de radio op dit apparaat.
-  radioAudio.volume = (radioMuted || !personalAudio.paused) ? 0 : radioNormalVolume;
-  $("radio-play").textContent = (!radioMuted && personalAudio.paused && !radioAudio.paused) ? "Ⅱ" : "▶";
+  // Watchroom en persoonlijke muziek dempen de radio uitsluitend lokaal.
+  radioAudio.volume = (watchroomActive || radioMuted || !personalAudio.paused) ? 0 : radioNormalVolume;
+  $("radio-play").textContent = (!watchroomActive && !radioMuted && personalAudio.paused && !radioAudio.paused) ? "Ⅱ" : "▶";
 }
 
 const gemAvatar = "data:image/svg+xml," + encodeURIComponent(
@@ -53,6 +53,8 @@ function showAuth() {
 
 function setView(view) {
   currentView = view;
+  watchroomActive = view === "watchroom";
+  updateRadioVolume();
   ["library", "radio", "watchroom", "people", "playlists", "map", "community-music"].forEach(name => {
     const section = $(`${name}-view`);
     if (section) section.classList.toggle("hidden", name !== view);
