@@ -730,3 +730,23 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 /* Player blijft binnen de hoofdcontent en schuift niet over de chatkolom heen */
 @media(min-width:1500px){.personal-player{left:268px;right:388px}}
 @media(min-width:901px) and (max-width:1100px){.personal-player{left:248px;right:358px}}
+
+
+/* Notificatiecentrum */
+.top-actions{position:relative}
+.notification-wrap{position:relative}
+.notification-button{position:relative;width:40px;height:40px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);font-size:23px;display:grid;place-items:center}
+.notification-button:hover{border-color:#4c7656;background:#1d2b21}
+.notification-count{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:#1ed760;color:#071009;font-size:10px;font-weight:800;display:grid;place-items:center;border:2px solid var(--bg)}
+.notifications-menu{position:absolute;z-index:120;right:0;top:50px;width:min(360px,calc(100vw - 28px));max-height:min(480px,70vh);overflow:hidden;background:#111a14;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 55px #0009}
+.notifications-heading{display:flex;align-items:center;justify-content:space-between;padding:14px 15px;border-bottom:1px solid var(--line)}
+.notifications-heading strong{font:700 15px 'Space Grotesk'}
+.notifications-heading .text-button{padding:5px 0}
+.notifications-list{max-height:410px;overflow:auto;padding:6px 10px}
+.notification-item{padding:12px 10px;border-bottom:1px solid #26342a;border-radius:7px}
+.notification-item:last-child{border-bottom:0}
+.notification-item.unread{background:#1b2b20}
+.notification-item strong{display:block;font-size:13px}
+.notification-item p{margin:5px 0;color:#c0cbc2;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.notification-item small{font-size:10px;color:var(--muted)}
+@media(max-width:650px){.notifications-menu{right:-55px;top:46px}}
