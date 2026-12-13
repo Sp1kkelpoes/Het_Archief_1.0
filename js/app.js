@@ -1,6 +1,9 @@
 
 const cfg = window.ARCHIVE_CONFIG || {};
-const supabase = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+// Gebruik één gedeelde client voor alle modules; meerdere GoTrueClients
+// met dezelfde storage key kunnen elkaars auth-sessie verstoren.
+window.ARCHIVE_SUPABASE ||= window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+const supabase = window.ARCHIVE_SUPABASE;
 const $ = id => document.getElementById(id);
 const radioAudio = $("radio-audio");
 const personalAudio = $("personal-audio");
@@ -443,12 +446,27 @@ function updateProfileUI() {
 async function getProfile() {
   const {data,error} = await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
   if (error) console.warn("Profiel laden:",error.message);
-  const defaultUsername = "Archiefgebruiker-" + Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2,"0")).join("").slice(0,7);
-  profile = data || {id:user.id,username:defaultUsername,bio:"",avatar_url:null};
-  if (!data) {
-    const {data:created,error:createError} = await supabase.from("profiles").upsert({id:user.id,username:defaultUsername,bio:""}).select().single();
-    if (!createError && created) profile = created;
+  let loadedProfile = data || null;
+
+  // De database-trigger maakt normaal al een profiel tijdens signup.
+  // Als dat profiel nog niet zichtbaar is, probeer veilig te inserten. Gebruik
+  // GEEN upsert: die kan bij een gelijktijdige trigger een bestaande username
+  // overschrijven en zo profiles_username_ci_unique laten falen.
+  for (let attempt = 0; !loadedProfile && !error && attempt < 5; attempt++) {
+    const bytes = crypto.getRandomValues(new Uint8Array(4));
+    const suffix = Array.from(bytes, b => b.toString(16).padStart(2,"0")).join("").slice(0,7);
+    const candidate = "Archiefgebruiker-" + suffix;
+    const {error:createError} = await supabase.from("profiles")
+      .insert({id:user.id,username:candidate,bio:""});
+    const reread = await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
+    if (reread.data) loadedProfile = reread.data;
+    else if (createError && createError.code !== "23505") {
+      console.warn("Profiel aanmaken:",createError.message);
+      break;
+    }
   }
+
+  profile = loadedProfile || {id:user.id,username:"Archiefgebruiker",bio:"",avatar_url:null};
   updateProfileUI();
   loadNotifications();
   subscribeNotifications();
