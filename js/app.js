@@ -74,28 +74,19 @@ function setChatOpen(open) {
 
   appElement.classList.toggle("chat-open-mobile", mobile && open);
   appElement.classList.toggle("chat-collapsed", !mobile && !open);
+
   const navTab = $("chat-nav-toggle");
   if (navTab) {
     navTab.setAttribute("aria-expanded", String(open));
     navTab.classList.toggle("active", open);
     navTab.classList.toggle("chat-is-open", open);
     navTab.setAttribute("aria-label", open ? "Chat sluiten" : "Chat openen");
-    navTab.removeAttribute("title");
-    navTab.classList.toggle("chat-is-open", open);
-    navTab.setAttribute("aria-label", open ? "Chat sluiten" : "Chat openen");
-    navTab.removeAttribute("title");
-    const arrow = navTab.querySelector(".chat-nav-arrow");
-    if (arrow) arrow.textContent = open ? "×" : "↗";
-    navTab.setAttribute("aria-label", open ? "Chat sluiten" : "Chat openen");
-    navTab.removeAttribute("title");
   }
 
   const toggle = $("chat-toggle");
   if (toggle) {
-    toggle.textContent = mobile ? "Chat" : (open ? "<" : ">");
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Chat sluiten" : "Chat openen");
-    toggle.title = open ? "Chat sluiten" : "Chat openen";
   }
 }
 
@@ -119,14 +110,14 @@ $("chat-nav-toggle")?.addEventListener("click", toggleChat);
 $("chat-toggle-close")?.addEventListener("click", () => setChatOpen(false));
 
 // Standaard: desktop-chat open, mobiele chat gesloten.
-setChatOpen(!window.matchMedia("(max-width: 650px)").matches);
+setChatOpen(false);
 
 let previousMobileChatMode = window.matchMedia("(max-width: 650px)").matches;
 window.addEventListener("resize", () => {
   const mobile = window.matchMedia("(max-width: 650px)").matches;
   if (mobile !== previousMobileChatMode) {
     previousMobileChatMode = mobile;
-    setChatOpen(!mobile);
+    setChatOpen(false);
   }
 });
 
