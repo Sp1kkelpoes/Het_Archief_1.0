@@ -236,6 +236,7 @@ $("password-form").addEventListener("submit", async e => {
 });
 
 $("logout-btn").addEventListener("click", async () => {
+  try { await supabase.rpc("archive_release_user"); } catch (e) { console.warn("Sessie vrijgeven:", e); }
   await supabase.auth.signOut();
 });
 
