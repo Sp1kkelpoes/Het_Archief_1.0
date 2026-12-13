@@ -417,7 +417,10 @@ async function saveProfile(e) {
   let data,error;
   if(target)({data,error}=await supabase.rpc("archive_admin_update_profile",{p_target_user_id:targetId,p_username:username,p_bio:bio,p_avatar_url:avatar_url,p_banner_url:banner_url,p_avatar_position:avatar_position,p_banner_position:banner_position}));
   else ({data,error}=await supabase.rpc("archive_update_own_profile",{p_username:username,p_bio:bio,p_avatar_url:avatar_url,p_banner_url:banner_url,p_avatar_position:avatar_position,p_banner_position:banner_position}));
-  if(error)return $("profile-message").textContent=error.message;
+  if(error){
+    const duplicateName = error.code === "23505" || /duplicate key|profiles_username/i.test(error.message || "");
+    return $("profile-message").textContent = duplicateName ? "Deze gebruikersnaam is al in gebruik. Kies een andere." : error.message;
+  }
   $("profile-modal").classList.add("hidden");editingProfileTarget=null;
   if(target){Object.assign(target,{username,bio,avatar_url,banner_url,avatar_position,banner_position});toast("Profiel van "+username+" bijgewerkt.");await loadAdminUsers();if(openPublicProfileId===targetId)await showPublicProfile(targetId);if(peopleCache.some(p=>p.id===targetId))await loadPeople();}
   else{profile=data;updateProfileUI();toast("Profiel opgeslagen.");loadPeople();loadNotifications();}
@@ -440,9 +443,10 @@ function updateProfileUI() {
 async function getProfile() {
   const {data,error} = await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
   if (error) console.warn("Profiel laden:",error.message);
-  profile = data || {id:user.id,username:"Archiefgebruiker",bio:"",avatar_url:null};
+  const defaultUsername = "Archiefgebruiker-" + Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2,"0")).join("").slice(0,7);
+  profile = data || {id:user.id,username:defaultUsername,bio:"",avatar_url:null};
   if (!data) {
-    const {data:created,error:createError} = await supabase.from("profiles").upsert({id:user.id,username:"Archiefgebruiker",bio:""}).select().single();
+    const {data:created,error:createError} = await supabase.from("profiles").upsert({id:user.id,username:defaultUsername,bio:""}).select().single();
     if (!createError && created) profile = created;
   }
   updateProfileUI();
