@@ -10,6 +10,7 @@ let radioState = null, voted = false, channel = null, presenceChannel = null;
 let personalIndex = -1, libraryInterval = null;
 let playlistQueue = null;
 let starting = false, seeking = false, advancingRadio = false;
+let admissionInterval = null, siteAdmissionGranted = false;
 let radioMuted = false, radioNormalVolume = 0.8, watchroomActive = false;
 let radioServerOffsetMs = 0, radioSyncTimer = null, radioLoadSequence = 0;
 
@@ -45,13 +46,54 @@ function setAvatar(url) {
 }
 
 function showApp() {
+  $("capacity-screen")?.classList.add("hidden");
   $("auth-screen").classList.add("hidden");
   $("app").classList.remove("hidden");
 }
 
 function showAuth() {
+  $("capacity-screen")?.classList.add("hidden");
   $("app").classList.add("hidden");
   $("auth-screen").classList.remove("hidden");
+}
+
+function showCapacityBlocked(message = "Het Archief heeft op dit moment het maximale aantal actieve gebruikers bereikt.") {
+  $("app").classList.add("hidden");
+  $("auth-screen").classList.add("hidden");
+  $("capacity-screen")?.classList.remove("hidden");
+  $("capacity-message").textContent = message;
+}
+
+async function checkSiteAdmission() {
+  const {data,error} = await supabase.rpc("archive_admit_user");
+  if (error) {
+    console.error("Toegang controleren:", error);
+    showCapacityBlocked("We kunnen je toegang momenteel niet controleren. Probeer het over een paar seconden opnieuw.");
+    return false;
+  }
+  if (!data?.allowed) {
+    showCapacityBlocked(`Het Archief is momenteel vol (${data?.online ?? 50}/${data?.limit ?? 50} gebruikers). Zodra iemand vertrekt, komt er automatisch een plek vrij.`);
+    return false;
+  }
+  siteAdmissionGranted = true;
+  $("capacity-screen")?.classList.add("hidden");
+  return true;
+}
+
+function startAdmissionHeartbeat() {
+  if (admissionInterval) clearInterval(admissionInterval);
+  admissionInterval = setInterval(async () => {
+    if (!user || !siteAdmissionGranted) return;
+    const allowed = await checkSiteAdmission();
+    if (!allowed) {
+      siteAdmissionGranted = false;
+      if (channel) supabase.removeChannel(channel);
+      if (presenceChannel) supabase.removeChannel(presenceChannel);
+      channel = null; presenceChannel = null;
+      personalAudio.pause(); radioAudio.pause();
+      if (libraryInterval) { clearInterval(libraryInterval); libraryInterval = null; }
+    }
+  }, 20000);
 }
 
 function setView(view) {
@@ -931,7 +973,10 @@ async function start() {
     const {data:{session}}=await supabase.auth.getSession();
     user=session?.user||null;
     if(!user){showAuth();return;}
+    const admitted = await checkSiteAdmission();
+    if (!admitted) return;
     showApp();
+    startAdmissionHeartbeat();
     await getProfile();
     await Promise.all([loadLibrary(),loadMessages(),loadRadioState()]);
     subscribe();
@@ -973,6 +1018,8 @@ supabase.auth.onAuthStateChange((event,session)=>{
   user=session?.user||null;
   if(user)start();
   else {
+    siteAdmissionGranted = false;
+    if(admissionInterval){clearInterval(admissionInterval);admissionInterval=null;}
     if(channel)supabase.removeChannel(channel);
     if(presenceChannel)supabase.removeChannel(presenceChannel);
     channel=null;
