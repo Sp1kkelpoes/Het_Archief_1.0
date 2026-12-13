@@ -181,6 +181,7 @@
             </div>
             <div id="radio-queue-list" class="shuffle-queue-list"></div>
             <p id="radio-queue-status" class="tiny muted">Gezamenlijke wachtrij laden…</p>
+            <div id="radio-admin-controls" class="radio-admin-controls hidden"><p class="eyebrow">ADMIN RADIOBEHEER</p><button id="radio-admin-skip" class="secondary" type="button">⏭ Nummer overslaan</button><button id="radio-admin-reshuffle" class="secondary" type="button">⤨ Nieuwe shufflelijst</button><label>Nummer verplicht hierna <select id="radio-admin-force-track"><option value="">Kies een nummer...</option></select></label><button id="radio-admin-force" class="secondary" type="button">Zet als volgende</button><p class="tiny muted">Deze acties worden direct voor iedereen gesynchroniseerd.</p></div>
           </div>
           <div class="panel vote-panel hidden">
             <div class="section-heading compact"><div><p class="eyebrow">NA DIT NUMMER</p><h2>Stemronde</h2></div><span class="vote-icon">↗</span></div>
@@ -359,8 +360,14 @@
       <p class="eyebrow">JOUW ACCOUNT</p><h2>Profiel aanpassen</h2>
       <label>Gebruikersnaam<input id="profile-name" maxlength="24" required placeholder="Jouw naam"></label>
       <label>Bio<textarea id="profile-bio" maxlength="240" rows="4" placeholder="Vertel iets over jezelf..."></textarea></label>
-      <label>Profielfoto <input id="profile-image" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+      <label>Profielfoto <input id="profile-image" type="file" accept="image/png,image/jpeg,image/webp"></label>
+      <div class="profile-crop-avatar"><img id="avatar-preview" src="" alt="Voorbeeld profielfoto"></div>
+      <label>Profielfoto horizontaal <input id="avatar-crop-x" type="range" min="0" max="100" value="50"></label>
+      <label>Profielfoto verticaal <input id="avatar-crop-y" type="range" min="0" max="100" value="50"></label>
       <label>Profielbanner <input id="profile-banner" type="file" accept="image/png,image/jpeg,image/webp"></label>
+      <div id="banner-preview" class="profile-crop-banner"></div>
+      <label>Banner horizontaal <input id="banner-crop-x" type="range" min="0" max="100" value="50"></label>
+      <label>Banner verticaal <input id="banner-crop-y" type="range" min="0" max="100" value="50"></label>
       <p class="tiny muted">Profielfoto maximaal 3 MB. Banner maximaal 5 MB. Bio maximaal 240 tekens.</p>
       <button class="primary" type="submit">Opslaan</button>
       <p id="profile-message" class="status"></p>
@@ -394,7 +401,7 @@
       <p class="eyebrow">ARCHIEFPROFIEL</p>
       <h2 id="public-profile-name">Gebruiker</h2>
       <p id="public-profile-id" class="public-profile-id">Accountcode laden...</p>
-      <p id="public-profile-bio" class="public-profile-bio">Nog geen bio toegevoegd.</p>
+      <p id="public-profile-bio" class="public-profile-bio">Nog geen bio toegevoegd.</p><div id="public-profile-tags" class="profile-tags"></div>
       <p id="public-profile-date" class="tiny muted"></p>
       <div class="profile-follow-stats"><button id="public-followers" type="button">0 <span>Volgers</span></button><button id="public-following" type="button">0 <span>Volgend</span></button></div>
       <div id="public-follow-list" class="public-follow-list hidden"></div>
