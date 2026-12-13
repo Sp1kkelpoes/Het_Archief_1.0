@@ -53,11 +53,11 @@ function showAuth() {
 
 function setView(view) {
   currentView = view;
-  ["library", "radio", "people", "playlists", "map", "community-music"].forEach(name => {
+  ["library", "radio", "watchroom", "people", "playlists", "map", "community-music"].forEach(name => {
     const section = $(`${name}-view`);
     if (section) section.classList.toggle("hidden", name !== view);
   });
-  $("page-label").textContent = ({library:"MUZIEK",radio:"ARCHIEF RADIO",people:"GEBRUIKERS",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK"})[view] || "HET ARCHIEF";
+  $("page-label").textContent = ({library:"MUZIEK",radio:"ARCHIEF RADIO",watchroom:"WATCHROOM",people:"GEBRUIKERS",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK"})[view] || "HET ARCHIEF";
   document.querySelectorAll(".nav-link[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   if (view === "people") loadPeople();
   if (view === "playlists") window.ArchivePlaylists?.load();
