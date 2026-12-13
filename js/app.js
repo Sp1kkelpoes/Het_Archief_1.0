@@ -941,7 +941,7 @@ async function showPublicProfile(id) {
   if(!id)return;
   openPublicProfileId=id;
   await loadFriendData();
-  const {data,error}=await supabase.from("profiles").select("id,username,public_id,bio,avatar_url,banner_url,avatar_position,banner_position,profile_tags,profile_tag_colors,updated_at,role").eq("id",id).maybeSingle();
+  const {data,error}=await supabase.from("profiles").select("id,username,public_id,bio,avatar_url,banner_url,avatar_position,banner_position,profile_tags,profile_tag_colors,updated_at,joined_at,role").eq("id",id).maybeSingle();
   if(error||!data){toast("Profiel kon niet worden geladen.");return;}
   $("public-profile-avatar").src=data.avatar_url||fallbackAvatar;
   $("public-profile-avatar").style.objectPosition=data.avatar_position||"50% 50%";
@@ -954,7 +954,7 @@ async function showPublicProfile(id) {
   $("public-profile-id").textContent=data.public_id?"Accountcode: #"+data.public_id:"Accountcode wordt geladen...";
   $("public-profile-bio").textContent=data.bio||"Deze gebruiker heeft nog geen bio toegevoegd.";
   $("public-profile-tags").replaceChildren();addProfileTags($("public-profile-tags"),data.profile_tags,data.profile_tag_colors);
-  $("public-profile-date").textContent="Laatst bijgewerkt: "+new Date(data.updated_at).toLocaleDateString("nl-NL");
+  $("public-profile-date").textContent="Lid sinds: "+(data.joined_at?new Date(data.joined_at).toLocaleDateString("nl-NL"):"Onbekend");
   await updatePublicFriendButton(id);
   await loadPublicFollowData(id);
   $("public-profile-modal").classList.remove("hidden");
@@ -1020,13 +1020,19 @@ function appendMessageText(element, content, linkify=false) {
       }catch{element.append(document.createTextNode(raw));}
     }else{
       if(match[1])element.append(document.createTextNode(match[1]));
-      const mention=document.createElement("span");mention.className="chat-mention";mention.textContent=match[2];element.append(mention);
+      const mention=document.createElement("button");mention.type="button";mention.className="chat-mention chat-mention-link";mention.textContent=match[2];mention.title="Bekijk profiel";mention.addEventListener("click",()=>openMentionProfile(match[2].slice(1)));element.append(mention);
     }
     lastIndex=match.index+match[0].length;
   }
   element.append(document.createTextNode(content.slice(lastIndex)));
 }
 let mentionCandidates=null, mentionCandidatesPromise=null, mentionMatches=[], mentionActiveIndex=0;
+async function openMentionProfile(username){
+  const people=await getMentionCandidates();
+  const match=people.find(person=>person.username.toLowerCase()===String(username).toLowerCase());
+  if(!match){toast("Gebruiker niet gevonden.");return;}
+  await showPublicProfile(match.id);
+}
 async function getMentionCandidates(){
   if(mentionCandidates)return mentionCandidates;
   if(!mentionCandidatesPromise){
