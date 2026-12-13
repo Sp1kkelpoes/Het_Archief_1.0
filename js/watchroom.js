@@ -270,6 +270,7 @@ function init() {
   $w("watchroom-skip")?.addEventListener("click", voteSkip);
   $w("watchroom-sound")?.addEventListener("click", toggleLocalSound);
   $w("watchroom-volume")?.addEventListener("input", applyLocalVolume);
+  $w("watchroom-volume")?.addEventListener("change", applyLocalVolume);
   $w("watchroom-fullscreen")?.addEventListener("click", toggleFullscreen);
   fetchSnapshot();
   heartbeat();
