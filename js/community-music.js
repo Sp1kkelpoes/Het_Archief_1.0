@@ -1,5 +1,7 @@
 const cfg = window.ARCHIVE_CONFIG || {};
-const supabase = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+// Deel de auth-client met app.js zodat er maar één GoTrueClient bestaat.
+window.ARCHIVE_SUPABASE ||= window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+const supabase = window.ARCHIVE_SUPABASE;
 
 const form = document.getElementById("community-upload-form");
 const fileInput = document.getElementById("community-music-file");
