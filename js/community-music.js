@@ -42,6 +42,11 @@ function renderCommunityMusic() {
     const row = document.createElement("div");
     row.className = "community-music-row";
 
+    const cover = document.createElement("img");
+    cover.className = "community-music-cover";
+    cover.alt = "";
+    cover.src = song.cover_url || "";
+    if(!song.cover_url)cover.classList.add("is-empty");
     const info = document.createElement("div");
     info.className = "community-music-info";
     const title = document.createElement("strong");
@@ -50,15 +55,62 @@ function renderCommunityMusic() {
     ext.textContent = extensionOf(song.path).replace(".", "").toUpperCase();
     info.append(title, ext);
 
+    const actions = document.createElement("div");
+    actions.className = "community-music-actions";
     const edit = document.createElement("button");
     edit.type = "button";
     edit.className = "secondary community-rename-button";
     edit.textContent = "✎ Naam wijzigen";
     edit.addEventListener("click", () => showRenameEditor(row, song, title, edit));
-
-    row.append(info, edit);
+    const coverInput = document.createElement("input");
+    coverInput.type = "file";
+    coverInput.accept = "image/png,image/jpeg,image/webp,image/gif";
+    coverInput.className = "community-cover-input";
+    coverInput.setAttribute("aria-label","Cover kiezen voor "+displayName(song));
+    const coverButton = document.createElement("button");
+    coverButton.type = "button";
+    coverButton.className = "secondary community-cover-button";
+    coverButton.textContent = "▧ Cover wijzigen";
+    coverButton.addEventListener("click",()=>coverInput.click());
+    const coverStatus = document.createElement("small");
+    coverStatus.className = "community-cover-status";
+    coverInput.addEventListener("change",()=>uploadSongCover(song,coverInput,cover,coverStatus,coverButton));
+    actions.append(coverButton,edit,coverInput,coverStatus);
+    row.append(cover,info,actions);
     musicList.append(row);
   }
+}
+
+async function uploadSongCover(song,input,preview,status,button){
+  const file=input.files?.[0];if(!file)return;
+  const allowed=["image/png","image/jpeg","image/webp","image/gif"];
+  if(!allowed.includes(file.type)){status.textContent="Kies JPG, PNG, WebP of GIF.";input.value="";return;}
+  if(file.size>5*1024*1024){status.textContent="Een cover mag maximaal 5 MB zijn.";input.value="";return;}
+  button.disabled=true;status.textContent="Cover uploaden...";
+  try{
+    const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
+    if(sessionError||!sessionData.session)throw new Error("Je moet ingelogd zijn.");
+    const key=btoa(unescape(encodeURIComponent(song.path))).replace(/[+/=]/g,"_");
+    const ext=file.type==="image/gif"?"gif":file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+    const storagePath="covers/"+key+"."+ext;
+    const {error:uploadError}=await supabase.storage.from("music-covers").upload(storagePath,file,{upsert:true,contentType:file.type,cacheControl:"3600"});
+    if(uploadError)throw uploadError;
+    const {data:publicData}=supabase.storage.from("music-covers").getPublicUrl(storagePath);
+    const coverUrl=publicData.publicUrl+"?v="+Date.now();
+    const {error:saveError}=await supabase.from("music_covers").upsert({path:song.path,cover_url:coverUrl,storage_path:storagePath,updated_by:sessionData.session.user.id,updated_at:new Date().toISOString()},{onConflict:"path"});
+    if(saveError)throw saveError;
+    song.cover_url=coverUrl;preview.src=coverUrl;preview.classList.remove("is-empty");
+    window.dispatchEvent(new CustomEvent("archive:music-cover-updated",{detail:{path:song.path,cover_url:coverUrl}}));
+    status.textContent=file.type==="image/gif"?"Geanimeerde GIF-cover opgeslagen!":"Cover opgeslagen!";
+  }catch(error){console.error("Cover upload mislukt:",error);status.textContent=error.message||"Cover uploaden mislukt.";}
+  finally{button.disabled=false;input.value="";}
+}
+
+async function loadSongCovers(){
+  const {data,error}=await supabase.from("music_covers").select("path,cover_url");
+  if(error){console.warn("Muziekcovers laden:",error.message);return;}
+  const covers=new Map((data||[]).map(row=>[row.path,row.cover_url]));
+  communitySongs.forEach(song=>song.cover_url=covers.get(song.path)||null);
 }
 
 async function loadCommunityMusic() {
@@ -69,6 +121,7 @@ async function loadCommunityMusic() {
     const songs = await response.json();
     if (!Array.isArray(songs)) throw new Error("Ongeldige muzieklijst.");
     communitySongs = songs;
+    await loadSongCovers();
     renderCommunityMusic();
   } catch (error) {
     musicList.textContent = error.message || "Muzieklijst laden mislukt.";
