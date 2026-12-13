@@ -386,6 +386,7 @@ async function loadLibrary() {
     window.dispatchEvent(new Event("archive:library-updated"));
     $("library-status").textContent = `${songs.length} nummers gevonden in ${cfg.MUSIC_FOLDER || "music/"}`;
     renderSongs();
+    refreshRadioAdminTracks();
     if (radioState?.current_path) syncRadioTrack();
     await loadShuffleQueue();
   } catch(e) {
