@@ -44,6 +44,13 @@ const toast = msg => {
 
 // Persoonlijk notificatiecentrum
 let notificationChannel = null;
+function subscribeNotifications(){
+  if(!user)return;
+  if(notificationChannel)supabase.removeChannel(notificationChannel);
+  notificationChannel=supabase.channel("archive-notifications-"+user.id)
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+user.id},()=>loadNotifications())
+    .subscribe();
+}
 async function loadNotifications(){
   if(!user)return;
   const list=$("notifications-list");
@@ -402,6 +409,7 @@ async function getProfile() {
   }
   updateProfileUI();
   loadNotifications();
+  subscribeNotifications();
 }
 
 async function loadLibrary() {
