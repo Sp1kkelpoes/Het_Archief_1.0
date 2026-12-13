@@ -112,13 +112,14 @@ function setView(view) {
   } catch (error) { console.warn("Audio-tab synchronisatie:", error); }
   updateRadioVolume();
   window.dispatchEvent(new CustomEvent("archive:audio-owner-changed"));
-  ["library", "radio", "watchroom", "people", "playlists", "map", "community-music"].forEach(name => {
+  ["library", "radio", "watchroom", "people", "playlists", "map", "community-music", "admin"].forEach(name => {
     const section = $(`${name}-view`);
     if (section) section.classList.toggle("hidden", name !== view);
   });
-  $("page-label").textContent = ({library:"MUZIEK",radio:"ARCHIEF RADIO",watchroom:"WATCHROOM",people:"GEBRUIKERS",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK"})[view] || "HET ARCHIEF";
+  $("page-label").textContent = ({library:"MUZIEK",radio:"ARCHIEF RADIO",watchroom:"WATCHROOM",people:"GEBRUIKERS",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK",admin:"ADMIN PANEL"})[view] || "HET ARCHIEF";
   document.querySelectorAll(".nav-link[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   if (view === "people") loadPeople();
+  if (view === "admin") loadAdminUsers();
   if (view === "playlists") window.ArchivePlaylists?.load();
   if (view === "map") window.dispatchEvent(new Event("archive:map-open"));
   window.dispatchEvent(new CustomEvent("archive:view-changed",{detail:{view}}));
@@ -325,6 +326,9 @@ async function saveProfile(e) {
 function updateProfileUI() {
   $("side-name").textContent = profile?.username || "Archiefgebruiker";
   $("top-name").textContent = profile?.username || "Profiel";
+  $("side-name").parentElement.querySelectorAll(".role-badge").forEach(node=>node.remove());
+  addRoleBadge($("side-name").parentElement,profile?.role);
+  $("admin-nav")?.classList.toggle("hidden",!isAdmin());
   setAvatar(profile?.avatar_url);
 }
 
@@ -722,6 +726,8 @@ let gemBusy=false, lastGemRequestAt=0;
 
 async function sendMessage(e) {
   e.preventDefault();
+  const muteUntil=await getMyChatMute();
+  if(muteUntil){toast("Je bent gemute tot "+new Date(muteUntil).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"})+".");return;}
   const content=$("chat-input").value.trim(),file=$("chat-image").files[0];
   if(!content&&!file)return;
   if(content.length>1500)return toast("Een chatbericht mag maximaal 1.500 tekens bevatten.");
@@ -803,24 +809,78 @@ async function sendMessage(e) {
   updateChatCounter();
 }
 
+async function getMyChatMute(){
+  const {data,error}=await supabase.rpc("archive_get_my_chat_mute");
+  if(error){console.warn("Chatmute controleren:",error.message);return null;}
+  const until=data&&new Date(data)>new Date()?data:null;
+  const status=$("chat-muted-status");
+  if(status){status.textContent=until?"Je kunt weer chatten vanaf "+new Date(until).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"}):"";status.classList.toggle("hidden",!until);}
+  return until;
+}
 function safeTime(v){return new Date(v).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});}
 
 async function showPublicProfile(id) {
   if(!id)return;
   openPublicProfileId=id;
   await loadFriendData();
-  const {data,error}=await supabase.from("profiles").select("id,username,public_id,bio,avatar_url,banner_url,updated_at").eq("id",id).maybeSingle();
+  const {data,error}=await supabase.from("profiles").select("id,username,public_id,bio,avatar_url,banner_url,updated_at,role").eq("id",id).maybeSingle();
   if(error||!data){toast("Profiel kon niet worden geladen.");return;}
   $("public-profile-avatar").src=data.avatar_url||fallbackAvatar;
   $("public-profile-banner").style.backgroundImage=data.banner_url?'url("'+data.banner_url+'")':"none";
   $("public-profile-banner").classList.toggle("has-banner",!!data.banner_url);
   $("public-profile-name").textContent=data.username||"Archiefgebruiker";
+  $("public-profile-name").querySelectorAll(".role-badge").forEach(node=>node.remove());
+  addRoleBadge($("public-profile-name"),data.role);
   $("public-profile-id").textContent=data.public_id?"Accountcode: #"+data.public_id:"Accountcode wordt geladen...";
   $("public-profile-bio").textContent=data.bio||"Deze gebruiker heeft nog geen bio toegevoegd.";
   $("public-profile-date").textContent="Laatst bijgewerkt: "+new Date(data.updated_at).toLocaleDateString("nl-NL");
   await updatePublicFriendButton(id);
+  await loadPublicFollowData(id);
   $("public-profile-modal").classList.remove("hidden");
 }
+
+async function loadPublicFollowData(id){
+  followTargetId=id;
+  const [{count:followers},{count:following},{data:mine}] = await Promise.all([
+    supabase.from("user_follows").select("*",{count:"exact",head:true}).eq("following_id",id),
+    supabase.from("user_follows").select("*",{count:"exact",head:true}).eq("follower_id",id),
+    supabase.from("user_follows").select("following_id").eq("follower_id",user.id).eq("following_id",id).maybeSingle()
+  ]);
+  $("public-followers").innerHTML=(followers||0)+' <span>Volgers</span>';
+  $("public-following").innerHTML=(following||0)+' <span>Volgend</span>';
+  const follow=$("public-profile-follow");
+  follow.classList.toggle("hidden",id===user.id);
+  follow.textContent=mine?"Ontvolgen":"＋ Volgen";
+  follow.onclick=async()=>{
+    const result=mine
+      ?await supabase.from("user_follows").delete().eq("follower_id",user.id).eq("following_id",id)
+      :await supabase.from("user_follows").insert({follower_id:user.id,following_id:id});
+    if(result.error){toast(result.error.message);return;}
+    await loadPublicFollowData(id);
+  };
+  $("public-follow-list").classList.add("hidden");
+}
+async function showFollowList(mode){
+  if(!followTargetId)return;
+  const column=mode==="followers"?"follower_id":"following_id";
+  const match=mode==="followers"?"following_id":"follower_id";
+  const {data,error}=await supabase.from("user_follows").select(column+",created_at").eq(match,followTargetId).order("created_at",{ascending:false}).limit(100);
+  const list=$("public-follow-list");list.replaceChildren();list.classList.remove("hidden");
+  if(error){list.textContent="Lijst laden mislukt: "+error.message;return;}
+  const ids=(data||[]).map(row=>row[column]);
+  if(!ids.length){list.textContent=mode==="followers"?"Nog geen volgers.":"Volgt nog niemand.";return;}
+  const {data:profiles}=await supabase.from("profiles").select("id,username,avatar_url,role").in("id",ids);
+  const byId=new Map((profiles||[]).map(p=>[p.id,p]));
+  ids.forEach(id=>{
+    const p=byId.get(id);if(!p)return;
+    const row=document.createElement("button");row.className="friend-row";
+    const img=document.createElement("img");img.src=p.avatar_url||fallbackAvatar;
+    const name=document.createElement("strong");name.textContent=p.username||"Archiefgebruiker";
+    row.append(img,name);addRoleBadge(row,p.role);row.addEventListener("click",()=>showPublicProfile(id));list.append(row);
+  });
+}
+$("public-followers").addEventListener("click",()=>showFollowList("followers"));
+$("public-following").addEventListener("click",()=>showFollowList("following"));
 
 function appendMessageText(element, content, linkify=false) {
   if(!linkify){
@@ -890,6 +950,7 @@ function addMessage(m) {
   }
   else name.className="gem-name";
   name.textContent=m.is_gem?"GEM — DE WAARHEIDSMACHINE":(m.profiles?.username||"Archiefgebruiker");
+  if(!m.is_gem)addRoleBadge(top,m.profiles?.role);
   const time=document.createElement("time");
   time.textContent=safeTime(m.created_at);
   top.append(name,time);
@@ -913,7 +974,7 @@ function addMessage(m) {
 }
 
 async function loadMessages() {
-  const {data,error}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,is_gem,profiles(username,avatar_url)").order("created_at",{ascending:false}).limit(100);
+  const {data,error}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,is_gem,profiles(username,avatar_url,role)").order("created_at",{ascending:false}).limit(100);
   if(error){
     console.error("Chat ophalen mislukt:",error);
     if(!$("chat-messages").querySelector(".chat-message")){
@@ -940,6 +1001,18 @@ async function loadMessages() {
 let peopleCache=[];
 let friendRows=[];
 let openPublicProfileId=null;
+let followTargetId=null;
+const adminUsersCache=[];
+const isAdmin=()=>["owner","admin"].includes(profile?.role);
+const isOwner=()=>profile?.role==="owner";
+function addRoleBadge(parent,role){
+  if(!role||role==="user")return;
+  const badge=document.createElement("span");
+  badge.className="role-badge role-"+role;
+  badge.textContent=role==="owner"?"[OWNER]":"[ADMIN]";
+  parent.append(badge);
+}
+function formatMuteDuration(minutes){return minutes<60?minutes+" minuten":(minutes/60)+" uur";}
 
 async function loadFriendData() {
   const {data,error}=await supabase.from("friend_requests").select("id,sender_id,receiver_id,status,created_at").or("sender_id.eq."+user.id+",receiver_id.eq."+user.id).order("created_at",{ascending:false});
@@ -1018,7 +1091,7 @@ async function updatePublicFriendButton(id) {
 async function loadPeople() {
   $("people-status").textContent="Profielen laden...";
   await loadFriendData();
-  const {data,error}=await supabase.from("profiles").select("id,username,public_id,bio,avatar_url,banner_url,updated_at").order("username",{ascending:true}).limit(200);
+  const {data,error}=await supabase.from("profiles").select("id,username,public_id,bio,avatar_url,banner_url,updated_at,role").order("username",{ascending:true}).limit(200);
   if(error){$("people-status").textContent="Gebruikers laden mislukt: "+error.message;return;}
   peopleCache=data||[];
   renderPeople();
@@ -1038,6 +1111,7 @@ function renderPeople() {
     img.alt="";
     const name=document.createElement("strong");
     name.textContent=p.username||"Archiefgebruiker";
+    addRoleBadge(card,p.role);
     const bio=document.createElement("span");
     bio.textContent=p.bio||"Nog geen bio toegevoegd.";
     const code=document.createElement("small");
@@ -1047,6 +1121,53 @@ function renderPeople() {
     list.append(card);
   });
 }
+
+async function loadAdminUsers(){
+  if(!isAdmin())return;
+  $("admin-status").textContent="Gebruikers laden...";
+  const {data,error}=await supabase.from("profiles").select("id,public_id,username,bio,avatar_url,banner_url,role").order("username",{ascending:true}).limit(500);
+  if(error){$("admin-status").textContent="Laden mislukt: "+error.message;return;}
+  adminUsersCache.splice(0,adminUsersCache.length,...(data||[]));renderAdminUsers();
+  $("admin-status").textContent=adminUsersCache.length+" gebruikers";
+}
+function renderAdminUsers(){
+  const q=$("admin-search").value.trim().toLowerCase(),list=$("admin-user-list");list.replaceChildren();
+  const rows=adminUsersCache.filter(p=>(p.username||"").toLowerCase().includes(q)||(p.public_id||"").includes(q.replace(/^#/,"")));
+  rows.forEach(p=>{
+    const card=document.createElement("div");card.className="admin-user-row";
+    const img=document.createElement("img");img.src=p.avatar_url||fallbackAvatar;
+    const details=document.createElement("div");details.className="admin-user-details";
+    const name=document.createElement("strong");name.textContent=p.username||"Archiefgebruiker";addRoleBadge(name,p.role);
+    const code=document.createElement("small");code.textContent="#"+(p.public_id||"??????");details.append(name,code);card.append(img,details);
+    const edit=document.createElement("button");edit.className="secondary";edit.textContent="Profiel";
+    edit.addEventListener("click",async()=>{
+      const username=prompt("Gebruikersnaam:",p.username||"");if(username===null)return;
+      const bio=prompt("Bio:",p.bio||"");if(bio===null)return;
+      const avatar=prompt("Avatar-URL (leeg laat huidige staan):","");if(avatar===null)return;
+      const banner=prompt("Banner-URL (leeg laat huidige staan):","");if(banner===null)return;
+      const {error}=await supabase.rpc("archive_admin_update_profile",{p_target_user_id:p.id,p_username:username,p_bio:bio,p_avatar_url:avatar||p.avatar_url||"",p_banner_url:banner||p.banner_url||""});
+      if(error){toast(error.message);return;}toast("Profiel aangepast.");await loadAdminUsers();if(openPublicProfileId===p.id)await showPublicProfile(p.id);
+    });card.append(edit);
+    if(p.role!=="owner"){
+      const duration=document.createElement("select");duration.className="admin-mute-select";
+      [[5,"5 min"],[15,"15 min"],[30,"30 min"],[60,"1 uur"],[180,"3 uur"],[360,"6 uur"],[720,"12 uur"],[1440,"24 uur"]].forEach(([v,label])=>{const o=document.createElement("option");o.value=v;o.textContent=label;duration.append(o);});
+      const mute=document.createElement("button");mute.className="secondary";mute.textContent="Mute";
+      mute.addEventListener("click",async()=>{const reason=prompt("Reden voor de chatmute (optioneel):","");if(reason===null)return;const {error}=await supabase.rpc("archive_admin_mute_user",{p_target_user_id:p.id,p_minutes:Number(duration.value),p_reason:reason});if(error){toast(error.message);return;}toast("Chatmute ingesteld voor "+formatMuteDuration(Number(duration.value))+".");});
+      const unmute=document.createElement("button");unmute.className="secondary";unmute.textContent="Unmute";
+      unmute.addEventListener("click",async()=>{const {error}=await supabase.rpc("archive_admin_unmute_user",{p_target_user_id:p.id});if(error)toast(error.message);else toast("Chatmute opgeheven.");});
+      card.append(duration,mute,unmute);
+      if(isOwner()){
+        const role=document.createElement("button");role.className="secondary";role.textContent=p.role==="admin"?"Admin verwijderen":"Admin maken";
+        role.addEventListener("click",async()=>{const next=p.role==="admin"?"user":"admin";if(!confirm((next==="admin"?"Admin maken: ":"Adminrechten verwijderen: ")+p.username+"?"))return;const {error}=await supabase.rpc("archive_admin_set_role",{p_target_user_id:p.id,p_role:next});if(error){toast(error.message);return;}toast("Rol bijgewerkt.");await loadAdminUsers();});
+        card.append(role);
+      }
+    }
+    list.append(card);
+  });
+  if(!rows.length)list.innerHTML='<div class="empty-state">Geen gebruikers gevonden.</div>';
+}
+$("admin-search").addEventListener("input",renderAdminUsers);
+$("admin-refresh").addEventListener("click",loadAdminUsers);
 
 function subscribe() {
   if(channel)supabase.removeChannel(channel);
@@ -1060,7 +1181,7 @@ function subscribe() {
 
       // Haal de profielgegevens apart op; dit mag de weergave niet blokkeren.
       if(!message.is_gem){
-        supabase.from("profiles").select("username,avatar_url").eq("id",message.user_id).maybeSingle()
+        supabase.from("profiles").select("username,avatar_url,role").eq("id",message.user_id).maybeSingle()
           .then(({data,error})=>{
             if(error || !data)return;
             const element=document.querySelector(`[data-message="${message.id}"]`);
@@ -1068,13 +1189,14 @@ function subscribe() {
             const avatar=element.querySelector(".avatar");
             const name=element.querySelector(".chat-profile-link");
             if(avatar && data.avatar_url)avatar.src=data.avatar_url;
-            if(name)name.textContent=data.username||"Archiefgebruiker";
+            if(name){name.textContent=data.username||"Archiefgebruiker";name.parentElement.querySelectorAll(".role-badge").forEach(node=>node.remove());addRoleBadge(name.parentElement,data.role);}
           });
       }
     })
     .on("postgres_changes",{event:"*",schema:"public",table:"radio_state"},async()=>{await loadRadioState();})
-    .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},()=>{if(currentView==="people")loadPeople();})
+    .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},()=>{if(currentView==="people")loadPeople();if(currentView==="admin")loadAdminUsers();})
     .on("postgres_changes",{event:"*",schema:"public",table:"friend_requests"},()=>{loadFriendData();})
+    .on("postgres_changes",{event:"*",schema:"public",table:"user_follows"},()=>{if(openPublicProfileId)loadPublicFollowData(openPublicProfileId);})
     .subscribe();
     window.dispatchEvent(new Event("archive:ready"));
 
@@ -1104,7 +1226,7 @@ async function start() {
     showApp();
     startAdmissionHeartbeat();
     await getProfile();
-    await Promise.all([loadLibrary(),loadMessages(),loadRadioState()]);
+    await Promise.all([loadLibrary(),loadMessages(),loadRadioState(),getMyChatMute()]);
     subscribe();
     window.dispatchEvent(new Event("archive:ready"));
     if(!libraryInterval)libraryInterval=setInterval(loadLibrary,10000);
