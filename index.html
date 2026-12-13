@@ -361,19 +361,19 @@
   <div id="profile-modal" class="modal hidden">
     <form id="profile-form" class="modal-card">
       <button type="button" class="modal-close" id="profile-close">×</button>
-      <p class="eyebrow">JOUW ACCOUNT</p><h2>Profiel aanpassen</h2>
+      <p class="eyebrow" id="profile-editor-eyebrow">JOUW ACCOUNT</p><h2 id="profile-editor-title">Profiel aanpassen</h2>
       <label>Gebruikersnaam<input id="profile-name" maxlength="24" required placeholder="Jouw naam"></label>
       <label>Bio<textarea id="profile-bio" maxlength="240" rows="4" placeholder="Vertel iets over jezelf..."></textarea></label>
       <label>Profielfoto <input id="profile-image" type="file" accept="image/png,image/jpeg,image/webp"></label>
       <div class="crop-editor">
         <div class="crop-editor-heading"><strong>Profielfoto uitsnede</strong><span>Vierkant · sleep de foto</span></div>
         <div class="crop-stage crop-stage-avatar"><img id="avatar-preview" src="" alt="Voorbeeld profielfoto uitsnede"><div class="crop-grid"></div></div>
-        <p class="crop-drag-hint">Profielfoto: sleep de afbeelding binnen het kader om de uitsnede te bepalen.</p>  </div>
+        <p class="crop-drag-hint">Sleep horizontaal en verticaal om de uitsnede te verplaatsen.</p><label class="crop-zoom-control">In-/uitzoomen <input id="avatar-crop-zoom" type="range" min="1" max="3" step="0.05" value="1"><output>1.0×</output></label></div>
       <label>Profielbanner <input id="profile-banner" type="file" accept="image/png,image/jpeg,image/webp"></label>
       <div class="crop-editor">
         <div class="crop-editor-heading"><strong>Banner uitsnede</strong><span>Brede banner · sleep de foto</span></div>
         <div class="crop-stage crop-stage-banner"><img id="banner-preview" src="" alt="Voorbeeld banner uitsnede"><div class="crop-grid"></div></div>
-        <p class="crop-drag-hint">Banner: sleep de afbeelding binnen het kader om de uitsnede te bepalen.</p>  </div>
+        <p class="crop-drag-hint">Sleep horizontaal en verticaal om de uitsnede te verplaatsen.</p><label class="crop-zoom-control">In-/uitzoomen <input id="banner-crop-zoom" type="range" min="1" max="3" step="0.05" value="1"><output>1.0×</output></label></div>
       <input id="avatar-crop-x" type="range" min="0" max="100" value="50" hidden>
       <input id="avatar-crop-y" type="range" min="0" max="100" value="50" hidden>
       <input id="banner-crop-x" type="range" min="0" max="100" value="50" hidden>
@@ -381,7 +381,7 @@
       <p class="tiny muted">De uitsnede wordt exact zo opgeslagen als in het voorbeeld. Profielfoto wordt vierkant en de banner breed uitgesneden. Bio maximaal 240 tekens.</p>
       <button class="primary" type="submit">Opslaan</button>
       <p id="profile-message" class="status"></p>
-      <div class="account-settings"><p class="eyebrow">ACCOUNTBEHEER</p>
+      <div class="account-settings" id="account-settings"><p class="eyebrow">ACCOUNTBEHEER</p>
         <label>E-mailadres<input id="profile-email" type="email" autocomplete="email"></label>
         <button id="profile-email-save" class="secondary" type="button">E-mailadres wijzigen</button>
         <label>Nieuw wachtwoord<input id="profile-new-password" type="password" minlength="8" autocomplete="new-password" placeholder="Minimaal 8 tekens"></label>
