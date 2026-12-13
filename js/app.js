@@ -457,7 +457,7 @@ async function loadLibrary() {
 }
 
 window.addEventListener("archive:music-uploaded", () => loadLibrary());
-window.addEventListener("archive:music-cover-updated",event=>{const {path,cover_url}=event.detail||{};const song=songs.find(item=>item.path===path);if(!song)return;song.cover_url=cover_url||null;if(songs[personalIndex]?.path===path)setPersonalPlayerCover(song.cover_url);if(radioState?.current_path===path)setRadioCover(song.cover_url);renderSongs();});
+window.addEventListener("archive:music-cover-updated",event=>{const {path,cover_url}=event.detail||{};if(!path)return;const song=songs.find(item=>item.path===path);if(song)song.cover_url=cover_url||null;if(songs[personalIndex]?.path===path)setPersonalPlayerCover(song.cover_url);if(radioState?.current_path===path)setRadioCover(cover_url||null);renderSongs();});
 
 // A rename changes metadata only. Update visible titles immediately without
 // touching either audio element or restarting the current radio stream.
@@ -1150,7 +1150,7 @@ function bindCropPreview(prefix,initial="50% 50%"){
     stage.addEventListener("pointermove",event=>{
       if(!dragging)return;
       const rect=stage.getBoundingClientRect();
-      const scaleX=180/Math.max(80,rect.width),scaleY=180/Math.max(80,rect.height);
+      const scaleX=100/Math.max(120,rect.width),scaleY=100/Math.max(120,rect.height);
       x.value=String(Math.max(0,Math.min(100,Number(x.value)-(event.clientX-lastX)*scaleX)));
       y.value=String(Math.max(0,Math.min(100,Number(y.value)-(event.clientY-lastY)*scaleY)));
       lastX=event.clientX;lastY=event.clientY;update();
