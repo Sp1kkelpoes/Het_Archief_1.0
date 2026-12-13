@@ -304,20 +304,22 @@ $("logout-btn").addEventListener("click", async () => {
   await supabase.auth.signOut();
 });
 
-function openProfileEditor() {
-  $("profile-name").value = profile?.username || "";
-  $("profile-bio").value = profile?.bio || "";
-  $("profile-email").value = user?.email || "";
-  $("profile-banner").value = "";
-  $("profile-image").value = "";
-  $("avatar-preview").src=profile?.avatar_url||fallbackAvatar;
-  $("avatar-preview").style.objectPosition=profile?.avatar_position||"50% 50%";
-  $("banner-preview").src=profile?.banner_url||"";
-  $("banner-preview").style.objectPosition=profile?.banner_position||"50% 50%";
-  bindCropPreview("avatar-crop",profile?.avatar_position||"50% 50%");
-  bindCropPreview("banner-crop",profile?.banner_position||"50% 50%");
-  $("profile-message").textContent = "";
-  $("account-message").textContent = "";
+let editingProfileTarget=null;
+function openProfileEditor(target=null) {
+  editingProfileTarget=target;
+  const source=target||profile||{};
+  $("profile-editor-title").textContent=target?"Profiel van "+(target.username||"gebruiker")+" bewerken":"Profiel aanpassen";
+  $("profile-editor-eyebrow").textContent=target?"ADMINISTRATIE · PROFIELBEHEER":"JOUW ACCOUNT";
+  $("profile-name").value=source.username||"";
+  $("profile-bio").value=source.bio||"";
+  $("profile-email").value=user?.email||"";
+  $("profile-banner").value="";$("profile-image").value="";
+  $("avatar-crop-zoom").value="1";$("banner-crop-zoom").value="1";
+  $("avatar-preview").src=source.avatar_url||fallbackAvatar;$("banner-preview").src=source.banner_url||"";
+  bindCropPreview("avatar-crop",source.avatar_position||"50% 50%");
+  bindCropPreview("banner-crop",source.banner_position||"50% 50%");
+  $("account-settings").classList.toggle("hidden",!!target);
+  $("profile-message").textContent="";$("account-message").textContent="";
   $("profile-modal").classList.remove("hidden");
 }
 
@@ -349,44 +351,41 @@ $("chat-image").addEventListener("change", () => $("image-name").textContent = $
 
 async function saveProfile(e) {
   e.preventDefault();
-  const username = $("profile-name").value.trim();
-  const bio = $("profile-bio").value.trim();
-  if (!username) return;
-  if (username.length > 24 || bio.length > 240) return $("profile-message").textContent = "Gebruikersnaam of bio is te lang.";
-  let avatar_url = profile?.avatar_url || null;
-  let banner_url = profile?.banner_url || null;
-  let avatar_position=profile?.avatar_position||"50% 50%";
-  let banner_position=profile?.banner_position||"50% 50%";
-  const file=$("profile-image").files[0];
+  const target=editingProfileTarget;
+  if(target&&!isAdmin())return $("profile-message").textContent="Je hebt geen toestemming om dit profiel te wijzigen.";
+  const username=$("profile-name").value.trim(),bio=$("profile-bio").value.trim();
+  if(!username||username.length>24||bio.length>240)return $("profile-message").textContent="Gebruikersnaam of bio is ongeldig.";
+  let avatar_url=target?.avatar_url??profile?.avatar_url??null,banner_url=target?.banner_url??profile?.banner_url??null;
+  let avatar_position=target?.avatar_position||profile?.avatar_position||"50% 50%",banner_position=target?.banner_position||profile?.banner_position||"50% 50%";
+  const targetId=target?.id||user.id,file=$("profile-image").files[0];
   if(file){
     if(file.size>12*1024*1024)return $("profile-message").textContent="Profielfoto is groter dan 12 MB.";
     if(!file.type.startsWith("image/"))return $("profile-message").textContent="Kies een geldige afbeelding.";
     $("profile-message").textContent="Profielfoto wordt op hoge kwaliteit uitgesneden...";
-    let cropped;try{cropped=await createProfileCrop(file,1,$("avatar-crop-x").value,$("avatar-crop-y").value,1024,1024);}catch(error){return $("profile-message").textContent=error.message;}
-    const path=user.id+"/"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_").replace(/\.[^.]+$/,"")+".webp";
+    let cropped;try{cropped=await createProfileCrop(file,1,$("avatar-crop-x").value,$("avatar-crop-y").value,Number($("avatar-crop-zoom").value),1024,1024);}catch(error){return $("profile-message").textContent=error.message;}
+    const path=targetId+"/"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_").replace(/\.[^.]+$/,"")+".webp";
     const up=await supabase.storage.from("avatars").upload(path,cropped,{upsert:true,contentType:"image/webp",cacheControl:"31536000"});
     if(up.error)return $("profile-message").textContent=up.error.message;
     avatar_url=supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;avatar_position="50% 50%";
   }
   const bannerFile=$("profile-banner").files[0];
   if(bannerFile){
-    if(bannerFile.size>20*1024*1024)return $("profile-message").textContent="Banner is groter dan 20 MB.";
+    if(bannerFile.size>20*1024*1024)return $("profile-message").textContent="Banner is groter than 20 MB.";
     if(!["image/png","image/jpeg","image/webp"].includes(bannerFile.type))return $("profile-message").textContent="Banner moet PNG, JPG of WebP zijn.";
     $("profile-message").textContent="Banner wordt op hoge kwaliteit uitgesneden...";
-    let cropped;try{cropped=await createProfileCrop(bannerFile,3.2,$("banner-crop-x").value,$("banner-crop-y").value,1920,600);}catch(error){return $("profile-message").textContent=error.message;}
-    const path=user.id+"/"+Date.now()+"-"+bannerFile.name.replace(/[^a-zA-Z0-9._-]/g,"_").replace(/\.[^.]+$/,"")+".webp";
+    let cropped;try{cropped=await createProfileCrop(bannerFile,3.2,$("banner-crop-x").value,$("banner-crop-y").value,Number($("banner-crop-zoom").value),1920,600);}catch(error){return $("profile-message").textContent=error.message;}
+    const path=targetId+"/"+Date.now()+"-"+bannerFile.name.replace(/[^a-zA-Z0-9._-]/g,"_").replace(/\.[^.]+$/,"")+".webp";
     const up=await supabase.storage.from("profile-banners").upload(path,cropped,{upsert:true,contentType:"image/webp",cacheControl:"31536000"});
     if(up.error)return $("profile-message").textContent=up.error.message;
     banner_url=supabase.storage.from("profile-banners").getPublicUrl(path).data.publicUrl;banner_position="50% 50%";
   }
-  const {data,error} = await supabase.rpc("archive_update_own_profile",{p_username:username,p_bio:bio,p_avatar_url:avatar_url,p_banner_url:banner_url,p_avatar_position:avatar_position,p_banner_position:banner_position});
-  if (error) return $("profile-message").textContent = error.message;
-  profile = data;
-  updateProfileUI();
-  $("profile-modal").classList.add("hidden");
-  toast("Profiel opgeslagen.");
-  loadPeople();
-  loadNotifications();
+  let data,error;
+  if(target)({data,error}=await supabase.rpc("archive_admin_update_profile",{p_target_user_id:targetId,p_username:username,p_bio:bio,p_avatar_url:avatar_url,p_banner_url:banner_url,p_avatar_position:avatar_position,p_banner_position:banner_position}));
+  else ({data,error}=await supabase.rpc("archive_update_own_profile",{p_username:username,p_bio:bio,p_avatar_url:avatar_url,p_banner_url:banner_url,p_avatar_position:avatar_position,p_banner_position:banner_position}));
+  if(error)return $("profile-message").textContent=error.message;
+  $("profile-modal").classList.add("hidden");editingProfileTarget=null;
+  if(target){Object.assign(target,{username,bio,avatar_url,banner_url,avatar_position,banner_position});toast("Profiel van "+username+" bijgewerkt.");await loadAdminUsers();if(openPublicProfileId===targetId)await showPublicProfile(targetId);if(peopleCache.some(p=>p.id===targetId))await loadPeople();}
+  else{profile=data;updateProfileUI();toast("Profiel opgeslagen.");loadPeople();loadNotifications();}
 }
 
 function updateProfileUI() {
@@ -1118,14 +1117,13 @@ const isOwner=()=>profile?.role==="owner";
 function addProfileTags(parent,tags,colors={}){if(!Array.isArray(tags)||!tags.length)return;const wrap=document.createElement("span");wrap.className="profile-tags";tags.slice(0,8).forEach(tag=>{const el=document.createElement("span");el.className="profile-tag";el.textContent=tag;const color=colors?.[tag];if(/^#[0-9a-f]{6}$/i.test(color||"")){el.style.setProperty("--tag-color",color);el.style.color=color;el.style.borderColor=color;el.style.backgroundColor=color+"22";}wrap.append(el);});parent.append(wrap);}
 function cropPosition(x,y){return Math.max(0,Math.min(100,Number(x)||50))+"% "+Math.max(0,Math.min(100,Number(y)||50))+"%";}
 function bindCropPreview(prefix,initial="50% 50%"){
-  const isBanner=prefix==="banner-crop";
-  const x=$(prefix+"-x"),y=$(prefix+"-y");
-  const preview=$(isBanner?"banner-preview":"avatar-preview");
-  if(!x||!y||!preview)return;
-  const parts=initial.split(/\\s+/).map(v=>parseFloat(v)||50);
+  const x=$(prefix+"-x"),y=$(prefix+"-y"),zoom=$(prefix+"-zoom");
+  const preview=$(prefix==="banner-crop"?"banner-preview":"avatar-preview");
+  if(!x||!y||!zoom||!preview)return;
+  const parts=initial.split(/\s+/).map(v=>parseFloat(v)||50);
   x.value=parts[0];y.value=parts[1];
-  const update=()=>{preview.style.objectPosition=cropPosition(x.value,y.value);};
-  x.oninput=update;y.oninput=update;update();
+  const update=()=>{preview.style.objectPosition=cropPosition(x.value,y.value);preview.style.transform="scale("+zoom.value+")";};
+  x.oninput=update;y.oninput=update;zoom.oninput=update;update();
   const stage=preview.closest(".crop-stage");
   if(!stage||stage.dataset.dragBound)return;
   stage.dataset.dragBound="true";
@@ -1133,8 +1131,7 @@ function bindCropPreview(prefix,initial="50% 50%"){
   const overflow=()=>{
     const width=preview.naturalWidth,height=preview.naturalHeight;
     if(!width||!height)return {x:0,y:0};
-    const box=stage.getBoundingClientRect();
-    const scale=Math.max(box.width/width,box.height/height);
+    const box=stage.getBoundingClientRect(),scale=Math.max(box.width/width,box.height/height)*Number(zoom.value||1);
     return {x:Math.max(0,width*scale-box.width),y:Math.max(0,height*scale-box.height)};
   };
   stage.addEventListener("pointerdown",event=>{
@@ -1157,12 +1154,13 @@ function bindCropPreview(prefix,initial="50% 50%"){
   stage.addEventListener("pointercancel",stop);
   stage.addEventListener("lostpointercapture",stop);
 }
-async function createProfileCrop(file,aspect,focusX,focusY,outWidth,outHeight){
+async function createProfileCrop(file,aspect,focusX,focusY,zoom,outWidth,outHeight){
   const objectUrl=URL.createObjectURL(file);
   try{
     const source=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("Afbeelding kon niet worden gelezen."));img.src=objectUrl;});
     let cropWidth=source.width,cropHeight=source.height;
     if(source.width/source.height>aspect)cropWidth=source.height*aspect;else cropHeight=source.width/aspect;
+    const factor=Math.max(1,Math.min(3,Number(zoom)||1));cropWidth/=factor;cropHeight/=factor;
     const fx=Math.max(0,Math.min(1,Number(focusX)/100)),fy=Math.max(0,Math.min(1,Number(focusY)/100));
     const sx=(source.width-cropWidth)*fx,sy=(source.height-cropHeight)*fy;
     const canvas=document.createElement("canvas");canvas.width=outWidth;canvas.height=outHeight;
@@ -1307,28 +1305,8 @@ function renderAdminUsers(){
     const name=document.createElement("strong");name.textContent=p.username||"Archiefgebruiker";addRoleBadge(name,p.role);
     const code=document.createElement("small");code.textContent="#"+(p.public_id||"??????");details.append(name,code);card.append(img,details);
     const edit=document.createElement("button");edit.className="secondary";edit.textContent="Profiel bewerken";
-    edit.addEventListener("click",()=>{
-      let editor=card.querySelector(".admin-profile-editor");if(editor){editor.remove();return;}
-      editor=document.createElement("div");editor.className="admin-profile-editor";
-      editor.innerHTML='<label>Gebruikersnaam<input class="ae-name" maxlength="24"></label><label>Bio<textarea class="ae-bio" maxlength="240" rows="3"></textarea></label><div class="admin-avatar-preview"><img class="ae-avatar" alt="Voorbeeld"></div><label>Profielfoto kiezen<input class="ae-avatar-file" type="file" accept="image/png,image/jpeg,image/webp"></label><div class="admin-banner-preview"></div><label>Banner kiezen<input class="ae-banner-file" type="file" accept="image/png,image/jpeg,image/webp"></label><label>Avatar horizontaal<input class="ae-ax" type="range" min="0" max="100" value="50"></label><label>Avatar verticaal<input class="ae-ay" type="range" min="0" max="100" value="50"></label><label>Banner horizontaal<input class="ae-bx" type="range" min="0" max="100" value="50"></label><label>Banner verticaal<input class="ae-by" type="range" min="0" max="100" value="50"></label><button class="secondary ae-save" type="button">Profiel opslaan</button>';
-      const el=s=>editor.querySelector(s),av=el(".ae-avatar"),bn=el(".admin-banner-preview");
-      el(".ae-name").value=p.username||"";el(".ae-bio").value=p.bio||"";av.src=p.avatar_url||fallbackAvatar;bn.style.backgroundImage=p.banner_url?'url("'+p.banner_url+'")':"none";
-      const setRange=(prefix,value)=>{const v=(value||"50% 50%").split(/\s+/).map(x=>parseFloat(x)||50);el(".ae-"+prefix+"x").value=v[0];el(".ae-"+prefix+"y").value=v[1];};
-      setRange("a",p.avatar_position);setRange("b",p.banner_position);av.style.objectPosition=p.avatar_position||"50% 50%";bn.style.backgroundPosition=p.banner_position||"50% 50%";
-      const pos=prefix=>cropPosition(el(".ae-"+prefix+"x").value,el(".ae-"+prefix+"y").value);
-      ["ax","ay"].forEach(k=>el(".ae-"+k).addEventListener("input",()=>av.style.objectPosition=pos("a")));
-      ["bx","by"].forEach(k=>el(".ae-"+k).addEventListener("input",()=>bn.style.backgroundPosition=pos("b")));
-      el(".ae-avatar-file").addEventListener("change",()=>{const f=el(".ae-avatar-file").files[0];if(f)av.src=URL.createObjectURL(f);});
-      el(".ae-banner-file").addEventListener("change",()=>{const f=el(".ae-banner-file").files[0];if(f)bn.style.backgroundImage='url("'+URL.createObjectURL(f)+'")';});
-      el(".ae-save").addEventListener("click",async()=>{
-        const username=el(".ae-name").value.trim(),bio=el(".ae-bio").value;if(!username||username.length>24||bio.length>240)return toast("Gebruikersnaam of bio is ongeldig.");
-        let avatar=p.avatar_url||"",banner=p.banner_url||"";const af=el(".ae-avatar-file").files[0],bf=el(".ae-banner-file").files[0];
-        if(af){if(!["image/png","image/jpeg","image/webp"].includes(af.type)||af.size>3145728)return toast("Profielfoto moet PNG/JPG/WebP zijn en max. 3 MB.");const path=p.id+"/"+Date.now()+"-"+af.name.replace(/[^a-zA-Z0-9._-]/g,"_");const u=await supabase.storage.from("avatars").upload(path,af);if(u.error)return toast(u.error.message);avatar=supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;}
-        if(bf){if(!["image/png","image/jpeg","image/webp"].includes(bf.type)||bf.size>5242880)return toast("Banner moet PNG/JPG/WebP zijn en max. 5 MB.");const path=p.id+"/"+Date.now()+"-"+bf.name.replace(/[^a-zA-Z0-9._-]/g,"_");const u=await supabase.storage.from("profile-banners").upload(path,bf);if(u.error)return toast(u.error.message);banner=supabase.storage.from("profile-banners").getPublicUrl(path).data.publicUrl;}
-        const {error}=await supabase.rpc("archive_admin_update_profile",{p_target_user_id:p.id,p_username:username,p_bio:bio,p_avatar_url:avatar,p_banner_url:banner,p_avatar_position:pos("a"),p_banner_position:pos("b")});
-        if(error)return toast(error.message);toast("Profiel bijgewerkt.");await loadAdminUsers();if(openPublicProfileId===p.id)await showPublicProfile(p.id);
-      });card.append(editor);
-    });card.append(edit);
+    edit.addEventListener("click",()=>openProfileEditor(p));
+    card.append(edit);
     if(isAdmin()){
       const tags=document.createElement("div");tags.className="admin-tag-editor";
       const input=document.createElement("input");input.placeholder="Tags, gescheiden door komma's";input.value=(p.profile_tags||[]).join(", ");
