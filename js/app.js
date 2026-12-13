@@ -83,6 +83,12 @@ $("notifications-toggle")?.addEventListener("click",async()=>{
   if(open)await loadNotifications();
 });
 $("notifications-read-all")?.addEventListener("click",markNotificationsRead);
+$("notifications-close")?.addEventListener("click",event=>{
+  event.preventDefault();
+  event.stopPropagation();
+  $("notifications-menu")?.classList.add("hidden");
+  $("notifications-toggle")?.setAttribute("aria-expanded","false");
+});
 document.addEventListener("click",event=>{
   if(!event.target.closest(".notification-wrap")){
     $("notifications-menu")?.classList.add("hidden");
