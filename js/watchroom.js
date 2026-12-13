@@ -155,6 +155,18 @@ async function startPlayer(item, offset) {
   }
 }
 
+function toggleFullscreen() {
+  const stage = $w("watchroom-player-stage");
+  if (!stage) return;
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+    return;
+  }
+  const request = stage.requestFullscreen || stage.webkitRequestFullscreen;
+  if (request) request.call(stage).catch?.(() => setStatus("Fullscreen kon niet worden geopend."));
+  else setStatus("Fullscreen wordt niet ondersteund door deze browser.");
+}
+
 async function advanceEnded(itemId) {
   // Elke ingelogde kijker stemt automatisch wanneer de video natuurlijk eindigt.
   // Dezelfde gebruiker kan per video maar één stem uitbrengen.
@@ -258,6 +270,7 @@ function init() {
   $w("watchroom-skip")?.addEventListener("click", voteSkip);
   $w("watchroom-sound")?.addEventListener("click", toggleLocalSound);
   $w("watchroom-volume")?.addEventListener("input", applyLocalVolume);
+  $w("watchroom-fullscreen")?.addEventListener("click", toggleFullscreen);
   fetchSnapshot();
   heartbeat();
   heartbeatTimer = setInterval(heartbeat, 15000);
