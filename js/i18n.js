@@ -61,34 +61,118 @@
     "Wachtwoord opslaan":"Save password","ARCHIEFPROFIEL":"ARCHIVE PROFILE","Nog geen bio toegevoegd.":"No bio added yet.",
     "Volgers":"Followers","Volgend":"Following","Volgen":"Follow","Vriend toevoegen":"Add friend"
   };
-  const ignored = '#song-list,.song-title,.song-path,#radio-track-name,#radio-track-sub,#radio-next-name,.track-meta,.personal-player,.community-music-row,#playlist-track-list,#playlist-detail-name,.shuffle-next strong,.now-track,.radio-queue-list';
+  Object.assign(translations, {
+  "JOUW MUZIEKVERZAMELING": "YOUR MUSIC COLLECTION",
+  "Pauzeren en doorspoelen zijn uitgeschakeld. Volume is alleen lokaal. De gezamenlijke afspeeltijd wordt automatisch gesynchroniseerd.": "Pausing and seeking are disabled. Volume is local only. Playback is automatically synchronized for everyone.",
+  "⇩ Importeer playlist (min. 10 nummers)": "⇩ Import playlist (min. 10 tracks)",
+  "Nummer toevoegen aan setlist": "Add track to setlist",
+  "＋ Voeg nummer toe": "＋ Add track",
+  "▶ Start setlist voor iedereen": "▶ Start setlist for everyone",
+  "Gebruik Omhoog/Omlaag om de volgorde te bepalen. De lijst vervangt de huidige gezamenlijke wachtrij.": "Use Up/Down to set the order. This list replaces the current shared queue.",
+  "＋ Aanmaken": "＋ Create",
+  "▶ Alles afspelen": "▶ Play all",
+  "Upload een nummer": "Upload a track",
+  "Kies een MP3-, WEBM- of MP4-bestand. Je upload wordt toegevoegd aan de gezamenlijke muziekbibliotheek.": "Choose an MP3, WEBM or MP4 file. Your upload will be added to the shared music library.",
+  "♫ Muziek uploaden": "♫ Upload music",
+  "Iedereen kan de titel en cover van elk nummer aanpassen. Covers mogen JPG, PNG, WebP of GIF zijn. Geanimeerde GIF-covers blijven bewegen in de speler.": "Anyone can edit the title and cover of each track. Covers can be JPG, PNG, WebP or GIF. Animated GIF covers keep moving in the player.",
+  "♫ Speler tonen": "♫ Show player",
+  "Tip: typ": "Tip: type",
+  "om iemand te taggen of": "to tag someone, or",
+  "voor GEM.": "for GEM.",
+  "Verstuur ↗": "Send ↗",
+  "De uitsnede wordt exact zo opgeslagen als in het voorbeeld. Profielfoto wordt vierkant en de banner breed uitgesneden. Bio maximaal 240 tekens.": "The crop is saved exactly as shown in the preview. Profile pictures are square and banners are wide. Bio limit: 240 characters.",
+  "Accountcode laden...": "Loading account code...",
+  "Chat sluiten": "Close chat",
+  "Chat openen": "Open chat",
+  "Persoonlijk afspelen": "Play personally",
+  "Klik nogmaals op afspelen om de muziek te starten.": "Click play again to start the music.",
+  "De muziekbibliotheek is nog leeg.": "The music library is empty.",
+  "Afspelen is niet gelukt.": "Playback failed.",
+  "Geen nummers gevonden.": "No tracks found.",
+  "Je hebt nog geen meldingen.": "You have no notifications yet.",
+  "Meldingen konden niet worden bijgewerkt.": "Notifications could not be updated.",
+  "Meldingen laden mislukt. Voer SQL 2.0 uit.": "Could not load notifications. Run SQL 2.0.",
+  "Toegang controleren:": "Checking access:",
+  "We kunnen je toegang momenteel niet controleren. Probeer het over een paar seconden opnieuw.": "We can't verify your access right now. Please try again in a few seconds.",
+  "Ingelogd.": "Logged in.",
+  "Inloggen...": "Logging in...",
+  "Account wordt aangemaakt...": "Creating account...",
+  "Account aangemaakt! Controleer je e-mail om je account te bevestigen.": "Account created! Check your email to confirm your account.",
+  "Account aangemaakt en ingelogd!": "Account created and logged in!",
+  "Vul eerst je e-mailadres en wachtwoord in.": "Enter your email address and password first.",
+  "Gebruik minimaal 6 tekens voor je wachtwoord.": "Your password must be at least 6 characters.",
+  "Vul eerst je e-mailadres in.": "Enter your email address first.",
+  "Als dit account bestaat, ontvang je een e-mail met een herstelkoppeling.": "If this account exists, you'll receive an email with a recovery link.",
+  "E-mailadres of wachtwoord is onjuist.": "Email address or password is incorrect.",
+  "Bevestig eerst je e-mailadres via de e-mail die je hebt ontvangen.": "Confirm your email address using the email we sent you.",
+  "Voor dit e-mailadres bestaat al een account. Log in of herstel je wachtwoord.": "An account already exists for this email address. Log in or reset your password.",
+  "Je wachtwoord is bijgewerkt.": "Your password has been updated.",
+  "Gebruik minimaal 8 tekens.": "Use at least 8 characters.",
+  "Wachtwoord bijgewerkt.": "Password updated.",
+  "Vul een ander e-mailadres in.": "Enter a different email address.",
+  "Controleer je nieuwe e-mailadres om de wijziging te bevestigen.": "Check your new email address to confirm the change.",
+  "Je hebt geen toestemming om dit profiel te wijzigen.": "You don't have permission to edit this profile.",
+  "Gebruikersnaam of bio is ongeldig.": "Username or bio is invalid.",
+  "Profielfoto is groter dan 12 MB.": "Profile picture is larger than 12 MB.",
+  "Kies een geldige afbeelding.": "Choose a valid image.",
+  "Banner is groter dan 20 MB.": "Banner is larger than 20 MB.",
+  "Banner moet PNG, JPG, WebP of GIF zijn.": "Banner must be PNG, JPG, WebP or GIF.",
+  "Profiel opgeslagen.": "Profile saved.",
+  "Profiel laden:": "Loading profile:",
+  "Muziek laden mislukt:": "Failed to load music:",
+  "Muziekcovers niet beschikbaar:": "Music covers unavailable:",
+  "music.json bevat geen geldige muzieklijst.": "music.json does not contain a valid track list.",
+  "Er ging iets mis. Probeer het opnieuw.": "Something went wrong. Please try again.",
+  "Onbekende fout": "Unknown error",
+  "Klik één keer op het radio-geluid om afspelen toe te staan.": "Click the radio audio once to allow playback.",
+  "Wordt geselecteerd…": "Selecting…",
+  "Shufflewachtrij wordt opgebouwd…": "Building shuffle queue…",
+  "Er staan nog geen nummers klaar.": "No tracks are queued yet.",
+  "Radio wordt klaargemaakt…": "Preparing radio…",
+  "Nummer staat niet in de huidige bibliotheek.": "Track is not in the current library.",
+  "Radio speelt · synchroon automatisch shuffle": "Radio playing · synchronized automatic shuffle",
+  "Radiopositie synchroniseren:": "Syncing radio position:",
+  "Radio-database niet beschikbaar:": "Radio database unavailable:",
+  "Radio-kloksynchronisatie niet beschikbaar:": "Radio clock sync unavailable:",
+  "Gezamenlijke shufflewachtrij:": "Shared shuffle queue:",
+  "Shufflewachtrij laden mislukt:": "Failed to load shuffle queue:",
+  "Volgend nummer starten mislukt:": "Failed to start next track:",
+  "Automatisch volgend radionummer:": "Automatic next radio track:"
+});
+  const ignored = '#song-list,.song-title,.song-path,#radio-track-name,#radio-track-sub,#radio-next-name,.track-meta,.personal-player,.community-music-row,#playlist-track-list,#playlist-detail-name,.shuffle-next strong,.now-track,.radio-queue-list,.chat-message,.chat-messages,.profile-mini,.profile-button,.person-card,.public-profile-card,.notification-item,.playlist-card,.playlist-detail,.playlist-grid';
   const original = new WeakMap(), rendered = new WeakMap();
-  let lang = localStorage.getItem('archive-language') === 'en' ? 'en' : 'nl';
+  const storageKey = 'archive-language-v2';
+  let lang = localStorage.getItem(storageKey) === 'nl' ? 'nl' : 'en';
   const excluded = node => node.parentElement?.closest(ignored);
   function translateText(node) {
-    if (!node || excluded(node)) return;
+    if (!node || !node.parentElement || excluded(node)) return;
     const current = node.nodeValue;
     if (!current || !current.trim()) return;
-    const previous = original.get(node);
-    if (previous === undefined || current !== rendered.get(node)) original.set(node, current);
+    const last = rendered.get(node);
+    if (!original.has(node) || (last !== undefined && current !== last)) original.set(node, current);
     const source = original.get(node), trimmed = source.trim();
     const translated = lang === 'en' ? translations[trimmed] : null;
     const value = translated ? source.replace(trimmed, translated) : source;
-    if (value !== current) { node.nodeValue = value; rendered.set(node, value); }
-    else rendered.set(node, current);
+    if (value !== current) node.nodeValue = value;
+    rendered.set(node, value);
   }
   function translateAttributes(root=document) {
-    if (root.nodeType===1 && root.matches?.(ignored)) return;
     const nodes=[];
     if(root.nodeType===1 && root.matches?.('input,textarea,button,[aria-label],[title]')) nodes.push(root);
     nodes.push(...(root.querySelectorAll?.('input,textarea,button,[aria-label],[title]')||[]));
     for(const el of nodes){
       if(el.closest(ignored)) continue;
+      let originals=el.__archiveI18nOriginals;
+      if(!originals){originals={};Object.defineProperty(el,'__archiveI18nOriginals',{value:originals,configurable:true});}
+      let renderedAttrs=el.__archiveI18nRendered;
+      if(!renderedAttrs){renderedAttrs={};Object.defineProperty(el,'__archiveI18nRendered',{value:renderedAttrs,configurable:true});}
       for(const attr of ['placeholder','aria-label','title']){
-        const value=el.getAttribute(attr); if(!value) continue;
-        const translated=lang==='en'?translations[value]:null;
-        if(translated){ if(!el.dataset['i18n'+attr])el.dataset['i18n'+attr]=value; el.setAttribute(attr,translated); }
-        else if(lang==='nl' && el.dataset['i18n'+attr]){el.setAttribute(attr,el.dataset['i18n'+attr]);delete el.dataset['i18n'+attr];}
+        const current=el.getAttribute(attr); if(current===null) continue;
+        if(!(attr in originals) || (attr in renderedAttrs && current!==renderedAttrs[attr])) originals[attr]=current;
+        const source=originals[attr];
+        const next=lang==='en'?(translations[source]||source):source;
+        if(next!==current)el.setAttribute(attr,next);
+        renderedAttrs[attr]=next;
       }
     }
   }
@@ -100,19 +184,20 @@
     });
     translateAttributes();
     const button=document.getElementById('language-toggle');
-    if(button){button.textContent=lang==='nl'?'EN':'NL';button.setAttribute('aria-label',lang==='nl'?'Switch to English':'Schakel naar Nederlands');button.title=lang==='nl'?'Switch to English':'Schakel naar Nederlands';}
+    if(button){button.textContent=lang.toUpperCase();button.setAttribute('aria-label',lang==='en'?'Switch to Dutch':'Switch to English');button.title=lang==='en'?'Switch to Dutch':'Switch to English';}
     document.documentElement.lang=lang;
   }
   document.addEventListener('click',event=>{
     if(event.target.closest('#language-toggle')){
-      lang=lang==='nl'?'en':'nl';
-      localStorage.setItem('archive-language',lang);
+      lang=lang==='en'?'nl':'en';
+      localStorage.setItem(storageKey,lang);
       applyLanguage();
     }
   });
   const observer=new MutationObserver(records=>{
     for(const record of records){
       if(record.type==='characterData') translateText(record.target);
+      if(record.type==='attributes') translateAttributes(record.target);
       for(const node of record.addedNodes||[]){
         if(node.nodeType===3) translateText(node);
         else if(node.nodeType===1){
@@ -123,7 +208,7 @@
       }
     }
   });
-  observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+  observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title']});
   applyLanguage();
   window.ArchiveI18n={getLanguage:()=>lang,translate:applyLanguage};
 })();
