@@ -304,6 +304,11 @@
         <div class="section-heading"><div><p class="eyebrow">ARCHIEFLEDEN</p><h2>Alle profielen</h2></div><button id="refresh-people" class="secondary">↻ Vernieuwen</button></div>
         <div class="search-wrap"><span>⌕</span><input id="people-search" type="search" placeholder="Zoek gebruikers..."></div>
         <p id="people-status" class="status"></p>
+        <div class="social-panels">
+          <div class="panel"><div class="section-heading compact"><h2>Mijn vrienden <span id="friends-count">0</span></h2></div><div id="friends-list" class="friend-list"></div></div>
+          <div class="panel"><div class="section-heading compact"><h2>Vriendschapsverzoeken</h2></div><div id="friend-requests-list" class="friend-list"></div><p id="friends-status" class="status"></p></div>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">ONTDEKKEN</p><h2>Alle profielen</h2></div></div>
         <div id="people-list" class="people-grid"></div>
       </section>
 
@@ -347,9 +352,17 @@
       <label>Gebruikersnaam<input id="profile-name" maxlength="24" required placeholder="Jouw naam"></label>
       <label>Bio<textarea id="profile-bio" maxlength="240" rows="4" placeholder="Vertel iets over jezelf..."></textarea></label>
       <label>Profielfoto <input id="profile-image" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
-      <p class="tiny muted">Profielfoto maximaal 3 MB. Bio maximaal 240 tekens.</p>
+      <label>Profielbanner <input id="profile-banner" type="file" accept="image/png,image/jpeg,image/webp"></label>
+      <p class="tiny muted">Profielfoto maximaal 3 MB. Banner maximaal 5 MB. Bio maximaal 240 tekens.</p>
       <button class="primary" type="submit">Opslaan</button>
       <p id="profile-message" class="status"></p>
+      <div class="account-settings"><p class="eyebrow">ACCOUNTBEHEER</p>
+        <label>E-mailadres<input id="profile-email" type="email" autocomplete="email"></label>
+        <button id="profile-email-save" class="secondary" type="button">E-mailadres wijzigen</button>
+        <label>Nieuw wachtwoord<input id="profile-new-password" type="password" minlength="8" autocomplete="new-password" placeholder="Minimaal 8 tekens"></label>
+        <button id="profile-password-save" class="secondary" type="button">Wachtwoord wijzigen</button>
+        <p id="account-message" class="status" role="status" aria-live="polite"></p>
+      </div>
     </form>
   </div>
 
@@ -368,11 +381,13 @@
   <div id="public-profile-modal" class="modal hidden">
     <div class="modal-card public-profile-card">
       <button type="button" class="modal-close" id="public-profile-close">×</button>
+      <div id="public-profile-banner" class="public-profile-banner"></div>
       <img id="public-profile-avatar" class="public-profile-avatar" src="" alt="">
       <p class="eyebrow">ARCHIEFPROFIEL</p>
       <h2 id="public-profile-name">Gebruiker</h2>
       <p id="public-profile-bio" class="public-profile-bio">Nog geen bio toegevoegd.</p>
       <p id="public-profile-date" class="tiny muted"></p>
+      <button id="public-profile-friend" class="primary" type="button">＋ Vriend toevoegen</button>
     </div>
   </div>
 
@@ -382,7 +397,7 @@
   <script src="js/config.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module" src="js/community-music.js"></script>
-  <script type="module" src="js/app.js?v=audio-tabs-1"></script>
+  <script type="module" src="js/app.js?v=social-1"></script>
   <script type="module" src="js/watchroom.js?v=audio-tabs-1"></script>
   <script type="module" src="js/playlists.js"></script>
 <script type="module" src="js/map.js"></script>
