@@ -564,3 +564,12 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 /* Community muziek: zoekveld voor de titelbeheerder */
 .community-music-search { margin: 14px 0 8px; }
 .community-music-search input { min-width: 0; width: 100%; }
+
+
+/* Centrale gezamenlijke shufflewachtrij */
+.shuffle-next{display:grid;gap:7px;padding:14px;background:#17251b;border:1px solid #304b36;border-radius:10px;margin:16px 0}
+.shuffle-next strong{font:700 15px 'Space Grotesk';overflow-wrap:anywhere;color:#dfffe7}
+.shuffle-queue-list{display:grid;gap:3px;max-height:350px;overflow:auto}
+.shuffle-queue-row{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:10px;padding:9px 7px;border-radius:7px}
+.shuffle-queue-row:hover{background:#18231b}
+.shuffle-queue-row .song-title{white-space:normal;overflow-wrap:anywhere}
