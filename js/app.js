@@ -391,7 +391,7 @@ async function saveProfile(e) {
       const up=await supabase.storage.from("profile-banners").upload(path,cropFile,{upsert:true,contentType:"image/gif",cacheControl:"31536000"});
       if(up.error)return $("profile-message").textContent=up.error.message;
       banner_url=supabase.storage.from("profile-banners").getPublicUrl(path).data.publicUrl;
-      banner_position=Number($("banner-crop-x").value)+"% "+Number($("banner-crop-y").value)+"%";
+      banner_position=Math.round(Number($("banner-crop-x").value))+"% "+Math.round(Number($("banner-crop-y").value))+"%";
     }else{
       if(!["image/png","image/jpeg","image/webp"].includes(cropFile.type))return $("profile-message").textContent="Banner moet PNG, JPG, WebP of GIF zijn.";
       $("profile-message").textContent="Banner wordt op hoge kwaliteit uitgesneden...";
