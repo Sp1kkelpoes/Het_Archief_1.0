@@ -1042,8 +1042,8 @@ function renderMentionSuggestions(query){
   const q=query.toLowerCase();
   mentionMatches=[
     {id:"gem",username:"gem",kind:"gem"},
-    ...(mentionCandidates||[]).filter(p=>p.username.toLowerCase().startsWith(q)&&p.username.toLowerCase()!=="gem")
-  ].filter(p=>p.kind==="gem"||p.username.toLowerCase().includes(q)).slice(0,9);
+    ...(mentionCandidates||[]).filter(p=>p.username.toLowerCase()!=="gem")
+  ].filter(p=>p.kind==="gem"?(!q||"gem".startsWith(q)):p.username.toLowerCase().includes(q));
   if(!mentionMatches.length){hideMentionSuggestions();return;}
   picker.replaceChildren();
   mentionMatches.forEach((person,index)=>{
