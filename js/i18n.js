@@ -69,7 +69,6 @@
     if (!node || excluded(node)) return;
     const current = node.nodeValue;
     if (!current || !current.trim()) return;
-    if (rendered.get(node) === current) return;
     const previous = original.get(node);
     if (previous === undefined || current !== rendered.get(node)) original.set(node, current);
     const source = original.get(node), trimmed = source.trim();
