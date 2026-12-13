@@ -87,6 +87,8 @@ declare
   current_row jsonb;
   queue_rows jsonb;
   online_total integer;
+  vote_total integer;
+  needed integer;
 begin
   if auth.uid() is null then raise exception 'Je moet ingelogd zijn.'; end if;
   select jsonb_build_object('item',to_jsonb(q),'started_at',s.started_at)
@@ -97,7 +99,9 @@ begin
   select coalesce(jsonb_agg(to_jsonb(q) order by q.created_at), '[]'::jsonb)
     into queue_rows from public.watchroom_queue q where q.status='pending';
   select count(*)::integer into online_total from public.watchroom_presence where last_seen > now()-interval '45 seconds';
-  return jsonb_build_object('current',current_row,'queue',queue_rows,'online',online_total);
+  select count(*)::integer into vote_total from public.watchroom_votes v join public.watchroom_state s on s.current_item_id=v.item_id where s.id=1;
+  needed := greatest(1,ceil(greatest(online_total,1)/2.0)::integer);
+  return jsonb_build_object('current',current_row,'queue',queue_rows,'online',online_total,'votes',vote_total,'needed',needed);
 end;
 $$;
 
@@ -157,6 +161,11 @@ begin
 end;
 $$;
 
+revoke all on function public.watchroom_heartbeat() from public, anon;
+revoke all on function public.watchroom_add_video(text) from public, anon;
+revoke all on function public.watchroom_snapshot() from public, anon;
+revoke all on function public.watchroom_vote_skip(uuid) from public, anon;
+revoke all on function public.watchroom_advance_ended(uuid) from public, anon;
 grant execute on function public.watchroom_heartbeat() to authenticated;
 grant execute on function public.watchroom_add_video(text) to authenticated;
 grant execute on function public.watchroom_snapshot() to authenticated;
