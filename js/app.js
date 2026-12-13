@@ -262,10 +262,21 @@ async function loadLibrary() {
     if (!response.ok) throw new Error(`music.json laden mislukt: HTTP ${response.status}`);
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error("music.json bevat geen geldige muzieklijst.");
+    const activePath = personalIndex >= 0 ? songs[personalIndex]?.path : null;
     songs = data.filter(s => s && typeof s.path === "string" && s.path.startsWith(cfg.MUSIC_FOLDER || "music/")).map(s => {
       const encoded = s.path.split("/").map(encodeURIComponent).join("/");
       return {name:s.name || s.path.split("/").pop(),path:s.path,url:`https://raw.githubusercontent.com/${cfg.GITHUB_OWNER}/${cfg.GITHUB_REPO}/${branch}/${encoded}`};
     }).sort((a,b)=>a.path.localeCompare(b.path));
+
+    // Houd de actieve audiostream ongemoeid, maar ververs de zichtbare titel.
+    if (activePath) {
+      const activeIndex = songs.findIndex(song => song.path === activePath);
+      if (activeIndex >= 0) {
+        personalIndex = activeIndex;
+        $("personal-title").textContent = songs[activeIndex].name;
+      }
+    }
+
     window.dispatchEvent(new Event("archive:library-updated"));
     $("library-status").textContent = `${songs.length} nummers gevonden in ${cfg.MUSIC_FOLDER || "music/"}`;
     renderSongs();
