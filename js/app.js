@@ -821,7 +821,9 @@ if(!radioSyncTimer)radioSyncTimer=setInterval(()=>{
 },5000);
 
 $("chat-form").addEventListener("submit",sendMessage);
-$("chat-input").addEventListener("input",updateChatCounter);
+$("chat-input").addEventListener("input",()=>{updateChatCounter();updateMentionSuggestions();});
+$("chat-input").addEventListener("keydown",handleMentionKeydown);
+document.addEventListener("click",event=>{if(!event.target.closest(".chat-mention-picker")&&event.target!==$("chat-input"))hideMentionSuggestions();});
 
 function updateChatCounter() {
   const length=$("chat-input").value.length;
@@ -839,10 +841,12 @@ async function sendMessage(e) {
   if(!content&&!file)return;
   if(content.length>1500)return toast("Een chatbericht mag maximaal 1.500 tekens bevatten.");
 
-  if(/^\/gem(?:\s|$)/i.test(content)) {
+  const slashGem=/^\/gem(?:\s|$)/i.test(content);
+  const atGem=/(^|\s)@gem(?=$|\s|[.,!?])/i.test(content);
+  if(slashGem||atGem) {
     if(file)return toast("Voeg geen afbeelding toe aan een /gem-opdracht.");
-    const prompt=content.replace(/^\/gem\s*/i,"").trim();
-    if(!prompt)return toast("Gebruik: /gem gevolgd door je vraag.");
+    const prompt=(slashGem?content.replace(/^\/gem\s*/i,""):content.replace(/(^|\s)@gem(?=$|\s|[.,!?])/ig,"$1")).trim();
+    if(!prompt)return toast("Typ na @gem of /gem ook je vraag.");
     if(prompt.length>1000)return toast("Een GEM-vraag mag maximaal 1.000 tekens bevatten.");
     if(gemBusy)return toast("GEM is nog bezig. Even wachten.");
 
@@ -869,7 +873,7 @@ async function sendMessage(e) {
       // zodat iedereen in de chat de vraag kan zien.
       const {error:messageError}=await supabase.from("messages").insert({
         user_id:user.id,
-        content:prompt,
+        content:slashGem?prompt:content,
         image_url:null
       });
 
@@ -994,46 +998,93 @@ $("public-followers").addEventListener("click",()=>showFollowList("followers"));
 $("public-following").addEventListener("click",()=>showFollowList("following"));
 
 function appendMessageText(element, content, linkify=false) {
-  if(!linkify){
-    element.textContent=content;
-    return;
-  }
-
-  const pattern=/https?:\/\/[^\s<>"']+/g;
-  let lastIndex=0, match;
-
+  if(!linkify){element.textContent=content;return;}
+  const pattern=/https?:\/\/[^\s<>"']+|(^|[^\w@])(@[A-Za-z0-9_]{1,24})/gm;
+  let lastIndex=0,match;
   while((match=pattern.exec(content))!==null){
-    const raw=match[0];
-    const clean=raw.replace(/[.,!?;:)\]]+$/,"");
-
     element.append(document.createTextNode(content.slice(lastIndex,match.index)));
-
-    if(clean){
+    if(match[0].startsWith("http")){
+      const raw=match[0],clean=raw.replace(/[.,!?;:)\]]+$/,"");
       try{
         const url=new URL(clean);
         if(url.protocol==="https:"||url.protocol==="http:"){
-          const link=document.createElement("a");
-          link.href=url.href;
-          link.textContent=clean;
-          link.target="_blank";
-          link.rel="noopener noreferrer";
-          link.className="gem-source-link";
-          element.append(link);
+          const link=document.createElement("a");link.href=url.href;link.textContent=clean;link.target="_blank";link.rel="noopener noreferrer";link.className="gem-source-link";element.append(link);
           element.append(document.createTextNode(raw.slice(clean.length)));
-        }else{
-          element.append(document.createTextNode(raw));
-        }
-      }catch{
-        element.append(document.createTextNode(raw));
-      }
+        }else element.append(document.createTextNode(raw));
+      }catch{element.append(document.createTextNode(raw));}
     }else{
-      element.append(document.createTextNode(raw));
+      if(match[1])element.append(document.createTextNode(match[1]));
+      const mention=document.createElement("span");mention.className="chat-mention";mention.textContent=match[2];element.append(mention);
     }
-
-    lastIndex=match.index+raw.length;
+    lastIndex=match.index+match[0].length;
   }
-
   element.append(document.createTextNode(content.slice(lastIndex)));
+}
+let mentionCandidates=null, mentionCandidatesPromise=null, mentionMatches=[], mentionActiveIndex=0;
+async function getMentionCandidates(){
+  if(mentionCandidates)return mentionCandidates;
+  if(!mentionCandidatesPromise){
+    mentionCandidatesPromise=(async()=>{
+      const {data,error}=await supabase.from("profiles").select("id,username").not("username","is",null).order("username",{ascending:true}).limit(500);
+      if(error){console.warn("Gebruikers voor mentions laden:",error.message);return [];}
+      mentionCandidates=(data||[]).filter(p=>p.id!==user?.id&&p.username).map(p=>({id:p.id,username:p.username,kind:"user"}));
+      return mentionCandidates;
+    })();
+  }
+  return mentionCandidatesPromise;
+}
+function hideMentionSuggestions(){
+  const picker=$("chat-mention-picker");if(!picker)return;
+  picker.classList.add("hidden");picker.replaceChildren();mentionMatches=[];mentionActiveIndex=0;
+}
+function renderMentionSuggestions(query){
+  const picker=$("chat-mention-picker");if(!picker)return;
+  const q=query.toLowerCase();
+  mentionMatches=[
+    {id:"gem",username:"gem",kind:"gem"},
+    ...(mentionCandidates||[]).filter(p=>p.username.toLowerCase().startsWith(q)&&p.username.toLowerCase()!=="gem")
+  ].filter(p=>p.kind==="gem"||p.username.toLowerCase().includes(q)).slice(0,9);
+  if(!mentionMatches.length){hideMentionSuggestions();return;}
+  picker.replaceChildren();
+  mentionMatches.forEach((person,index)=>{
+    const option=document.createElement("button");option.type="button";option.className="chat-mention-option"+(index===mentionActiveIndex?" active":"");
+    option.setAttribute("role","option");option.setAttribute("aria-selected",String(index===mentionActiveIndex));
+    const avatar=document.createElement("span");avatar.className="chat-mention-option-avatar";avatar.textContent=person.kind==="gem"?"✦":(person.username[0]||"?").toUpperCase();
+    const label=document.createElement("span");label.className="chat-mention-option-label";label.textContent="@"+person.username;
+    const type=document.createElement("small");type.textContent=person.kind==="gem"?"GEMINI":"GEBRUIKER";
+    option.append(avatar,label,type);
+    option.addEventListener("pointerdown",event=>{event.preventDefault();selectMention(index);});
+    picker.append(option);
+  });
+  picker.classList.remove("hidden");
+}
+async function updateMentionSuggestions(){
+  const input=$("chat-input"),before=input.value.slice(0,input.selectionStart);
+  const match=before.match(/(^|\s)@([A-Za-z0-9_]*)$/);
+  if(!match){hideMentionSuggestions();return;}
+  await getMentionCandidates();
+  const current=$("chat-input").value.slice(0,$("chat-input").selectionStart).match(/(^|\s)@([A-Za-z0-9_]*)$/);
+  if(!current)return;
+  mentionActiveIndex=0;renderMentionSuggestions(current[2]);
+}
+function selectMention(index){
+  const input=$("chat-input"),before=input.value.slice(0,input.selectionStart),after=input.value.slice(input.selectionStart);
+  const match=before.match(/(^|\s)@([A-Za-z0-9_]*)$/);if(!match||!mentionMatches[index])return;
+  const person=mentionMatches[index],start=before.length-match[0].length;
+  const insert=(match[1]||"")+"@"+person.username+" ";
+  input.value=before.slice(0,start)+insert+after;
+  const cursor=start+insert.length;input.setSelectionRange(cursor,cursor);input.focus();
+  updateChatCounter();hideMentionSuggestions();updateMentionSuggestions();
+}
+function handleMentionKeydown(event){
+  const picker=$("chat-mention-picker");
+  if(!picker||picker.classList.contains("hidden"))return;
+  if(event.key==="ArrowDown"||event.key==="ArrowUp"){
+    event.preventDefault();mentionActiveIndex=(mentionActiveIndex+(event.key==="ArrowDown"?1:-1)+mentionMatches.length)%mentionMatches.length;
+    renderMentionSuggestions($("chat-input").value.slice(0,$("chat-input").selectionStart).match(/@([A-Za-z0-9_]*)$/)?.[1]||"");
+  }else if(event.key==="Enter"||event.key==="Tab"){
+    event.preventDefault();selectMention(mentionActiveIndex);
+  }else if(event.key==="Escape")hideMentionSuggestions();
 }
 let replyingToMessage=null;
 function setReplyTarget(message){
