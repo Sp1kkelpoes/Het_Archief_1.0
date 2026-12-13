@@ -77,6 +77,7 @@ begin
   insert into public.radio_shuffle_queue(track_path,sort_order)
   select p,row_number() over(order by random())*1000
   from unnest(available) p where p is distinct from st.current_path;
+  update public.radio_state set updated_at=clock_timestamp() where id=1;
   return jsonb_build_object('queued',(select count(*) from public.radio_shuffle_queue));
 end $$;
 
@@ -102,6 +103,7 @@ begin
   select coalesce(min(sort_order),0)-1000 into min_order from public.radio_shuffle_queue;
   insert into public.radio_shuffle_queue(track_path,sort_order) values(p_track_path,min_order)
   on conflict(track_path) do update set sort_order=excluded.sort_order;
+  update public.radio_state set updated_at=clock_timestamp() where id=1;
   return p_track_path;
 end $$;
 
@@ -131,4 +133,5 @@ begin
  banner_position=coalesce(nullif(p_banner_position,''),'50% 50%'),updated_at=now() where id=p_target_user_id;
 end $;
 grant execute on function public.archive_admin_update_profile(uuid,text,text,text,text,text,text) to authenticated;
+grant update (avatar_position,banner_position) on public.profiles to authenticated;
 commit;
