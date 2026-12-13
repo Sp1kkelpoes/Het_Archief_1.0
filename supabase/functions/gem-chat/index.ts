@@ -107,14 +107,14 @@ Deno.serve(async (req) => {
 
     const { data: history, error: historyError } = await admin
       .from("messages")
-      .select("content,is_gem,user_id,created_at,profiles(username)")
+      .select("content,is_gem,user_id,created_at")
       .not("content", "is", null)
       .order("created_at", { ascending: false })
       .limit(12);
     if (historyError) console.warn("GEM kon chatgeschiedenis niet laden:", historyError.message);
 
     const context = (history || []).reverse().map((m: any) => {
-      const who = m.is_gem ? "GEM" : (m.profiles?.username || "Gebruiker");
+      const who = m.is_gem ? "GEM" : "Gebruiker";
       return `${who}: ${String(m.content || "").slice(0, 1500)}`;
     }).join("\n");
 
@@ -156,6 +156,12 @@ Deno.serve(async (req) => {
       .trim();
 
     if (!answer) return json({ error: "GEM staart momenteel naar het complotbord. Probeer het opnieuw." }, 502);
+
+// Houd GEM-antwoorden onder de databasegrens van 1.500 tekens.
+    const answerChars = Array.from(answer);
+    if (answerChars.length > 1450) {
+      answer = answerChars.slice(0, 1449).join("") + "…";
+    }
 
     const { error: insertError } = await admin.from("messages").insert({
       user_id: user.id,
