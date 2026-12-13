@@ -361,7 +361,11 @@ function startSync() {
 
 function init() {
   if (client) return;
-  client = window.ArchiveApp?.supabase;
+  // The view can emit archive:view-changed before authentication completes.
+  // Never start protected Watchroom polling for a logged-out/anonymous visitor.
+  const app = window.ArchiveApp;
+  if (!app?.getUser?.()) return;
+  client = app.supabase;
   if (!client) return;
   $w("watchroom-add-form")?.addEventListener("submit", addVideo);
   $w("watchroom-skip")?.addEventListener("click", voteSkip);
