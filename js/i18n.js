@@ -139,7 +139,7 @@
   "Volgend nummer starten mislukt:": "Failed to start next track:",
   "Automatisch volgend radionummer:": "Automatic next radio track:"
 });
-  const ignored = '#song-list,.song-title,.song-path,#radio-track-name,#radio-track-sub,#radio-next-name,.track-meta,.personal-player,.community-music-row,#playlist-track-list,#playlist-detail-name,.shuffle-next strong,.now-track,.radio-queue-list,.chat-message,.chat-messages,.profile-mini,.profile-button,.person-card,.public-profile-card,.notification-item,.playlist-card,.playlist-detail,.playlist-grid';
+  const ignored = '#song-list,.song-title,.song-path,#radio-track-name,#radio-track-sub,#radio-next-name,.track-meta,.personal-player,.community-music-row,#playlist-track-list,#playlist-detail-name,.shuffle-next strong,.now-track,.radio-queue-list,.chat-message,#side-name,#top-name,.person-card,.public-profile-card,.notification-item,.playlist-card,.playlist-grid';
   const original = new WeakMap(), rendered = new WeakMap();
   const storageKey = 'archive-language-v2';
   let lang = localStorage.getItem(storageKey) === 'nl' ? 'nl' : 'en';
