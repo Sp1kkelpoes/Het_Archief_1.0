@@ -7,6 +7,8 @@ const button = document.getElementById("community-upload-button");
 const status = document.getElementById("community-upload-status");
 const musicList = document.getElementById("community-music-list");
 const refreshButton = document.getElementById("community-music-refresh");
+const searchInput = document.getElementById("community-music-search");
+let communitySongs = [];
 
 const repo = cfg.GITHUB_REPO || "Het_Archief_1.0";
 const owner = cfg.GITHUB_OWNER || "sp1kkelpoes";
@@ -24,6 +26,41 @@ function displayName(song) {
     : raw;
 }
 
+function renderCommunityMusic() {
+  const query = (searchInput?.value || "").trim().toLocaleLowerCase();
+  const filteredSongs = communitySongs.filter(song => displayName(song).toLocaleLowerCase().includes(query));
+  musicList.replaceChildren();
+
+  if (!filteredSongs.length) {
+    musicList.textContent = communitySongs.length
+      ? "Geen nummers gevonden voor deze zoekopdracht."
+      : "Nog geen communitymuziek.";
+    return;
+  }
+
+  for (const song of filteredSongs) {
+    const row = document.createElement("div");
+    row.className = "community-music-row";
+
+    const info = document.createElement("div");
+    info.className = "community-music-info";
+    const title = document.createElement("strong");
+    title.textContent = displayName(song);
+    const ext = document.createElement("small");
+    ext.textContent = extensionOf(song.path).replace(".", "").toUpperCase();
+    info.append(title, ext);
+
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "secondary community-rename-button";
+    edit.textContent = "✎ Naam wijzigen";
+    edit.addEventListener("click", () => showRenameEditor(row, song, title, edit));
+
+    row.append(info, edit);
+    musicList.append(row);
+  }
+}
+
 async function loadCommunityMusic() {
   musicList.textContent = "Muzieklijst laden...";
   try {
@@ -31,30 +68,8 @@ async function loadCommunityMusic() {
     if (!response.ok) throw new Error("Muzieklijst kon niet worden geladen.");
     const songs = await response.json();
     if (!Array.isArray(songs)) throw new Error("Ongeldige muzieklijst.");
-
-    musicList.replaceChildren();
-    for (const song of songs) {
-      const row = document.createElement("div");
-      row.className = "community-music-row";
-
-      const info = document.createElement("div");
-      info.className = "community-music-info";
-      const title = document.createElement("strong");
-      title.textContent = displayName(song);
-      const ext = document.createElement("small");
-      ext.textContent = extensionOf(song.path).replace(".", "").toUpperCase();
-      info.append(title, ext);
-
-      const edit = document.createElement("button");
-      edit.type = "button";
-      edit.className = "secondary community-rename-button";
-      edit.textContent = "✎ Naam wijzigen";
-      edit.addEventListener("click", () => showRenameEditor(row, song, title, edit));
-
-      row.append(info, edit);
-      musicList.append(row);
-    }
-    if (!songs.length) musicList.textContent = "Nog geen communitymuziek.";
+    communitySongs = songs;
+    renderCommunityMusic();
   } catch (error) {
     musicList.textContent = error.message || "Muzieklijst laden mislukt.";
   }
@@ -113,6 +128,7 @@ function showRenameEditor(row, song, title, editButton) {
         throw new Error(message);
       }
       if (data?.error) throw new Error(data.error);
+      song.name = name;
       title.textContent = name;
       editButton.textContent = "✓ Opgeslagen";
       form.remove();
@@ -128,6 +144,7 @@ function showRenameEditor(row, song, title, editButton) {
 }
 
 refreshButton?.addEventListener("click", loadCommunityMusic);
+searchInput?.addEventListener("input", renderCommunityMusic);
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
