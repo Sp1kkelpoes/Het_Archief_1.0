@@ -373,6 +373,23 @@ async function saveProfile(e) {
   let avatar_url=target?.avatar_url??profile?.avatar_url??null,banner_url=target?.banner_url??profile?.banner_url??null;
   let avatar_position=target?.avatar_position||profile?.avatar_position||"50% 50%",banner_position=target?.banner_position||profile?.banner_position||"50% 50%";
   const targetId=target?.id||user.id,file=$("profile-image").files[0];
+  // Controleer eerst of de naam al door iemand anders wordt gebruikt.
+  // Zo voorkomen we een verwachte unique-index violation in PostgreSQL.
+  const escapedUsername=username.replace(/[\\%_]/g,"\\\\  const targetId=target?.id||user.id,file=$("profile-image").files[0];
+");
+  const {data:usernameMatch,error:usernameCheckError}=await supabase
+    .from("profiles")
+    .select("id")
+    .neq("id",targetId)
+    .ilike("username",escapedUsername)
+    .limit(1)
+    .maybeSingle();
+  if(usernameCheckError){
+    return $("profile-message").textContent="Gebruikersnaam controleren is momenteel niet mogelijk. Probeer opnieuw.";
+  }
+  if(usernameMatch){
+    return $("profile-message").textContent="Deze gebruikersnaam is al in gebruik. Kies een andere.";
+  }
   const avatarStage=$("avatar-preview").closest(".crop-stage");
   const avatarCropChanged=Number($("avatar-crop-x").value)!==Number(avatarStage?.dataset.cropStartX??50)
     ||Number($("avatar-crop-y").value)!==Number(avatarStage?.dataset.cropStartY??50)
