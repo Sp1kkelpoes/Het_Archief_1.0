@@ -122,6 +122,7 @@ function setView(view) {
   document.querySelectorAll(".nav-link[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   if (view === "people") loadPeople();
   if (view === "admin") loadAdminUsers();
+  if (view === "radio" && isAdmin()) loadRadioAdminPlaylistOptions();
   if (view === "playlists") window.ArchivePlaylists?.load();
   if (view === "map") window.dispatchEvent(new Event("archive:map-open"));
   window.dispatchEvent(new CustomEvent("archive:view-changed",{detail:{view}}));
@@ -939,6 +940,7 @@ function addMessage(m) {
   const wrap=document.createElement("div");
   wrap.className="chat-message";
   wrap.dataset.message=m.id;
+  wrap.dataset.userId=m.user_id||"";
   const img=document.createElement("img");
   img.className="avatar";
   img.src=m.is_gem?gemAvatar:(m.profiles?.avatar_url||fallbackAvatar);
@@ -959,10 +961,11 @@ function addMessage(m) {
   }
   else name.className="gem-name";
   name.textContent=m.is_gem?"GEM — DE WAARHEIDSMACHINE":(m.profiles?.username||"Archiefgebruiker");
-  if(!m.is_gem)addRoleBadge(top,m.profiles?.role);if(!m.is_gem)addProfileTags(top,m.profiles?.profile_tags,m.profiles?.profile_tag_colors);
+  top.append(name);
+  if(!m.is_gem){addRoleBadge(top,m.profiles?.role);addProfileTags(top,m.profiles?.profile_tags,m.profiles?.profile_tag_colors);}
   const time=document.createElement("time");
   time.textContent=safeTime(m.created_at);
-  top.append(name,time);
+  top.append(time);
   body.append(top);
   if(m.content){
     const text=document.createElement("div");
@@ -980,6 +983,26 @@ function addMessage(m) {
   wrap.append(img,body);
   $("chat-messages").append(wrap);
   $("chat-messages").scrollTop=$("chat-messages").scrollHeight;
+}
+
+async function refreshChatProfile(userId){
+  if(!userId)return;
+  const {data,error}=await supabase.from("profiles")
+    .select("username,avatar_url,role,profile_tags,profile_tag_colors")
+    .eq("id",userId).maybeSingle();
+  if(error||!data)return;
+  document.querySelectorAll(".chat-message").forEach(wrap=>{
+    if(wrap.dataset.userId!==userId)return;
+    const avatar=wrap.querySelector(".avatar");
+    const top=wrap.querySelector(".message-top");
+    const name=top?.querySelector(".chat-profile-link");
+    if(avatar&&data.avatar_url)avatar.src=data.avatar_url;
+    if(name)name.textContent=data.username||"Archiefgebruiker";
+    if(top){
+      top.querySelectorAll(".role-badge,.profile-tags").forEach(node=>node.remove());
+      if(name){addRoleBadge(top,data.role);addProfileTags(top,data.profile_tags,data.profile_tag_colors);}
+    }
+  });
 }
 
 async function loadMessages() {
@@ -1112,7 +1135,7 @@ async function loadPeople() {
 function renderPeople() {
   const q=$("people-search").value.trim().toLowerCase(),list=$("people-list");
   list.replaceChildren();
-  const people=peopleCache.filter(p=>(p.username||"").toLowerCase().includes(q)||(p.bio||"").toLowerCase().includes(q)||(p.public_id||"").includes(q.replace(/^#/,"")));
+  const people=peopleCache.filter(p=>[p.username,p.bio,p.public_id,p.role,...(p.profile_tags||[])].some(value=>String(value||"").toLowerCase().includes(q.replace(/^#/,""))));
   if(!people.length){list.innerHTML='<div class="empty-state">Geen gebruikers gevonden.</div>';return;}
   people.forEach(p=>{
     const card=document.createElement("button");
@@ -1145,7 +1168,7 @@ async function loadAdminUsers(){
 }
 function renderAdminUsers(){
   const q=$("admin-search").value.trim().toLowerCase(),list=$("admin-user-list");list.replaceChildren();
-  const rows=adminUsersCache.filter(p=>(p.username||"").toLowerCase().includes(q)||(p.public_id||"").includes(q.replace(/^#/,"")));
+  const rows=adminUsersCache.filter(p=>[p.username,p.public_id,p.bio,p.role,...(p.profile_tags||[])].some(value=>String(value||"").toLowerCase().includes(q.replace(/^#/,""))));
   rows.forEach(p=>{
     const card=document.createElement("div");card.className="admin-user-row";
     const img=document.createElement("img");img.src=p.avatar_url||fallbackAvatar;
@@ -1240,6 +1263,31 @@ $("radio-admin-setlist-add").addEventListener("click",()=>{
   if(radioAdminSetlist.includes(path))return toast("Dit nummer staat al in de setlist.");
   radioAdminSetlist.push(path);renderRadioAdminSetlist();
 });
+async function loadRadioAdminPlaylistOptions(){
+  const select=$("radio-admin-import-playlist");if(!select)return;
+  select.replaceChildren();
+  const first=document.createElement("option");first.value="";first.textContent="Kies je playlist...";select.append(first);
+  if(!isAdmin()||!user)return;
+  const {data,error}=await supabase.from("playlists").select("id,name").eq("user_id",user.id).order("updated_at",{ascending:false});
+  if(error){toast("Playlists laden mislukt: "+error.message);return;}
+  (data||[]).forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.name;select.append(option);});
+}
+$("radio-admin-import-playlist-btn").addEventListener("click",async()=>{
+  if(!isAdmin())return;
+  const playlistId=$("radio-admin-import-playlist").value;
+  if(!playlistId)return toast("Kies eerst een playlist.");
+  const {data:tracks,error}=await supabase.from("playlist_tracks").select("track_path,position").eq("playlist_id",playlistId).order("position",{ascending:true});
+  if(error)return toast("Playlist importeren mislukt: "+error.message);
+  if(!tracks||tracks.length<10)return toast("Een playlist moet minimaal 10 nummers bevatten.");
+  const available=new Set(songs.map(song=>song.path));
+  const missing=tracks.filter(track=>!available.has(track.track_path));
+  if(missing.length)return toast(missing.length+" nummers uit deze playlist staan niet meer in de muziekbibliotheek.");
+  const paths=tracks.map(track=>track.track_path);
+  if(new Set(paths).size!==paths.length)return toast("Deze playlist bevat dubbele nummers. Verwijder eerst de dubbelen.");
+  radioAdminSetlist=paths;
+  renderRadioAdminSetlist();
+  toast("Playlist geïmporteerd: "+paths.length+" nummers. Controleer de volgorde en start de setlist.");
+});
 $("radio-admin-setlist-start").addEventListener("click",async()=>{
   if(!isAdmin())return;
   if(!radioAdminSetlist.length)return toast("Voeg minimaal één nummer toe.");
@@ -1260,20 +1308,11 @@ function subscribe() {
 
       // Haal de profielgegevens apart op; dit mag de weergave niet blokkeren.
       if(!message.is_gem){
-        supabase.from("profiles").select("username,avatar_url,role,profile_tags,profile_tag_colors").eq("id",message.user_id).maybeSingle()
-          .then(({data,error})=>{
-            if(error || !data)return;
-            const element=document.querySelector(`[data-message="${message.id}"]`);
-            if(!element)return;
-            const avatar=element.querySelector(".avatar");
-            const name=element.querySelector(".chat-profile-link");
-            if(avatar && data.avatar_url)avatar.src=data.avatar_url;
-            if(name){name.textContent=data.username||"Archiefgebruiker";name.parentElement.querySelectorAll(".role-badge").forEach(node=>node.remove());addRoleBadge(name.parentElement,data.role);}
-          });
+        refreshChatProfile(message.user_id);
       }
     })
     .on("postgres_changes",{event:"*",schema:"public",table:"radio_state"},async()=>{await loadRadioState();})
-    .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},()=>{if(currentView==="people")loadPeople();if(currentView==="admin")loadAdminUsers();})
+    .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},payload=>{if(currentView==="people")loadPeople();if(currentView==="admin")loadAdminUsers();if(payload?.new?.id)refreshChatProfile(payload.new.id);})
     .on("postgres_changes",{event:"*",schema:"public",table:"friend_requests"},()=>{loadFriendData();})
     .on("postgres_changes",{event:"*",schema:"public",table:"user_follows"},()=>{if(openPublicProfileId)loadPublicFollowData(openPublicProfileId);})
     .subscribe();
@@ -1370,3 +1409,15 @@ window.addEventListener("storage", event => {
   }
 });
 window.addEventListener("pagehide", () => { try { if (localStorage.getItem(AUDIO_OWNER_KEY) === audioTabId) localStorage.removeItem(AUDIO_OWNER_KEY); } catch {} });
+
+const personalPlayer=$("personal-player");
+const personalPlayerToggle=$("personal-player-toggle");
+if(personalPlayer&&personalPlayerToggle){
+  personalPlayer.classList.add("is-collapsed");
+  personalPlayerToggle.addEventListener("click",()=>{
+    const collapsed=personalPlayer.classList.toggle("is-collapsed");
+    personalPlayerToggle.setAttribute("aria-expanded",String(!collapsed));
+    personalPlayerToggle.setAttribute("aria-label",collapsed?"Speler uitklappen":"Speler inklappen");
+    personalPlayerToggle.textContent=collapsed?"⌃":"⌄";
+  });
+}
