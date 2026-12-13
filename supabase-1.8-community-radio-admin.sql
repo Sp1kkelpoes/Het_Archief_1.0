@@ -119,7 +119,7 @@ grant execute on function public.archive_admin_radio_force_next(text,text[]) to 
 create or replace function public.archive_admin_update_profile(
  p_target_user_id uuid,p_username text,p_bio text,p_avatar_url text,p_banner_url text,
  p_avatar_position text default '50% 50%',p_banner_position text default '50% 50%'
-) returns void language plpgsql security definer set search_path=public as $
+) returns void language plpgsql security definer set search_path=public as $$
 declare target_role text;
 begin
  if not public.archive_is_admin() then raise exception 'Geen toestemming.'; end if;
@@ -131,7 +131,7 @@ begin
  update public.profiles set username=trim(p_username),bio=coalesce(p_bio,''),avatar_url=nullif(p_avatar_url,''),
  banner_url=nullif(p_banner_url,''),avatar_position=coalesce(nullif(p_avatar_position,''),'50% 50%'),
  banner_position=coalesce(nullif(p_banner_position,''),'50% 50%'),updated_at=now() where id=p_target_user_id;
-end $;
+end $$;
 grant execute on function public.archive_admin_update_profile(uuid,text,text,text,text,text,text) to authenticated;
 grant update (avatar_position,banner_position) on public.profiles to authenticated;
 commit;
