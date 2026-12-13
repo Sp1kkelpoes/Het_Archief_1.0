@@ -689,3 +689,40 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .admin-setlist-order li:not(:has(.admin-setlist-actions)){color:var(--muted)}
 .admin-setlist-actions{display:inline-flex;gap:4px;float:right}
 .admin-setlist-actions button{padding:4px 8px;min-width:28px}
+
+
+/* Player inklapbaar zodat hij geen admin- of profielbediening afdekt */
+.personal-player{position:fixed;left:calc(230px + 18px);right:calc(340px + 18px);bottom:10px;margin:0;z-index:7;grid-template-columns:48px minmax(100px,1fr) auto minmax(120px,1.3fr) 100px 28px}
+.personal-player-toggle{width:28px;height:28px;border:1px solid var(--line);border-radius:8px;background:#1a2a1e;color:#dce8df;font-size:15px;cursor:pointer}
+.personal-player.is-collapsed{grid-template-columns:42px minmax(100px,1fr) auto 28px;padding:8px 11px}
+.personal-player.is-collapsed .personal-art{width:38px;height:38px}
+.personal-player.is-collapsed .personal-main-controls button:not(.personal-play),
+.personal-player.is-collapsed .personal-timeline,
+.personal-player.is-collapsed .personal-volume{display:none}
+.personal-player.is-collapsed .personal-main-controls{justify-content:flex-end}
+.main{padding-bottom:115px}
+.admin-user-list{max-height:calc(100dvh - 230px);min-height:180px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding:0 6px 18px 0;touch-action:pan-y}
+.admin-user-row{align-items:flex-start}
+.admin-profile-editor{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.admin-profile-editor input,.admin-profile-editor textarea{max-width:100%}
+.admin-user-row .admin-profile-editor{flex-basis:100%}
+.message-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.message-top time{margin-left:auto}
+.profile-tags{margin:0}
+@media(max-width:1100px){
+  .personal-player{left:210px;right:18px;grid-template-columns:42px minmax(90px,1fr) auto minmax(100px,1.2fr) 28px}
+  .personal-player.is-collapsed{grid-template-columns:38px minmax(90px,1fr) auto 28px}
+  .personal-volume{display:none}
+}
+@media(max-width:900px){
+  .personal-player{left:210px;right:12px}
+}
+@media(max-width:650px){
+  .personal-player,.personal-player.is-collapsed{left:8px;right:8px;bottom:8px;grid-template-columns:38px minmax(0,1fr) auto 28px;gap:8px;padding:8px}
+  .personal-player .personal-art{width:36px;height:36px}
+  .personal-player .personal-timeline{grid-column:1/-1;grid-row:2}
+  .personal-player.is-collapsed .personal-timeline{display:none}
+  .personal-player.is-collapsed .personal-art{width:34px;height:34px}
+  .main{padding-bottom:85px}
+  .admin-user-list{max-height:calc(100dvh - 205px);min-height:150px;padding-bottom:12px}
+}
