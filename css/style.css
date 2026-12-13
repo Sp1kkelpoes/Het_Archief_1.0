@@ -559,3 +559,8 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
   .community-rename-form input { grid-column: 1 / -1; width: 100%; }
   .community-rename-form button { width: 100%; }
 }
+
+
+/* Community muziek: zoekveld voor de titelbeheerder */
+.community-music-search { margin: 14px 0 8px; }
+.community-music-search input { min-width: 0; width: 100%; }
