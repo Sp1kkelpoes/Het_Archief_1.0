@@ -257,7 +257,7 @@ async function loadLibrary() {
   $("library-status").textContent = "Muziekbibliotheek laden...";
   try {
     const branch = cfg.GITHUB_BRANCH || "main";
-    const url = `https://raw.githubusercontent.com/${cfg.GITHUB_OWNER}/${cfg.GITHUB_REPO}/${branch}/music.json`;
+    const url = `https://raw.githubusercontent.com/${cfg.GITHUB_OWNER}/${cfg.GITHUB_REPO}/${branch}/music.json?t=${Date.now()}`;
     const response = await fetch(url,{cache:"no-store"});
     if (!response.ok) throw new Error(`music.json laden mislukt: HTTP ${response.status}`);
     const data = await response.json();
@@ -288,6 +288,26 @@ async function loadLibrary() {
 }
 
 window.addEventListener("archive:music-uploaded", () => loadLibrary());
+
+// A rename changes metadata only. Update visible titles immediately without
+// touching either audio element or restarting the current radio stream.
+window.addEventListener("archive:music-renamed", event => {
+  const { path, name } = event.detail || {};
+  if (!path || typeof name !== "string") return;
+  const song = songs.find(item => item.path === path);
+  if (!song) {
+    loadLibrary();
+    return;
+  }
+  song.name = name;
+  renderSongs();
+  if (personalIndex >= 0 && songs[personalIndex]?.path === path) {
+    $("personal-title").textContent = name;
+  }
+  if (radioState?.current_path === path) {
+    $("radio-track-name").textContent = name;
+  }
+});
 
 function renderSongs() {
   const q = $("song-search").value.toLowerCase(), list = $("song-list");
@@ -849,7 +869,7 @@ async function start() {
     await Promise.all([loadLibrary(),loadMessages(),loadRadioState()]);
     subscribe();
     window.dispatchEvent(new Event("archive:ready"));
-    if(!libraryInterval)libraryInterval=setInterval(loadLibrary,300000);
+    if(!libraryInterval)libraryInterval=setInterval(loadLibrary,10000);
   } finally {
     starting=false;
   }
