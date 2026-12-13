@@ -104,10 +104,9 @@ async function fetchSnapshot() {
 }
 
 async function updateVoteCount(itemId) {
-  const { data } = await client.from("watchroom_votes").select("user_id", { count: "exact", head: true }).eq("item_id", itemId);
-  const online = Math.max(1, Number(currentSnapshot?.online || 1));
-  const needed = Math.max(1, Math.ceil(online / 2));
-  $w("watchroom-skip-count").textContent = (data?.length || 0) + " / " + needed + " skips nodig";
+  const votes = Number(currentSnapshot?.votes || 0);
+  const needed = Number(currentSnapshot?.needed || Math.max(1, Math.ceil(Math.max(1, Number(currentSnapshot?.online || 1)) / 2)));
+  $w("watchroom-skip-count").textContent = votes + " / " + needed + " skips nodig";
 }
 
 function stopPlayer() {
@@ -123,8 +122,9 @@ async function startPlayer(item, offset) {
   const stage = $w("watchroom-player-stage");
   if (!stage) return;
   if (item.provider === "mp4") {
-    stage.innerHTML = '<video id="watchroom-mp4" class="watchroom-media" autoplay muted playsinline disablepictureinpicture></video>';
+    stage.innerHTML = '<video id="watchroom-mp4" class="watchroom-media" autoplay playsinline disablepictureinpicture></video>';
     const video = $w("watchroom-mp4");
+    video.muted = muted;
     video.src = item.url;
     video.addEventListener("loadedmetadata", () => {
       if (Number.isFinite(video.duration) && offset < video.duration) video.currentTime = offset;
@@ -144,7 +144,7 @@ async function startPlayer(item, offset) {
       videoId: id,
       playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, start: Math.floor(offset), mute: 1 },
       events: {
-        onReady: event => { event.target.mute(); event.target.playVideo(); },
+        onReady: event => { if (muted) event.target.mute(); else { event.target.unMute(); event.target.setVolume(80); } event.target.playVideo(); },
         onStateChange: event => { if (event.data === window.YT.PlayerState.ENDED) advanceEnded(item.id); },
         onError: () => setStatus("YouTube staat insluiten voor deze video niet toe.")
       }
