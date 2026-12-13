@@ -1120,21 +1120,25 @@ function bindCropPreview(prefix,initial="50% 50%"){
   const x=$(prefix+"-x"),y=$(prefix+"-y"),zoom=$(prefix+"-zoom");
   const preview=$(prefix==="banner-crop"?"banner-preview":"avatar-preview");
   if(!x||!y||!zoom||!preview)return;
-  const parts=initial.split(/\s+/).map(v=>parseFloat(v)||50);
-  x.value=parts[0];y.value=parts[1];
+  const parts=initial.split(/\\s+/).map(v=>parseFloat(v)||50);
+  x.value=Math.max(0,Math.min(100,parts[0]));y.value=Math.max(0,Math.min(100,parts[1]));
   const output=zoom.parentElement.querySelector("output");
-  const update=()=>{preview.style.objectPosition=cropPosition(x.value,y.value);preview.style.transform="scale("+zoom.value+")";if(output)output.textContent=Number(zoom.value).toFixed(2)+"×";};
-  x.oninput=update;y.oninput=update;zoom.oninput=update;update();
   const stage=preview.closest(".crop-stage");
-  if(!stage||stage.dataset.dragBound)return;
+  const update=()=>{
+    const box=stage?.getBoundingClientRect();
+    const factor=Number(zoom.value)||1;
+    const dx=box?(50-Number(x.value))/50*box.width*factor:0;
+    const dy=box?(50-Number(y.value))/50*box.height*factor:0;
+    preview.style.objectPosition="50% 50%";
+    preview.style.transform="translate("+dx+"px,"+dy+"px) scale("+factor+")";
+    if(output)output.textContent=Number(factor).toFixed(2)+"×";
+  };
+  x.oninput=update;y.oninput=update;zoom.oninput=update;
+  if(!stage)return;
+  stage.style.background="#000";
+  if(stage.dataset.dragBound)return;
   stage.dataset.dragBound="true";
   let dragging=false,lastX=0,lastY=0;
-  const overflow=()=>{
-    const width=preview.naturalWidth,height=preview.naturalHeight;
-    if(!width||!height)return {x:0,y:0};
-    const box=stage.getBoundingClientRect(),scale=Math.max(box.width/width,box.height/height)*Number(zoom.value||1);
-    return {x:Math.max(0,width*scale-box.width),y:Math.max(0,height*scale-box.height)};
-  };
   stage.addEventListener("pointerdown",event=>{
     if(event.button!==undefined&&event.button!==0)return;
     if(!preview.complete||!preview.naturalWidth)return;
@@ -1145,29 +1149,40 @@ function bindCropPreview(prefix,initial="50% 50%"){
   });
   stage.addEventListener("pointermove",event=>{
     if(!dragging)return;
-    const extra=overflow();
-    if(extra.x>0)x.value=String(Math.max(0,Math.min(100,Number(x.value)-(event.clientX-lastX)/extra.x*100)));
-    if(extra.y>0)y.value=String(Math.max(0,Math.min(100,Number(y.value)-(event.clientY-lastY)/extra.y*100)));
+    const box=stage.getBoundingClientRect(),factor=Math.max(.25,Number(zoom.value)||1);
+    x.value=String(Math.max(0,Math.min(100,Number(x.value)-(event.clientX-lastX)*50/(box.width*factor)*factor)));
+    y.value=String(Math.max(0,Math.min(100,Number(y.value)-(event.clientY-lastY)*50/(box.height*factor)*factor)));
     lastX=event.clientX;lastY=event.clientY;update();
   });
   const stop=()=>{dragging=false;stage.classList.remove("is-cropping");};
   stage.addEventListener("pointerup",stop);
   stage.addEventListener("pointercancel",stop);
   stage.addEventListener("lostpointercapture",stop);
+  preview.addEventListener("load",update);
+  update();
 }
 async function createProfileCrop(file,aspect,focusX,focusY,zoom,outWidth,outHeight){
   const objectUrl=URL.createObjectURL(file);
   try{
     const source=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("Afbeelding kon niet worden gelezen."));img.src=objectUrl;});
-    let cropWidth=source.width,cropHeight=source.height;
-    if(source.width/source.height>aspect)cropWidth=source.height*aspect;else cropHeight=source.width/aspect;
-    const factor=Math.max(1,Math.min(3,Number(zoom)||1));cropWidth/=factor;cropHeight/=factor;
+    let baseWidth=source.width,baseHeight=source.height;
+    if(source.width/source.height>aspect)baseWidth=source.height*aspect;else baseHeight=source.width/aspect;
+    const factor=Math.max(.25,Math.min(3,Number(zoom)||1));
+    const cropWidth=baseWidth/factor,cropHeight=baseHeight/factor;
     const fx=Math.max(0,Math.min(1,Number(focusX)/100)),fy=Math.max(0,Math.min(1,Number(focusY)/100));
-    const sx=(source.width-cropWidth)*fx,sy=(source.height-cropHeight)*fy;
+    const sx=(source.width-baseWidth)/2+(fx-.5)*2*baseWidth+(baseWidth-cropWidth)/2;
+    const sy=(source.height-baseHeight)/2+(fy-.5)*2*baseHeight+(baseHeight-cropHeight)/2;
     const canvas=document.createElement("canvas");canvas.width=outWidth;canvas.height=outHeight;
-    const ctx=canvas.getContext("2d",{alpha:false});ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(source,sx,sy,cropWidth,cropHeight,0,0,outWidth,outHeight);
+    const ctx=canvas.getContext("2d",{alpha:false});ctx.fillStyle="#000";ctx.fillRect(0,0,outWidth,outHeight);
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+    const left=Math.max(0,sx),top=Math.max(0,sy),right=Math.min(source.width,sx+cropWidth),bottom=Math.min(source.height,sy+cropHeight);
+    if(right>left&&bottom>top){
+      const dx=(left-sx)/cropWidth*outWidth,dy=(top-sy)/cropHeight*outHeight;
+      const dw=(right-left)/cropWidth*outWidth,dh=(bottom-top)/cropHeight*outHeight;
+      ctx.drawImage(source,left,top,right-left,bottom-top,dx,dy,dw,dh);
+    }
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",0.94));if(!blob)throw new Error("De uitsnede kon niet worden verwerkt.");
-    return new File([blob],file.name.replace(/\.[^.]+$/,"")+".webp",{type:"image/webp",lastModified:Date.now()});
+    return new File([blob],file.name.replace(/\\.[^.]+$/,"")+".webp",{type:"image/webp",lastModified:Date.now()});
   }finally{URL.revokeObjectURL(objectUrl);}
 }
 function addRoleBadge(parent,role){
