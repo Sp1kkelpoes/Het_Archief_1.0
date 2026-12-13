@@ -606,6 +606,7 @@ function appendMessageText(element, content, linkify=false) {
 }
 function addMessage(m) {
   if(document.querySelector(`[data-message="${m.id}"]`))return;
+  $("chat-messages").querySelector(".empty-state")?.remove();
   const wrap=document.createElement("div");
   wrap.className="chat-message";
   wrap.dataset.message=m.id;
@@ -654,15 +655,26 @@ function addMessage(m) {
 async function loadMessages() {
   const {data,error}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,is_gem,profiles(username,avatar_url)").order("created_at",{ascending:true}).limit(100);
   if(error){
-    const empty=document.createElement("div");
-    empty.className="empty-state";
-    empty.textContent="Chat niet beschikbaar: "+error.message;
-    $("chat-messages").replaceChildren(empty);
+    console.error("Chat ophalen mislukt:",error);
+    if(!$("chat-messages").querySelector(".chat-message")){
+      const empty=document.createElement("div");
+      empty.className="empty-state";
+      empty.textContent="Chat niet beschikbaar: "+error.message;
+      $("chat-messages").append(empty);
+    }
     return;
   }
-  $("chat-messages").replaceChildren();
-  if(!data.length)$("chat-messages").innerHTML='<div class="empty-state">Nog geen berichten. Begin het gesprek.</div>';
-  data.forEach(addMessage);
+
+  $("chat-messages").querySelector(".empty-state")?.remove();
+
+  (data||[]).forEach(addMessage);
+
+  if(!data?.length && !$("chat-messages").querySelector(".chat-message")){
+    const empty=document.createElement("div");
+    empty.className="empty-state";
+    empty.textContent="Nog geen berichten. Begin het gesprek.";
+    $("chat-messages").append(empty);
+  }
 }
 
 let peopleCache=[];
@@ -700,9 +712,26 @@ function renderPeople() {
 function subscribe() {
   if(channel)supabase.removeChannel(channel);
   channel=supabase.channel("archive-live")
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},async payload=>{
-      const {data}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,is_gem,profiles(username,avatar_url)").eq("id",payload.new.id).single();
-      if(data)addMessage(data);
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},payload=>{
+      const message=payload.new;
+      if(!message?.id)return;
+
+      // Toon het bericht direct vanuit het Realtime-event.
+      addMessage({...message,profiles:null});
+
+      // Haal de profielgegevens apart op; dit mag de weergave niet blokkeren.
+      if(!message.is_gem){
+        supabase.from("profiles").select("username,avatar_url").eq("id",message.user_id).maybeSingle()
+          .then(({data,error})=>{
+            if(error || !data)return;
+            const element=document.querySelector(`[data-message="${message.id}"]`);
+            if(!element)return;
+            const avatar=element.querySelector(".avatar");
+            const name=element.querySelector(".chat-profile-link");
+            if(avatar && data.avatar_url)avatar.src=data.avatar_url;
+            if(name)name.textContent=data.username||"Archiefgebruiker";
+          });
+      }
     })
     .on("postgres_changes",{event:"*",schema:"public",table:"radio_state"},async()=>{await loadRadioState();})
     .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},()=>{if(currentView==="people")loadPeople();})
