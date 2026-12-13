@@ -809,12 +809,13 @@ async function showPublicProfile(id) {
   if(!id)return;
   openPublicProfileId=id;
   await loadFriendData();
-  const {data,error}=await supabase.from("profiles").select("id,username,bio,avatar_url,banner_url,updated_at").eq("id",id).maybeSingle();
+  const {data,error}=await supabase.from("profiles").select("id,username,public_id,bio,avatar_url,banner_url,updated_at").eq("id",id).maybeSingle();
   if(error||!data){toast("Profiel kon niet worden geladen.");return;}
   $("public-profile-avatar").src=data.avatar_url||fallbackAvatar;
   $("public-profile-banner").style.backgroundImage=data.banner_url?'url("'+data.banner_url+'")':"none";
   $("public-profile-banner").classList.toggle("has-banner",!!data.banner_url);
   $("public-profile-name").textContent=data.username||"Archiefgebruiker";
+  $("public-profile-id").textContent=data.public_id?"Accountcode: #"+data.public_id:"Accountcode wordt geladen...";
   $("public-profile-bio").textContent=data.bio||"Deze gebruiker heeft nog geen bio toegevoegd.";
   $("public-profile-date").textContent="Laatst bijgewerkt: "+new Date(data.updated_at).toLocaleDateString("nl-NL");
   await updatePublicFriendButton(id);
@@ -1017,7 +1018,7 @@ async function updatePublicFriendButton(id) {
 async function loadPeople() {
   $("people-status").textContent="Profielen laden...";
   await loadFriendData();
-  const {data,error}=await supabase.from("profiles").select("id,username,bio,avatar_url,banner_url,updated_at").order("username",{ascending:true}).limit(200);
+  const {data,error}=await supabase.from("profiles").select("id,username,public_id,bio,avatar_url,banner_url,updated_at").order("username",{ascending:true}).limit(200);
   if(error){$("people-status").textContent="Gebruikers laden mislukt: "+error.message;return;}
   peopleCache=data||[];
   renderPeople();
@@ -1026,7 +1027,7 @@ async function loadPeople() {
 function renderPeople() {
   const q=$("people-search").value.trim().toLowerCase(),list=$("people-list");
   list.replaceChildren();
-  const people=peopleCache.filter(p=>(p.username||"").toLowerCase().includes(q)||(p.bio||"").toLowerCase().includes(q));
+  const people=peopleCache.filter(p=>(p.username||"").toLowerCase().includes(q)||(p.bio||"").toLowerCase().includes(q)||(p.public_id||"").includes(q.replace(/^#/,"")));
   if(!people.length){list.innerHTML='<div class="empty-state">Geen gebruikers gevonden.</div>';return;}
   people.forEach(p=>{
     const card=document.createElement("button");
@@ -1039,7 +1040,10 @@ function renderPeople() {
     name.textContent=p.username||"Archiefgebruiker";
     const bio=document.createElement("span");
     bio.textContent=p.bio||"Nog geen bio toegevoegd.";
-    card.append(img,name,bio);
+    const code=document.createElement("small");
+    code.className="person-id";
+    code.textContent=p.public_id?"#"+p.public_id:"Code wordt geladen";
+    card.append(img,name,code,bio);
     list.append(card);
   });
 }
