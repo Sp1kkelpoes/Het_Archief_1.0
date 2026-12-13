@@ -331,6 +331,7 @@ function updateProfileUI() {
   addRoleBadge($("side-name"),profile?.role);
   addRoleBadge($("top-name").parentElement,profile?.role);
   $("admin-nav")?.classList.toggle("hidden",!isAdmin());
+  $("radio-admin-controls")?.classList.toggle("hidden",!isAdmin());
   setAvatar(profile?.avatar_url);
 }
 
@@ -1141,15 +1142,35 @@ function renderAdminUsers(){
     const details=document.createElement("div");details.className="admin-user-details";
     const name=document.createElement("strong");name.textContent=p.username||"Archiefgebruiker";addRoleBadge(name,p.role);
     const code=document.createElement("small");code.textContent="#"+(p.public_id||"??????");details.append(name,code);card.append(img,details);
-    const edit=document.createElement("button");edit.className="secondary";edit.textContent="Profiel";
-    edit.addEventListener("click",async()=>{
-      const username=prompt("Gebruikersnaam:",p.username||"");if(username===null)return;
-      const bio=prompt("Bio:",p.bio||"");if(bio===null)return;
-      const avatar=prompt("Avatar-URL (leeg laat huidige staan):","");if(avatar===null)return;
-      const banner=prompt("Banner-URL (leeg laat huidige staan):","");if(banner===null)return;
-      const {error}=await supabase.rpc("archive_admin_update_profile",{p_target_user_id:p.id,p_username:username,p_bio:bio,p_avatar_url:avatar||p.avatar_url||"",p_banner_url:banner||p.banner_url||""});
-      if(error){toast(error.message);return;}toast("Profiel aangepast.");await loadAdminUsers();if(openPublicProfileId===p.id)await showPublicProfile(p.id);
+    const edit=document.createElement("button");edit.className="secondary";edit.textContent="Profiel bewerken";
+    edit.addEventListener("click",()=>{
+      let editor=card.querySelector(".admin-profile-editor");if(editor){editor.remove();return;}
+      editor=document.createElement("div");editor.className="admin-profile-editor";
+      editor.innerHTML='<label>Gebruikersnaam<input class="ae-name" maxlength="24"></label><label>Bio<textarea class="ae-bio" maxlength="240" rows="3"></textarea></label><div class="admin-avatar-preview"><img class="ae-avatar" alt="Voorbeeld"></div><label>Profielfoto kiezen<input class="ae-avatar-file" type="file" accept="image/png,image/jpeg,image/webp"></label><div class="admin-banner-preview"></div><label>Banner kiezen<input class="ae-banner-file" type="file" accept="image/png,image/jpeg,image/webp"></label><label>Avatar horizontaal<input class="ae-ax" type="range" min="0" max="100" value="50"></label><label>Avatar verticaal<input class="ae-ay" type="range" min="0" max="100" value="50"></label><label>Banner horizontaal<input class="ae-bx" type="range" min="0" max="100" value="50"></label><label>Banner verticaal<input class="ae-by" type="range" min="0" max="100" value="50"></label><button class="secondary ae-save" type="button">Profiel opslaan</button>';
+      const el=s=>editor.querySelector(s),av=el(".ae-avatar"),bn=el(".admin-banner-preview");
+      el(".ae-name").value=p.username||"";el(".ae-bio").value=p.bio||"";av.src=p.avatar_url||fallbackAvatar;bn.style.backgroundImage=p.banner_url?'url("'+p.banner_url+'")':"none";
+      const setRange=(prefix,value)=>{const v=(value||"50% 50%").split(/\s+/).map(x=>parseFloat(x)||50);el(".ae-"+prefix+"x").value=v[0];el(".ae-"+prefix+"y").value=v[1];};
+      setRange("a",p.avatar_position);setRange("b",p.banner_position);av.style.objectPosition=p.avatar_position||"50% 50%";bn.style.backgroundPosition=p.banner_position||"50% 50%";
+      const pos=prefix=>cropPosition(el(".ae-"+prefix+"x").value,el(".ae-"+prefix+"y").value);
+      ["ax","ay"].forEach(k=>el(".ae-"+k).addEventListener("input",()=>av.style.objectPosition=pos("a")));
+      ["bx","by"].forEach(k=>el(".ae-"+k).addEventListener("input",()=>bn.style.backgroundPosition=pos("b")));
+      el(".ae-avatar-file").addEventListener("change",()=>{const f=el(".ae-avatar-file").files[0];if(f)av.src=URL.createObjectURL(f);});
+      el(".ae-banner-file").addEventListener("change",()=>{const f=el(".ae-banner-file").files[0];if(f)bn.style.backgroundImage='url("'+URL.createObjectURL(f)+'")';});
+      el(".ae-save").addEventListener("click",async()=>{
+        const username=el(".ae-name").value.trim(),bio=el(".ae-bio").value;if(!username||username.length>24||bio.length>240)return toast("Gebruikersnaam of bio is ongeldig.");
+        let avatar=p.avatar_url||"",banner=p.banner_url||"";const af=el(".ae-avatar-file").files[0],bf=el(".ae-banner-file").files[0];
+        if(af){if(!["image/png","image/jpeg","image/webp"].includes(af.type)||af.size>3145728)return toast("Profielfoto moet PNG/JPG/WebP zijn en max. 3 MB.");const path=p.id+"/"+Date.now()+"-"+af.name.replace(/[^a-zA-Z0-9._-]/g,"_");const u=await supabase.storage.from("avatars").upload(path,af);if(u.error)return toast(u.error.message);avatar=supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;}
+        if(bf){if(!["image/png","image/jpeg","image/webp"].includes(bf.type)||bf.size>5242880)return toast("Banner moet PNG/JPG/WebP zijn en max. 5 MB.");const path=p.id+"/"+Date.now()+"-"+bf.name.replace(/[^a-zA-Z0-9._-]/g,"_");const u=await supabase.storage.from("profile-banners").upload(path,bf);if(u.error)return toast(u.error.message);banner=supabase.storage.from("profile-banners").getPublicUrl(path).data.publicUrl;}
+        const {error}=await supabase.rpc("archive_admin_update_profile",{p_target_user_id:p.id,p_username:username,p_bio:bio,p_avatar_url:avatar,p_banner_url:banner,p_avatar_position:pos("a"),p_banner_position:pos("b")});
+        if(error)return toast(error.message);toast("Profiel bijgewerkt.");await loadAdminUsers();if(openPublicProfileId===p.id)await showPublicProfile(p.id);
+      });card.append(editor);
     });card.append(edit);
+    if(isAdmin()){
+      const tags=document.createElement("div");tags.className="admin-tag-editor";const input=document.createElement("input");input.placeholder="Tags, gescheiden door komma's";input.value=(p.profile_tags||[]).join(", ");
+      const save=document.createElement("button");save.className="secondary";save.textContent="Tags opslaan";
+      save.addEventListener("click",async()=>{const values=input.value.split(",").map(x=>x.trim()).filter(Boolean);const {error}=await supabase.rpc("archive_admin_set_profile_tags",{p_target_user_id:p.id,p_tags:values});if(error)return toast(error.message);p.profile_tags=values;toast("Profieltags opgeslagen.");if(openPublicProfileId===p.id)await showPublicProfile(p.id);});
+      tags.append(input,save);card.append(tags);
+    }
     if(p.role!=="owner"){
       const duration=document.createElement("select");duration.className="admin-mute-select";
       [[5,"5 min"],[15,"15 min"],[30,"30 min"],[60,"1 uur"],[180,"3 uur"],[360,"6 uur"],[720,"12 uur"],[1440,"24 uur"]].forEach(([v,label])=>{const o=document.createElement("option");o.value=v;o.textContent=label;duration.append(o);});
@@ -1170,6 +1191,10 @@ function renderAdminUsers(){
 }
 $("admin-search").addEventListener("input",renderAdminUsers);
 $("admin-refresh").addEventListener("click",loadAdminUsers);
+function refreshRadioAdminTracks(){const select=$("radio-admin-force-track");if(!select)return;const current=select.value;select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent="Kies een nummer...";select.append(first);songs.forEach(song=>{const o=document.createElement("option");o.value=song.path;o.textContent=song.name;select.append(o);});if(songs.some(s=>s.path===current))select.value=current;}
+$("radio-admin-skip").addEventListener("click",async()=>{if(!isAdmin()||!radioState?.round_id)return;const {error}=await supabase.rpc("archive_admin_radio_skip",{p_expected_round_id:radioState.round_id});if(error)return toast(error.message);toast("Nummer overgeslagen voor iedereen.");await loadRadioState();});
+$("radio-admin-reshuffle").addEventListener("click",async()=>{if(!isAdmin())return;const {data,error}=await supabase.rpc("archive_admin_radio_reshuffle",{p_available_tracks:songs.map(s=>s.path)});if(error)return toast(error.message);toast("Nieuwe gezamenlijke shufflelijst: "+data.queued+" nummers.");await loadShuffleQueue();});
+$("radio-admin-force").addEventListener("click",async()=>{if(!isAdmin())return;const path=$("radio-admin-force-track").value;if(!path)return toast("Kies eerst een nummer.");const {error}=await supabase.rpc("archive_admin_radio_force_next",{p_track_path:path,p_available_tracks:songs.map(s=>s.path)});if(error)return toast(error.message);toast("Nummer staat bovenaan de gezamenlijke wachtrij.");await loadShuffleQueue();});
 
 function subscribe() {
   if(channel)supabase.removeChannel(channel);
