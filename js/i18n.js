@@ -141,8 +141,8 @@
 });
   const ignored = '#song-list,.song-title,.song-path,#radio-track-name,#radio-track-sub,#radio-next-name,.track-meta,.personal-player,.community-music-row,#playlist-track-list,#playlist-detail-name,.shuffle-next strong,.now-track,.radio-queue-list,.chat-message,#side-name,#top-name,.person-card,.public-profile-card,.notification-item,.playlist-card,.playlist-grid';
   const original = new WeakMap(), rendered = new WeakMap();
-  const storageKey = 'archive-language-v2';
-  let lang = localStorage.getItem(storageKey) === 'nl' ? 'nl' : 'en';
+  const storageKey = 'archive-language-v3';
+  let lang = localStorage.getItem(storageKey) === 'en' ? 'en' : 'nl';
   const excluded = node => node.parentElement?.closest(ignored);
   function translateText(node) {
     if (!node || !node.parentElement || excluded(node)) return;
@@ -184,7 +184,7 @@
     });
     translateAttributes();
     const button=document.getElementById('language-toggle');
-    if(button){button.textContent=lang.toUpperCase();button.setAttribute('aria-label',lang==='en'?'Switch to Dutch':'Switch to English');button.title=lang==='en'?'Switch to Dutch':'Switch to English';}
+    if(button){button.textContent=lang==='nl'?'EN':'NL';button.setAttribute('aria-label',lang==='nl'?'Switch to English':'Switch to Dutch');button.title=lang==='nl'?'Switch to English':'Switch to Dutch';}
     document.documentElement.lang=lang;
   }
   document.addEventListener('click',event=>{
