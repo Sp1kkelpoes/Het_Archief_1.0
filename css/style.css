@@ -630,3 +630,8 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .friend-row img{width:34px;height:34px;border-radius:50%;object-fit:cover}.friend-name{flex:1;min-width:0;text-align:left;background:none;color:var(--text);font-weight:700;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .friend-action{padding:7px 9px;font-size:10px;white-space:nowrap}.public-profile-card{overflow:hidden;padding-top:0}.public-profile-banner{height:135px;margin:0 -32px 54px;background:linear-gradient(120deg,#1d3825,#182b20);background-size:cover;background-position:center}.public-profile-banner.has-banner{background-color:#17251b}.public-profile-avatar{margin-top:-103px;position:relative;background:#17251b}.public-profile-card #public-profile-friend{margin:18px auto 0;min-width:180px}.account-settings{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}.account-settings .secondary{width:100%;margin:0 0 8px}.account-settings label{margin:10px 0}.account-settings input{width:100%}
 @media(max-width:650px){.social-panels{grid-template-columns:1fr}.friend-row{flex-wrap:wrap}.public-profile-banner{height:105px}}
+
+
+/* Vaste accountcode */
+.person-id,.public-profile-id{display:block;color:var(--muted,#9aa49a);font-size:.78rem;letter-spacing:.08em;font-weight:700}
+.public-profile-id{margin:.35rem 0 1rem}
