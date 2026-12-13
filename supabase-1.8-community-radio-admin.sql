@@ -20,15 +20,13 @@ create or replace function public.archive_admin_set_profile_tags(
 ) returns text[]
 language plpgsql security definer set search_path = public as $$
 declare cleaned text[];
-declare target_role text;
 begin
   if not public.archive_is_admin() then raise exception 'Geen toestemming.'; end if;
-  select role into target_role from public.profiles where id=p_target_user_id for update;
-  if target_role is null then raise exception 'Gebruiker niet gevonden.'; end if;
-  if target_role='owner' and not public.archive_is_owner() then
+  if not exists(select 1 from public.profiles where id=p_target_user_id) then raise exception 'Gebruiker niet gevonden.'; end if;
+  if exists(select 1 from public.profiles where id=p_target_user_id and role='owner') and not public.archive_is_owner() then
     raise exception 'Alleen de owner kan de owner beheren.';
   end if;
-  if target_role='admin' and not public.archive_is_owner() then
+  if exists(select 1 from public.profiles where id=p_target_user_id and role='admin') and not public.archive_is_owner() then
     raise exception 'Alleen de owner kan adminprofielen beheren.';
   end if;
   select coalesce(array_agg(tag order by ord), '{}') into cleaned
@@ -120,13 +118,11 @@ create or replace function public.archive_admin_update_profile(
  p_target_user_id uuid,p_username text,p_bio text,p_avatar_url text,p_banner_url text,
  p_avatar_position text default '50% 50%',p_banner_position text default '50% 50%'
 ) returns void language plpgsql security definer set search_path=public as $$
-declare target_role text;
 begin
  if not public.archive_is_admin() then raise exception 'Geen toestemming.'; end if;
- select role into target_role from public.profiles where id=p_target_user_id;
- if target_role is null then raise exception 'Gebruiker niet gevonden.'; end if;
- if target_role='owner' then raise exception 'Het ownerprofiel kan niet door admins worden aangepast.'; end if;
- if target_role='admin' and not public.archive_is_owner() then raise exception 'Alleen de owner kan adminprofielen aanpassen.'; end if;
+ if not exists(select 1 from public.profiles where id=p_target_user_id) then raise exception 'Gebruiker niet gevonden.'; end if;
+ if exists(select 1 from public.profiles where id=p_target_user_id and role='owner') then raise exception 'Het ownerprofiel kan niet door admins worden aangepast.'; end if;
+ if exists(select 1 from public.profiles where id=p_target_user_id and role='admin') and not public.archive_is_owner() then raise exception 'Alleen de owner kan adminprofielen aanpassen.'; end if;
  if length(trim(coalesce(p_username,'')))<1 or length(p_username)>24 or length(coalesce(p_bio,''))>240 then raise exception 'Gebruikersnaam of bio heeft een ongeldige lengte.'; end if;
  update public.profiles set username=trim(p_username),bio=coalesce(p_bio,''),avatar_url=nullif(p_avatar_url,''),
  banner_url=nullif(p_banner_url,''),avatar_position=coalesce(nullif(p_avatar_position,''),'50% 50%'),
