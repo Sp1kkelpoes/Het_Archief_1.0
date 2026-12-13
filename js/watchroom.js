@@ -159,8 +159,11 @@ async function startPlayer(item, offset) {
     video.src = item.url;
     video.addEventListener("loadedmetadata", () => {
       if (Number.isFinite(video.duration) && offset < video.duration) video.currentTime = offset;
+      updateRemainingTime();
       video.play().catch(() => setStatus("Klik op Geluid aan om de video te starten."));
     }, { once: true });
+    video.addEventListener("timeupdate", updateRemainingTime);
+    video.addEventListener("durationchange", updateRemainingTime);
     video.addEventListener("ended", () => advanceEnded(item.id));
     video.addEventListener("error", () => setStatus("Deze MP4-link kan niet rechtstreeks worden afgespeeld."));
     return;
@@ -175,8 +178,18 @@ async function startPlayer(item, offset) {
       videoId: id,
       playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, start: Math.floor(offset), mute: 1 },
       events: {
-        onReady: event => { event.target.setVolume(Math.round(localVolume * 100)); if (muted) event.target.mute(); else event.target.unMute(); event.target.playVideo(); },
-        onStateChange: event => { if (event.data === window.YT.PlayerState.ENDED) advanceEnded(item.id); },
+        onReady: event => {
+          const iframe = event.target.getIframe?.();
+          if (iframe) { iframe.style.pointerEvents = "none"; iframe.setAttribute("tabindex", "-1"); }
+          event.target.setVolume(Math.round(localVolume * 100));
+          if (muted) event.target.mute(); else event.target.unMute();
+          event.target.playVideo();
+          updateRemainingTime();
+        },
+        onStateChange: event => {
+          updateRemainingTime();
+          if (event.data === window.YT.PlayerState.ENDED) advanceEnded(item.id);
+        },
         onError: () => setStatus("YouTube staat insluiten voor deze video niet toe.")
       }
     });
