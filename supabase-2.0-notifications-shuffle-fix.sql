@@ -53,13 +53,20 @@ begin
     insert into public.notifications(user_id,kind,title,message)
     values(new.id,'profile','Profielnaam gewijzigd',
       'Je gebruikersnaam is gewijzigd naar "' || left(new.username,24) || '".');
+  elsif old.bio is distinct from new.bio
+     or old.avatar_url is distinct from new.avatar_url
+     or old.banner_url is distinct from new.banner_url
+     or old.profile_tags is distinct from new.profile_tags then
+    insert into public.notifications(user_id,kind,title,message)
+    values(new.id,'profile','Profiel bijgewerkt',
+      'Je bio, profielfoto, banner of profieltags zijn bijgewerkt.');
   end if;
   return new;
 end $$;
 
 drop trigger if exists archive_profile_name_notification on public.profiles;
 create trigger archive_profile_name_notification
-after update of username on public.profiles
+after update of username,bio,avatar_url,banner_url,profile_tags on public.profiles
 for each row execute function public.archive_notify_profile_name_change();
 
 -- Admins/owner kunnen een account een gerichte melding sturen, bijvoorbeeld
