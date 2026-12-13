@@ -9,7 +9,7 @@ set search_path = ''
 as $$
 begin
   insert into public.profiles (id, username, joined_at)
-  values (new.id, 'Archiefgebruiker', new.created_at)
+  values (new.id, 'Archiefgebruiker-' || substr(encode(gen_random_bytes(4), 'hex'), 1, 7), new.created_at)
   on conflict (id) do nothing;
 
   return new;
@@ -25,7 +25,7 @@ create trigger archive_on_auth_user_created
 
 -- Herstel ook bestaande Auth-accounts waarvoor het profiel ontbreekt.
 insert into public.profiles (id, username, joined_at)
-select u.id, 'Archiefgebruiker', u.created_at
+select u.id, 'Archiefgebruiker-' || substr(encode(gen_random_bytes(4), 'hex'), 1, 7), u.created_at
 from auth.users as u
 left join public.profiles as p on p.id = u.id
 where p.id is null
