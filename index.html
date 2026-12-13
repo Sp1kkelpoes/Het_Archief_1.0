@@ -365,14 +365,34 @@
       <label>Gebruikersnaam<input id="profile-name" maxlength="24" required placeholder="Jouw naam"></label>
       <label>Bio<textarea id="profile-bio" maxlength="240" rows="4" placeholder="Vertel iets over jezelf..."></textarea></label>
       <label>Profielfoto <input id="profile-image" type="file" accept="image/png,image/jpeg,image/webp"></label>
-      <div class="profile-crop-avatar"><img id="avatar-preview" src="" alt="Voorbeeld profielfoto"></div>
-      <label>Profielfoto uitsnede horizontaal <input id="avatar-crop-x" type="range" min="0" max="100" value="50"></label>
-      <label>Profielfoto uitsnede verticaal <input id="avatar-crop-y" type="range" min="0" max="100" value="50"></label>
+      <div class="crop-editor">
+        <div class="crop-editor-heading"><strong>Profielfoto uitsnede</strong><span>Vierkant · sleep de foto</span></div>
+        <div class="crop-stage crop-stage-avatar"><img id="avatar-preview" src="" alt="Voorbeeld profielfoto uitsnede"><div class="crop-grid"></div></div>
+        <div class="crop-controls" aria-label="Profielfoto verschuiven">
+          <button type="button" data-crop-target="avatar" data-crop-x="0" data-crop-y="-8" aria-label="Omhoog">↑</button>
+          <button type="button" data-crop-target="avatar" data-crop-x="-8" data-crop-y="0" aria-label="Links">←</button>
+          <button type="button" data-crop-target="avatar" data-crop-x="0" data-crop-y="8" aria-label="Omlaag">↓</button>
+          <button type="button" data-crop-target="avatar" data-crop-x="8" data-crop-y="0" aria-label="Rechts">→</button>
+          <span>Gebruik de pijltjes of sleep de afbeelding.</span>
+        </div>
+      </div>
       <label>Profielbanner <input id="profile-banner" type="file" accept="image/png,image/jpeg,image/webp"></label>
-      <div id="banner-preview" class="profile-crop-banner"></div>
-      <label>Banner uitsnede horizontaal <input id="banner-crop-x" type="range" min="0" max="100" value="50"></label>
-      <label>Banner uitsnede verticaal <input id="banner-crop-y" type="range" min="0" max="100" value="50"></label>
-      <p class="tiny muted">Sleep in de voorbeeldafbeelding om de uitsnede te verplaatsen, of gebruik de schuifregelaars. Profielfoto en banner worden als scherpe WebP-afbeelding opgeslagen. Bio maximaal 240 tekens.</p>
+      <div class="crop-editor">
+        <div class="crop-editor-heading"><strong>Banner uitsnede</strong><span>Brede banner · sleep de foto</span></div>
+        <div id="banner-preview" class="crop-stage crop-stage-banner"><div class="crop-grid"></div></div>
+        <div class="crop-controls" aria-label="Banner verschuiven">
+          <button type="button" data-crop-target="banner" data-crop-x="0" data-crop-y="-8" aria-label="Omhoog">↑</button>
+          <button type="button" data-crop-target="banner" data-crop-x="-8" data-crop-y="0" aria-label="Links">←</button>
+          <button type="button" data-crop-target="banner" data-crop-x="0" data-crop-y="8" aria-label="Omlaag">↓</button>
+          <button type="button" data-crop-target="banner" data-crop-x="8" data-crop-y="0" aria-label="Rechts">→</button>
+          <span>Gebruik de pijltjes of sleep de afbeelding.</span>
+        </div>
+      </div>
+      <input id="avatar-crop-x" type="range" min="0" max="100" value="50" hidden>
+      <input id="avatar-crop-y" type="range" min="0" max="100" value="50" hidden>
+      <input id="banner-crop-x" type="range" min="0" max="100" value="50" hidden>
+      <input id="banner-crop-y" type="range" min="0" max="100" value="50" hidden>
+      <p class="tiny muted">De uitsnede wordt exact zo opgeslagen als in het voorbeeld. Profielfoto wordt vierkant en de banner breed uitgesneden. Bio maximaal 240 tekens.</p>
       <button class="primary" type="submit">Opslaan</button>
       <p id="profile-message" class="status"></p>
       <div class="account-settings"><p class="eyebrow">ACCOUNTBEHEER</p>
