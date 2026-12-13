@@ -978,7 +978,19 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 
 
 /* Desktop-only layout refinement: keep profile and logout visible at common zoom levels. */
-@media (max-width:650px) { .language-toggle { display:none!important; } }
+@media(max-width:650px){
+  .language-toggle{
+    display:inline-flex!important;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 38px;
+    min-width:38px;
+    min-height:36px;
+    padding:7px 8px;
+    font-size:11px;
+  }
+  .top-actions{gap:6px;min-width:0}
+}
 @media (min-width:651px) {
   .app { min-height:100dvh; align-items:stretch; }
   .sidebar {
