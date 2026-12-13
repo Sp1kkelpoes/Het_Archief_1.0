@@ -1131,12 +1131,23 @@ function bindCropPreview(prefix,initial="50% 50%"){
   };
   x.oninput=update;y.oninput=update;update();
   const target=isBanner?"banner":"avatar";
+  const stage=preview.closest(".crop-stage");
+  const getStep=()=>Number(stage?.dataset.cropStep||1);
   document.querySelectorAll('[data-crop-target="'+target+'"]').forEach(button=>{
     button.onclick=()=>{
-      x.value=String(Math.max(0,Math.min(100,Number(x.value)+Number(button.dataset.cropX||0))));
-      y.value=String(Math.max(0,Math.min(100,Number(y.value)+Number(button.dataset.cropY||0))));
+      x.value=String(Math.max(0,Math.min(100,Number(x.value)+Number(button.dataset.cropX||0)*getStep())));
+      y.value=String(Math.max(0,Math.min(100,Number(y.value)+Number(button.dataset.cropY||0)*getStep())));
       update();
     };
+  });
+  document.querySelectorAll('[data-crop-step-select="'+target+'"]').forEach(button=>{
+    button.onclick=()=>{
+      if(stage)stage.dataset.cropStep=button.dataset.step||"1";
+      document.querySelectorAll('[data-crop-step-select="'+target+'"]').forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
+    };
+  });
+  document.querySelectorAll('[data-crop-center="'+target+'"]').forEach(button=>{
+    button.onclick=()=>{x.value="50";y.value="50";update();};
   });
   const stage=preview.closest(".crop-stage");
   if(stage&&!stage.dataset.dragBound){
@@ -1150,7 +1161,7 @@ function bindCropPreview(prefix,initial="50% 50%"){
     stage.addEventListener("pointermove",event=>{
       if(!dragging)return;
       const rect=stage.getBoundingClientRect();
-      const scaleX=100/Math.max(120,rect.width),scaleY=100/Math.max(120,rect.height);
+      const scaleX=65/Math.max(120,rect.width),scaleY=65/Math.max(120,rect.height);
       x.value=String(Math.max(0,Math.min(100,Number(x.value)-(event.clientX-lastX)*scaleX)));
       y.value=String(Math.max(0,Math.min(100,Number(y.value)-(event.clientY-lastY)*scaleY)));
       lastX=event.clientX;lastY=event.clientY;update();
