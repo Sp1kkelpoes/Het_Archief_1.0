@@ -1026,7 +1026,7 @@ const isAdmin=()=>["owner","admin"].includes(profile?.role);
 const isOwner=()=>profile?.role==="owner";
 function addProfileTags(parent,tags){if(!Array.isArray(tags)||!tags.length)return;const wrap=document.createElement("span");wrap.className="profile-tags";tags.slice(0,8).forEach(tag=>{const el=document.createElement("span");el.className="profile-tag";el.textContent=tag;wrap.append(el);});parent.append(wrap);}
 function cropPosition(x,y){return Math.max(0,Math.min(100,Number(x)||50))+"% "+Math.max(0,Math.min(100,Number(y)||50))+"%";}
-function bindCropPreview(prefix,initial="50% 50%"){const parts=initial.split(/\s+/).map(v=>parseFloat(v)||50),x=$(prefix+"-x"),y=$(prefix+"-y"),preview=$(prefix+"-preview");if(!x||!y||!preview)return;x.value=parts[0];y.value=parts[1];const update=()=>preview.style.objectPosition=cropPosition(x.value,y.value);x.oninput=update;y.oninput=update;update();}
+function bindCropPreview(prefix,initial="50% 50%"){const parts=initial.split(/\s+/).map(v=>parseFloat(v)||50),x=$(prefix+"-x"),y=$(prefix+"-y"),preview=$(prefix+"-preview");if(!x||!y||!preview)return;x.value=parts[0];y.value=parts[1];const update=()=>{const value=cropPosition(x.value,y.value);if(prefix==="banner-crop")preview.style.backgroundPosition=value;else preview.style.objectPosition=value;};x.oninput=update;y.oninput=update;update();}
 function addRoleBadge(parent,role){
   if(!role||role==="user")return;
   const badge=document.createElement("span");
