@@ -1,7 +1,7 @@
 const $w = id => document.getElementById(id);
 let client = null, activeItemId = null, ytPlayer = null, ytReady = false, ytReadyPromise = null;
 let snapshotTimer = null, heartbeatTimer = null, syncTimer = null, realtime = null;
-let currentSnapshot = null, muted = true, busy = false;
+let currentSnapshot = null, muted = true, busy = false, localVolume = 0.7;
 
 function loadYouTubeApi() {
   if (window.YT?.Player) return Promise.resolve();
@@ -125,6 +125,7 @@ async function startPlayer(item, offset) {
     stage.innerHTML = '<video id="watchroom-mp4" class="watchroom-media" autoplay playsinline disablepictureinpicture></video>';
     const video = $w("watchroom-mp4");
     video.muted = muted;
+    video.volume = localVolume;
     video.src = item.url;
     video.addEventListener("loadedmetadata", () => {
       if (Number.isFinite(video.duration) && offset < video.duration) video.currentTime = offset;
@@ -144,7 +145,7 @@ async function startPlayer(item, offset) {
       videoId: id,
       playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, start: Math.floor(offset), mute: 1 },
       events: {
-        onReady: event => { if (muted) event.target.mute(); else { event.target.unMute(); event.target.setVolume(80); } event.target.playVideo(); },
+        onReady: event => { event.target.setVolume(Math.round(localVolume * 100)); if (muted) event.target.mute(); else event.target.unMute(); event.target.playVideo(); },
         onStateChange: event => { if (event.data === window.YT.PlayerState.ENDED) advanceEnded(item.id); },
         onError: () => setStatus("YouTube staat insluiten voor deze video niet toe.")
       }
@@ -200,16 +201,29 @@ async function voteSkip() {
   await fetchSnapshot();
 }
 
+function applyLocalVolume() {
+  const slider = $w("watchroom-volume");
+  const value = Number(slider?.value ?? Math.round(localVolume * 100));
+  localVolume = Math.max(0, Math.min(1, value / 100));
+  muted = value === 0;
+  const video = $w("watchroom-mp4");
+  if (video) { video.volume = localVolume; video.muted = muted; }
+  if (ytPlayer?.setVolume) {
+    ytPlayer.setVolume(value);
+    if (muted) ytPlayer.mute(); else ytPlayer.unMute();
+  }
+  const button = $w("watchroom-sound");
+  if (button) button.textContent = muted ? "Geluid aan" : "Dempen";
+  const label = $w("watchroom-volume-value");
+  if (label) label.textContent = value + "%";
+}
+
 function toggleLocalSound() {
   muted = !muted;
-  const button = $w("watchroom-sound");
-  button.textContent = muted ? "Geluid aan" : "Geluid uit";
-  const video = $w("watchroom-mp4");
-  if (video) video.muted = muted;
-  if (ytPlayer?.mute) {
-    if (muted) ytPlayer.mute();
-    else { ytPlayer.unMute(); ytPlayer.setVolume(80); }
-  }
+  if (!muted && localVolume === 0) localVolume = 0.7;
+  const slider = $w("watchroom-volume");
+  if (slider && Number(slider.value) === 0 && !muted) slider.value = String(Math.round(localVolume * 100));
+  applyLocalVolume();
 }
 
 function startSync() {
@@ -236,6 +250,8 @@ function init() {
   $w("watchroom-add-form")?.addEventListener("submit", addVideo);
   $w("watchroom-skip")?.addEventListener("click", voteSkip);
   $w("watchroom-sound")?.addEventListener("click", toggleLocalSound);
+  $w("watchroom-volume")?.addEventListener("input", applyLocalVolume);
+  applyLocalVolume();
   fetchSnapshot();
   heartbeat();
   heartbeatTimer = setInterval(heartbeat, 15000);
