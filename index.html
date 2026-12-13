@@ -41,6 +41,7 @@
       <nav>
         <button class="nav-link active" data-view="library"><span>▦</span> Het Archief</button>
         <button class="nav-link" data-view="radio"><span>◉</span> Archief Radio <i class="live-dot"></i></button>
+        <button class="nav-link" data-view="watchroom"><span>▣</span> Watchroom <i class="live-dot"></i></button>
         <button class="nav-link" data-view="people"><span>♙</span> Gebruikers</button>
         <button class="nav-link" data-view="playlists"><span>♫</span> Playlists</button>
         <button class="nav-link" data-view="map"><span>&#9992;</span> Kaart</button>
@@ -81,6 +82,50 @@
         <div class="search-wrap"><span>⌕</span><input id="song-search" type="search" placeholder="Zoek een nummer..."></div>
         <p id="library-status" class="status">Muziekbibliotheek laden...</p>
         <div id="song-list" class="song-list"></div>
+      </section>
+
+      <section id="watchroom-view" class="view hidden">
+        <div class="hero watchroom-hero">
+          <div>
+            <p class="eyebrow">ÉÉN VIDEO. DE HELE COMMUNITY.</p>
+            <h1>Archief Watchroom</h1>
+            <p class="muted">Plak een YouTube-link of directe MP4-link en kijk samen.</p>
+            <span class="live-pill"><i class="live-dot"></i> <span id="watchroom-online">0 online</span></span>
+          </div>
+          <div class="hero-orb">▷</div>
+        </div>
+        <div class="watchroom-layout">
+          <div class="panel watchroom-main-panel">
+            <div class="section-heading compact">
+              <div><p class="eyebrow">NU AAN HET SPELEN</p><h2 id="watchroom-current-title">Nog geen video</h2></div>
+              <span class="vote-icon">◉</span>
+            </div>
+            <p id="watchroom-current-source" class="tiny muted">Voeg een YouTube- of MP4-link toe.</p>
+            <div id="watchroom-player-stage" class="watchroom-player-stage"><div id="watchroom-player" class="watchroom-player-placeholder">Wachten op video…</div></div>
+            <div class="watchroom-controls">
+              <button id="watchroom-sound" class="secondary" type="button">Geluid aan</button>
+              <button id="watchroom-skip" class="primary" type="button">⏭ Stem om over te slaan</button>
+            </div>
+            <p id="watchroom-skip-count" class="tiny muted">0 stemmen</p>
+            <p id="watchroom-status" class="status" role="status">Watchroom maakt verbinding…</p>
+            <p class="tiny muted">Pauzeren en doorspoelen zijn uitgeschakeld. Volume is alleen lokaal. De gezamenlijke afspeeltijd wordt automatisch gesynchroniseerd.</p>
+          </div>
+          <div class="watchroom-side">
+            <div class="panel">
+              <p class="eyebrow">VIDEO TOEVOEGEN</p>
+              <h2>Gooi een link in de wachtrij</h2>
+              <form id="watchroom-add-form" class="watchroom-add-form">
+                <input id="watchroom-url" type="url" required maxlength="2000" placeholder="https://youtu.be/... of https://.../video.mp4">
+                <button id="watchroom-add" class="primary" type="submit">＋ Toevoegen</button>
+              </form>
+              <p class="tiny muted">YouTube en directe MP4-links. Video's worden niet naar Het Archief geüpload.</p>
+            </div>
+            <div class="panel">
+              <div class="section-heading compact"><div><p class="eyebrow">GEZAMENLIJKE WACHTRIJ</p><h2>Hierna</h2></div><span class="vote-icon">⇄</span></div>
+              <div id="watchroom-queue" class="watchroom-queue"></div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="radio-view" class="view hidden">
@@ -320,6 +365,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module" src="js/community-music.js"></script>
   <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/watchroom.js"></script>
   <script type="module" src="js/playlists.js"></script>
 <script type="module" src="js/map.js"></script>
 </body>
