@@ -5,6 +5,7 @@ create table if not exists public.watchroom_queue (
   provider text not null check (provider in ('youtube','mp4')),
   added_by uuid not null references auth.users(id) on delete cascade,
   created_at timestamptz not null default now(),
+  shuffle_order double precision not null default random(),
   status text not null default 'pending' check (status in ('pending','current','played'))
 );
 create index if not exists watchroom_queue_pending_idx on public.watchroom_queue(status, created_at);
@@ -96,7 +97,7 @@ begin
     from public.watchroom_state s
     left join public.watchroom_queue q on q.id=s.current_item_id
    where s.id=1;
-  select coalesce(jsonb_agg(to_jsonb(q) order by q.created_at), '[]'::jsonb)
+  select coalesce(jsonb_agg(to_jsonb(q) order by q.shuffle_order), '[]'::jsonb)
     into queue_rows from public.watchroom_queue q where q.status='pending';
   select count(*)::integer into online_total from public.watchroom_presence where last_seen > now()-interval '45 seconds';
   select count(*)::integer into vote_total from public.watchroom_votes v join public.watchroom_state s on s.current_item_id=v.item_id where s.id=1;
@@ -127,7 +128,7 @@ begin
   select count(*)::integer into vote_total from public.watchroom_votes where item_id=p_item_id;
   if vote_total >= needed then
     update public.watchroom_queue set status='played' where id=p_item_id;
-    select * into next_row from public.watchroom_queue where status='pending' order by random() limit 1;
+    select * into next_row from public.watchroom_queue where status='pending' order by shuffle_order limit 1;
     if next_row.id is not null then
       update public.watchroom_queue set status='current' where id=next_row.id;
     end if;
