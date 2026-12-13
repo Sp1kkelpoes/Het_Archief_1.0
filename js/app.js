@@ -92,16 +92,16 @@ function setChatOpen(open) {
 }
 
 function toggleChat() {
+  const navTab = $("chat-nav-toggle");
   const mobile = window.matchMedia("(max-width: 650px)").matches;
   const appElement = $("app");
   if (!appElement) return;
 
-  const navTab = $("chat-nav-toggle");
   const currentlyOpen = navTab
     ? navTab.getAttribute("aria-expanded") === "true"
-    : mobile
-      ? appElement.classList.contains("chat-open-mobile")
-      : !appElement.classList.contains("chat-collapsed");
+    : (mobile
+        ? appElement.classList.contains("chat-open-mobile")
+        : !appElement.classList.contains("chat-collapsed"));
 
   setChatOpen(!currentlyOpen);
 }
