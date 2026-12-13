@@ -889,3 +889,7 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 #profile-modal .crop-stage img{position:relative;z-index:0;transform-origin:center center;will-change:transform;max-width:none}
 #profile-modal .crop-stage .crop-grid{z-index:1}
 #profile-modal .crop-zoom-control input{width:100%;accent-color:#58c878}
+
+/* Clickable links in every chat message */
+.message-text a.gem-source-link{color:#8edca0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;overflow-wrap:anywhere;cursor:pointer}
+.message-text a.gem-source-link:hover{color:#c1ffd0}
