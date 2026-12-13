@@ -807,6 +807,8 @@ function safeTime(v){return new Date(v).toLocaleTimeString("nl-NL",{hour:"2-digi
 
 async function showPublicProfile(id) {
   if(!id)return;
+  openPublicProfileId=id;
+  await loadFriendData();
   const {data,error}=await supabase.from("profiles").select("id,username,bio,avatar_url,banner_url,updated_at").eq("id",id).maybeSingle();
   if(error||!data){toast("Profiel kon niet worden geladen.");return;}
   $("public-profile-avatar").src=data.avatar_url||fallbackAvatar;
@@ -936,6 +938,7 @@ async function loadMessages() {
 
 let peopleCache=[];
 let friendRows=[];
+let openPublicProfileId=null;
 
 async function loadFriendData() {
   const {data,error}=await supabase.from("friend_requests").select("id,sender_id,receiver_id,status,created_at").or("sender_id.eq."+user.id+",receiver_id.eq."+user.id).order("created_at",{ascending:false});
@@ -978,6 +981,7 @@ async function respondFriendRequest(id,status) {
   const {error}=await supabase.from("friend_requests").update({status,updated_at:new Date().toISOString()}).eq("id",id);
   if(error){toast("Verzoek bijwerken mislukt: "+error.message);return;}
   await loadFriendData();
+  if(openPublicProfileId) await updatePublicFriendButton(openPublicProfileId);
 }
 
 async function removeFriend(id) {
