@@ -165,12 +165,11 @@ revoke all on function public.watchroom_heartbeat() from public, anon;
 revoke all on function public.watchroom_add_video(text) from public, anon;
 revoke all on function public.watchroom_snapshot() from public, anon;
 revoke all on function public.watchroom_vote_skip(uuid) from public, anon;
-revoke all on function public.watchroom_advance_ended(uuid) from public, anon;
+revoke all on function public.watchroom_advance_ended(uuid) from public, anon, authenticated;
 grant execute on function public.watchroom_heartbeat() to authenticated;
 grant execute on function public.watchroom_add_video(text) to authenticated;
 grant execute on function public.watchroom_snapshot() to authenticated;
 grant execute on function public.watchroom_vote_skip(uuid) to authenticated;
-grant execute on function public.watchroom_advance_ended(uuid) to authenticated;
 
 do $$
 begin
