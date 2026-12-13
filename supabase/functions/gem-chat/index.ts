@@ -128,6 +128,7 @@ Deno.serve(async (req) => {
         },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+          tools: [{ googleSearch: {} }],
           contents: [{
             role: "user",
             parts: [{
@@ -154,12 +155,71 @@ Deno.serve(async (req) => {
       .map((part: any) => part.text || "")
       .join("")
       .trim();
+
     if (!answer) return json({ error: "GEM staart momenteel naar het complotbord. Probeer het opnieuw." }, 502);
 
-    // Database constraint is 1,500 characters. Keep a little margin for clean truncation.
-    const chars = Array.from(answer);
-    if (chars.length > 1450) answer = chars.slice(0, 1447).join("") + "…";
+    // Haal Google Search-bronnen uit de grounding metadata.
+    const grounding = result?.candidates?.[0]?.groundingMetadata || {};
+    const chunks = Array.isArray(grounding.groundingChunks)
+      ? grounding.groundingChunks
+      : [];
 
+    const entries: string[] = [];
+    const seenUrls = new Set<string>();
+
+    for (const chunk of chunks) {
+      const web = chunk?.web;
+      const uri = typeof web?.uri === "string" ? web.uri : "";
+
+      if (!/^https?:\/\//i.test(uri) || seenUrls.has(uri) || uri.length > 250) continue;
+
+      seenUrls.add(uri);
+
+      const title = String(web?.title || "Webbron")
+        .replace(/[\r\n]+/g, " ")
+        .slice(0, 65);
+
+      const entry = `[${entries.length + 1}] ${title} — ${uri}`;
+      const proposed = [...entries, entry];
+
+      if (Array.from(proposed.join("\n")).length <= 550) {
+        entries.push(entry);
+      }
+
+      if (entries.length >= 3) break;
+    }
+
+    // Voeg gebruikte Google-zoekopdrachten toe.
+    const queries = Array.isArray(grounding.webSearchQueries)
+      ? grounding.webSearchQueries
+      : [];
+
+    for (const query of queries.slice(0, 2)) {
+      const cleanQuery = String(query || "").trim().slice(0, 100);
+      if (!cleanQuery) continue;
+
+      const url = `https://www.google.com/search?q=${encodeURIComponent(cleanQuery)}`;
+      const entry = `Zoekopdracht: ${url}`;
+      const proposed = [...entries, entry];
+
+      if (Array.from(proposed.join("\n")).length <= 550) {
+        entries.push(entry);
+      }
+    }
+
+    // Houd het complete databasebericht onder de limiet van 1.500 tekens.
+    const appendix = entries.length
+      ? "\n\nBronnen en zoekopdrachten:\n" + entries.join("\n")
+      : "";
+
+    const maxAnswerLength = 1495 - Array.from(appendix).length;
+    const answerChars = Array.from(answer);
+
+    if (answerChars.length > maxAnswerLength) {
+      answer = answerChars.slice(0, maxAnswerLength - 1).join("") + "…";
+    }
+
+    answer += appendix;
     const { error: insertError } = await admin.from("messages").insert({
       user_id: user.id,
       content: answer,

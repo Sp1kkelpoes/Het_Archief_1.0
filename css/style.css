@@ -126,3 +126,30 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 #chat-counter.limit-reached{color:#ff8585}
 .gem-name{color:#9fc4ff!important;font-weight:800;font-size:11px;letter-spacing:.35px}
 .chat-message:has(.gem-name) .message-text{color:#e0e5f4}
+
+/* GEM Google Search status en bronvermeldingen */
+.gem-status{
+  color:#9fc4ff;
+  font-size:10px;
+  padding:9px 3px 2px;
+  min-height:25px;
+}
+.gem-status::after{
+  content:"";
+  display:inline-block;
+  width:18px;
+  animation:gem-dots 1.2s steps(4,end) infinite;
+}
+@keyframes gem-dots{
+  0%{content:""}
+  25%{content:"."}
+  50%{content:".."}
+  75%,100%{content:"..."}
+}
+.gem-source-link{
+  color:#9fc4ff;
+  text-decoration:underline;
+  text-underline-offset:2px;
+  overflow-wrap:anywhere;
+}
+.gem-source-link:hover{color:#c8dcff}

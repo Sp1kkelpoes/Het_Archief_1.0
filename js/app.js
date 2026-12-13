@@ -441,6 +441,15 @@ async function sendMessage(e) {
     const submit=$("chat-form").querySelector('button[type="submit"]');
     submit.disabled=true;
     submit.textContent="GEM denkt…";
+    let gemStatus=$("gem-status");
+    if(!gemStatus){
+      gemStatus=document.createElement("div");
+      gemStatus.id="gem-status";
+      gemStatus.className="gem-status";
+      gemStatus.setAttribute("role","status");
+      $("chat-form").append(gemStatus);
+    }
+    gemStatus.textContent="GEM doorzoekt het internet";
 
     try {
       // Sla de vraag eerst op als normaal chatbericht,
@@ -469,6 +478,7 @@ async function sendMessage(e) {
       toast(err?.message||"GEM kon niet antwoorden. Controleer de Supabase Edge Function en Gemini API-key.");
     } finally {
       gemBusy=false;
+      if(gemStatus)gemStatus.remove();
       submit.disabled=false;
       submit.textContent="Verstuur ↗";
     }
@@ -506,6 +516,48 @@ async function showPublicProfile(id) {
   $("public-profile-modal").classList.remove("hidden");
 }
 
+function appendMessageText(element, content, linkify=false) {
+  if(!linkify){
+    element.textContent=content;
+    return;
+  }
+
+  const pattern=/https?:\/\/[^\s<>"']+/g;
+  let lastIndex=0, match;
+
+  while((match=pattern.exec(content))!==null){
+    const raw=match[0];
+    const clean=raw.replace(/[.,!?;:)\]]+$/,"");
+
+    element.append(document.createTextNode(content.slice(lastIndex,match.index)));
+
+    if(clean){
+      try{
+        const url=new URL(clean);
+        if(url.protocol==="https:"||url.protocol==="http:"){
+          const link=document.createElement("a");
+          link.href=url.href;
+          link.textContent=clean;
+          link.target="_blank";
+          link.rel="noopener noreferrer";
+          link.className="gem-source-link";
+          element.append(link);
+          element.append(document.createTextNode(raw.slice(clean.length)));
+        }else{
+          element.append(document.createTextNode(raw));
+        }
+      }catch{
+        element.append(document.createTextNode(raw));
+      }
+    }else{
+      element.append(document.createTextNode(raw));
+    }
+
+    lastIndex=match.index+raw.length;
+  }
+
+  element.append(document.createTextNode(content.slice(lastIndex)));
+}
 function addMessage(m) {
   if(document.querySelector(`[data-message="${m.id}"]`))return;
   const wrap=document.createElement("div");
@@ -538,7 +590,7 @@ function addMessage(m) {
   if(m.content){
     const text=document.createElement("div");
     text.className="message-text";
-    text.textContent=m.content;
+    appendMessageText(text,m.content,!!m.is_gem);
     body.append(text);
   }
   if(m.image_url){
