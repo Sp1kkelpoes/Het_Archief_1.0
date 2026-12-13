@@ -326,8 +326,10 @@ async function saveProfile(e) {
 function updateProfileUI() {
   $("side-name").textContent = profile?.username || "Archiefgebruiker";
   $("top-name").textContent = profile?.username || "Profiel";
-  $("side-name").parentElement.querySelectorAll(".role-badge").forEach(node=>node.remove());
-  addRoleBadge($("side-name").parentElement,profile?.role);
+  $("side-name").querySelectorAll(".role-badge").forEach(node=>node.remove());
+  $("top-name").parentElement.querySelectorAll(".role-badge").forEach(node=>node.remove());
+  addRoleBadge($("side-name"),profile?.role);
+  addRoleBadge($("top-name").parentElement,profile?.role);
   $("admin-nav")?.classList.toggle("hidden",!isAdmin());
   setAvatar(profile?.avatar_url);
 }
