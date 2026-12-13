@@ -568,3 +568,68 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
     padding: 0 !important;
   }
 }
+/* Chatknop: vast ballonnetje met statusbolletje */
+.chat-nav-link {
+  display: inline-flex !important;
+  position: relative !important;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  max-width: 42px !important;
+  height: 38px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 0 !important;
+  font-size: 0 !important;
+  overflow: visible !important;
+}
+
+.chat-nav-link .chat-nav-label,
+.chat-nav-link .chat-nav-state,
+.chat-nav-link .chat-nav-arrow {
+  display: none !important;
+}
+
+.chat-nav-link .chat-nav-icon {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  margin: 0 !important;
+}
+
+.chat-nav-link .chat-nav-icon svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+}
+
+.chat-nav-link::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  right: 5px;
+  bottom: 5px;
+  border-radius: 50%;
+  background: #858b87;
+  border: 2px solid #101812;
+  opacity: 1 !important;
+}
+
+.chat-nav-link.chat-is-open::after {
+  background: #65ed91;
+}
+
+@media (max-width: 650px) {
+  .sidebar nav .chat-nav-link {
+    flex: 0 0 42px !important;
+    width: 42px !important;
+    min-width: 42px !important;
+    max-width: 42px !important;
+    height: 38px !important;
+    padding: 0 !important;
+  }
+}
