@@ -1,6 +1,6 @@
 const $w = id => document.getElementById(id);
 let client = null, activeItemId = null, ytPlayer = null, ytReady = false, ytReadyPromise = null;
-let snapshotTimer = null, heartbeatTimer = null, syncTimer = null, countdownTimer = null, realtime = null;
+let snapshotTimer = null, heartbeatTimer = null, syncTimer = null, countdownTimer = null, ytCountdownTimer = null, realtime = null;
 let currentSnapshot = null, muted = true, busy = false, localVolume = 0.7;
 
 function loadYouTubeApi() {
@@ -142,6 +142,8 @@ function stopPlayer() {
   if (ytPlayer?.destroy) {
     try { ytPlayer.destroy(); } catch {}
   }
+  if (ytCountdownTimer) clearInterval(ytCountdownTimer);
+  ytCountdownTimer = null;
   ytPlayer = null;
   const stage = $w("watchroom-player-stage");
   if (stage) stage.innerHTML = '<div id="watchroom-player" class="watchroom-player-placeholder">Wachten op video…</div>';
@@ -184,6 +186,20 @@ async function startPlayer(item, offset) {
           event.target.setVolume(Math.round(localVolume * 100));
           if (muted) event.target.mute(); else event.target.unMute();
           event.target.playVideo();
+          if (ytCountdownTimer) clearInterval(ytCountdownTimer);
+          ytCountdownTimer = setInterval(() => {
+            if (!ytPlayer || activeItemId !== item.id) return;
+            try {
+              const duration = Number(ytPlayer.getDuration());
+              const current = Number(ytPlayer.getCurrentTime());
+              const display = $w("watchroom-remaining-time");
+              const fill = $w("watchroom-time-fill");
+              if (Number.isFinite(duration) && duration > 0 && Number.isFinite(current)) {
+                display.textContent = "Nog " + formatTime(Math.max(0, duration - current));
+                if (fill) fill.style.width = Math.min(100, Math.max(0, current / duration * 100)) + "%";
+              }
+            } catch (error) { /* YouTube levert soms pas na het laden tijdinformatie. */ }
+          }, 500);
           updateRemainingTime();
         },
         onStateChange: event => {
