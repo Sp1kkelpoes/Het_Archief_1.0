@@ -1045,3 +1045,16 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
   .app:not(.chat-collapsed)>.chat-panel { grid-column:2; width:100%; min-width:0; }
   .main { padding-left:clamp(14px,2.2vw,24px); padding-right:clamp(14px,2.2vw,24px); }
 }
+
+
+/* KLIPY GIF picker */
+.chat-gif-open{height:31px;min-width:42px;padding:5px 9px;font-size:10px;font-weight:800}.gif-profile-open{width:100%;margin-top:7px}
+.klipy-gif-card{width:min(760px,calc(100vw - 28px));max-width:760px;max-height:min(86dvh,900px);display:flex;flex-direction:column;gap:12px;padding:20px;overflow:hidden}
+.klipy-gif-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.klipy-gif-heading h2{margin:0}.klipy-gif-heading .modal-close{position:static}
+#klipy-gif-search{width:100%;padding:12px 14px;border:1px solid #354b3a;border-radius:10px;background:#0d160f;color:#f1fff4;font:inherit;outline:none}
+.klipy-gif-tabs{display:flex;align-items:center;justify-content:space-between;gap:10px}.klipy-gif-tabs button.active{border-color:#69bd7d;color:#b8f5c5}
+.klipy-gif-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;overflow:auto;min-height:180px;overscroll-behavior:contain}
+.klipy-gif-item{position:relative;min-width:0;aspect-ratio:1.15;border:1px solid #293d2e;border-radius:9px;overflow:hidden;background:#0b100c;padding:0;cursor:pointer}
+.klipy-gif-item img{width:100%;height:100%;display:block;object-fit:cover}.klipy-gif-item:hover{border-color:#75ce89;transform:translateY(-1px)}
+.klipy-gif-attribution{margin:0;text-align:center;color:#8da795;font-size:10px}body.klipy-picker-open{overflow:hidden}
+@media(max-width:650px){#klipy-gif-modal{position:fixed;inset:0;z-index:12000;display:flex;align-items:stretch;justify-content:stretch;padding:0}#klipy-gif-modal.hidden{display:none!important}#klipy-gif-modal .klipy-gif-card{width:100%;height:100dvh;max-height:100dvh;max-width:none;border:0;border-radius:0;padding:calc(14px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));gap:12px}.klipy-gif-results{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-height:0;flex:1}.klipy-gif-heading h2{font-size:20px}}
