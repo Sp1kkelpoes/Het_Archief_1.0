@@ -711,7 +711,7 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .profile-tags{margin:0}
 @media(max-width:1100px){
   .personal-player{left:210px;right:18px;grid-template-columns:42px minmax(90px,1fr) auto minmax(100px,1.2fr) 28px}
-  .personal-player.is-collapsed{grid-template-columns:38px minmax(90px,1fr) auto 28px}
+  .personal-player.is-collapsed{grid-template-columns:38px minmax(90px,1fr) auto 28px 28px}
   .personal-volume{display:none}
 }
 @media(max-width:900px){
@@ -777,8 +777,8 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .profile-crop-banner{height:auto;aspect-ratio:3.2;min-height:0;max-height:none}
 
 /* Persoonlijke speler: correcte grid, geen ongewenste dekking en echte verbergknop */
-.personal-player{grid-template-columns:48px minmax(100px,1fr) auto minmax(120px,1.3fr) 100px 28px;position:sticky;z-index:3}
-.personal-player.is-collapsed{grid-template-columns:42px minmax(100px,1fr) auto 28px}
+.personal-player{grid-template-columns:48px minmax(100px,1fr) auto minmax(120px,1.3fr) 100px 28px 28px;position:sticky;z-index:3}
+.personal-player.is-collapsed{grid-template-columns:42px minmax(100px,1fr) auto 28px 28px}
 .personal-player.is-hidden{display:none!important}
 .personal-player-hide{width:28px;height:28px;border:1px solid var(--line);border-radius:8px;background:#1a2a1e;color:#dce8df;font-size:19px;line-height:1;cursor:pointer}
 .personal-player-show{position:fixed;left:230px;bottom:14px;z-index:30;padding:10px 14px;border:1px solid #42634a;border-radius:12px;background:#142319;color:#dfffe7;box-shadow:0 6px 24px #0008;font-weight:800;cursor:pointer}
@@ -788,12 +788,12 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .personal-art.has-cover>span{display:none}
 .personal-art.has-cover .equalizer{z-index:1;background:#0005;padding:2px 5px;border-radius:5px}
 @media(max-width:1100px){
-  .personal-player{grid-template-columns:42px minmax(90px,1fr) auto minmax(100px,1.2fr) 28px}
+  .personal-player{grid-template-columns:42px minmax(90px,1fr) auto minmax(100px,1.2fr) 28px 28px}
   .personal-player.is-collapsed{grid-template-columns:38px minmax(90px,1fr) auto 28px}
   .personal-volume{display:none}
 }
 @media(max-width:650px){
-  .personal-player,.personal-player.is-collapsed{grid-template-columns:38px minmax(0,1fr) auto 28px;left:8px;right:8px;bottom:8px}
+  .personal-player,.personal-player.is-collapsed{grid-template-columns:38px minmax(0,1fr) auto 28px 28px;left:8px;right:8px;bottom:8px}
   .personal-player .personal-timeline{grid-column:1/-1;grid-row:2}
   .personal-player-show{left:8px;bottom:8px}
 }
@@ -811,3 +811,6 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
  .community-music-actions button{flex:1}
  .community-cover-status{text-align:left}
 }
+
+.personal-player.is-collapsed .personal-player-hide{display:none}
+@media(max-width:650px){.personal-player.is-collapsed{grid-template-columns:38px minmax(0,1fr) auto 28px}}
