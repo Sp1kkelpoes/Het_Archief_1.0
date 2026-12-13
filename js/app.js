@@ -358,23 +358,37 @@ async function saveProfile(e) {
   let avatar_url=target?.avatar_url??profile?.avatar_url??null,banner_url=target?.banner_url??profile?.banner_url??null;
   let avatar_position=target?.avatar_position||profile?.avatar_position||"50% 50%",banner_position=target?.banner_position||profile?.banner_position||"50% 50%";
   const targetId=target?.id||user.id,file=$("profile-image").files[0];
-  if(file){
-    if(file.size>12*1024*1024)return $("profile-message").textContent="Profielfoto is groter dan 12 MB.";
-    if(!file.type.startsWith("image/"))return $("profile-message").textContent="Kies een geldige afbeelding.";
+  const avatarStage=$("avatar-preview").closest(".crop-stage");
+  const avatarCropChanged=Number($("avatar-crop-x").value)!==Number(avatarStage?.dataset.cropStartX??50)
+    ||Number($("avatar-crop-y").value)!==Number(avatarStage?.dataset.cropStartY??50)
+    ||Number($("avatar-crop-zoom").value)!==1;
+  if(file||(avatar_url&&avatarCropChanged)){
+    let cropFile;
+    try{cropFile=await loadProfileCropSource(file,avatar_url,"profile-avatar.webp");}
+    catch(error){return $("profile-message").textContent=error.message;}
+    if(cropFile.size>12*1024*1024)return $("profile-message").textContent="Profielfoto is groter dan 12 MB.";
+    if(!cropFile.type.startsWith("image/"))return $("profile-message").textContent="Kies een geldige afbeelding.";
     $("profile-message").textContent="Profielfoto wordt op hoge kwaliteit uitgesneden...";
-    let cropped;try{cropped=await createProfileCrop(file,1,$("avatar-crop-x").value,$("avatar-crop-y").value,Number($("avatar-crop-zoom").value),1024,1024);}catch(error){return $("profile-message").textContent=error.message;}
-    const path=targetId+"/"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_").replace(/\.[^.]+$/,"")+".webp";
+    let cropped;try{cropped=await createProfileCrop(cropFile,1,$("avatar-crop-x").value,$("avatar-crop-y").value,Number($("avatar-crop-zoom").value),1024,1024);}catch(error){return $("profile-message").textContent=error.message;}
+    const path=targetId+"/"+Date.now()+"-"+cropFile.name.replace(/[^a-zA-Z0-9._-]/g,"_").replace(/\.[^.]+$/,"")+".webp";
     const up=await supabase.storage.from("avatars").upload(path,cropped,{upsert:true,contentType:"image/webp",cacheControl:"31536000"});
     if(up.error)return $("profile-message").textContent=up.error.message;
     avatar_url=supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;avatar_position="50% 50%";
   }
   const bannerFile=$("profile-banner").files[0];
-  if(bannerFile){
-    if(bannerFile.size>20*1024*1024)return $("profile-message").textContent="Banner is groter than 20 MB.";
-    if(!["image/png","image/jpeg","image/webp"].includes(bannerFile.type))return $("profile-message").textContent="Banner moet PNG, JPG of WebP zijn.";
+  const bannerStage=$("banner-preview").closest(".crop-stage");
+  const bannerCropChanged=Number($("banner-crop-x").value)!==Number(bannerStage?.dataset.cropStartX??50)
+    ||Number($("banner-crop-y").value)!==Number(bannerStage?.dataset.cropStartY??50)
+    ||Number($("banner-crop-zoom").value)!==1;
+  if(bannerFile||(banner_url&&bannerCropChanged)){
+    let cropFile;
+    try{cropFile=await loadProfileCropSource(bannerFile,banner_url,"profile-banner.webp");}
+    catch(error){return $("profile-message").textContent=error.message;}
+    if(cropFile.size>20*1024*1024)return $("profile-message").textContent="Banner is groter dan 20 MB.";
+    if(!["image/png","image/jpeg","image/webp"].includes(cropFile.type))return $("profile-message").textContent="Banner moet PNG, JPG of WebP zijn.";
     $("profile-message").textContent="Banner wordt op hoge kwaliteit uitgesneden...";
-    let cropped;try{cropped=await createProfileCrop(bannerFile,3.2,$("banner-crop-x").value,$("banner-crop-y").value,Number($("banner-crop-zoom").value),1920,600);}catch(error){return $("profile-message").textContent=error.message;}
-    const path=targetId+"/"+Date.now()+"-"+bannerFile.name.replace(/[^a-zA-Z0-9._-]/g,"_").replace(/\.[^.]+$/,"")+".webp";
+    let cropped;try{cropped=await createProfileCrop(cropFile,3.2,$("banner-crop-x").value,$("banner-crop-y").value,Number($("banner-crop-zoom").value),1920,600);}catch(error){return $("profile-message").textContent=error.message;}
+    const path=targetId+"/"+Date.now()+"-"+cropFile.name.replace(/[^a-zA-Z0-9._-]/g,"_").replace(/\.[^.]+$/,"")+".webp";
     const up=await supabase.storage.from("profile-banners").upload(path,cropped,{upsert:true,contentType:"image/webp",cacheControl:"31536000"});
     if(up.error)return $("profile-message").textContent=up.error.message;
     banner_url=supabase.storage.from("profile-banners").getPublicUrl(path).data.publicUrl;banner_position="50% 50%";
@@ -1047,7 +1061,7 @@ function addMessage(m) {
   if(m.content){
     const text=document.createElement("div");
     text.className="message-text";
-    appendMessageText(text,m.content,!!m.is_gem);
+    appendMessageText(text,m.content,true);
     body.append(text);
   }
   if(m.image_url){
@@ -1124,6 +1138,7 @@ function bindCropPreview(prefix,initial="50% 50%"){
   x.value=Math.max(0,Math.min(100,parts[0]));y.value=Math.max(0,Math.min(100,parts[1]));
   const output=zoom.parentElement.querySelector("output");
   const stage=preview.closest(".crop-stage");
+  if(stage){stage.dataset.cropStartX=String(x.value);stage.dataset.cropStartY=String(y.value);}
   const update=()=>{
     const box=stage?.getBoundingClientRect();
     const factor=Number(zoom.value)||1;
@@ -1160,6 +1175,14 @@ function bindCropPreview(prefix,initial="50% 50%"){
   stage.addEventListener("lostpointercapture",stop);
   preview.addEventListener("load",update);
   update();
+}
+async function loadProfileCropSource(file,url,name){
+  if(file)return file;
+  if(!url)throw new Error("Er is geen bestaande afbeelding om bij te snijden.");
+  const response=await fetch(url,{mode:"cors",cache:"no-store"});
+  if(!response.ok)throw new Error("Bestaande afbeelding kon niet worden geladen voor het bijsnijden.");
+  const blob=await response.blob();
+  return new File([blob],name,{type:blob.type||"image/webp",lastModified:Date.now()});
 }
 async function createProfileCrop(file,aspect,focusX,focusY,zoom,outWidth,outHeight){
   const objectUrl=URL.createObjectURL(file);
