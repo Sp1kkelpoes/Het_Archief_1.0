@@ -14,9 +14,12 @@ let radioMuted = false, radioNormalVolume = 0.8, watchroomActive = false;
 let radioServerOffsetMs = 0, radioSyncTimer = null, radioLoadSequence = 0;
 
 function updateRadioVolume() {
-  // Watchroom en persoonlijke muziek dempen de radio uitsluitend lokaal.
-  radioAudio.volume = (watchroomActive || radioMuted || !personalAudio.paused) ? 0 : radioNormalVolume;
-  $("radio-play").textContent = (!watchroomActive && !radioMuted && personalAudio.paused && !radioAudio.paused) ? "Ⅱ" : "▶";
+  // Demp beide achtergrondspelers lokaal in de Watchroom. De streams blijven doorlopen.
+  const silenceRadio = watchroomActive || radioMuted || !personalAudio.paused;
+  radioAudio.volume = radioNormalVolume;
+  radioAudio.muted = silenceRadio;
+  personalAudio.muted = watchroomActive;
+  $("radio-play").textContent = (!silenceRadio && !radioAudio.paused) ? "Ⅱ" : "▶";
 }
 
 const gemAvatar = "data:image/svg+xml," + encodeURIComponent(
