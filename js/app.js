@@ -1616,7 +1616,6 @@ function subscribe() {
     .on("postgres_changes",{event:"*",schema:"public",table:"friend_requests"},()=>{loadFriendData();})
     .on("postgres_changes",{event:"*",schema:"public",table:"user_follows"},()=>{if(openPublicProfileId)loadPublicFollowData(openPublicProfileId);})
     .subscribe();
-    window.dispatchEvent(new Event("archive:ready"));
 
   if(presenceChannel)supabase.removeChannel(presenceChannel);
   presenceChannel=supabase.channel("archive-presence",{config:{presence:{key:user.id}}});
@@ -1685,8 +1684,11 @@ supabase.auth.onAuthStateChange((event,session)=>{
     $("password-modal").classList.remove("hidden");
   }
   user=session?.user||null;
-  if(user)start();
-  else {
+  if(user) {
+    // Supabase auth callbacks run while the auth lock is held. Defer start(),
+    // because it calls getSession() and other Supabase methods.
+    setTimeout(() => start(), 0);
+  } else {
     siteAdmissionGranted = false;
     if(admissionInterval){clearInterval(admissionInterval);admissionInterval=null;}
     if(channel)supabase.removeChannel(channel);
