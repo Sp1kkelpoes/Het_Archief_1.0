@@ -53,11 +53,11 @@ function showAuth() {
 
 function setView(view) {
   currentView = view;
-  ["library", "radio", "people", "playlists", "map"].forEach(name => {
+  ["library", "radio", "people", "playlists", "map", "community-music"].forEach(name => {
     const section = $(`${name}-view`);
     if (section) section.classList.toggle("hidden", name !== view);
   });
-  $("page-label").textContent = ({library:"MUZIEK",radio:"ARCHIEF RADIO",people:"GEBRUIKERS",playlists:"PLAYLISTS",map:"KAART"})[view] || "HET ARCHIEF";
+  $("page-label").textContent = ({library:"MUZIEK",radio:"ARCHIEF RADIO",people:"GEBRUIKERS",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK"})[view] || "HET ARCHIEF";
   document.querySelectorAll(".nav-link[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   if (view === "people") loadPeople();
   if (view === "playlists") window.ArchivePlaylists?.load();
@@ -275,6 +275,8 @@ async function loadLibrary() {
     $("library-status").textContent = "Muziek laden mislukt: " + e.message;
   }
 }
+
+window.addEventListener("archive:music-uploaded", () => loadLibrary());
 
 function renderSongs() {
   const q = $("song-search").value.toLowerCase(), list = $("song-list");

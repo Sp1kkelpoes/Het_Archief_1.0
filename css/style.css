@@ -529,3 +529,10 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
     display: none !important;
   }
 }
+/* Community muziek uploadpagina */
+.community-upload-panel { max-width: 680px; padding: 24px; }
+.community-upload-panel h2 { margin: 0 0 10px; }
+.community-upload-panel form { display: grid; gap: 12px; margin-top: 20px; }
+.community-upload-panel input[type="file"] { width: 100%; max-width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.community-upload-panel button { justify-self: start; }
+.community-upload-panel button:disabled { opacity: .55; cursor: wait; }
