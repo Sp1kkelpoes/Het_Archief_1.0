@@ -35,6 +35,17 @@
     </div>
   </div>
 
+  <div id="capacity-screen" class="capacity-screen hidden">
+    <div class="capacity-card">
+      <div class="capacity-symbol">◉</div>
+      <p class="eyebrow">HET ARCHIEF · TOEGANGSCONTROLE</p>
+      <h1>Even vol.</h1>
+      <p id="capacity-message" class="muted">Het Archief heeft op dit moment het maximale aantal actieve gebruikers bereikt.</p>
+      <button id="capacity-retry" class="primary" type="button">Opnieuw proberen</button>
+      <p class="tiny muted">Je account en gegevens blijven gewoon behouden. Je hoeft geen nieuw account te maken.</p>
+    </div>
+  </div>
+
   <div id="app" class="app hidden chat-collapsed">
     <aside class="sidebar">
       <a class="brand" href="#"><span class="brand-mark small">◉</span><span>Het Archief</span></a>
@@ -366,6 +377,7 @@
   </div>
 
   <div id="toast" class="toast"></div>
+  <script>document.addEventListener("DOMContentLoaded",()=>document.getElementById("capacity-retry")?.addEventListener("click",()=>location.reload()));</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
