@@ -353,6 +353,7 @@
         <textarea id="chat-input" rows="2" maxlength="1500" placeholder="Stuur een bericht..."></textarea>
         <div class="chat-input-meta"><span id="chat-hint">Tip: typ <strong>@</strong> om iemand te taggen of <strong>@gem</strong> voor GEM.</span><span id="chat-counter">0 / 1500</span></div>
         <div class="chat-tools">
+          <button id="chat-gif-open" class="secondary chat-gif-open" type="button" title="GIF zoeken">GIF</button>
           <label class="upload-button" title="Afbeelding toevoegen">＋<input id="chat-image" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
           <span id="image-name" class="tiny muted"></span>
           <button class="send-button" type="submit">Verstuur ↗</button>
@@ -368,11 +369,13 @@
       <label>Gebruikersnaam<input id="profile-name" maxlength="24" required placeholder="Jouw naam"></label>
       <label>Bio<textarea id="profile-bio" maxlength="240" rows="4" placeholder="Vertel iets over jezelf..."></textarea></label>
       <label>Profielfoto (PNG, JPG, WebP of geanimeerde GIF) <input id="profile-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+      <button id="avatar-gif-open" class="secondary gif-profile-open" type="button">GIF zoeken voor profielfoto</button>
       <div class="crop-editor">
         <div class="crop-editor-heading"><strong>Profielfoto uitsnede</strong><span>Vierkant · sleep de foto</span></div>
         <div class="crop-stage crop-stage-avatar"><img id="avatar-preview" src="" alt="Voorbeeld profielfoto uitsnede"><div class="crop-grid"></div></div>
         <p class="crop-drag-hint">Sleep horizontaal en verticaal om de uitsnede te verplaatsen.</p><label class="crop-zoom-control">In-/uitzoomen <input id="avatar-crop-zoom" type="range" min="0.25" max="3" step="0.05" value="1"><output>1.0×</output></label></div>
       <label>Profielbanner <input id="profile-banner" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+      <button id="banner-gif-open" class="secondary gif-profile-open" type="button">GIF zoeken voor banner</button>
       <div class="crop-editor">
         <div class="crop-editor-heading"><strong>Banner uitsnede</strong><span>Brede banner · sleep de foto</span></div>
         <div class="crop-stage crop-stage-banner"><img id="banner-preview" src="" alt="Voorbeeld banner uitsnede"><div class="crop-grid"></div></div>
@@ -423,6 +426,15 @@
     </div>
   </div>
 
+  <div id="klipy-gif-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="klipy-gif-title">
+    <section class="modal-card klipy-gif-card">
+      <div class="klipy-gif-heading"><div><p class="eyebrow">GIF-ZOEKER</p><h2 id="klipy-gif-title">Zoek een GIF</h2></div><button id="klipy-gif-close" class="modal-close" type="button" aria-label="Sluiten">×</button></div>
+      <input id="klipy-gif-search" type="search" maxlength="100" placeholder="Search KLIPY" autocomplete="off">
+      <div class="klipy-gif-tabs"><button id="klipy-gif-trending" class="secondary active" type="button">Trending</button><span id="klipy-gif-status" class="tiny muted" role="status">GIFs laden...</span></div>
+      <div id="klipy-gif-results" class="klipy-gif-results"></div>
+      <p class="klipy-gif-attribution">Powered by <strong>KLIPY</strong></p>
+    </section>
+  </div>
   <div id="toast" class="toast"></div>
   <script>document.addEventListener("DOMContentLoaded",()=>document.getElementById("capacity-retry")?.addEventListener("click",()=>location.reload()));</script>
   <script src="js/i18n.js?v=english-default-2"></script>
@@ -430,6 +442,7 @@
   <script src="js/config.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module" src="js/community-music.js"></script>
+  <script type="module" src="js/klipy-gifs.js?v=1"></script>
   <script type="module" src="js/app.js?v=full-name-mentions-35"></script>
   <script type="module" src="js/watchroom.js?v=audio-tabs-1"></script>
   <script type="module" src="js/playlists.js"></script>
