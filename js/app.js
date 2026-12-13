@@ -1101,7 +1101,7 @@ function bindCropPreview(prefix,initial="50% 50%"){
   x.oninput=update;y.oninput=update;update();
   if(!preview.dataset.dragBound){preview.dataset.dragBound="true";let dragging=false,lastX=0,lastY=0;
     preview.addEventListener("pointerdown",event=>{dragging=true;lastX=event.clientX;lastY=event.clientY;preview.setPointerCapture?.(event.pointerId);preview.classList.add("is-cropping");});
-    preview.addEventListener("pointermove",event=>{if(!dragging)return;const rect=preview.getBoundingClientRect();const sx=180/Math.max(80,rect.width),sy=180/Math.max(80,rect.height);x.value=String(Math.max(0,Math.min(100,Number(x.value)-(event.clientX-lastX)*sx)));y.value=String(Math.max(0,Math.min(100,Number(y.value)-(event.clientY-lastY)*sy)));lastX=event.clientX;lastY=event.clientY;update();});
+    preview.addEventListener("pointermove",event=>{if(!dragging)return;const rect=preview.getBoundingClientRect();const sx=180/Math.max(80,rect.width),sy=180/Math.max(80,rect.height);x.value=String(Math.max(0,Math.min(100,Number(x.value)+(event.clientX-lastX)*sx)));y.value=String(Math.max(0,Math.min(100,Number(y.value)+(event.clientY-lastY)*sy)));lastX=event.clientX;lastY=event.clientY;update();});
     const stop=()=>{dragging=false;preview.classList.remove("is-cropping");};preview.addEventListener("pointerup",stop);preview.addEventListener("pointercancel",stop);preview.addEventListener("lostpointercapture",stop);
   }
 }
