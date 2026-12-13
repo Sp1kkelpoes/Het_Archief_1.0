@@ -461,12 +461,12 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
     display: flex !important;
     flex: 1 1 auto !important;
     min-width: 0 !important;
-    justify-content: flex-end !important;
+    justify-content: flex-start !important;
     gap: 2px !important;
   }
 
   .sidebar nav .chat-nav-link {
-    order: -1 !important;
+    order: 999 !important;
     display: inline-flex !important;
     flex: 0 0 38px !important;
     width: 38px !important;
