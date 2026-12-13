@@ -1122,7 +1122,8 @@ function bindCropPreview(prefix,initial="50% 50%"){
   if(!x||!y||!zoom||!preview)return;
   const parts=initial.split(/\s+/).map(v=>parseFloat(v)||50);
   x.value=parts[0];y.value=parts[1];
-  const update=()=>{preview.style.objectPosition=cropPosition(x.value,y.value);preview.style.transform="scale("+zoom.value+")";};
+  const output=zoom.parentElement.querySelector("output");
+  const update=()=>{preview.style.objectPosition=cropPosition(x.value,y.value);preview.style.transform="scale("+zoom.value+")";if(output)output.textContent=Number(zoom.value).toFixed(2)+"×";};
   x.oninput=update;y.oninput=update;zoom.oninput=update;update();
   const stage=preview.closest(".crop-stage");
   if(!stage||stage.dataset.dragBound)return;
