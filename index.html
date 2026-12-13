@@ -295,7 +295,7 @@
     <div><p class="eyebrow">MUZIEKBIBLIOTHEEK</p><h2>Nummers beheren</h2></div>
     <button id="community-music-refresh" class="secondary" type="button">↻ Vernieuwen</button>
   </div>
-  <p class="tiny muted">Pas de titel aan zonder de bestandsextensie. De originele audiobestanden blijven ongewijzigd.</p>
+  <p class="tiny muted">Iedereen kan de titel en cover van elk nummer aanpassen. Covers mogen JPG, PNG, WebP of GIF zijn. Geanimeerde GIF-covers blijven bewegen in de speler.</p>
   <div class="search-wrap community-music-search"><span>⌕</span><input id="community-music-search" type="search" placeholder="Zoek een nummer om de naam te wijzigen..." aria-label="Zoek nummers om de naam te wijzigen"></div>
   <div id="community-music-list" class="community-music-list" aria-live="polite"></div>
 </section>
@@ -322,7 +322,7 @@
       </section>
 
       <section class="personal-player" id="personal-player">
-        <div class="personal-art" id="personal-art"><span>♫</span><div class="equalizer"><i></i><i></i><i></i><i></i></div></div>
+        <div class="personal-art" id="personal-art"><img id="personal-art-cover" class="personal-art-cover hidden" alt=""><span>♫</span><div class="equalizer"><i></i><i></i><i></i><i></i></div></div>
         <div class="personal-meta"><strong id="personal-title">Kies een nummer</strong><small id="personal-subtitle">Persoonlijke speler</small></div>
         <div class="personal-main-controls">
           <button id="personal-prev" title="Vorig nummer">⏮</button>
@@ -336,8 +336,10 @@
         </div>
         <div class="personal-volume"><span>🔊</span><input id="personal-volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
         <button id="personal-player-toggle" class="personal-player-toggle" type="button" aria-expanded="false" aria-controls="personal-player" aria-label="Speler uitklappen">⌃</button>
+        <button id="personal-player-hide" class="personal-player-hide" type="button" aria-label="Speler verbergen" title="Speler verbergen">×</button>
         <audio id="personal-audio" preload="metadata"></audio>
       </section>
+      <button id="personal-player-show" class="personal-player-show hidden" type="button" aria-label="Muziekspeler tonen">♫ Speler tonen</button>
     </main>
 
     <aside class="chat-panel">
