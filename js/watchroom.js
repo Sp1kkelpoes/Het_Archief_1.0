@@ -216,13 +216,16 @@ async function startPlayer(item, offset) {
     if (activeItemId !== item.id) return;
     ytPlayer = new window.YT.Player("watchroom-player", {
       videoId: id,
-      playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, start: Math.floor(offset), mute: !canPlayWatchroomAudio() || muted },
+      playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, mute: !canPlayWatchroomAudio() || muted },
       events: {
         onReady: event => {
           const iframe = event.target.getIframe?.();
           if (iframe) { iframe.style.pointerEvents = "none"; iframe.setAttribute("tabindex", "-1"); }
           event.target.setVolume(Math.round(localVolume * 100));
           if (muted || !canPlayWatchroomAudio()) event.target.mute(); else event.target.unMute();
+          // Apply the shared playback offset after the iframe is ready. The
+          // playerVars start option is unreliable when the iframe is recreated.
+          if (Number.isFinite(offset) && offset > 1) event.target.seekTo(offset, true);
           event.target.playVideo();
           if (ytCountdownTimer) clearInterval(ytCountdownTimer);
           ytCountdownTimer = setInterval(() => {
@@ -353,8 +356,10 @@ function startSync() {
       video.play().catch(() => {});
     }
     if (ytPlayer?.getCurrentTime && ytPlayer.getPlayerState?.() === window.YT?.PlayerState?.PLAYING) {
-      const drift = Math.abs(ytPlayer.getCurrentTime() - target);
-      if (drift > 5) ytPlayer.seekTo(target, true);
+      const current = Number(ytPlayer.getCurrentTime());
+      // Never seek backwards during normal playback: doing so can make a
+      // YouTube embed replay the opening seconds on every sync cycle.
+      if (Number.isFinite(current) && target > current + 8) ytPlayer.seekTo(target, true);
     }
   }, 6000);
 }
