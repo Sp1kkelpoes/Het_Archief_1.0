@@ -44,8 +44,9 @@ end $$;
 create or replace function public.archive_admin_radio_skip(p_expected_round_id uuid)
 returns text
 language plpgsql security definer set search_path = '' as $$
-declare st public.radio_state%rowtype;
-declare next_path text;
+declare
+  st public.radio_state%rowtype;
+  next_path text;
 begin
   if not public.archive_is_admin() then raise exception 'Alleen admins kunnen de gezamenlijke radio overslaan.'; end if;
   select * into st from public.radio_state where id=1 for update;
@@ -62,8 +63,9 @@ end $$;
 create or replace function public.archive_admin_radio_reshuffle(p_available_tracks text[])
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare st public.radio_state%rowtype;
-declare available text[];
+declare
+  st public.radio_state%rowtype;
+  available text[];
 begin
   if not public.archive_is_admin() then raise exception 'Alleen admins kunnen de shuffle opnieuw randomizen.'; end if;
   select * into st from public.radio_state where id=1 for update;
@@ -84,9 +86,10 @@ create or replace function public.archive_admin_radio_force_next(
   p_available_tracks text[]
 ) returns text
 language plpgsql security definer set search_path = '' as $$
-declare st public.radio_state%rowtype;
-declare available boolean;
-declare min_order bigint;
+declare
+  st public.radio_state%rowtype;
+  available boolean;
+  min_order bigint;
 begin
   if not public.archive_is_admin() then raise exception 'Alleen admins kunnen een nummer verplicht als volgende instellen.'; end if;
   if p_track_path is null or p_track_path not like 'music/%' or length(p_track_path)>500
