@@ -375,8 +375,7 @@ async function saveProfile(e) {
   const targetId=target?.id||user.id,file=$("profile-image").files[0];
   // Controleer eerst of de naam al door iemand anders wordt gebruikt.
   // Zo voorkomen we een verwachte unique-index violation in PostgreSQL.
-  const escapedUsername=username.replace(/[\\%_]/g,"\\\\  const targetId=target?.id||user.id,file=$("profile-image").files[0];
-");
+  const escapedUsername=username.replace(/[\\%_]/g,"\\$&");
   const {data:usernameMatch,error:usernameCheckError}=await supabase
     .from("profiles")
     .select("id")
