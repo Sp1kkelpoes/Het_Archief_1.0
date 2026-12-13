@@ -86,6 +86,28 @@ function setStatus(message) {
   if (node) node.textContent = message;
 }
 
+/* Do not send protected Watchroom RPCs while the Supabase client is anon. */
+async function watchroomRpc(name, args) {
+  if (!client) return { data: null, error: { message: "Supabase-client ontbreekt." } };
+
+  let sessionResult = await client.auth.getSession();
+  let session = sessionResult.data?.session;
+
+  if (!session?.access_token) {
+    return { data: null, error: sessionResult.error || { message: "Geen ingelogde sessie; Watchroom wacht op login." } };
+  }
+
+  if (session.expires_at && session.expires_at <= Math.floor(Date.now() / 1000) + 60) {
+    sessionResult = await client.auth.refreshSession();
+    session = sessionResult.data?.session;
+    if (sessionResult.error || !session?.access_token) {
+      return { data: null, error: sessionResult.error || { message: "Supabase-sessie vernieuwen mislukt." } };
+    }
+  }
+
+  return client.rpc(name, args);
+}
+
 function renderQueue(queue = []) {
   const list = $w("watchroom-queue");
   if (!list) return;
@@ -117,7 +139,7 @@ function renderQueue(queue = []) {
 
 async function fetchSnapshot() {
   if (!client) return;
-  const { data, error } = await client.rpc("watchroom_snapshot");
+  const { data, error } = await watchroomRpc("watchroom_snapshot");
   if (error) {
     setStatus("Watchroom-database nog niet ingesteld. Voer eerst supabase-watchroom.sql uit in Supabase.");
     return;
@@ -245,13 +267,13 @@ function toggleFullscreen() {
 async function advanceEnded(itemId) {
   // Elke ingelogde kijker stemt automatisch wanneer de video natuurlijk eindigt.
   // Dezelfde gebruiker kan per video maar één stem uitbrengen.
-  const { error } = await client.rpc("watchroom_vote_skip", { p_item_id: itemId });
+  const { error } = await watchroomRpc("watchroom_vote_skip", { p_item_id: itemId });
   if (error) setStatus("Video automatisch afronden mislukt: " + error.message);
   else await fetchSnapshot();
 }
 
 async function heartbeat() {
-  const { error } = await client.rpc("watchroom_heartbeat");
+  const { error } = await watchroomRpc("watchroom_heartbeat");
   if (error) console.warn("Watchroom heartbeat:", error.message);
 }
 
@@ -264,7 +286,7 @@ async function addVideo(event) {
   busy = true;
   $w("watchroom-add").disabled = true;
   setStatus("Video toevoegen…");
-  const { error } = await client.rpc("watchroom_add_video", { p_url: url });
+  const { error } = await watchroomRpc("watchroom_add_video", { p_url: url });
   busy = false;
   $w("watchroom-add").disabled = false;
   if (error) {
@@ -280,7 +302,7 @@ async function voteSkip() {
   const item = currentSnapshot?.current?.item;
   if (!item) return;
   $w("watchroom-skip").disabled = true;
-  const { data, error } = await client.rpc("watchroom_vote_skip", { p_item_id: item.id });
+  const { data, error } = await watchroomRpc("watchroom_vote_skip", { p_item_id: item.id });
   $w("watchroom-skip").disabled = false;
   if (error) return setStatus(error.message);
   $w("watchroom-skip-count").textContent = data.votes + " / " + data.needed + " skips";
