@@ -908,9 +908,10 @@ async function sendMessage(e) {
     image_url=supabase.storage.from("chat-images").getPublicUrl(path).data.publicUrl;
   }
 
-  const {error}=await supabase.from("messages").insert({user_id:user.id,content:content||"",image_url});
+  const {error}=await supabase.from("messages").insert({user_id:user.id,content:content||"",image_url,reply_to_message_id:replyingToMessage?.id||null});
   if(error)return toast(error.message);
   $("chat-input").value="";
+  cancelReply();
   $("chat-image").value="";
   $("image-name").textContent="";
   updateChatCounter();
@@ -1034,6 +1035,47 @@ function appendMessageText(element, content, linkify=false) {
 
   element.append(document.createTextNode(content.slice(lastIndex)));
 }
+let replyingToMessage=null;
+function setReplyTarget(message){
+  replyingToMessage=message;
+  const bar=$("chat-replying");
+  if(!bar)return;
+  bar.classList.remove("hidden");
+  $("chat-replying-name").textContent=message.username||"Gebruiker";
+  $("chat-replying-text").textContent=(message.content||"Afbeelding").slice(0,120);
+  $("chat-input").focus();
+}
+function cancelReply(){
+  replyingToMessage=null;
+  $("chat-replying")?.classList.add("hidden");
+}
+$("chat-reply-cancel")?.addEventListener("click",cancelReply);
+function jumpToMessage(id){
+  const target=document.querySelector('[data-message="'+id+'"]');
+  if(!target){toast("Het oorspronkelijke bericht staat niet meer in de geladen chat.");return;}
+  target.scrollIntoView({behavior:"smooth",block:"center"});
+  target.classList.add("message-highlight");
+  setTimeout(()=>target.classList.remove("message-highlight"),2200);
+}
+async function loadReplyPreview(message,container){
+  if(!message.reply_to_message_id)return;
+  const {data,error}=await supabase.from("messages").select("id,content,user_id,image_url").eq("id",message.reply_to_message_id).maybeSingle();
+  if(error||!data){container.remove();return;}
+  const {data:author}=await supabase.from("profiles").select("username").eq("id",data.user_id).maybeSingle();
+  const preview=document.createElement("button");
+  preview.type="button";preview.className="message-reply-preview";
+  const label=document.createElement("strong");label.textContent="↳ "+(author?.username||"Gebruiker");
+  const snippet=document.createElement("span");snippet.textContent=(data.content||"Afbeelding").slice(0,110);
+  preview.append(label,snippet);
+  preview.addEventListener("click",()=>jumpToMessage(data.id));
+  container.replaceWith(preview);
+}
+async function deleteOwnMessage(messageId,wrap){
+  if(!confirm("Dit bericht definitief verwijderen?"))return;
+  const {error}=await supabase.from("messages").delete().eq("id",messageId).eq("user_id",user.id);
+  if(error){toast("Bericht verwijderen mislukt: "+error.message);return;}
+  wrap.remove();toast("Bericht verwijderd.");
+}
 function addMessage(m) {
   if(document.querySelector(`[data-message="${m.id}"]`))return;
   $("chat-messages").querySelector(".empty-state")?.remove();
@@ -1041,6 +1083,7 @@ function addMessage(m) {
   wrap.className="chat-message";
   wrap.dataset.message=m.id;
   wrap.dataset.userId=m.user_id||"";
+  wrap.dataset.messageId=m.id;
   const img=document.createElement("img");
   img.className="avatar";
   img.src=m.is_gem?gemAvatar:(m.profiles?.avatar_url||fallbackAvatar);
@@ -1066,7 +1109,22 @@ function addMessage(m) {
   const time=document.createElement("time");
   time.textContent=safeTime(m.created_at);
   top.append(time);
+  if(!m.is_gem){
+    const actions=document.createElement("div");actions.className="message-actions";
+    const reply=document.createElement("button");reply.type="button";reply.className="message-action";reply.textContent="↶";reply.title="Beantwoorden";reply.setAttribute("aria-label","Beantwoorden");
+    reply.addEventListener("click",()=>setReplyTarget({id:m.id,username:m.profiles?.username||"Gebruiker",content:m.content||"Afbeelding"}));
+    actions.append(reply);
+    if(user&&m.user_id===user.id){
+      const del=document.createElement("button");del.type="button";del.className="message-action message-delete";del.textContent="⌫";del.title="Bericht verwijderen";del.setAttribute("aria-label","Bericht verwijderen");
+      del.addEventListener("click",()=>deleteOwnMessage(m.id,wrap));actions.append(del);
+    }
+    top.append(actions);
+  }
   body.append(top);
+  if(m.reply_to_message_id){
+    const loading=document.createElement("span");loading.className="message-reply-loading";loading.textContent="Antwoord laden…";body.append(loading);
+    loadReplyPreview(m,loading);
+  }
   if(m.content){
     const text=document.createElement("div");
     text.className="message-text";
@@ -1106,7 +1164,7 @@ async function refreshChatProfile(userId){
 }
 
 async function loadMessages() {
-  const {data,error}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,is_gem,profiles(username,avatar_url,role,profile_tags,profile_tag_colors)").order("created_at",{ascending:false}).limit(100);
+  const {data,error}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,is_gem,reply_to_message_id,profiles(username,avatar_url,role,profile_tags,profile_tag_colors)").order("created_at",{ascending:false}).limit(100);
   if(error){
     console.error("Chat ophalen mislukt:",error);
     if(!$("chat-messages").querySelector(".chat-message")){
