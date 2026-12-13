@@ -954,7 +954,7 @@ async function showPublicProfile(id) {
   $("public-profile-id").textContent=data.public_id?"Accountcode: #"+data.public_id:"Accountcode wordt geladen...";
   $("public-profile-bio").textContent=data.bio||"Deze gebruiker heeft nog geen bio toegevoegd.";
   $("public-profile-tags").replaceChildren();addProfileTags($("public-profile-tags"),data.profile_tags,data.profile_tag_colors);
-  $("public-profile-date").textContent="Lid sinds: "+(data.joined_at?new Date(data.joined_at).toLocaleDateString("nl-NL"):"Onbekend");
+  $("public-profile-date").textContent="Lid sinds: "+(data.joined_at?new Date(data.joined_at).toLocaleString("nl-NL",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Onbekend");
   await updatePublicFriendButton(id);
   await loadPublicFollowData(id);
   $("public-profile-modal").classList.remove("hidden");
@@ -1020,7 +1020,7 @@ function appendMessageText(element, content, linkify=false) {
       }catch{element.append(document.createTextNode(raw));}
     }else{
       if(match[1])element.append(document.createTextNode(match[1]));
-      const mention=document.createElement("button");mention.type="button";mention.className="chat-mention chat-mention-link";mention.textContent=match[2];mention.title="Bekijk profiel";mention.addEventListener("click",()=>openMentionProfile(match[2].slice(1)));element.append(mention);
+      const mention=document.createElement("button");mention.type="button";mention.className="chat-mention chat-mention-link";mention.textContent=match[2];mention.title="Bekijk profiel";mention.setAttribute("aria-label","Open profiel van "+match[2].slice(1));mention.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openMentionProfile(match[2].slice(1));});element.append(mention);
     }
     lastIndex=match.index+match[0].length;
   }
@@ -1028,10 +1028,10 @@ function appendMessageText(element, content, linkify=false) {
 }
 let mentionCandidates=null, mentionCandidatesPromise=null, mentionMatches=[], mentionActiveIndex=0;
 async function openMentionProfile(username){
-  const people=await getMentionCandidates();
-  const match=people.find(person=>person.username.toLowerCase()===String(username).toLowerCase());
-  if(!match){toast("Gebruiker niet gevonden.");return;}
-  await showPublicProfile(match.id);
+  const {data,error}=await supabase.from("profiles").select("id").ilike("username",String(username)).maybeSingle();
+  if(error){console.warn("Profiel via chatmention openen:",error.message);toast("Profiel kon niet worden geopend.");return;}
+  if(!data?.id){toast("Gebruiker niet gevonden.");return;}
+  await showPublicProfile(data.id);
 }
 async function getMentionCandidates(){
   if(mentionCandidates)return mentionCandidates;
