@@ -1007,26 +1007,26 @@ let mentionCandidates=null, mentionCandidatesPromise=null, mentionMatches=[], me
 function appendMessageText(element, content, linkify=false) {
   if(!linkify){element.textContent=content;return;}
   const candidates=[...(mentionCandidates||[])].filter(p=>p.username&&p.id).sort((a,b)=>b.username.length-a.username.length);
-  const pattern=/https?:\\/\\/[^\\s<>"']+|@/g;
+  const pattern=/https?:\/\/[^\s<>"']+|@/g;
   let lastIndex=0,match;
   while((match=pattern.exec(content))!==null){
     const isUrl=match[0].startsWith("http"), at=match.index;
     let mention=null;
     if(!isUrl){
       const previous=content[at-1]||"";
-      if(previous&&!/[\\s([{]/.test(previous))continue;
+      if(previous&&!/[\s([{]/.test(previous))continue;
       const tail=content.slice(at+1);
       mention=candidates.find(person=>{
         const name=person.username;
         if(tail.slice(0,name.length).toLocaleLowerCase("nl-NL")!==name.toLocaleLowerCase("nl-NL"))return false;
         const next=tail[name.length]||"";
-        return !next||!/[\\p{L}\\p{N}_]/u.test(next);
+        return !next||!/[\p{L}\p{N}_]/u.test(next);
       });
       if(!mention)continue;
     }
     element.append(document.createTextNode(content.slice(lastIndex,at)));
     if(isUrl){
-      const raw=match[0],clean=raw.replace(/[.,!?;:)\\]]+$/,"");
+      const raw=match[0],clean=raw.replace(/[.,!?;:)\]]+$/,"");
       try{
         const url=new URL(clean);
         if(url.protocol==="https:"||url.protocol==="http:"){
@@ -1097,13 +1097,13 @@ async function updateMentionSuggestions(){
   const match=before.match(/(^|\s)@([^\\n]{0,24})$/);
   if(!match){hideMentionSuggestions();return;}
   await getMentionCandidates();
-  const current=$("chat-input").value.slice(0,$("chat-input").selectionStart).match(/(^|\s)@([A-Za-z0-9_]*)$/);
+  const current=$("chat-input").value.slice(0,$("chat-input").selectionStart).match(/(^|\s)@([^\n]{0,24})$/);
   if(!current)return;
   mentionActiveIndex=0;renderMentionSuggestions(current[2].trim());
 }
 function selectMention(index){
   const input=$("chat-input"),before=input.value.slice(0,input.selectionStart),after=input.value.slice(input.selectionStart);
-  const match=before.match(/(^|\s)@([A-Za-z0-9_]*)$/);if(!match||!mentionMatches[index])return;
+  const match=before.match(/(^|\s)@([^\n]{0,24})$/);if(!match||!mentionMatches[index])return;
   const person=mentionMatches[index],start=before.length-match[0].length;
   const insert=(match[1]||"")+"@"+person.username+" ";
   input.value=before.slice(0,start)+insert+after;
@@ -1115,7 +1115,7 @@ function handleMentionKeydown(event){
   if(!picker||picker.classList.contains("hidden"))return;
   if(event.key==="ArrowDown"||event.key==="ArrowUp"){
     event.preventDefault();mentionActiveIndex=(mentionActiveIndex+(event.key==="ArrowDown"?1:-1)+mentionMatches.length)%mentionMatches.length;
-    renderMentionSuggestions($("chat-input").value.slice(0,$("chat-input").selectionStart).match(/@([A-Za-z0-9_]*)$/)?.[1]||"");
+    renderMentionSuggestions($("chat-input").value.slice(0,$("chat-input").selectionStart).match(/@([^\n]{0,24})$/)?.[1]||"");
   }else if(event.key==="Enter"||event.key==="Tab"){
     event.preventDefault();selectMention(mentionActiveIndex);
   }else if(event.key==="Escape")hideMentionSuggestions();
