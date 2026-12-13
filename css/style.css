@@ -635,3 +635,22 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 /* Vaste accountcode */
 .person-id,.public-profile-id{display:block;color:var(--muted,#9aa49a);font-size:.78rem;letter-spacing:.08em;font-weight:700}
 .public-profile-id{margin:.35rem 0 1rem}
+
+
+/* Rollen, volgers en beheerpaneel */
+.role-badge{display:inline-flex;align-items:center;margin-left:6px;font-size:9px;font-weight:900;letter-spacing:.08em;white-space:nowrap;vertical-align:middle}
+.role-owner{background:linear-gradient(90deg,#ff4545,#ffb52e,#f7ed45,#4cdb73,#4ba9ff,#b66cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.role-admin{color:#ffd447}
+.profile-follow-stats{display:flex;justify-content:center;gap:12px;margin:12px 0}
+.profile-follow-stats button{background:#17251b;border:1px solid var(--line);border-radius:9px;padding:9px 16px;color:#fff;font-weight:800;cursor:pointer}
+.profile-follow-stats span{display:block;color:var(--muted);font-size:10px;font-weight:500;margin-top:3px}
+#public-profile-follow{margin:0 auto 8px;min-width:180px}
+.public-follow-list{display:grid;gap:7px;max-height:190px;overflow:auto;margin:8px 0;padding:8px;background:#111a14;border-radius:10px}
+.admin-user-list{display:grid;gap:10px;margin:16px 0 120px}
+.admin-user-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.admin-user-row>img{width:38px;height:38px;border-radius:50%;object-fit:cover}
+.admin-user-details{display:flex;flex-direction:column;gap:3px;flex:1;min-width:120px}
+.admin-user-details strong{font-size:12px}.admin-user-details small{color:var(--muted);font-size:10px}
+.admin-user-row button,.admin-mute-select{font-size:10px;padding:7px 9px}
+.admin-mute-select{max-width:90px;background:#172119;color:#fff;border:1px solid var(--line);border-radius:8px}
+#chat-muted-status{font-size:10px;color:#ffd447;margin:5px 0}
