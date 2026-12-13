@@ -1058,7 +1058,7 @@ function renderMentionSuggestions(query){
   });
   picker.classList.remove("hidden");
 }
-async async function updateMentionSuggestions(){
+async function updateMentionSuggestions(){
   const input=$("chat-input"),before=input.value.slice(0,input.selectionStart);
   const match=before.match(/(^|\s)@([A-Za-z0-9_]*)$/);
   if(!match){hideMentionSuggestions();return;}
