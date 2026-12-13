@@ -66,29 +66,30 @@ function setView(view) {
 
 document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
 
-// Chat inklappen en openen op desktop en mobiel.
+// Chatbediening: zijpaneel op desktop, volledig scherm op mobiel.
 function setChatOpen(open) {
   const mobile = window.matchMedia("(max-width: 650px)").matches;
   const appElement = $("app");
+  if (!appElement) return;
 
-  if (mobile) {
-    appElement.classList.toggle("chat-open-mobile", open);
-  } else {
-    appElement.classList.toggle("chat-collapsed", !open);
-  }
+  appElement.classList.toggle("chat-open-mobile", mobile && open);
+  appElement.classList.toggle("chat-collapsed", !mobile && !open);
 
   const toggle = $("chat-toggle");
   if (toggle) {
-    toggle.textContent = open ? "Chat sluiten" : "Chat openen";
+    toggle.textContent = mobile ? "Chat" : (open ? "<" : ">");
     toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Chat sluiten" : "Chat openen");
+    toggle.title = open ? "Chat sluiten" : "Chat openen";
   }
 }
 
 function toggleChat() {
   const mobile = window.matchMedia("(max-width: 650px)").matches;
+  const appElement = $("app");
   const open = mobile
-    ? !$("app").classList.contains("chat-open-mobile")
-    : $("app").classList.contains("chat-collapsed");
+    ? !appElement.classList.contains("chat-open-mobile")
+    : appElement.classList.contains("chat-collapsed");
 
   setChatOpen(open);
 }
@@ -96,12 +97,14 @@ function toggleChat() {
 $("chat-toggle")?.addEventListener("click", toggleChat);
 $("chat-toggle-close")?.addEventListener("click", () => setChatOpen(false));
 
+// Standaard: desktop-chat open, mobiele chat gesloten.
+setChatOpen(!window.matchMedia("(max-width: 650px)").matches);
+
 let previousMobileChatMode = window.matchMedia("(max-width: 650px)").matches;
 window.addEventListener("resize", () => {
   const mobile = window.matchMedia("(max-width: 650px)").matches;
   if (mobile !== previousMobileChatMode) {
     previousMobileChatMode = mobile;
-    $("app").classList.remove("chat-open-mobile", "chat-collapsed");
     setChatOpen(!mobile);
   }
 });
