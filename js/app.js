@@ -8,6 +8,7 @@ const personalAudio = $("personal-audio");
 let user = null, profile = null, songs = [], currentView = "library";
 let radioState = null, voted = false, channel = null, presenceChannel = null;
 let personalIndex = -1, libraryInterval = null;
+let playlistQueue = null;
 let starting = false, seeking = false, advancingRadio = false;
 let radioMuted = false, radioNormalVolume = 0.8;
 let radioServerOffsetMs = 0, radioSyncTimer = null, radioLoadSequence = 0;
@@ -51,10 +52,14 @@ function showAuth() {
 
 function setView(view) {
   currentView = view;
-  ["library", "radio", "people"].forEach(name => $(`${name}-view`).classList.toggle("hidden", name !== view));
-  $("page-label").textContent = ({library:"MUZIEK",radio:"ARCHIEF RADIO",people:"GEBRUIKERS"})[view] || "HET ARCHIEF";
+  ["library", "radio", "people", "playlists"].forEach(name => {
+    const section = $(`${name}-view`);
+    if (section) section.classList.toggle("hidden", name !== view);
+  });
+  $("page-label").textContent = ({library:"MUZIEK",radio:"ARCHIEF RADIO",people:"GEBRUIKERS",playlists:"PLAYLISTS"})[view] || "HET ARCHIEF";
   document.querySelectorAll(".nav-link[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   if (view === "people") loadPeople();
+  if (view === "playlists") window.ArchivePlaylists?.load();
 }
 
 document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
@@ -203,6 +208,7 @@ async function loadLibrary() {
       const encoded = s.path.split("/").map(encodeURIComponent).join("/");
       return {name:s.name || s.path.split("/").pop(),path:s.path,url:`https://raw.githubusercontent.com/${cfg.GITHUB_OWNER}/${cfg.GITHUB_REPO}/${branch}/${encoded}`};
     }).sort((a,b)=>a.path.localeCompare(b.path));
+    window.dispatchEvent(new Event("archive:library-updated"));
     $("library-status").textContent = `${songs.length} nummers gevonden in ${cfg.MUSIC_FOLDER || "music/"}`;
     renderSongs();
     if (radioState?.current_path) syncRadioTrack();
@@ -245,8 +251,9 @@ function renderSongs() {
   });
 }
 
-function playSong(index) {
+function playSong(index, keepPlaylistQueue = false) {
   if (index < 0 || index >= songs.length) return;
+  if (!keepPlaylistQueue) playlistQueue = null;
   personalIndex = index;
   const song = songs[index];
   personalAudio.src = song.url;
@@ -268,8 +275,35 @@ function togglePersonalPlayback() {
 }
 
 $("personal-play").addEventListener("click",togglePersonalPlayback);
-$("personal-prev").addEventListener("click",()=>{if(songs.length)playSong((personalIndex-1+songs.length)%songs.length);});
-$("personal-next").addEventListener("click",()=>{if(songs.length)playSong((personalIndex+1)%songs.length);});
+$("personal-prev").addEventListener("click",()=>{
+  if (!songs.length) return;
+  if (playlistQueue?.length) {
+    const current = playlistQueue.indexOf(songs[personalIndex]?.path);
+    if (current >= 0) {
+      const previous = Math.max(0, current - 1);
+      const index = songs.findIndex(song => song.path === playlistQueue[previous]);
+      if (index >= 0) return playSong(index, true);
+    }
+  }
+  playSong((personalIndex - 1 + songs.length) % songs.length);
+});
+$("personal-next").addEventListener("click",()=>{
+  if (!songs.length) return;
+  if (playlistQueue?.length) {
+    const current = playlistQueue.indexOf(songs[personalIndex]?.path);
+    const next = current + 1;
+    if (current >= 0) {
+      if (next >= playlistQueue.length) {
+        playlistQueue = null;
+        personalAudio.pause();
+        return;
+      }
+      const index = songs.findIndex(song => song.path === playlistQueue[next]);
+      if (index >= 0) return playSong(index, true);
+    }
+  }
+  playSong((personalIndex + 1) % songs.length);
+});
 $("personal-volume").addEventListener("input",e=>personalAudio.volume=Number(e.target.value));
 $("personal-seek").addEventListener("input",e=>{seeking=true;if(Number.isFinite(personalAudio.duration))personalAudio.currentTime=Number(e.target.value)/1000*personalAudio.duration;});
 $("personal-seek").addEventListener("change",()=>seeking=false);
@@ -282,7 +316,19 @@ personalAudio.addEventListener("timeupdate",()=>{
   if(!seeking && Number.isFinite(personalAudio.duration)) $("personal-seek").value=Math.round(personalAudio.currentTime/personalAudio.duration*1000);
 });
 personalAudio.addEventListener("loadedmetadata",()=>{$("personal-duration").textContent=fmt(personalAudio.duration);});
-personalAudio.addEventListener("ended",()=>{if(songs.length)playSong((personalIndex+1)%songs.length);});
+personalAudio.addEventListener("ended",()=>{
+  if (playlistQueue?.length) {
+    const current = playlistQueue.indexOf(songs[personalIndex]?.path);
+    const next = current + 1;
+    if (next < playlistQueue.length) {
+      const index = songs.findIndex(song => song.path === playlistQueue[next]);
+      if (index >= 0) return playSong(index, true);
+    }
+    playlistQueue = null;
+    return;
+  }
+  if(songs.length) playSong((personalIndex+1)%songs.length);
+});
 
 $("radio-play").title="Lokaal radio-geluid aan/uit";
 $("radio-play").setAttribute("aria-label","Lokaal radio-geluid aan/uit");
@@ -661,6 +707,7 @@ function subscribe() {
     .on("postgres_changes",{event:"*",schema:"public",table:"radio_state"},async()=>{await loadRadioState();})
     .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},()=>{if(currentView==="people")loadPeople();})
     .subscribe();
+    window.dispatchEvent(new Event("archive:ready"));
 
   if(presenceChannel)supabase.removeChannel(presenceChannel);
   presenceChannel=supabase.channel("archive-presence",{config:{presence:{key:user.id}}});
@@ -687,12 +734,36 @@ async function start() {
     await getProfile();
     await Promise.all([loadLibrary(),loadMessages(),loadRadioState()]);
     subscribe();
+    window.dispatchEvent(new Event("archive:ready"));
     if(!libraryInterval)libraryInterval=setInterval(loadLibrary,300000);
   } finally {
     starting=false;
   }
 }
 
+
+// Publieke brug voor de losse playlistmodule; de bestaande speler blijft leidend.
+window.ArchiveApp = {
+  supabase,
+  getUser: () => user,
+  getSongs: () => songs,
+  playSongByPath: path => {
+    const index = songs.findIndex(song => song.path === path);
+    if (index < 0) return false;
+    playlistQueue = null;
+    playSong(index);
+    return true;
+  },
+  playPlaylistByPaths: paths => {
+    const available = paths.filter(path => songs.some(song => song.path === path));
+    if (!available.length) return false;
+    playlistQueue = available;
+    const index = songs.findIndex(song => song.path === available[0]);
+    if (index < 0) return false;
+    playSong(index, true);
+    return true;
+  }
+};
 supabase.auth.onAuthStateChange((event,session)=>{
   if (event === "PASSWORD_RECOVERY") {
     $("password-message").textContent = "";

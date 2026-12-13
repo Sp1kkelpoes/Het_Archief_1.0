@@ -7,6 +7,7 @@
   <title>Het Archief</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="css/playlists.css">
 </head>
 <body>
   <div id="auth-screen" class="auth-screen">
@@ -39,12 +40,14 @@
         <button class="nav-link active" data-view="library"><span>▦</span> Het Archief</button>
         <button class="nav-link" data-view="radio"><span>◉</span> Archief Radio <i class="live-dot"></i></button>
         <button class="nav-link" data-view="people"><span>♙</span> Gebruikers</button>
+        <button class="nav-link" data-view="playlists"><span>♫</span> Playlists</button>
       </nav>
       <div class="side-section">
         <p class="eyebrow">JOUW BIBLIOTHEEK</p>
         <button class="nav-link" data-view="library">♫ Alle nummers</button>
         <button class="nav-link" data-view="radio">☷ Archief Radio</button>
         <button class="nav-link" data-view="people">◎ Community</button>
+        <button class="nav-link" data-view="playlists"><span>♫</span> Playlists</button>
       </div>
       <div class="sidebar-bottom">
         <button id="profile-open" class="profile-mini profile-mini-button">
@@ -115,6 +118,62 @@
             <div class="vote-timer-track"><span id="vote-timer-fill"></span></div>
             <div id="vote-list" class="vote-list"></div>
           </div>
+        </div>
+      </section>
+
+            <section id="playlists-view" class="view hidden">
+        <div class="hero">
+          <div>
+            <p class="eyebrow">JOUW MUZIEK, JOUW KEUZE</p>
+            <h1>Playlists</h1>
+            <p class="muted">Maak je eigen verzamelingen en ontdek openbare playlists.</p>
+          </div>
+          <div class="hero-orb">♫</div>
+        </div>
+
+        <div class="panel playlist-create-panel">
+          <div class="section-heading">
+            <div><p class="eyebrow">NIEUWE VERZAMELING</p><h2>Playlist maken</h2></div>
+          </div>
+          <form id="playlist-create-form" class="playlist-create-form">
+            <input id="playlist-name" type="text" maxlength="60" required placeholder="Naam van je playlist">
+            <label class="playlist-visibility">
+              <input id="playlist-public" type="checkbox">
+              Openbaar
+            </label>
+            <button class="primary" type="submit">＋ Aanmaken</button>
+          </form>
+          <p id="playlist-status" class="status" role="status"></p>
+        </div>
+
+        <div class="section-heading">
+          <div><p class="eyebrow">JOUW COLLECTIE</p><h2>Mijn playlists</h2></div>
+          <button id="playlist-refresh" class="secondary" type="button">↻ Vernieuwen</button>
+        </div>
+        <div id="my-playlists" class="playlist-grid"></div>
+
+        <div class="section-heading">
+          <div><p class="eyebrow">VAN DE COMMUNITY</p><h2>Openbare playlists</h2></div>
+        </div>
+        <div id="public-playlists" class="playlist-grid"></div>
+
+        <div id="playlist-detail" class="panel playlist-detail hidden">
+          <div class="section-heading">
+            <div><p class="eyebrow">AFSPEELLIJST</p><h2 id="playlist-detail-name">Playlist</h2></div>
+            <div class="playlist-detail-actions">
+              <button id="playlist-play-all" class="primary" type="button">▶ Alles afspelen</button>
+              <button id="playlist-close" class="secondary" type="button">Sluiten</button>
+            </div>
+          </div>
+          <div id="playlist-track-list" class="song-list"></div>
+          <div id="playlist-add-area" class="playlist-add-area">
+            <label for="playlist-track-select">Nummer toevoegen uit Het Archief</label>
+            <div class="playlist-add-row">
+              <select id="playlist-track-select"></select>
+              <button id="playlist-add-track" class="primary" type="button">＋ Toevoegen</button>
+            </div>
+          </div>
+          <p id="playlist-detail-status" class="status"></p>
         </div>
       </section>
 
@@ -202,5 +261,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
   <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/playlists.js"></script>
 </body>
 </html>
