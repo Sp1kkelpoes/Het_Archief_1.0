@@ -912,3 +912,28 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .message-reply-loading{display:block;font-size:9px;color:#78897c;margin-top:5px}
 .chat-message.message-highlight{background:#203b28;outline:1px solid #69b879;border-radius:9px;padding:7px;margin:-7px;animation:reply-highlight 2.2s ease}
 @keyframes reply-highlight{0%,100%{background:transparent}25%,75%{background:#294b32}}
+
+/* Mobiel notificatiecentrum: binnen schermbreedte, grotere tikvlakken en leesbare tekst */
+@media(max-width:650px){
+  .top-actions{gap:7px;min-width:0}
+  .notification-button{width:38px;height:38px;flex:0 0 38px}
+  .notifications-menu{
+    position:fixed!important;
+    top:62px!important;
+    right:10px!important;
+    left:10px!important;
+    width:auto!important;
+    max-width:none!important;
+    max-height:min(72dvh,620px)!important;
+    border-radius:14px!important;
+    box-shadow:0 16px 48px #000b!important;
+  }
+  .notifications-heading{padding:14px 15px}
+  .notifications-heading strong{font-size:16px}
+  .notifications-heading .text-button{font-size:12px;padding:9px 4px}
+  .notifications-list{max-height:calc(min(72dvh,620px) - 58px)!important;padding:7px 9px}
+  .notification-item{padding:14px 11px;margin:3px 0}
+  .notification-item strong{font-size:14px;line-height:1.35}
+  .notification-item p{font-size:13px;line-height:1.5;margin:6px 0}
+  .notification-item small{font-size:11px}
+}
