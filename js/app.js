@@ -74,6 +74,11 @@ function setChatOpen(open) {
 
   appElement.classList.toggle("chat-open-mobile", mobile && open);
   appElement.classList.toggle("chat-collapsed", !mobile && !open);
+  const navTab = $("chat-nav-toggle");
+  if (navTab) {
+    navTab.setAttribute("aria-expanded", String(open));
+    navTab.classList.toggle("active", open);
+  }
 
   const toggle = $("chat-toggle");
   if (toggle) {
@@ -95,6 +100,7 @@ function toggleChat() {
 }
 
 $("chat-toggle")?.addEventListener("click", toggleChat);
+$("chat-nav-toggle")?.addEventListener("click", toggleChat);
 $("chat-toggle-close")?.addEventListener("click", () => setChatOpen(false));
 
 // Standaard: desktop-chat open, mobiele chat gesloten.
