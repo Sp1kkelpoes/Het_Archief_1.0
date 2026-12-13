@@ -1118,14 +1118,45 @@ const isOwner=()=>profile?.role==="owner";
 function addProfileTags(parent,tags,colors={}){if(!Array.isArray(tags)||!tags.length)return;const wrap=document.createElement("span");wrap.className="profile-tags";tags.slice(0,8).forEach(tag=>{const el=document.createElement("span");el.className="profile-tag";el.textContent=tag;const color=colors?.[tag];if(/^#[0-9a-f]{6}$/i.test(color||"")){el.style.setProperty("--tag-color",color);el.style.color=color;el.style.borderColor=color;el.style.backgroundColor=color+"22";}wrap.append(el);});parent.append(wrap);}
 function cropPosition(x,y){return Math.max(0,Math.min(100,Number(x)||50))+"% "+Math.max(0,Math.min(100,Number(y)||50))+"%";}
 function bindCropPreview(prefix,initial="50% 50%"){
-  const parts=initial.split(/\s+/).map(v=>parseFloat(v)||50),x=$(prefix+"-x"),y=$(prefix+"-y"),preview=$(prefix+"-preview");
-  if(!x||!y||!preview)return;x.value=parts[0];y.value=parts[1];
-  const update=()=>{const value=cropPosition(x.value,y.value);if(prefix==="banner-crop")preview.style.backgroundPosition=value;else preview.style.objectPosition=value;};
+  const isBanner=prefix==="banner-crop";
+  const x=$(prefix+"-x"),y=$(prefix+"-y");
+  const preview=$(isBanner?"banner-preview":"avatar-preview");
+  if(!x||!y||!preview)return;
+  const parts=initial.split(/\s+/).map(v=>parseFloat(v)||50);
+  x.value=parts[0];y.value=parts[1];
+  const update=()=>{
+    const value=cropPosition(x.value,y.value);
+    if(isBanner)preview.style.backgroundPosition=value;
+    else preview.style.objectPosition=value;
+  };
   x.oninput=update;y.oninput=update;update();
-  if(!preview.dataset.dragBound){preview.dataset.dragBound="true";let dragging=false,lastX=0,lastY=0;
-    preview.addEventListener("pointerdown",event=>{dragging=true;lastX=event.clientX;lastY=event.clientY;preview.setPointerCapture?.(event.pointerId);preview.classList.add("is-cropping");});
-    preview.addEventListener("pointermove",event=>{if(!dragging)return;const rect=preview.getBoundingClientRect();const sx=180/Math.max(80,rect.width),sy=180/Math.max(80,rect.height);x.value=String(Math.max(0,Math.min(100,Number(x.value)+(event.clientX-lastX)*sx)));y.value=String(Math.max(0,Math.min(100,Number(y.value)+(event.clientY-lastY)*sy)));lastX=event.clientX;lastY=event.clientY;update();});
-    const stop=()=>{dragging=false;preview.classList.remove("is-cropping");};preview.addEventListener("pointerup",stop);preview.addEventListener("pointercancel",stop);preview.addEventListener("lostpointercapture",stop);
+  const target=isBanner?"banner":"avatar";
+  document.querySelectorAll('[data-crop-target="'+target+'"]').forEach(button=>{
+    button.onclick=()=>{
+      x.value=String(Math.max(0,Math.min(100,Number(x.value)+Number(button.dataset.cropX||0))));
+      y.value=String(Math.max(0,Math.min(100,Number(y.value)+Number(button.dataset.cropY||0))));
+      update();
+    };
+  });
+  const stage=preview.closest(".crop-stage");
+  if(stage&&!stage.dataset.dragBound){
+    stage.dataset.dragBound="true";
+    let dragging=false,lastX=0,lastY=0;
+    stage.addEventListener("pointerdown",event=>{
+      if(event.target.closest("button"))return;
+      dragging=true;lastX=event.clientX;lastY=event.clientY;
+      stage.setPointerCapture?.(event.pointerId);stage.classList.add("is-cropping");
+    });
+    stage.addEventListener("pointermove",event=>{
+      if(!dragging)return;
+      const rect=stage.getBoundingClientRect();
+      const scaleX=180/Math.max(80,rect.width),scaleY=180/Math.max(80,rect.height);
+      x.value=String(Math.max(0,Math.min(100,Number(x.value)-(event.clientX-lastX)*scaleX)));
+      y.value=String(Math.max(0,Math.min(100,Number(y.value)-(event.clientY-lastY)*scaleY)));
+      lastX=event.clientX;lastY=event.clientY;update();
+    });
+    const stop=()=>{dragging=false;stage.classList.remove("is-cropping");};
+    stage.addEventListener("pointerup",stop);stage.addEventListener("pointercancel",stop);stage.addEventListener("lostpointercapture",stop);
   }
 }
 async function createProfileCrop(file,aspect,focusX,focusY,outWidth,outHeight){
