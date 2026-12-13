@@ -662,3 +662,22 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .admin-avatar-preview{width:90px;height:90px;border-radius:50%;overflow:hidden}.admin-avatar-preview img{width:100%;height:100%;object-fit:cover}.admin-banner-preview{height:105px;border-radius:10px;background:#1b2a20 center/cover no-repeat}
 .admin-tag-editor{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
 .radio-admin-controls{display:grid;gap:8px;margin-top:15px;padding-top:12px;border-top:1px solid var(--line)}.radio-admin-controls label{display:grid;gap:5px;font-size:11px}.radio-admin-controls select{width:100%;background:#172119;color:#fff;border:1px solid var(--line);border-radius:8px;padding:9px}
+
+
+/* Responsive profile editor, admin panels and custom tag colors */
+.modal{overflow-y:auto;align-items:start;overscroll-behavior:contain}
+.modal-card{max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;width:min(560px,100%);margin:auto}
+#profile-modal .modal-card{width:min(620px,100%)}
+.admin-user-list{max-height:calc(100dvh - 230px);overflow-y:auto;overscroll-behavior:contain;padding-right:5px}
+.admin-user-row{min-width:0}
+.admin-profile-editor{max-height:none;min-width:0}
+.admin-tag-editor{grid-template-columns:minmax(0,1fr);min-width:0}
+.admin-tag-colors{display:flex;flex-wrap:wrap;gap:8px}
+.admin-tag-colors label{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.admin-tag-colors input[type=color]{width:34px;height:28px;padding:2px;border:0;background:transparent}
+.profile-tags{vertical-align:middle}
+.profile-tag{white-space:nowrap}
+#radio-admin-setlist-tracks{min-height:130px;max-height:240px;overflow:auto}
+@media(max-height:760px){.modal{padding:10px}.modal-card{max-height:calc(100dvh - 20px);padding:22px}#profile-modal .modal-card{max-height:calc(100dvh - 20px)}}
+@media(max-width:900px){.app{grid-template-columns:200px minmax(0,1fr)}.chat-panel{display:none}.main{padding-left:clamp(12px,3vw,34px);padding-right:clamp(12px,3vw,34px)}}
+@media(max-width:650px){.app{display:block}.main{padding:0 12px 80px}.radio-grid{grid-template-columns:1fr}.admin-user-row{align-items:stretch}.admin-profile-editor{width:100%}}
