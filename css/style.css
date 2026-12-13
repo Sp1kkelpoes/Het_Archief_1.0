@@ -750,3 +750,19 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .notification-item p{margin:5px 0;color:#c0cbc2;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 .notification-item small{font-size:10px;color:var(--muted)}
 @media(max-width:650px){.notifications-menu{right:-55px;top:46px}}
+
+
+/* Notificatiemenu: expliciete zichtbaarheid en donker thema */
+.notifications-menu.hidden{display:none!important}
+.notifications-menu:not(.hidden){display:block!important}
+.notifications-menu{background:#101812!important;color:#eef5ef!important;border:1px solid #35483a!important;isolation:isolate}
+.notifications-menu .notifications-heading{background:#152219!important;color:#f2f7f2!important}
+.notifications-menu .notifications-list{background:#101812!important;color:#e3ece5!important}
+.notifications-menu .notification-item{background:transparent;color:#e3ece5}
+.notifications-menu .notification-item.unread{background:#1b2b20!important}
+.notifications-menu .notification-item p{color:#c3d0c6!important}
+.notifications-menu .notification-item small{color:#91a294!important}
+.notification-button{background:#18231b!important;color:#eaf4ec!important;border-color:#35483a!important;cursor:pointer}
+.notification-bell{display:block;line-height:1;font-size:21px;color:#eaf4ec}
+.notification-count{display:grid!important}
+.notification-count.hidden{display:none!important}
