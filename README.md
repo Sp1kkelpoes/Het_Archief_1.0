@@ -1,89 +1,194 @@
-# Het Archief 1.2
+# Het Archief
 
-Spotify-geïnspireerde muziekwebsite met GitHub Pages en Supabase. Deze update bouwt voort op de aangeleverde 1.1-code en behoudt de bestaande profielen, community, chat met afbeeldingen, aanwezigheid, muziekbibliotheek en persoonlijke speler.
+Een Spotify-geïnspireerde muziekwebsite gebouwd met HTML, CSS, JavaScript, GitHub Pages en Supabase.
 
-## Wat is bijgewerkt
-- Supabase e-mail/wachtwoord-login en registratie met duidelijkere foutmeldingen.
-- Google OAuth-knop.
-- Wachtwoordherstel per e-mail en formulier om het nieuwe wachtwoord op te slaan.
-- Stemronde met zichtbare 30-seconden-afteller.
-- Stemmen worden door de database beperkt tot één stem per gebruiker per ronde en na 30 seconden geweigerd.
-- Afsluiten van stemrondes is atomair; gelijke standen worden deterministisch beslist op alfabetisch bestandspad.
-- De gedeelde radio blijft database-gestuurd; de afspeelknop en het geluid blijven lokaal per browser.
+Het Archief combineert een persoonlijke muziekbibliotheek, een gezamenlijke automatische radio en een community met profielen en realtime chat.
 
-## Installatie
-1. Maak eerst een back-up van je repository.
-2. Pak deze update uit over je bestaande repository. Behoud de bestaande `.git`-map en de map `music/`.
-3. Behoud je eigen `js/config.js` of vergelijk de instellingen met de meegeleverde config. De Supabase publishable key mag in de browser staan; gebruik nooit een service-role key.
-4. Open Supabase Dashboard > SQL Editor en controleer `supabase-1.2-migration.sql`. Voer daarna alleen dit migratiebestand uit op de bestaande 1.1-database. Voer niet opnieuw `supabase.sql` uit.
-5. In Supabase Authentication > URL Configuration:
-   - Site URL: `https://sp1kkelpoes.github.io/Het_Archief_1.0/`
-   - Redirect URL: `https://sp1kkelpoes.github.io/Het_Archief_1.0/**`
-6. In Authentication > Sign In / Providers: schakel Google in en vul de OAuth Client ID/Secret van Google in. Configureer de Supabase callback-URL bij Google Cloud.
-7. Voor Google OAuth: gebruik als Authorized redirect URI bij Google Cloud `https://ggwliswzrgquzxydgryd.supabase.co/auth/v1/callback`. Controleer daarnaast de e-mailtemplates en SMTP-instellingen van Supabase voor bevestiging en wachtwoordherstel.
-8. Je kunt de meegeleverde PowerShell-installer gebruiken: `./INSTALL-UPDATE.ps1 -RepoPath "C:\pad\naar\je\Het_Archief_1.0"`. Voeg `-CommitAndPush` toe als je na controle meteen wilt committen en pushen. GitHub Pages bouwt de site daarna opnieuw.
+**Live website:** https://sp1kkelpoes.github.io/Het_Archief_1.0/
 
-## Radio: belangrijke technische grens
-De 30-secondenregel, unieke stem en winnaarselectie worden server-side in PostgreSQL afgedwongen. De browser toont de afteller en vraagt na het verstrijken van de termijn de afronding aan. Dat betekent dat er minstens één open browser op de site nodig is om de overgang precies op dat moment te activeren. Zonder een geplande servertaak (bijvoorbeeld Supabase Cron/Edge Function) kan een statische GitHub Pages-site geen taak uitvoeren wanneer niemand online is. Als er gebruikers online zijn, probeert elke actieve client de overgang; de database-lock zorgt dat slechts één overgang wint.
+## Functies
 
-## Eerste radio-start
-Als `radio_state` nog geen nummer bevat, stel dit één keer handmatig in met een bestaand bestand:
+### 🎵 Muziekbibliotheek
+- Centrale muziekbibliotheek op basis van `music.json`.
+- Muziekbestanden worden rechtstreeks vanuit de GitHub-repository geladen.
+- Automatisch opnieuw inlezen van de muziekbibliotheek iedere vijf minuten.
+- Zoeken naar nummers.
+- Persoonlijke muziekspeler met afspelen, pauzeren, vorige/volgende nummer, volume en voortgang.
+- Persoonlijke muziek beïnvloedt de gezamenlijke radio niet.
 
-```sql
-update public.radio_state
-set current_path = 'music/jouw-nummer.mp3',
-    status = 'playing',
-    round_id = gen_random_uuid(),
-    started_at = now(),
-    updated_at = now()
-where id = 1;
+### 📻 Archief Radio
+- Eén gezamenlijke radio voor alle ingelogde gebruikers.
+- Automatische willekeurige shuffle wanneer een nummer afgelopen is.
+- Het huidige nummer wordt bij voorkeur uitgesloten van de volgende selectie.
+- Geen stemrondes of handmatige nummerkeuze door gebruikers.
+- Automatische synchronisatie tussen verschillende browsers.
+- Synchronisatie van het huidige nummer en de afspeelpositie via de Supabase-serverklok.
+- Realtime updates wanneer het volgende nummer wordt geselecteerd.
+- De radio blijft lokaal per browser te dempen of hoorbaar te maken.
+- De persoonlijke speler dempt automatisch het radio-geluid in dezelfde browser.
+
+### 👥 Community en profielen
+- Accountregistratie en inloggen.
+- Google OAuth.
+- Wachtwoordherstel via e-mail.
+- Aanpasbare gebruikersnaam.
+- Persoonlijke bio.
+- Profielfoto uploaden.
+- Openbare gebruikersprofielen.
+- Gebruikers zoeken.
+- Online aanwezigheidsindicator.
+
+### 💬 Realtime chat
+- Berichten versturen.
+- Afbeeldingen delen.
+- Profielfoto's en gebruikersnamen bij berichten.
+- Openbare profielen bekijken vanuit de chat.
+- Realtime updates via Supabase.
+- Maximaal 1500 tekens per bericht.
+- Maximaal 5 MB per geüploade chatafbeelding.
+
+## Technologie
+
+| Onderdeel | Technologie |
+|---|---|
+| Frontend | HTML, CSS, JavaScript |
+| Hosting | GitHub Pages |
+| Database | Supabase PostgreSQL |
+| Authenticatie | Supabase Auth |
+| Realtime | Supabase Realtime |
+| Afbeeldingen | Supabase Storage |
+| Muziekopslag | GitHub repository |
+| Muziekindex | music.json |
+
+## Repositorystructuur
+
+```text
+Het_Archief_1.0/
+│
+├── index.html
+├── README.md
+├── favicon.svg
+├── music.json
+│
+├── css/
+│   └── style.css
+│
+├── js/
+│   ├── app.js
+│   └── config.js
+│
+├── music/
+│   └── muziekbestanden
+│
+├── .github/
+│   └── workflows/
+│
+└── supabase*.sql
 ```
 
-## PowerShell: lokaal bijwerken en pushen
-Voer dit uit vanuit je bestaande lokale repositorymap. Controleer eerst `git status` en de diff voordat je commit.
+`config.js` bevat de lokale configuratie en hoeft niet publiekelijk gedeeld te worden.
 
-```powershell
-# Ga naar je bestaande clone
-Set-Location "$HOME\source\Het_Archief_1.0"
+## Installatie en configuratie
 
-# Pak de update-ZIP uit naar een tijdelijke map en kopieer de bestanden
-# (pas het ZIP-pad aan naar waar je het bestand hebt opgeslagen)
-$zip = "$HOME\Downloads\Het_Archief_1.2-update.zip"
-$temp = Join-Path $env:TEMP "HetArchief12"
-Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
-Expand-Archive -Path $zip -DestinationPath $temp -Force
+### 1. GitHub Pages
 
-# Kopieer de updatebestanden, maar behoud je eigen config en muziekbestanden
-Copy-Item "$temp\Het_Archief_1.0-main\index.html" . -Force
-Copy-Item "$temp\Het_Archief_1.0-main\css\*" .\css\ -Recurse -Force
-Copy-Item "$temp\Het_Archief_1.0-main\jspp.js" .\jspp.js -Force
-Copy-Item "$temp\Het_Archief_1.0-main\README.md" . -Force
-Copy-Item "$temp\Het_Archief_1.0-main\supabase-1.2-migration.sql" . -Force
+1. Fork of clone deze repository.
+2. Open de repository-instellingen op GitHub.
+3. Ga naar Pages.
+4. Stel de deploymentbron in op de `main`-branch en de root-directory.
+5. De website wordt vervolgens gepubliceerd via GitHub Pages.
 
-# Controleer, commit en push
- git status
- git diff --check
- git diff
- git add index.html css/style.css js/app.js README.md supabase-1.2-migration.sql
- git commit -m "Release Het Archief 1.2"
- git push origin main
+### 2. Supabase
+
+Maak een Supabase-project aan en configureer de database.
+
+Voor een nieuwe database gebruik je `supabase.sql` als basisschema.
+
+Voor bestaande databases gebruik je de bijbehorende migraties. Voer niet zomaar het basisschema opnieuw uit op een bestaande installatie.
+
+Beschikbare database-updates:
+
+- `supabase-1.2-migration.sql`
+- `supabase-1.2.1-radiofix.sql`
+- `supabase-1.2.2-auto-radio.sql`
+- `supabase-1.2.3-radio-sync.sql`
+
+Controleer welke migraties al zijn uitgevoerd voordat je ze toepast.
+
+### 3. Configuratie
+
+Maak lokaal `js/config.js` aan met je eigen instellingen:
+
+```javascript
+window.ARCHIVE_CONFIG = {
+  SUPABASE_URL: "https://jouw-project.supabase.co",
+  SUPABASE_ANON_KEY: "jouw-publishable-key",
+  GITHUB_OWNER: "Sp1kkelpoes",
+  GITHUB_REPO: "Het_Archief_1.0",
+  GITHUB_BRANCH: "main",
+  MUSIC_FOLDER: "music/"
+};
 ```
 
-## Regressiecheck
-- [ ] Bestaand e-mailaccount kan inloggen.
-- [ ] Nieuw account kan registreren en e-mail bevestigen.
-- [ ] Google OAuth werkt na providerconfiguratie.
-- [ ] Wachtwoordherstel verstuurt e-mail en nieuw wachtwoord kan worden opgeslagen.
-- [ ] Profielnaam, bio en profielfoto blijven werken.
-- [ ] Chatberichten, afbeeldingen en realtime updates werken.
-- [ ] Persoonlijke speler werkt onafhankelijk van Archief Radio.
-- [ ] Radio synchroniseert hetzelfde nummer en dezelfde startpositie op twee browsers.
-- [ ] Lokale radio-pauze beïnvloedt andere luisteraars niet.
-- [ ] Stemronde toont 30 seconden; één stem per gebruiker wordt afgedwongen.
-- [ ] Stemmen na 30 seconden worden geweigerd.
-- [ ] Gelijke stemmen geven steeds dezelfde winnaar (alfabetisch pad).
-- [ ] Geen stemmen: huidig nummer wordt opnieuw gestart.
-- [ ] Twee browsers die tegelijk afronden veroorzaken maar één volgende ronde.
+Gebruik uitsluitend de Supabase publishable key (of legacy anon key). Zet nooit een service-role key in browsercode.
 
-## Opmerking over repository
-De ZIP bevat geen `.git`-map. De update is daarom gebaseerd op de door jou aangeleverde bronbestanden; de commitgeschiedenis kan lokaal niet worden geverifieerd. De PowerShell-stappen gebruiken je bestaande clone zodat je Git-geschiedenis behouden blijft.
+### 4. Authenticatie
+
+Configureer in Supabase Authentication:
+
+- E-mail en wachtwoord.
+- E-mailbevestiging indien gewenst.
+- Google OAuth.
+- Site URL en toegestane redirect-URL's.
+
+Gebruik voor de huidige GitHub Pages-installatie:
+
+`https://sp1kkelpoes.github.io/Het_Archief_1.0/`
+
+Google OAuth vereist daarnaast een correct ingestelde Google Cloud OAuth-client en Supabase callback-URL.
+
+### 5. Muziek toevoegen
+
+1. Upload nieuwe muziekbestanden naar de map `music/`.
+2. Werk `music.json` bij met de juiste bestandsnamen en paden.
+3. Commit en push de wijzigingen naar GitHub.
+4. De website leest de bijgewerkte muziekbibliotheek automatisch opnieuw in.
+
+De radio gebruikt dezelfde muziekbibliotheek voor de automatische shuffle.
+
+## Hoe Archief Radio werkt
+
+De gedeelde radio gebruikt `radio_state` in Supabase om bij te houden welk nummer momenteel wordt afgespeeld.
+
+Wanneer een nummer afgelopen is:
+
+1. Een actieve browser detecteert dat het nummer afgelopen is.
+2. Er wordt willekeurig een volgend nummer uit de muziekbibliotheek gekozen.
+3. De browser vraagt Supabase om de overgang uit te voeren.
+4. PostgreSQL controleert de huidige radio-ronde en voorkomt dubbele overgangen.
+5. De nieuwe track en starttijd worden centraal opgeslagen.
+6. Andere browsers ontvangen de update via Supabase Realtime.
+7. Alle luisteraars synchroniseren naar dezelfde afspeelpositie.
+
+De database voorkomt dat meerdere browsers tegelijkertijd verschillende volgende nummers vastleggen.
+
+**Belangrijk:** de radio is een gedeelde stream qua nummerkeuze en positie, niet qua lokaal geluidsvolume. Iedere gebruiker bepaalt zelf of de radio hoorbaar is.
+
+Omdat de website op GitHub Pages draait, is er geen permanente server die zelfstandig JavaScript uitvoert. Het automatisch doorschakelen wordt daarom geactiveerd door een actieve browser. Als niemand online is wanneer een nummer eindigt, wordt het volgende nummer pas gekozen wanneer een gebruiker weer actief is.
+
+## Beveiliging
+
+- Supabase verzorgt authenticatie.
+- Databasebewerkingen worden via Supabase uitgevoerd.
+- Row Level Security (RLS) beschermt gebruikersgegevens.
+- Gebruikers kunnen hun eigen profiel aanpassen.
+- Uploads worden per gebruiker opgeslagen.
+- Gebruik nooit geheime serverkeys in publieke JavaScript-bestanden.
+
+## Project
+
+Het Archief is een doorlopende ontwikkeling. De nadruk ligt op een gezamenlijke muziekervaring, automatische radio, een eigen muziekbibliotheek en een community.
+
+Repository: https://github.com/Sp1kkelpoes/Het_Archief_1.0/
+
+Website: https://sp1kkelpoes.github.io/Het_Archief_1.0/
