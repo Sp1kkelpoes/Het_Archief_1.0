@@ -101,7 +101,7 @@ begin
     into queue_rows from public.watchroom_queue q where q.status='pending';
   select count(*)::integer into online_total from public.site_admissions where last_seen > clock_timestamp()-interval '75 seconds';
   select count(*)::integer into vote_total from public.watchroom_votes v join public.watchroom_state s on s.current_item_id=v.item_id where s.id=1;
-  needed := greatest(1,ceil(greatest(online_total,1)/2.0)::integer);
+  needed := greatest(1,floor(greatest(online_total,1)/2.0)::integer + 1);
   return jsonb_build_object('current',current_row,'queue',queue_rows,'online',online_total,'votes',vote_total,'needed',needed);
 end;
 $$;
@@ -124,7 +124,7 @@ begin
   insert into public.watchroom_votes(item_id,user_id) values(p_item_id,auth.uid()) on conflict do nothing;
   select count(*)::integer into online_total from public.site_admissions where last_seen > clock_timestamp()-interval '75 seconds';
   online_total := greatest(online_total,1);
-  needed := greatest(1,ceil(online_total/2.0)::integer);
+  needed := greatest(1,floor(online_total/2.0)::integer + 1);
   select count(*)::integer into vote_total from public.watchroom_votes where item_id=p_item_id;
   if vote_total >= needed then
     update public.watchroom_queue set status='played' where id=p_item_id;
