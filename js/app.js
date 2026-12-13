@@ -377,18 +377,30 @@ async function saveProfile(e) {
   const avatarCropChanged=Number($("avatar-crop-x").value)!==Number(avatarStage?.dataset.cropStartX??50)
     ||Number($("avatar-crop-y").value)!==Number(avatarStage?.dataset.cropStartY??50)
     ||Number($("avatar-crop-zoom").value)!==1;
-  if(file||(avatar_url&&avatarCropChanged)){
+  const avatarIsGif=file?.type==="image/gif"||(!file&&/\\.gif(?:$|[?#])/i.test(avatar_url||""));
+  if(file?.type==="image/gif"){
+    if(file.size>12*1024*1024)return $("profile-message").textContent="GIF-profielfoto is groter dan 12 MB.";
+    $("profile-message").textContent="Geanimeerde GIF-profielfoto wordt opgeslagen...";
+    const path=targetId+"/"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_").replace(/\\.[^.]+$/,"")+".gif";
+    const up=await supabase.storage.from("avatars").upload(path,file,{upsert:true,contentType:"image/gif",cacheControl:"31536000"});
+    if(up.error)return $("profile-message").textContent=up.error.message;
+    avatar_url=supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+    avatar_position=Math.round(Number($("avatar-crop-x").value))+"% "+Math.round(Number($("avatar-crop-y").value))+"%";
+  }else if(file||(avatar_url&&avatarCropChanged&&!avatarIsGif)){
     let cropFile;
     try{cropFile=await loadProfileCropSource(file,avatar_url,"profile-avatar.webp");}
     catch(error){return $("profile-message").textContent=error.message;}
     if(cropFile.size>12*1024*1024)return $("profile-message").textContent="Profielfoto is groter dan 12 MB.";
-    if(!cropFile.type.startsWith("image/"))return $("profile-message").textContent="Kies een geldige afbeelding.";
+    if(!["image/png","image/jpeg","image/webp"].includes(cropFile.type))return $("profile-message").textContent="Profielfoto moet PNG, JPG, WebP of GIF zijn.";
     $("profile-message").textContent="Profielfoto wordt op hoge kwaliteit uitgesneden...";
     let cropped;try{cropped=await createProfileCrop(cropFile,1,$("avatar-crop-x").value,$("avatar-crop-y").value,Number($("avatar-crop-zoom").value),1024,1024);}catch(error){return $("profile-message").textContent=error.message;}
-    const path=targetId+"/"+Date.now()+"-"+cropFile.name.replace(/[^a-zA-Z0-9._-]/g,"_").replace(/\.[^.]+$/,"")+".webp";
+    const path=targetId+"/"+Date.now()+"-"+cropFile.name.replace(/[^a-zA-Z0-9._-]/g,"_").replace(/\\.[^.]+$/,"")+".webp";
     const up=await supabase.storage.from("avatars").upload(path,cropped,{upsert:true,contentType:"image/webp",cacheControl:"31536000"});
     if(up.error)return $("profile-message").textContent=up.error.message;
     avatar_url=supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;avatar_position="50% 50%";
+  }else if(avatarIsGif&&avatarCropChanged){
+    // Houd de originele GIF intact; alleen de positie wordt opgeslagen.
+    avatar_position=Math.round(Number($("avatar-crop-x").value))+"% "+Math.round(Number($("avatar-crop-y").value))+"%";
   }
   const bannerFile=$("profile-banner").files[0];
   const bannerStage=$("banner-preview").closest(".crop-stage");
