@@ -181,7 +181,8 @@
             </div>
             <div id="radio-queue-list" class="shuffle-queue-list"></div>
             <p id="radio-queue-status" class="tiny muted">Gezamenlijke wachtrij laden…</p>
-            <div id="radio-admin-controls" class="radio-admin-controls hidden"><p class="eyebrow">ADMIN RADIOBEHEER</p><button id="radio-admin-skip" class="secondary" type="button">⏭ Nummer overslaan</button><button id="radio-admin-reshuffle" class="secondary" type="button">⤨ Nieuwe shufflelijst</button><label>Nummer verplicht hierna <select id="radio-admin-force-track"><option value="">Kies een nummer...</option></select></label><button id="radio-admin-force" class="secondary" type="button">Zet als volgende</button><label>Nummer toevoegen aan setlist <select id="radio-admin-setlist-source"><option value="">Kies een nummer...</option></select></label><button id="radio-admin-setlist-add" class="secondary" type="button">＋ Voeg nummer toe</button><div class="admin-setlist-order"><strong>Volgorde van de setlist</strong><ol id="radio-admin-setlist-order"></ol></div><button id="radio-admin-setlist-start" class="primary" type="button">▶ Start setlist voor iedereen</button><p class="tiny muted">Gebruik Omhoog/Omlaag om de volgorde te bepalen. De lijst vervangt de huidige gezamenlijke wachtrij.</p></div>
+            <div id="radio-admin-controls" class="radio-admin-controls hidden"><p class="eyebrow">ADMIN RADIOBEHEER</p><button id="radio-admin-skip" class="secondary" type="button">⏭ Nummer overslaan</button><button id="radio-admin-reshuffle" class="secondary" type="button">⤨ Nieuwe shufflelijst</button><label>Nummer verplicht hierna <select id="radio-admin-force-track"><option value="">Kies een nummer...</option></select></label><button id="radio-admin-force" class="secondary" type="button">Zet als volgende</button><label>Playlist van moderator importeren <select id="radio-admin-import-playlist"><option value="">Kies je playlist...</option></select></label><button id="radio-admin-import-playlist-btn" class="secondary" type="button">⇩ Importeer playlist (min. 10 nummers)</button>
+            <label>Nummer toevoegen aan setlist <select id="radio-admin-setlist-source"><option value="">Kies een nummer...</option></select></label><button id="radio-admin-setlist-add" class="secondary" type="button">＋ Voeg nummer toe</button><div class="admin-setlist-order"><strong>Volgorde van de setlist</strong><ol id="radio-admin-setlist-order"></ol></div><button id="radio-admin-setlist-start" class="primary" type="button">▶ Start setlist voor iedereen</button><p class="tiny muted">Gebruik Omhoog/Omlaag om de volgorde te bepalen. De lijst vervangt de huidige gezamenlijke wachtrij.</p></div>
           </div>
           <div class="panel vote-panel hidden">
             <div class="section-heading compact"><div><p class="eyebrow">NA DIT NUMMER</p><h2>Stemronde</h2></div><span class="vote-icon">↗</span></div>
@@ -301,7 +302,7 @@
 <section id="admin-view" class="view hidden">
         <div class="hero people-hero"><div><p class="eyebrow">BEHEER</p><h1>Admin Panel</h1><p class="muted">Gebruikersbeheer voor Het Archief.</p></div><div class="hero-orb">⚙</div></div>
         <div class="section-heading"><div><p class="eyebrow">GEBRUIKERS</p><h2>Community beheren</h2></div><button id="admin-refresh" class="secondary" type="button">↻ Vernieuwen</button></div>
-        <div class="search-wrap"><span>⌕</span><input id="admin-search" type="search" placeholder="Zoek op naam of accountcode..."></div>
+        <div class="search-wrap"><span>⌕</span><input id="admin-search" type="search" placeholder="Zoek op naam, accountcode, bio of tag..."></div>
         <p id="admin-status" class="status"></p><div id="admin-user-list" class="admin-user-list"></div>
       </section>
       <section id="people-view" class="view hidden">
@@ -334,6 +335,7 @@
           <span id="personal-duration">0:00</span>
         </div>
         <div class="personal-volume"><span>🔊</span><input id="personal-volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
+        <button id="personal-player-toggle" class="personal-player-toggle" type="button" aria-expanded="false" aria-controls="personal-player" aria-label="Speler uitklappen">⌃</button>
         <audio id="personal-audio" preload="metadata"></audio>
       </section>
     </main>
