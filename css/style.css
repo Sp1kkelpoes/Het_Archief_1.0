@@ -377,3 +377,16 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
     transform:translateY(-50%);
   }
 }
+/* 1.6 Archief Chat als vaste navigatietab */
+.chat-toggle {display:none !important}
+.chat-nav-link {display:flex;align-items:center;gap:10px}
+.chat-nav-icon {display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.chat-nav-icon svg {display:block}
+.chat-nav-link.active {background:#1b2920;color:white;box-shadow:inset 3px 0 var(--green)}
+@media (max-width:650px) {
+  .sidebar nav {flex:1;justify-content:space-between;gap:2px;margin-left:10px;min-width:0}
+  .sidebar nav .nav-link {flex:0 0 auto;min-width:32px;padding:8px 7px}
+  .sidebar nav .chat-nav-link {display:flex}
+  .sidebar nav .chat-nav-icon {margin:0}
+  .sidebar nav .chat-nav-icon svg {width:19px;height:19px}
+}
