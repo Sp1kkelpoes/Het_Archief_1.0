@@ -937,3 +937,15 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
   .notification-item p{font-size:13px;line-height:1.5;margin:6px 0}
   .notification-item small{font-size:11px}
 }
+
+/* Chat mentions en autocomplete */
+.chat-form{position:relative}
+.chat-mention-picker{position:absolute;z-index:140;left:12px;right:12px;bottom:calc(100% - 5px);max-height:min(310px,45vh);overflow:auto;padding:6px;background:#111b14;border:1px solid #3b5942;border-radius:12px;box-shadow:0 14px 40px #000b}
+.chat-mention-picker.hidden{display:none!important}
+.chat-mention-option{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:#edf6ef;text-align:left;cursor:pointer}
+.chat-mention-option:hover,.chat-mention-option.active{background:#203528}
+.chat-mention-option-avatar{width:29px;height:29px;display:grid;place-items:center;flex:0 0 29px;border-radius:50%;background:#294b35;color:#a8e7b9;font-weight:800}
+.chat-mention-option-label{font-size:13px;font-weight:700}
+.chat-mention-option small{margin-left:auto;color:#8da795;font-size:9px;letter-spacing:.07em}
+.chat-mention{display:inline;color:#78b8ff;background:#18334d;border-radius:4px;padding:0 3px;font-weight:700}
+@media(max-width:650px){.chat-mention-picker{left:8px;right:8px;max-height:40vh}.chat-mention-option{padding:11px 10px;min-height:44px}}
