@@ -883,3 +883,9 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 #profile-modal .crop-zoom-control input{width:100%;accent-color:#58c878}
 #profile-modal .crop-stage img{transform-origin:center center;will-change:transform}
 #profile-modal .crop-stage{overflow:hidden}
+
+/* Crop stage behaves like a real movable canvas. Empty space is intentionally black. */
+#profile-modal .crop-stage{background:#000!important;overflow:hidden;isolation:isolate}
+#profile-modal .crop-stage img{position:relative;z-index:0;transform-origin:center center;will-change:transform;max-width:none}
+#profile-modal .crop-stage .crop-grid{z-index:1}
+#profile-modal .crop-zoom-control input{width:100%;accent-color:#58c878}
