@@ -4,6 +4,9 @@ const supabase = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANO
 const $ = id => document.getElementById(id);
 const radioAudio = $("radio-audio");
 const personalAudio = $("personal-audio");
+const audioTabId = sessionStorage.getItem("archive-audio-tab-id") || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+sessionStorage.setItem("archive-audio-tab-id", audioTabId);
+const AUDIO_OWNER_KEY = "archive-audio-owner";
 
 let user = null, profile = null, songs = [], currentView = "library";
 let radioState = null, voted = false, channel = null, presenceChannel = null;
@@ -99,7 +102,14 @@ function startAdmissionHeartbeat() {
 function setView(view) {
   currentView = view;
   watchroomActive = view === "watchroom";
+  // Eén tab krijgt de Watchroom-audio. Andere tabs houden hun Watchroom stil
+  // en blijven terugvallen op de gezamenlijke radio.
+  try {
+    if (watchroomActive) localStorage.setItem(AUDIO_OWNER_KEY, audioTabId);
+    else if (localStorage.getItem(AUDIO_OWNER_KEY) === audioTabId) localStorage.removeItem(AUDIO_OWNER_KEY);
+  } catch (error) { console.warn("Audio-tab synchronisatie:", error); }
   updateRadioVolume();
+  window.dispatchEvent(new CustomEvent("archive:audio-owner-changed"));
   ["library", "radio", "watchroom", "people", "playlists", "map", "community-music"].forEach(name => {
     const section = $(`${name}-view`);
     if (section) section.classList.toggle("hidden", name !== view);
@@ -992,6 +1002,8 @@ async function start() {
 // Publieke brug voor de losse playlistmodule; de bestaande speler blijft leidend.
 window.ArchiveApp = {
   supabase,
+  audioTabId,
+  audioOwnerKey: AUDIO_OWNER_KEY,
   getUser: () => user,
   getSongs: () => songs,
   playSongByPath: path => {
@@ -1034,3 +1046,5 @@ supabase.auth.onAuthStateChange((event,session)=>{
 });
 
 start();
+
+window.addEventListener("pagehide", () => { try { if (localStorage.getItem(AUDIO_OWNER_KEY) === audioTabId) localStorage.removeItem(AUDIO_OWNER_KEY); } catch {} });
