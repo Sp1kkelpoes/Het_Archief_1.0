@@ -19,10 +19,12 @@ let radioServerOffsetMs = 0, radioSyncTimer = null, radioLoadSequence = 0;
 
 function updateRadioVolume() {
   // Demp beide achtergrondspelers lokaal in de Watchroom. De streams blijven doorlopen.
-  const silenceRadio = watchroomActive || radioMuted || !personalAudio.paused;
+  let ownsWatchroomAudio = false;
+  try { ownsWatchroomAudio = watchroomActive && localStorage.getItem(AUDIO_OWNER_KEY) === audioTabId; } catch {}
+  const silenceRadio = ownsWatchroomAudio || radioMuted || !personalAudio.paused;
   radioAudio.volume = radioNormalVolume;
   radioAudio.muted = silenceRadio;
-  personalAudio.muted = watchroomActive;
+  personalAudio.muted = ownsWatchroomAudio;
   $("radio-play").textContent = (!silenceRadio && !radioAudio.paused) ? "Ⅱ" : "▶";
 }
 
@@ -1047,4 +1049,10 @@ supabase.auth.onAuthStateChange((event,session)=>{
 
 start();
 
+window.addEventListener("storage", event => {
+  if (event.key === AUDIO_OWNER_KEY) {
+    updateRadioVolume();
+    window.dispatchEvent(new CustomEvent("archive:audio-owner-changed"));
+  }
+});
 window.addEventListener("pagehide", () => { try { if (localStorage.getItem(AUDIO_OWNER_KEY) === audioTabId) localStorage.removeItem(AUDIO_OWNER_KEY); } catch {} });
