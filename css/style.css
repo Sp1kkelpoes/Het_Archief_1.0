@@ -536,3 +536,26 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .community-upload-panel input[type="file"] { width: 100%; max-width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
 .community-upload-panel button { justify-self: start; }
 .community-upload-panel button:disabled { opacity: .55; cursor: wait; }
+
+/* Community muziek beheren */
+.community-library-heading { margin-top: 30px; }
+.community-music-list { display: grid; gap: 9px; margin: 14px 0 34px; }
+.community-music-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 13px 15px; border: 1px solid var(--line); border-radius: 13px;
+  background: var(--panel, #111a13); min-width: 0;
+}
+.community-music-info { display: grid; gap: 4px; min-width: 0; }
+.community-music-info strong { overflow-wrap: anywhere; font-size: 14px; }
+.community-music-info small { color: var(--muted); font-size: 10px; letter-spacing: .08em; }
+.community-rename-button { flex: 0 0 auto; font-size: 12px; padding: 9px 12px; }
+.community-rename-form { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.community-rename-form input { flex: 1 1 180px; min-width: 0; }
+.community-rename-form button { padding: 9px 13px; }
+@media(max-width:650px) {
+  .community-music-row { align-items: flex-start; flex-direction: column; }
+  .community-rename-button { width: 100%; }
+  .community-rename-form { display: grid; grid-template-columns: 1fr 1fr; }
+  .community-rename-form input { grid-column: 1 / -1; width: 100%; }
+  .community-rename-form button { width: 100%; }
+}
