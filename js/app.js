@@ -14,8 +14,9 @@ let radioMuted = false, radioNormalVolume = 0.8;
 let radioServerOffsetMs = 0, radioSyncTimer = null, radioLoadSequence = 0;
 
 function updateRadioVolume() {
-  // Personal music only mutes this browser's radio output. It never pauses the shared stream.
+  // Persoonlijke muziek dempt alleen de radio op dit apparaat.
   radioAudio.volume = (radioMuted || !personalAudio.paused) ? 0 : radioNormalVolume;
+  $("radio-play").textContent = (!radioMuted && personalAudio.paused && !radioAudio.paused) ? "Ⅱ" : "▶";
 }
 
 const gemAvatar = "data:image/svg+xml," + encodeURIComponent(
@@ -390,15 +391,29 @@ personalAudio.addEventListener("ended",()=>{
 $("radio-play").title="Lokaal radio-geluid aan/uit";
 $("radio-play").setAttribute("aria-label","Lokaal radio-geluid aan/uit");
 $("radio-play").addEventListener("click",()=>{
-  radioMuted=!radioMuted;
-  updateRadioVolume();
-  // A click is also a browser gesture: retry playback if autoplay was blocked.
-  if(radioAudio.paused && radioState?.status==="playing") radioAudio.play().catch(()=>toast("Klik nogmaals om de radio te starten."));
-  $("radio-play").textContent=radioMuted?"×":"♫";
+  // Hervat de radio zodra persoonlijke muziek speelt of de radio gedempt is.
+  if (!personalAudio.paused || radioMuted || radioAudio.paused) {
+    radioMuted = false;
+    if (!personalAudio.paused) personalAudio.pause();
+    updateRadioVolume();
+
+    if (radioState?.status === "playing" && radioAudio.paused) {
+      radioAudio.play()
+        .then(updateRadioVolume)
+        .catch(()=>{
+          updateRadioVolume();
+          toast("Klik nogmaals om de radio te starten.");
+        });
+    }
+  } else {
+    // De radio speelt al hoorbaar: demp alleen de lokale uitvoer.
+    radioMuted = true;
+    updateRadioVolume();
+  }
 });
 
-radioAudio.addEventListener("play",()=>{$("radio-cover").classList.add("is-playing");});
-radioAudio.addEventListener("pause",()=>{$("radio-cover").classList.remove("is-playing");});
+radioAudio.addEventListener("play",()=>{$("radio-cover").classList.add("is-playing");updateRadioVolume();});
+radioAudio.addEventListener("pause",()=>{$("radio-cover").classList.remove("is-playing");updateRadioVolume();});
 radioAudio.addEventListener("timeupdate",()=>{
   const p=radioAudio.duration?radioAudio.currentTime/radioAudio.duration*100:0;
   $("radio-progress").style.width=p+"%";
