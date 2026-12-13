@@ -877,3 +877,9 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 #profile-modal .crop-stage-banner img{border-radius:10px}
 #profile-modal .crop-grid{z-index:2}
 #profile-modal .crop-editor{overflow:hidden}
+
+/* Shared crop editor zoom controls */
+#profile-modal .crop-zoom-control{display:grid;gap:7px;max-width:420px;margin:0 auto;color:#c8d8cb;font-size:12px}
+#profile-modal .crop-zoom-control input{width:100%;accent-color:#58c878}
+#profile-modal .crop-stage img{transform-origin:center center;will-change:transform}
+#profile-modal .crop-stage{overflow:hidden}
