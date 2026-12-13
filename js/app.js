@@ -1149,7 +1149,6 @@ function bindCropPreview(prefix,initial="50% 50%"){
   document.querySelectorAll('[data-crop-center="'+target+'"]').forEach(button=>{
     button.onclick=()=>{x.value="50";y.value="50";update();};
   });
-  const stage=preview.closest(".crop-stage");
   if(stage&&!stage.dataset.dragBound){
     stage.dataset.dragBound="true";
     let dragging=false,lastX=0,lastY=0;
