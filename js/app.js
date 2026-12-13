@@ -655,7 +655,7 @@ function addMessage(m) {
 }
 
 async function loadMessages() {
-  const {data,error}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,is_gem,profiles(username,avatar_url)").order("created_at",{ascending:true}).limit(100);
+  const {data,error}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,is_gem,profiles(username,avatar_url)").order("created_at",{ascending:false}).limit(100);
   if(error){
     console.error("Chat ophalen mislukt:",error);
     if(!$("chat-messages").querySelector(".chat-message")){
@@ -669,7 +669,7 @@ async function loadMessages() {
 
   $("chat-messages").querySelector(".empty-state")?.remove();
 
-  (data||[]).forEach(addMessage);
+  (data||[]).reverse().forEach(addMessage);
 
   if(!data?.length && !$("chat-messages").querySelector(".chat-message")){
     const empty=document.createElement("div");
