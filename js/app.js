@@ -261,6 +261,12 @@ $("signup-btn").addEventListener("click", async () => {
   const {data,error} = await supabase.auth.signUp({email,password,options:{emailRedirectTo:authRedirect}});
   $("signup-btn").disabled = false;
   if (error) return $("auth-message").textContent = friendlyAuthError(error);
+  // Supabase intentionally returns a masked success for duplicate emails when
+  // email confirmations are enabled. Existing users have an empty identities array.
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    $("auth-message").textContent = "Voor dit e-mailadres bestaat al een account. Log in of herstel je wachtwoord.";
+    return;
+  }
   $("auth-message").textContent = data.user && !data.session ? "Account aangemaakt! Controleer je e-mail om je account te bevestigen." : "Account aangemaakt en ingelogd!";
 });
 
@@ -1630,12 +1636,24 @@ function subscribe() {
   });
 }
 
-async function start() {
-  if(starting)return;
-  starting=true;
+let startRequested = false;
+let pendingAuthSession = null;
+
+async function start(sessionHint = null) {
+  if (starting) {
+    startRequested = true;
+    if (sessionHint) pendingAuthSession = sessionHint;
+    return;
+  }
+  starting = true;
   try {
     if(!configReady()){showAuth();$("auth-message").textContent="Eerst Supabase instellen: vul js/config.js in.";return;}
-    const {data:{session}}=await supabase.auth.getSession();
+    let session = sessionHint || pendingAuthSession;
+    pendingAuthSession = null;
+    if (!session) {
+      const sessionResult = await supabase.auth.getSession();
+      session = sessionResult.data?.session || null;
+    }
     user=session?.user||null;
     if(!user){showAuth();return;}
     const admitted = await checkSiteAdmission();
@@ -1650,6 +1668,12 @@ async function start() {
     if(!libraryInterval)libraryInterval=setInterval(loadLibrary,10000);
   } finally {
     starting=false;
+    if (startRequested) {
+      startRequested = false;
+      const nextSession = pendingAuthSession;
+      pendingAuthSession = null;
+      setTimeout(() => start(nextSession), 0);
+    }
   }
 }
 
@@ -1685,9 +1709,10 @@ supabase.auth.onAuthStateChange((event,session)=>{
   }
   user=session?.user||null;
   if(user) {
-    // Supabase auth callbacks run while the auth lock is held. Defer start(),
-    // because it calls getSession() and other Supabase methods.
-    setTimeout(() => start(), 0);
+    // Keep the session supplied by the auth event and never drop a start request
+    // while another startup pass is still finishing.
+    pendingAuthSession = session;
+    setTimeout(() => start(session), 0);
   } else {
     siteAdmissionGranted = false;
     if(admissionInterval){clearInterval(admissionInterval);admissionInterval=null;}
