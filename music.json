@@ -30,6 +30,16 @@
     "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/music/1797264981727-7358a57f-You-Could-Be-The-One.mp3"
   },
   {
+    "name": "Erika-A-German-WW2-marching-song",
+    "path": "music/1797264987842-078f0904-Erika-A-German-WW2-marching-song.mp3",
+    "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/music/1797264987842-078f0904-Erika-A-German-WW2-marching-song.mp3"
+  },
+  {
+    "name": "El-Azhar---El-Djihad",
+    "path": "music/1797264996110-f7f5a7d8-El-Azhar---El-Djihad.mp3",
+    "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/music/1797264996110-f7f5a7d8-El-Azhar---El-Djihad.mp3"
+  },
+  {
     "name": "18 мне уже -- I'm finally 18 (Ruki Vverkh!) in ENGLISH AND RUSSIAN",
     "path": "music/18 мне уже -- I'm finally 18 (Ruki Vverkh!) in ENGLISH AND RUSSIAN.mp3",
     "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/music/18 мне уже -- I'm finally 18 (Ruki Vverkh!) in ENGLISH AND RUSSIAN.mp3"
@@ -198,15 +208,5 @@
     "name": "Весна [JQl-xfER3RU]",
     "path": "music/Весна [JQl-xfER3RU].mp3",
     "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/music/Весна [JQl-xfER3RU].mp3"
-  },
-  {
-    "name": "Erika-A-German-WW2-marching-song",
-    "path": "music/1797264987842-078f0904-Erika-A-German-WW2-marching-song.mp3",
-    "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/music/1797264987842-078f0904-Erika-A-German-WW2-marching-song.mp3"
-  },
-  {
-    "name": "El-Azhar---El-Djihad",
-    "path": "music/1797264996110-f7f5a7d8-El-Azhar---El-Djihad.mp3",
-    "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/music/1797264996110-f7f5a7d8-El-Azhar---El-Djihad.mp3"
   }
 ]
