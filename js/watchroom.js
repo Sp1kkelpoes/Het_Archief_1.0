@@ -364,20 +364,46 @@ function startSync() {
   }, 6000);
 }
 
+let watchroomListenersBound = false, watchroomRunning = false;
+
+function stopWatchroom() {
+  if (heartbeatTimer) clearInterval(heartbeatTimer);
+  if (snapshotTimer) clearInterval(snapshotTimer);
+  if (syncTimer) clearInterval(syncTimer);
+  if (countdownTimer) clearInterval(countdownTimer);
+  heartbeatTimer = snapshotTimer = syncTimer = countdownTimer = null;
+  if (realtime && client) client.removeChannel(realtime);
+  realtime = null;
+  stopPlayer();
+  activeItemId = null;
+  watchroomRunning = false;
+}
+
 function init() {
-  if (client) return;
   // The view can emit archive:view-changed before authentication completes.
-  // Never start protected Watchroom polling for a logged-out/anonymous visitor.
+  // Bind controls once, but only run polling/Realtime while Watchroom is visible.
   const app = window.ArchiveApp;
   if (!app?.getUser?.()) return;
   client = app.supabase;
   if (!client) return;
-  $w("watchroom-add-form")?.addEventListener("submit", addVideo);
-  $w("watchroom-skip")?.addEventListener("click", voteSkip);
-  $w("watchroom-sound")?.addEventListener("click", toggleLocalSound);
-  $w("watchroom-volume")?.addEventListener("input", applyLocalVolume);
-  $w("watchroom-volume")?.addEventListener("change", applyLocalVolume);
-  $w("watchroom-fullscreen")?.addEventListener("click", toggleFullscreen);
+
+  if (!watchroomListenersBound) {
+    $w("watchroom-add-form")?.addEventListener("submit", addVideo);
+    $w("watchroom-skip")?.addEventListener("click", voteSkip);
+    $w("watchroom-sound")?.addEventListener("click", toggleLocalSound);
+    $w("watchroom-volume")?.addEventListener("input", applyLocalVolume);
+    $w("watchroom-volume")?.addEventListener("change", applyLocalVolume);
+    $w("watchroom-fullscreen")?.addEventListener("click", toggleFullscreen);
+    watchroomListenersBound = true;
+  }
+
+  if ($w("watchroom-view")?.classList.contains("hidden")) {
+    stopWatchroom();
+    return;
+  }
+  if (watchroomRunning) return;
+
+  watchroomRunning = true;
   fetchSnapshot();
   heartbeat();
   heartbeatTimer = setInterval(heartbeat, 15000);
@@ -392,8 +418,10 @@ function init() {
 window.addEventListener("archive:ready", init);
 window.addEventListener("archive:view-changed", event => {
   if (event.detail?.view === "watchroom") init();
+  else stopWatchroom();
   applyEffectiveMute();
 });
+window.addEventListener("archive:session-ended", stopWatchroom);
 window.addEventListener("archive:audio-owner-changed", applyEffectiveMute);
 window.addEventListener("storage", event => {
   if (event.key === (window.ArchiveApp?.audioOwnerKey || "archive-audio-owner")) applyEffectiveMute();
