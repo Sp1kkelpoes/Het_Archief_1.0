@@ -74,17 +74,23 @@ function renderCommunityMusic() {
     coverButton.className = "secondary community-cover-button";
     coverButton.textContent = "▧ Cover wijzigen";
     coverButton.addEventListener("click",()=>coverInput.click());
+    const gifButton = document.createElement("button");
+    gifButton.type = "button";
+    gifButton.className = "secondary community-cover-gif-button";
+    gifButton.textContent = "GIF zoeken";
+    gifButton.dataset.path = song.path;
+    gifButton.addEventListener("click",()=>window.dispatchEvent(new CustomEvent("archive:klipy-open",{detail:{context:"music-cover",path:song.path}})));
     const coverStatus = document.createElement("small");
     coverStatus.className = "community-cover-status";
     coverInput.addEventListener("change",()=>uploadSongCover(song,coverInput,cover,coverStatus,coverButton));
-    actions.append(coverButton,edit,coverInput,coverStatus);
+    actions.append(coverButton,gifButton,edit,coverInput,coverStatus);
     row.append(cover,info,actions);
     musicList.append(row);
   }
 }
 
-async function uploadSongCover(song,input,preview,status,button){
-  const file=input.files?.[0];if(!file)return;
+async function uploadSongCover(song,input,preview,status,button,providedFile=null){
+  const file=providedFile||input.files?.[0];if(!file)return;
   const allowed=["image/png","image/jpeg","image/webp","image/gif"];
   if(!allowed.includes(file.type)){status.textContent="Kies JPG, PNG, WebP of GIF.";input.value="";return;}
   if(file.size>5*1024*1024){status.textContent="Een cover mag maximaal 5 MB zijn.";input.value="";return;}
@@ -105,8 +111,33 @@ async function uploadSongCover(song,input,preview,status,button){
     window.dispatchEvent(new CustomEvent("archive:music-cover-updated",{detail:{path:song.path,cover_url:coverUrl}}));
     status.textContent=file.type==="image/gif"?"Geanimeerde GIF-cover opgeslagen!":"Cover opgeslagen!";
   }catch(error){console.error("Cover upload mislukt:",error);status.textContent=error.message||"Cover uploaden mislukt.";}
-  finally{button.disabled=false;input.value="";}
+  finally{button.disabled=false;if(input)input.value="";}
 }
+
+window.addEventListener("archive:klipy-selected",async event=>{
+  const detail=event.detail||{};
+  if(detail.context!=="music-cover"||!detail.path||!detail.url)return;
+  const song=communitySongs.find(item=>item.path===detail.path);
+  const row=[...musicList.querySelectorAll(".community-music-row")].find(item=>item.querySelector(".community-cover-gif-button")?.dataset.path===detail.path);
+  if(!song||!row)return;
+  const preview=row.querySelector(".community-music-cover");
+  const status=row.querySelector(".community-cover-status");
+  const button=row.querySelector(".community-cover-gif-button");
+  const input=row.querySelector(".community-cover-input");
+  button.disabled=true;status.textContent="GIF ophalen...";
+  try{
+    const response=await fetch(detail.url,{mode:"cors"});
+    if(!response.ok)throw new Error("De GIF kon niet worden opgehaald bij KLIPY.");
+    const blob=await response.blob();
+    if(blob.size>5*1024*1024)throw new Error("Deze GIF is groter dan 5 MB.");
+    const file=new File([blob],"klipy-cover.gif",{type:"image/gif"});
+    await uploadSongCover(song,input,preview,status,button,file);
+  }catch(error){
+    console.error("KLIPY-muziekcover:",error);
+    status.textContent=error.message||"GIF ophalen mislukt.";
+    button.disabled=false;
+  }
+});
 
 async function loadSongCovers(){
   const {data,error}=await supabase.from("music_covers").select("path,cover_url");
