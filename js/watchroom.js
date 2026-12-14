@@ -138,7 +138,7 @@ function renderQueue(queue = []) {
 }
 
 async function fetchSnapshot() {
-  if (!client) return;
+  if (!client || !watchroomRunning) return;
   const { data, error } = await watchroomRpc("watchroom_snapshot");
   if (error) {
     setStatus("Watchroom-database nog niet ingesteld. Voer eerst supabase-watchroom.sql uit in Supabase.");
