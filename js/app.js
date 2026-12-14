@@ -1790,7 +1790,7 @@ function subscribe() {
     });
     const members=[...membersById.values()];
     onlineUserIds=new Set(members.map(member=>member.user_id));
-    if(view==="people")renderPeople();
+    if(currentView==="people")renderPeople();
     document.querySelectorAll(".chat-message").forEach(updateChatPresenceDot);
   }).subscribe(async status=>{
     if(status==="SUBSCRIBED"){
