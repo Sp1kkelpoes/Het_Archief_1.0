@@ -1116,3 +1116,7 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
   .radio-volume-control input{min-height:42px;padding:8px 0}
   .community-upload-progress{padding:11px}
 }
+
+
+/* Live online members */
+.online-users-panel{padding:10px 14px 11px;border-bottom:1px solid var(--line);flex:0 0 auto;max-height:168px;overflow:auto}.online-users-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:#dce8df;font-size:11px}.online-users-heading span{color:var(--muted);font-variant-numeric:tabular-nums}.online-users-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}.online-user{display:flex;align-items:center;gap:7px;min-width:0;background:#151f18;border:1px solid #26372b;border-radius:8px;padding:5px 7px}.online-user img,.online-user-avatar{width:24px;height:24px;flex:0 0 24px;border-radius:50%;object-fit:cover;background:#29372d}.online-user-avatar{display:grid;place-items:center;color:#dce8df;font-size:10px;font-weight:800}.online-user-name{font-size:10px;color:#dce8df;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.online-user-dot{width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:var(--green);margin-left:auto;box-shadow:0 0 7px #1ed76066}@media(max-width:650px){.online-users-panel{max-height:145px}.online-users-list{grid-template-columns:1fr 1fr;gap:5px}.online-user{padding:4px 6px}}
