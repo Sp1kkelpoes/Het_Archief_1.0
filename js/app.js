@@ -1978,6 +1978,7 @@ function subscribe() {
 
 let startRequested = false;
 let pendingAuthSession = null;
+let hasInitializedView = false;
 
 async function start(sessionHint = null) {
   if (starting) {
@@ -1999,7 +2000,12 @@ async function start(sessionHint = null) {
     const admitted = await checkSiteAdmission();
     if (!admitted) return;
     showApp();
-    setView("radio");
+    // Gezamenlijke radio is alleen de starttab bij de eerste app-load of na opnieuw inloggen.
+    // Auth-tokenverversingen mogen de tab die de gebruiker open heeft niet resetten.
+    if (!hasInitializedView) {
+      setView("radio");
+      hasInitializedView = true;
+    }
     startAdmissionHeartbeat();
     await getProfile();
     await getMentionCandidates();
@@ -2056,6 +2062,7 @@ supabase.auth.onAuthStateChange((event,session)=>{
     pendingAuthSession = session;
     setTimeout(() => start(session), 0);
   } else {
+    hasInitializedView = false;
     siteAdmissionGranted = false;
     window.dispatchEvent(new Event("archive:session-ended"));
     if(admissionInterval){clearInterval(admissionInterval);admissionInterval=null;}
