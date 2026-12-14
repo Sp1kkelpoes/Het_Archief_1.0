@@ -1,4 +1,4 @@
-﻿import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -150,7 +150,7 @@ Deno.serve(async (req: Request) => {
 
   // De browser stuurt Base64 al aan. Decodeer en encodeer audio niet opnieuw:
   // dat maakte meerdere grote kopieën in het Edge Function-geheugen en veroorzaakte 546's.
-  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(content)) {
+  if (content.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(content)) {
     failed.push({ filename: originalName, error: "Het bestand bevat ongeldige Base64-inhoud." });
     return json({ success: false, uploaded, failed }, 400);
   }
