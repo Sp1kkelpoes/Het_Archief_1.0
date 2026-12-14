@@ -1,7 +1,7 @@
 const $gif=id=>document.getElementById(id);
 const modal=$gif("klipy-gif-modal");
-let context="chat",page=1,query="",busy=false,debounce=null;
-function openPicker(next){context=next;page=1;query="";$gif("klipy-gif-search").value="";$gif("klipy-gif-title").textContent=next==="chat"?"GIF in chat sturen":next==="avatar"?"GIF als profielfoto":"GIF als banner";modal.classList.remove("hidden");document.body.classList.add("klipy-picker-open");load(true);setTimeout(()=>$gif("klipy-gif-search").focus(),40);}
+let context="chat",page=1,query="",busy=false,debounce=null,activeMusicPath=null;
+function openPicker(next,extra={}){context=next;activeMusicPath=extra.path||null;page=1;query="";$gif("klipy-gif-search").value="";$gif("klipy-gif-title").textContent=next==="chat"?"GIF in chat sturen":next==="avatar"?"GIF als profielfoto":next==="music-cover"?"GIF als muziekcover":"GIF als banner";modal.classList.remove("hidden");document.body.classList.add("klipy-picker-open");load(true);setTimeout(()=>$gif("klipy-gif-search").focus(),40);}
 function closePicker(){modal.classList.add("hidden");document.body.classList.remove("klipy-picker-open");}
 function mediaUrl(value){
  if(Array.isArray(value))return mediaUrl(value[0]);
@@ -69,10 +69,11 @@ async function selectGif(url){
   const {error}=await client.from("messages").insert({user_id:user.id,content:"",image_url:url,reply_to_message_id:null});
   if(error){window.dispatchEvent(new CustomEvent("archive:klipy-error",{detail:error.message}));return;}
   window.dispatchEvent(new CustomEvent("archive:klipy-sent"));
- }else window.dispatchEvent(new CustomEvent("archive:klipy-selected",{detail:{context,url}}));
+ }else window.dispatchEvent(new CustomEvent("archive:klipy-selected",{detail:{context,url,path:context==="music-cover"?activeMusicPath:null}}));
  closePicker();
 }
 $gif("chat-gif-open").addEventListener("click",()=>openPicker("chat"));
+window.addEventListener("archive:klipy-open",event=>{const detail=event.detail||{};if(detail.context==="music-cover"&&detail.path)openPicker("music-cover",detail);});
 $gif("avatar-gif-open").addEventListener("click",()=>openPicker("avatar"));
 $gif("banner-gif-open").addEventListener("click",()=>openPicker("banner"));
 $gif("klipy-gif-close").addEventListener("click",closePicker);
