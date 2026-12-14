@@ -154,7 +154,7 @@ begin
     return jsonb_build_object('advanced',false);
   end if;
   update public.watchroom_queue set status='played' where id=p_item_id;
-  select * into next_row from public.watchroom_queue where status='pending' order by random() limit 1;
+  select * into next_row from public.watchroom_queue where status='pending' order by shuffle_order limit 1;
   if next_row.id is not null then update public.watchroom_queue set status='current' where id=next_row.id; end if;
   update public.watchroom_state set current_item_id=next_row.id, started_at=case when next_row.id is null then null else now() end where id=1;
   delete from public.watchroom_votes where item_id=p_item_id;
