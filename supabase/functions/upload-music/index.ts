@@ -121,6 +121,7 @@ Deno.serve(async (req: Request) => {
       if (saveResponse.status !== 409 && saveResponse.status !== 422) {
         return json({ error: `Naam wijzigen mislukt (HTTP ${saveResponse.status}).` }, 502);
       }
+      if (attempt < 4) await new Promise(resolve => setTimeout(resolve, Math.min(300 * (2 ** attempt), 3000)));
     }
     return json({ error: "De muzieklijst veranderde tegelijk. Probeer het nog een keer." }, 409);
   }
@@ -129,75 +130,87 @@ Deno.serve(async (req: Request) => {
   if (!inputFiles.length) return json({ error: "Kies minimaal één muziekbestand." }, 400);
   if (inputFiles.length > 1) return json({ error: "Verstuur bestanden één voor één. De website regelt de bulk-upload automatisch." }, 400);
 
-  const prepared: Array<{ filename: string; safeName: string; bytes: Uint8Array }> = [];
   const failed: Array<{ filename: string; error: string }> = [];
-  let totalBytes = 0;
-  for (const item of inputFiles) {
-    const originalName = typeof item?.filename === "string" ? item.filename : "";
-    const content = typeof item?.content === "string" ? item.content : "";
-    const extension = originalName.toLowerCase().match(/\.(mp3|webm|mp4)$/)?.[1];
-    if (!extension || !content) {
-      failed.push({ filename: originalName || "(onbekend bestand)", error: "Alleen MP3-, WEBM- en MP4-bestanden met inhoud zijn toegestaan." });
-      continue;
-    }
-    const safeName = originalName.normalize("NFKC").replace(/[\/\\]/g, "")
-      .replace(/[^\p{L}\p{N}._ -]/gu, "").trim().replace(/\s+/g, "-").slice(0, 120);
-    if (!safeName || !safeName.toLowerCase().endsWith("." + extension)) {
-      failed.push({ filename: originalName, error: "Ongeldige bestandsnaam." });
-      continue;
-    }
-    let bytes: Uint8Array;
-    try { bytes = decodeBase64(content); }
-    catch {
-      failed.push({ filename: originalName, error: "Het bestand kon niet worden gelezen." });
-      continue;
-    }
-    if (!bytes.length || bytes.length > 10 * 1024 * 1024) {
-      failed.push({ filename: originalName, error: bytes.length ? "Maximale bestandsgrootte is 10 MB." : "Het bestand is leeg." });
-      continue;
-    }
-    totalBytes += bytes.length;
-    prepared.push({ filename: originalName, safeName, bytes });
-  }
-  if (totalBytes > 10 * 1024 * 1024) return json({ error: "Maximale bestandsgrootte is 10 MB." }, 413);
-  if (!prepared.length) return json({ success: false, uploaded: [], failed }, 400);
-
   const uploaded: Array<{ filename: string; name: string; path: string; url: string }> = [];
-  for (const file of prepared) {
-    const filename = String(Date.now()) + "-" + crypto.randomUUID().slice(0, 8) + "-" + file.safeName;
-    try {
-      const uploadResponse = await fetch(apiBase + "/contents/music/" + encodeURIComponent(filename), {
-        method: "PUT", headers,
-        body: JSON.stringify({
-          message: "Community muziek upload: " + file.safeName,
-          content: encodeBase64(file.bytes), branch
-        })
-      });
-      if (!uploadResponse.ok) {
-        const detail = await uploadResponse.text();
-        console.error("GitHub upload mislukt:", uploadResponse.status, detail);
-        failed.push({ filename: file.filename, error: "GitHub kon het bestand niet opslaan (HTTP " + uploadResponse.status + ")." });
-        continue;
-      }
-      uploaded.push({
-        filename: file.filename,
-        name: file.safeName.replace(/\.(mp3|webm|mp4)$/i, ""),
-        path: "music/" + filename,
-        url: "https://raw.githubusercontent.com/" + owner + "/" + repo + "/" + branch + "/music/" + encodeURIComponent(filename)
-      });
-    } catch (error) {
-      console.error("GitHub upload exception:", error);
-      failed.push({ filename: file.filename, error: "Tijdelijke fout tijdens uploaden." });
-    }
+  const item = inputFiles[0];
+  const originalName = typeof item?.filename === "string" ? item.filename : "";
+  const content = typeof item?.content === "string" ? item.content : "";
+  const extension = originalName.toLowerCase().match(/\.(mp3|webm|mp4)$/)?.[1];
+  if (!extension || !content) {
+    failed.push({ filename: originalName || "(onbekend bestand)", error: "Alleen MP3-, WEBM- en MP4-bestanden met inhoud zijn toegestaan." });
+    return json({ success: false, uploaded, failed }, 400);
   }
-  if (!uploaded.length) return json({ success: false, uploaded: [], failed });
+
+  const safeName = originalName.normalize("NFKC").replace(/[\/\\]/g, "")
+    .replace(/[^\p{L}\p{N}._ -]/gu, "").trim().replace(/\s+/g, "-").slice(0, 120);
+  if (!safeName || !safeName.toLowerCase().endsWith("." + extension)) {
+    failed.push({ filename: originalName, error: "Ongeldige bestandsnaam." });
+    return json({ success: false, uploaded, failed }, 400);
+  }
+
+  // De browser stuurt Base64 al aan. Decodeer en encodeer audio niet opnieuw:
+  // dat maakte meerdere grote kopieën in het Edge Function-geheugen en veroorzaakte 546's.
+  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(content)) {
+    failed.push({ filename: originalName, error: "Het bestand bevat ongeldige Base64-inhoud." });
+    return json({ success: false, uploaded, failed }, 400);
+  }
+  const padding = content.endsWith("==") ? 2 : content.endsWith("=") ? 1 : 0;
+  const fileBytes = Math.floor(content.length * 3 / 4) - padding;
+  if (!fileBytes) {
+    failed.push({ filename: originalName, error: "Het bestand is leeg." });
+    return json({ success: false, uploaded, failed }, 400);
+  }
+  if (fileBytes > 10 * 1024 * 1024) {
+    failed.push({ filename: originalName, error: "Maximale bestandsgrootte is 10 MB." });
+    return json({ success: false, uploaded, failed }, 413);
+  }
+
+  const filename = String(Date.now()) + "-" + crypto.randomUUID().slice(0, 8) + "-" + safeName;
+  let uploadResponse: Response | null = null;
+  let uploadDetail = "";
+  // GitHub kan de branch intussen door een andere upload zien veranderen (409).
+  for (let attempt = 0; attempt < 5; attempt++) {
+    uploadResponse = await fetch(apiBase + "/contents/music/" + encodeURIComponent(filename), {
+      method: "PUT", headers,
+      body: JSON.stringify({
+        message: "Community muziek upload: " + safeName,
+        content,
+        branch
+      })
+    });
+    if (uploadResponse.ok) break;
+    uploadDetail = await uploadResponse.text();
+    if (uploadResponse.status !== 409 || attempt === 4) break;
+    console.warn("GitHub branch-conflict bij muziekbestand; nieuwe poging:", attempt + 1, uploadDetail);
+    await new Promise(resolve => setTimeout(resolve, Math.min(300 * (2 ** attempt), 3000)));
+  }
+
+  if (!uploadResponse?.ok) {
+    console.error("GitHub upload mislukt:", uploadResponse?.status, uploadDetail);
+    failed.push({
+      filename: originalName,
+      error: "GitHub kon het bestand niet opslaan (HTTP " + (uploadResponse?.status || "onbekend") + ")."
+    });
+    return json({ success: false, uploaded, failed });
+  }
+
+  uploaded.push({
+    filename: originalName,
+    name: safeName.replace(/\.(mp3|webm|mp4)$/i, ""),
+    path: "music/" + filename,
+    url: "https://raw.githubusercontent.com/" + owner + "/" + repo + "/" + branch + "/music/" + encodeURIComponent(filename)
+  });
 
   let manifestUpdated = false;
   let lastError = "";
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < 6; attempt++) {
     const manifestResponse = await fetch(apiBase + "/contents/music.json?ref=" + branch, { headers });
     if (!manifestResponse.ok) {
       lastError = "music.json ophalen mislukt (HTTP " + manifestResponse.status + ").";
+      if (manifestResponse.status === 409 && attempt < 5) {
+        await new Promise(resolve => setTimeout(resolve, Math.min(300 * (2 ** attempt), 3000)));
+        continue;
+      }
       break;
     }
     const manifestFile = await manifestResponse.json();
@@ -210,22 +223,26 @@ Deno.serve(async (req: Request) => {
     const saveResponse = await fetch(apiBase + "/contents/music.json", {
       method: "PUT", headers,
       body: JSON.stringify({
-        message: "Voeg " + uploaded.length + " community " + (uploaded.length === 1 ? "nummer" : "nummers") + " toe",
+        message: "Voeg communitynummer toe",
         content: encodeBase64(updatedBytes), sha: manifestFile.sha, branch
       })
     });
     if (saveResponse.ok) { manifestUpdated = true; break; }
     lastError = "music.json bijwerken mislukt (HTTP " + saveResponse.status + ").";
     if (saveResponse.status !== 409 && saveResponse.status !== 422) break;
+    if (attempt < 5) {
+      console.warn("GitHub-conflict bij music.json; manifest opnieuw ophalen:", attempt + 1);
+      await new Promise(resolve => setTimeout(resolve, Math.min(300 * (2 ** attempt), 3000)));
+    }
   }
   if (!manifestUpdated) {
-    console.error("Bulk manifest niet bijgewerkt:", lastError);
+    console.error("Manifest niet bijgewerkt:", lastError);
     return json({
       success: false, uploaded: [],
-      failed: failed.concat(uploaded.map(song => ({
-        filename: song.filename,
+      failed: [{
+        filename: originalName,
         error: "Bestand staat mogelijk al in GitHub, maar kon niet aan de muzieklijst worden toegevoegd: " + lastError
-      })))
+      }]
     }, 502);
   }
   return json({
