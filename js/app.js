@@ -1247,9 +1247,32 @@ async function deleteOwnMessage(messageId,wrap){
   if(error){toast("Bericht verwijderen mislukt: "+error.message);return;}
   wrap.remove();toast("Bericht verwijderd.");
 }
+function chatIsNearBottom(el=$("chat-messages"),threshold=90){
+  return !el || el.scrollHeight-el.clientHeight-el.scrollTop<=threshold;
+}
+function scrollChatToLatest(){
+  const el=$("chat-messages");if(!el)return;
+  el.scrollTo({top:el.scrollHeight,behavior:"smooth"});
+  pendingChatMessages=0;
+  updateChatLatestButton();
+}
+let pendingChatMessages=0;
+function updateChatLatestButton(){
+  const button=$("chat-jump-latest");if(!button)return;
+  const atBottom=chatIsNearBottom();
+  if(atBottom)pendingChatMessages=0;
+  button.classList.toggle("hidden",atBottom);
+  button.textContent=pendingChatMessages>0?(pendingChatMessages>99?"↓ 99+ nieuwe berichten":`↓ ${pendingChatMessages} nieuw`):"↓ Nieuwste";
+  button.setAttribute("aria-label",pendingChatMessages>0?"Ga naar nieuwste bericht, "+pendingChatMessages+" nieuwe berichten":"Ga naar nieuwste bericht");
+}
+$("chat-messages")?.addEventListener("scroll",updateChatLatestButton,{passive:true});
+$("chat-jump-latest")?.addEventListener("click",scrollChatToLatest);
+
 function addMessage(m) {
   if(document.querySelector(`[data-message="${m.id}"]`))return;
-  $("chat-messages").querySelector(".empty-state")?.remove();
+  const messages=$("chat-messages");
+  const wasAtBottom=chatIsNearBottom(messages);
+  messages.querySelector(".empty-state")?.remove();
   const wrap=document.createElement("div");
   wrap.className="chat-message";
   wrap.dataset.message=m.id;
@@ -1270,18 +1293,19 @@ function addMessage(m) {
   body.className="message-body";
   const top=document.createElement("div");
   top.className="message-top";
+  const identity=document.createElement("div");
+  identity.className="message-identity";
   const name=document.createElement(m.is_gem?"strong":"button");
   if(!m.is_gem){
     name.className="chat-profile-link";
     name.addEventListener("click",()=>showPublicProfile(m.user_id));
-  }
-  else name.className="gem-name";
+  } else name.className="gem-name";
   name.textContent=m.is_gem?"GEM — DE WAARHEIDSMACHINE":(m.profiles?.username||"Archiefgebruiker");
-  top.append(name);
-  if(!m.is_gem){addRoleBadge(top,m.profiles?.role);addProfileTags(top,m.profiles?.profile_tags,m.profiles?.profile_tag_colors,m.profiles?.profile_tag_styles);}
+  identity.append(name);
+  if(!m.is_gem){addRoleBadge(identity,m.profiles?.role);addProfileTags(identity,m.profiles?.profile_tags,m.profiles?.profile_tag_colors,m.profiles?.profile_tag_styles);}
   const time=document.createElement("time");
   time.textContent=safeTime(m.created_at);
-  top.append(time);
+  top.append(identity,time);
   if(!m.is_gem){
     const actions=document.createElement("div");actions.className="message-actions";
     const reply=document.createElement("button");reply.type="button";reply.className="message-action";reply.textContent="↶";reply.title="Beantwoorden";reply.setAttribute("aria-label","Beantwoorden");
@@ -1313,9 +1337,10 @@ function addMessage(m) {
     body.append(image);
   }
   wrap.append(avatarWrap,body);
-  $("chat-messages").append(wrap);
+  messages.append(wrap);
   if(!m.is_gem)updateChatPresenceDot(wrap);
-  $("chat-messages").scrollTop=$("chat-messages").scrollHeight;
+  if(wasAtBottom)messages.scrollTop=messages.scrollHeight;
+  else {pendingChatMessages++;updateChatLatestButton();}
 }
 
 function updateChatPresenceDot(wrap){
@@ -1340,8 +1365,9 @@ async function refreshChatProfile(userId){
     if(avatar&&data.avatar_url)avatar.src=data.avatar_url;
     if(name)name.textContent=data.username||"Archiefgebruiker";
     if(top){
-      top.querySelectorAll(".role-badge,.profile-tags").forEach(node=>node.remove());
-      if(name){addRoleBadge(top,data.role);addProfileTags(top,data.profile_tags,data.profile_tag_colors,data.profile_tag_styles);updateChatPresenceDot(wrap);}
+      const identity=top.querySelector(".message-identity")||top;
+      identity.querySelectorAll(".role-badge,.profile-tags").forEach(node=>node.remove());
+      if(name){addRoleBadge(identity,data.role);addProfileTags(identity,data.profile_tags,data.profile_tag_colors,data.profile_tag_styles);updateChatPresenceDot(wrap);}
     }
   });
 }
@@ -1362,6 +1388,9 @@ async function loadMessages() {
   $("chat-messages").querySelector(".empty-state")?.remove();
 
   (data||[]).reverse().forEach(addMessage);
+  $("chat-messages").scrollTop=$("chat-messages").scrollHeight;
+  pendingChatMessages=0;
+  updateChatLatestButton();
 
   if(!data?.length && !$("chat-messages").querySelector(".chat-message")){
     const empty=document.createElement("div");
