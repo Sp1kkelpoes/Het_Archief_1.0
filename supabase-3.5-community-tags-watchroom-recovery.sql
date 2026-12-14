@@ -5,6 +5,8 @@ begin;
 alter table public.profiles
   add column if not exists profile_tag_styles jsonb not null default '{}'::jsonb;
 
+drop function if exists public.archive_admin_set_profile_tags(uuid,text[],jsonb);
+
 create or replace function public.archive_admin_set_profile_tags(
   p_target_user_id uuid,
   p_tags text[],
@@ -54,7 +56,7 @@ begin
   for item in select key,value from jsonb_each(coalesce(p_styles,'{}'::jsonb)) loop
     if item.key = any(cleaned) then
       preset := item.value->>'preset';
-      if preset not in ('rainbow','fire','ocean','gold','neon','ice') then
+      if preset is null or preset not in ('rainbow','fire','ocean','gold','neon','ice') then
         raise exception 'Ongeldige stijl voor tag %.', item.key;
       end if;
       clean_styles := clean_styles || jsonb_build_object(item.key,jsonb_build_object('preset',preset));
