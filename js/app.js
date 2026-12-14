@@ -1649,24 +1649,47 @@ function renderAdminUsers(){
           const row=document.createElement("div");row.className="admin-tag-style-row";
           const title=document.createElement("strong");title.textContent=tag;
           const preset=document.createElement("select");preset.dataset.tag=tag;
-          [["solid","Effen"],["rainbow","Regenboog"],["fire","Vuur"],["ocean","Oceaan"],["gold","Goud"],["neon","Neon"],["ice","IJs"],["custom","Eigen gradient"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;preset.append(option);});
+          [["solid","Effen"],["rainbow","Regenboog"],["fire","Vuur"],["ocean","Oceaan"],["gold","Goud"],["neon","Neon"],["ice","IJs"],["custom","Eigen gradient"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;preset.append(o);});
           const saved=p.profile_tag_styles?.[tag]||{};preset.value=saved.preset||"solid";
-          const solidColor=document.createElement("input");solidColor.type="color";solidColor.dataset.solidTag=tag;solidColor.title="Tekstkleur";solidColor.value=p.profile_tag_colors?.[tag]||"#b9f5c5";
-          const picker=document.createElement("div");picker.className="tag-gradient-pickers";const defaults=["#ff4d6d","#55df91","#53baff"];
-          for(let index=0;index<3;index++){const color=document.createElement("input");color.type="color";color.dataset.tag=tag;color.dataset.stop=String(index);color.title="Gradientkleur "+(index+1);color.value=(saved.colors||[])[index]||defaults[index];picker.append(color);}
-          const angle=document.createElement("input");angle.type="range";angle.min="0";angle.max="360";angle.step="5";angle.value=String(saved.angle??90);angle.dataset.tag=tag;angle.className="tag-gradient-angle";
-          const angleLabel=document.createElement("small");angleLabel.textContent=angle.value+"°";angle.addEventListener("input",()=>angleLabel.textContent=angle.value+"°");
-          const tools=document.createElement("div");tools.className="tag-gradient-tools";tools.append(picker,angle,angleLabel);
-          const preview=document.createElement("span");preview.className="tag-editor-preview";preview.textContent=tag;
-          const updatePreview=()=>{
-            preview.replaceChildren();
-            let gradient=PROFILE_TAG_GRADIENTS[preset.value];
-            if(preset.value==="custom")gradient="linear-gradient("+angle.value+"deg,"+[...picker.querySelectorAll('input[type="color"]')].map(el=>el.value).join(",")+")";
-            if(gradient){[...tag].forEach((character,index)=>{const letter=document.createElement("span");letter.textContent=character;letter.style.backgroundImage=gradient;letter.style.backgroundSize=(Math.max(1,tag.length)*100)+"% 100%";letter.style.backgroundPosition=(tag.length<=1?0:index/(tag.length-1)*100)+"% 0";preview.append(letter);});}
-            else{preview.textContent=tag;preview.style.color=solidColor.value;}
+          const solid=document.createElement("input");solid.type="color";solid.dataset.solidTag=tag;solid.title="Tekstkleur";solid.value=p.profile_tag_colors?.[tag]||"#b9f5c5";
+          let stops=Array.isArray(saved.stops)&&saved.stops.length>=2?saved.stops.map(x=>({position:Number(x.position)||0,color:x.color})):(Array.isArray(saved.colors)&&saved.colors.length>=2?saved.colors.map((color,i)=>({position:i/(saved.colors.length-1)*100,color}):[{position:0,color:"#ff4d6d"},{position:50,color:"#55df91"},{position:100,color:"#53baff"}]);
+          stops.sort((a,b)=>a.position-b.position);let selected=0;
+          const editor=document.createElement("div");editor.className="tag-sequence-editor";
+          const track=document.createElement("div");track.className="tag-sequence-track";
+          const color=document.createElement("input");color.type="color";
+          const pos=document.createElement("input");pos.type="range";pos.min="0";pos.max="100";pos.step="1";
+          const posLabel=document.createElement("small");
+          const angle=document.createElement("input");angle.type="range";angle.min="0";angle.max="360";angle.value=String(saved.angle??90);angle.className="tag-gradient-angle";
+          const angleLabel=document.createElement("small");angleLabel.textContent=angle.value+"°";
+          const actions=document.createElement("div");actions.className="tag-sequence-actions";
+          const add=document.createElement("button");add.type="button";add.className="secondary";add.textContent="+ Stop";
+          const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="− Stop";actions.append(add,remove);
+          const controls=document.createElement("div");controls.className="tag-sequence-stop-controls";controls.append(color,pos,posLabel,actions);
+          const angleRow=document.createElement("label");angleRow.className="tag-sequence-angle";angleRow.append("Hoek",angle,angleLabel);
+          const preview=document.createElement("span");preview.className="tag-editor-preview";
+          const gradient=()=>"linear-gradient("+angle.value+"deg,"+stops.map(x=>x.color+" "+x.position+"%").join(",")+")";
+          const render=()=>{
+            track.replaceChildren();track.style.background=gradient();
+            stops.forEach((stop,i)=>{
+              const h=document.createElement("button");h.type="button";h.className="tag-sequence-handle"+(i===selected?" selected":"");h.style.left=stop.position+"%";h.style.background=stop.color;h.dataset.hex=stop.color;h.title="Stop "+(i+1);
+              h.addEventListener("click",()=>{selected=i;render();});
+              let drag=false;h.addEventListener("pointerdown",ev=>{drag=true;h.setPointerCapture(ev.pointerId);ev.preventDefault();});
+              h.addEventListener("pointermove",ev=>{if(!drag)return;const r=track.getBoundingClientRect();stop.position=Math.max(0,Math.min(100,(ev.clientX-r.left)/r.width*100));stops.sort((a,b)=>a.position-b.position);selected=stops.indexOf(stop);render();});
+              h.addEventListener("pointerup",()=>drag=false);track.append(h);
+            });
+            color.value=stops[selected].color;pos.value=String(Math.round(stops[selected].position));posLabel.textContent=pos.value+"%";remove.disabled=stops.length<=2;
+            preview.replaceChildren();let g=PROFILE_TAG_GRADIENTS[preset.value];if(preset.value==="custom")g=gradient();
+            if(g){const t=document.createElement("span");t.textContent=tag;t.style.backgroundImage=g;t.style.backgroundClip="text";t.style.webkitBackgroundClip="text";t.style.color="transparent";preview.append(t);}
+            else{preview.textContent=tag;preview.style.color=solid.value;}
           };
-          preset.addEventListener("change",updatePreview);solidColor.addEventListener("input",updatePreview);picker.addEventListener("input",updatePreview);angle.addEventListener("input",updatePreview);updatePreview();
-          row.append(title,preset,solidColor,tools,preview);colors.append(row);
+          color.addEventListener("input",()=>{stops[selected].color=color.value;render();});
+          pos.addEventListener("input",()=>{stops[selected].position=Number(pos.value);stops.sort((a,b)=>a.position-b.position);selected=stops.indexOf(stops.find(x=>x.position===Number(pos.value)));render();});
+          angle.addEventListener("input",()=>{angleLabel.textContent=angle.value+"°";render();});
+          add.addEventListener("click",()=>{if(stops.length>=10)return;const a=stops[selected],b=stops[Math.min(selected+1,stops.length-1)],x={position:(a.position+b.position)/2,color:a.color};stops.push(x);stops.sort((u,v)=>u.position-v.position);selected=stops.indexOf(x);render();});
+          remove.addEventListener("click",()=>{if(stops.length<=2)return;stops.splice(selected,1);selected=Math.max(0,selected-1);render();});
+          preset.addEventListener("change",()=>{editor.classList.toggle("hidden",preset.value!=="custom");render();});solid.addEventListener("input",render);
+          editor.append(track,controls,angleRow);editor.classList.toggle("hidden",preset.value!=="custom");
+          row.append(title,preset,solid,editor,preview);colors.append(row);render();
         });
       };
       input.addEventListener("input",drawColors);drawColors();
@@ -1677,8 +1700,7 @@ function renderAdminUsers(){
         colors.querySelectorAll(".admin-tag-style-row").forEach(row=>{
           const select=row.querySelector("select"),tag=select?.dataset.tag;if(!tag)return;
           const solid=row.querySelector("[data-solid-tag]");if(solid)colorMap[tag]=solid.value;
-          if(select.value==="custom"){const stops=[...row.querySelectorAll('input[type="color"]')].map(el=>el.value);styleMap[tag]={preset:"custom",colors:stops,angle:Number(row.querySelector(".tag-gradient-angle")?.value||90)};}
-          else if(select.value!=="solid")styleMap[tag]={preset:select.value};
+          if(select.value==="custom"){const stops=[...row.querySelectorAll(".tag-sequence-handle")].map(h=>({position:Number(h.style.left.replace("%","")),color:h.dataset.hex}));styleMap[tag]={preset:"custom",stops,angle:Number(row.querySelector(".tag-gradient-angle")?.value||90)};}else if(select.value!=="solid")styleMap[tag]={preset:select.value};
         });
         const {error}=await supabase.rpc("archive_admin_set_profile_tags",{p_target_user_id:p.id,p_tags:values,p_colors:colorMap,p_styles:styleMap});
         if(error)return toast(error.message);
