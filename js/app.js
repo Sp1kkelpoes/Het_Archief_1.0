@@ -1042,6 +1042,10 @@ async function showPublicProfile(id) {
   const {data,error}=await supabase.from("profiles").select("id,username,public_id,bio,avatar_url,banner_url,avatar_position,banner_position,profile_tags,profile_tag_colors,profile_tag_styles,updated_at,joined_at,role").eq("id",id).maybeSingle();
   if(error||!data){toast("Profiel kon niet worden geladen.");return;}
   $("public-profile-avatar").src=data.avatar_url||fallbackAvatar;
+  const publicPresence=$("public-profile-presence-dot");
+  const publicOnline=onlineUserIds.has(id);
+  publicPresence.classList.toggle("is-online",publicOnline);publicPresence.classList.toggle("is-offline",!publicOnline);
+  publicPresence.setAttribute("aria-label",publicOnline?"Online":"Offline");publicPresence.title=publicOnline?"Online":"Offline";
   $("public-profile-avatar").style.objectPosition=data.avatar_position||"50% 50%";
   $("public-profile-banner").style.backgroundImage=data.banner_url?'url("'+data.banner_url+'")':"none";
   $("public-profile-banner").classList.toggle("has-banner",!!data.banner_url);
@@ -1449,7 +1453,7 @@ function addProfileTags(parent,tags,colors={},styles={}){
    });
   }else{
    el.textContent=tag;const color=colors?.[tag];
-   if(/^#[0-9a-f]{6}$/i.test(color||""))el.style.color=color;
+   el.style.color=/^#[0-9a-f]{6}$/i.test(color||"")?color:"#b9f5c5";
   }
   wrap.append(el);
  });parent.append(wrap);
