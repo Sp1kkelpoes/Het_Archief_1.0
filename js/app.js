@@ -2055,9 +2055,16 @@ const personalPlayerToggle=$("personal-player-toggle");
 const personalPlayerHide=$("personal-player-hide");
 const personalPlayerShow=$("personal-player-show");
 if(personalPlayer){
-  // Start zichtbaar; verbergen gebeurt uitsluitend na een klik op de min-knop.
+  const playerShowLabel=personalPlayerShow?.querySelector(".personal-player-show-label");
+  const syncPlayerVisibility=()=>{
+    const hidden=personalPlayer.classList.contains("is-hidden");
+    personalPlayerShow?.classList.remove("hidden");
+    if(playerShowLabel) playerShowLabel.textContent=hidden?"Speler openen":"Speler sluiten";
+    personalPlayerShow?.setAttribute("aria-label",hidden?"Speler openen":"Speler sluiten");
+    personalPlayerShow?.setAttribute("title",hidden?"Speler openen":"Speler sluiten");
+  };
   personalPlayer.classList.remove("is-hidden");
-  personalPlayerShow?.classList.add("hidden");
+  syncPlayerVisibility();
   personalPlayerToggle?.addEventListener("click",()=>{
     const collapsed=personalPlayer.classList.toggle("is-collapsed");
     personalPlayerToggle.setAttribute("aria-expanded",String(!collapsed));
@@ -2066,8 +2073,7 @@ if(personalPlayer){
   });
   const setPlayerHidden=hidden=>{
     personalPlayer.classList.toggle("is-hidden",hidden);
-    personalPlayerShow?.classList.toggle("hidden",!hidden);
-    personalPlayerShow?.setAttribute("aria-hidden",String(!hidden));
+    syncPlayerVisibility();
   };
   personalPlayerHide?.addEventListener("click",event=>{
     event.preventDefault();
@@ -2077,7 +2083,7 @@ if(personalPlayer){
   personalPlayerShow?.addEventListener("click",event=>{
     event.preventDefault();
     event.stopPropagation();
-    setPlayerHidden(false);
+    setPlayerHidden(!personalPlayer.classList.contains("is-hidden"));
   });
 }
 function setPersonalPlayerCover(url){
