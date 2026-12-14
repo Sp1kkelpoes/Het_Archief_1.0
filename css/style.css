@@ -2372,3 +2372,20 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
   #personal-player:not(.is-hidden) .personal-art.is-playing .equalizer i:nth-child(4){animation-delay:.07s!important}
 }
 @keyframes archive-mobile-player-bars{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
+
+
+/* Desktop public profiles: make community tags easier to read. */
+@media (min-width:651px){
+  .public-profile-card #public-profile-tags{
+    display:flex!important;
+    flex-wrap:wrap!important;
+    align-items:center!important;
+    gap:8px 10px!important;
+    margin:10px 0 4px!important;
+  }
+  .public-profile-card #public-profile-tags .profile-tag{
+    font-size:13px!important;
+    line-height:1.45!important;
+    letter-spacing:.06em!important;
+  }
+}
