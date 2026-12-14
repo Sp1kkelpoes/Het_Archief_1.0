@@ -151,6 +151,7 @@ function startAdmissionHeartbeat() {
     const allowed = await checkSiteAdmission();
     if (!allowed) {
       siteAdmissionGranted = false;
+      window.dispatchEvent(new Event("archive:session-ended"));
       if (channel) supabase.removeChannel(channel);
       if (presenceChannel) supabase.removeChannel(presenceChannel);
       channel = null; presenceChannel = null;
@@ -1774,6 +1775,7 @@ supabase.auth.onAuthStateChange((event,session)=>{
     setTimeout(() => start(session), 0);
   } else {
     siteAdmissionGranted = false;
+    window.dispatchEvent(new Event("archive:session-ended"));
     if(admissionInterval){clearInterval(admissionInterval);admissionInterval=null;}
     if(channel)supabase.removeChannel(channel);
     if(presenceChannel)supabase.removeChannel(presenceChannel);
