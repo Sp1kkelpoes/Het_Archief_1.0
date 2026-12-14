@@ -91,32 +91,39 @@ begin
           jsonb_build_object(item.key, jsonb_build_object('preset', preset));
 
       elsif preset = 'custom' then
-        if jsonb_typeof(item.value->'colors') is distinct from 'array'
-           or coalesce(jsonb_array_length(item.value->'colors'), 0) <> 3 then
-          raise exception 'Een eigen gradient moet precies drie kleuren hebben.';
-        end if;
-
-        if exists (
-          select 1
-          from jsonb_array_elements_text(item.value->'colors') as c(value)
-          where c.value !~ '^#[0-9A-Fa-f]{6}$'
-        ) then
-          raise exception 'Ongeldige gradientkleur voor tag %.', item.key;
-        end if;
-
         gradient_angle := coalesce((item.value->>'angle')::integer, 90);
         if gradient_angle not between 0 and 360 then
           raise exception 'Ongeldige gradienthoek voor tag %.', item.key;
         end if;
 
-        clean_styles := clean_styles || jsonb_build_object(
-          item.key,
-          jsonb_build_object(
-            'preset', 'custom',
-            'colors', item.value->'colors',
-            'angle', gradient_angle
-          )
-        );
+        if jsonb_typeof(item.value->'stops') = 'array' then
+          if jsonb_array_length(item.value->'stops') not between 2 and 10 then
+            raise exception 'Een eigen gradient moet 2 tot 10 kleurstops hebben.';
+          end if;
+          if exists (
+            select 1 from jsonb_array_elements(item.value->'stops') as s(value)
+            where (s.value->>'color') !~ '^#[0-9A-Fa-f]{6}$'
+               or coalesce((s.value->>'position')::numeric, -1) not between 0 and 100
+          ) then
+            raise exception 'Ongeldige kleurstop voor tag %.', item.key;
+          end if;
+          clean_styles := clean_styles || jsonb_build_object(
+            item.key, jsonb_build_object('preset','custom','stops',item.value->'stops','angle',gradient_angle)
+          );
+        elsif jsonb_typeof(item.value->'colors') = 'array'
+          and jsonb_array_length(item.value->'colors') between 2 and 10 then
+          if exists (
+            select 1 from jsonb_array_elements_text(item.value->'colors') as c(value)
+            where c.value !~ '^#[0-9A-Fa-f]{6}$'
+          ) then
+            raise exception 'Ongeldige gradientkleur voor tag %.', item.key;
+          end if;
+          clean_styles := clean_styles || jsonb_build_object(
+            item.key, jsonb_build_object('preset','custom','colors',item.value->'colors','angle',gradient_angle)
+          );
+        else
+          raise exception 'Een eigen gradient moet 2 tot 10 kleurstops hebben.';
+        end if;
       else
         raise exception 'Ongeldige stijl voor tag %.', item.key;
       end if;
