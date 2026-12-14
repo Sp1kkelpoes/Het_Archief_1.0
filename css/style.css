@@ -1307,3 +1307,44 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .role-owner{background:linear-gradient(90deg,#ff5555,#ffc247,#fff06a,#55e17c,#56b8ff,#c18aff)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important}
 .role-admin{color:#ffd447!important;-webkit-text-fill-color:#ffd447!important}
 .profile-tag:not(.profile-tag-gradient){color:#b9f5c5}
+
+
+/* Desktop sidebar footer: chat above account row, logout as a red icon beside profile. */
+@media(min-width:651px){
+ .sidebar-bottom{display:flex!important;flex-direction:column;gap:10px!important;margin-top:auto!important;padding-top:14px!important}
+ .sidebar-chat-open{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:42px;padding:10px 12px;border:1px solid #304537;border-radius:10px;background:#14251a;color:#c5f5d0;font-size:12px;font-weight:800;text-align:left}
+ .sidebar-chat-open svg{flex:0 0 19px;color:#7fe69a}
+ .sidebar-chat-open:hover{background:#1d3826;border-color:#548b61}
+ .sidebar-account-row{display:flex;align-items:center;gap:7px;width:100%;min-width:0}
+ .sidebar-account-row .profile-mini{display:flex;align-items:center;gap:9px;flex:1 1 auto;width:auto;min-width:0;margin:0;padding:6px;border:1px solid transparent;background:transparent;text-align:left}
+ .sidebar-account-row .profile-mini:hover{background:#17251b;border-color:#2d4432}
+ .sidebar-account-row .profile-mini img{width:34px;height:34px;flex:0 0 34px}
+ .sidebar-profile-copy{display:grid;min-width:0;overflow:hidden}
+ .sidebar-profile-copy strong{font-size:11px;color:#edf7ef}
+ .sidebar-profile-copy small{font-size:9px;color:#91a397}
+ .logout-icon-button{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;padding:0;border:1px solid #743d39;border-radius:10px;background:#351b1a;color:#ff938b}
+ .logout-icon-button:hover{background:#582522;border-color:#bd625b;color:#fff}
+ #logout-btn-mobile{display:none!important}
+}
+
+/* Chat jump control is a normal flex row between messages and composer.
+   Avoid absolute positioning and keep .hidden authoritative to prevent flicker/glitches. */
+#chat-jump-latest,
+#chat-panel #chat-jump-latest{
+ position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+ transform:none!important;align-self:center!important;flex:0 0 auto!important;
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ width:max-content!important;max-width:calc(100% - 24px)!important;
+ min-width:0!important;height:32px!important;min-height:32px!important;
+ margin:0 auto 7px!important;padding:0 15px!important;
+ border:1px solid #4d9b60!important;border-radius:9999px!important;
+ background:#183522!important;color:#c0ffd0!important;
+ font-size:11px!important;font-weight:800!important;line-height:1!important;
+ white-space:nowrap!important;box-shadow:0 3px 12px #0008!important;
+ z-index:5!important;cursor:pointer!important;
+}
+#chat-jump-latest:hover{background:#245b34!important;border-color:#76d88b!important;color:#fff!important}
+#chat-jump-latest.hidden,#chat-panel #chat-jump-latest.hidden{display:none!important}
+@media(max-width:650px){
+ .app.chat-open-mobile>.chat-panel #chat-jump-latest{position:relative!important;left:auto!important;bottom:auto!important;transform:none!important;margin:0 auto 6px!important}
+}
