@@ -1483,3 +1483,25 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 @media (min-width:901px){
   .main:not(:has(#library-view:not(.hidden))){overflow-y:auto;min-height:0}
 }
+
+
+/* Desktop: the personal player is a true fixed dock; its restore control lives above Chat. */
+@media(min-width:651px){
+  .app>.sidebar{position:sticky;top:0;height:100dvh;min-height:100dvh;}
+  .sidebar-bottom{gap:9px!important;}
+  .personal-player{position:fixed!important;left:248px!important;right:358px!important;bottom:12px!important;margin:0!important;z-index:20!important;}
+  .personal-player.is-hidden{display:none!important;}
+  .personal-player-show{position:static!important;display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:42px;margin:0!important;padding:10px 12px;border:1px solid #304537;border-radius:10px;background:#14251a;color:#c5f5d0;box-shadow:none;font-size:12px;font-weight:800;text-align:left;}
+  .personal-player-show:hover{background:#1d3826;border-color:#548b61;}
+  .personal-player-show svg{flex:0 0 18px;color:#7fe69a;}
+  .personal-player-show.hidden{display:none!important;}
+  .personal-player-hide{font-size:0!important;display:grid;place-items:center;}
+  .personal-player-hide::before{content:"";width:13px;height:2px;border-radius:2px;background:currentColor;}
+}
+@media(min-width:651px) and (max-width:1100px){
+  .personal-player{left:218px!important;right:18px!important;grid-template-columns:42px minmax(90px,1fr) auto minmax(100px,1.2fr) 28px 28px!important;}
+}
+@media(max-width:650px){
+  .sidebar-bottom #personal-player-show{display:none!important;}
+  .personal-player-show{position:fixed;left:8px;bottom:8px;z-index:30;}
+}
