@@ -208,7 +208,7 @@ function setChatOpen(open) {
 
 function toggleChat() {
   const mobile = window.matchMedia("(max-width: 650px)").matches;
-  const navTab = $(mobile?"chat-nav-toggle-mobile":"chat-nav-toggle") || $("chat-nav-toggle");
+  const navTab = $("chat-nav-toggle");
   const appElement = $("app");
   if (!appElement) return;
 
