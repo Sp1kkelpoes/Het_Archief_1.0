@@ -372,7 +372,8 @@ function openProfileEditor(target=null) {
 }
 
 $("profile-open").addEventListener("click",()=>openProfileEditor());
-$("profile-open-top").addEventListener("click",()=>openProfileEditor());
+$("profile-settings-mobile").addEventListener("click",()=>openProfileEditor());
+$("profile-open-top").addEventListener("click",()=>showPublicProfile(user?.id));
 $("profile-close").addEventListener("click", () => $("profile-modal").classList.add("hidden"));
 $("public-profile-close").addEventListener("click", () => $("public-profile-modal").classList.add("hidden"));
 $("profile-form").addEventListener("submit", saveProfile);
@@ -499,6 +500,7 @@ function updateProfileUI() {
   $("top-name").parentElement.querySelectorAll(".role-badge").forEach(node=>node.remove());
   addRoleBadge($("side-name"),profile?.role);
   addRoleBadge($("top-name").parentElement,profile?.role);
+  $("side-account-code").textContent=profile?.public_id?"#"+profile.public_id:"#------";
   $("admin-nav")?.classList.toggle("hidden",!isAdmin());
   $("radio-admin-controls")?.classList.toggle("hidden",!isAdmin());
   setAvatar(profile?.avatar_url);
