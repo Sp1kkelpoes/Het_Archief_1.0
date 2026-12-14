@@ -219,7 +219,16 @@ function setChatOpen(open) {
   appElement.classList.toggle("chat-open-mobile", mobile && open);
   appElement.classList.toggle("chat-collapsed", !mobile && !open);
 
-  ["chat-nav-toggle","chat-nav-toggle-mobile"].forEach(id=>{const navTab=$(id);if(!navTab)return;navTab.setAttribute("aria-expanded",String(open));navTab.classList.toggle("active",open);navTab.classList.toggle("chat-is-open",open);navTab.setAttribute("aria-label",open?"Chat sluiten":"Chat openen");navTab.setAttribute("title",open?"Chat sluiten":"Chat openen");});
+  ["chat-nav-toggle","chat-nav-toggle-mobile"].forEach(id=>{
+    const navTab=$(id);if(!navTab)return;
+    navTab.setAttribute("aria-expanded",String(open));
+    navTab.classList.toggle("active",open);
+    navTab.classList.toggle("chat-is-open",open);
+    navTab.setAttribute("aria-label",open?"Chat sluiten":"Chat openen");
+    navTab.setAttribute("title",open?"Chat sluiten":"Chat openen");
+    const label=navTab.querySelector("span");
+    if(label) label.textContent=open?"Chat sluiten":"Chat openen";
+  });
 
   const toggle = $("chat-toggle");
   if (toggle) {
@@ -610,11 +619,21 @@ function renderSongs() {
     play.innerHTML=playbackIconMarkup(isPlaying);
     play.title=isPlaying?"Pauzeren":"Persoonlijk afspelen";
     play.setAttribute("aria-label",`${isPlaying?"Pauzeer":"Speel"} ${s.name} ${isPlaying?"af":"af"}`);
-    play.addEventListener("click",event=>{event.stopPropagation();playSong(songs.findIndex(x=>x.path===s.path));});
-    row.addEventListener("click",()=>playSong(songs.findIndex(x=>x.path===s.path)));
+    play.addEventListener("click",event=>{event.stopPropagation();toggleLibrarySong(songs.findIndex(x=>x.path===s.path));});
+    row.addEventListener("click",()=>toggleLibrarySong(songs.findIndex(x=>x.path===s.path)));
     row.append(number,meta,play);
     list.append(row);
   });
+}
+
+function toggleLibrarySong(index) {
+  if (index < 0 || index >= songs.length) return;
+  if (personalIndex === index && personalAudio.src) {
+    if (personalAudio.paused) personalAudio.play().catch(()=>toast("Afspelen is niet gelukt."));
+    else personalAudio.pause();
+    return;
+  }
+  playSong(index);
 }
 
 function playSong(index, keepPlaylistQueue = false) {
@@ -1199,7 +1218,7 @@ function renderMentionSuggestions(query){
   mentionMatches=[
     {id:"gem",username:"gem",kind:"gem"},
     ...(mentionCandidates||[]).filter(p=>p.username.toLowerCase()!=="gem")
-  ].filter(p=>p.kind==="gem"?(!q||"gem".startsWith(q)):p.username.toLowerCase().includes(q));
+  ].filter(p=>p.kind==="gem"?(!q||"gem".startsWith(q)):p.username.toLowerCase().startsWith(q));
   if(!mentionMatches.length){hideMentionSuggestions();return;}
   picker.replaceChildren();
   mentionMatches.forEach((person,index)=>{
@@ -1209,7 +1228,7 @@ function renderMentionSuggestions(query){
     const label=document.createElement("span");label.className="chat-mention-option-label";label.textContent="@"+person.username;
     const type=document.createElement("small");type.textContent=person.kind==="gem"?"GEMINI":"GEBRUIKER";
     option.append(avatar,label,type);
-    option.addEventListener("pointerdown",event=>{event.preventDefault();selectMention(index);});
+    option.addEventListener("click",event=>{event.preventDefault();selectMention(index);});
     picker.append(option);
   });
   picker.classList.remove("hidden");
@@ -2023,17 +2042,11 @@ window.addEventListener("storage", event => {
 window.addEventListener("pagehide", () => { try { if (localStorage.getItem(AUDIO_OWNER_KEY) === audioTabId) localStorage.removeItem(AUDIO_OWNER_KEY); } catch {} });
 
 const personalPlayer=$("personal-player");
-const personalPlayerToggle=$("personal-player-toggle");
 const personalPlayerHide=$("personal-player-hide");
 const personalPlayerShow=$("personal-player-show");
-if(personalPlayer&&personalPlayerToggle){
+if(personalPlayer){
+  // Desktop player stays in its compact docked state; the old up/down control is removed.
   personalPlayer.classList.add("is-collapsed");
-  personalPlayerToggle.addEventListener("click",()=>{
-    const collapsed=personalPlayer.classList.toggle("is-collapsed");
-    personalPlayerToggle.setAttribute("aria-expanded",String(!collapsed));
-    personalPlayerToggle.setAttribute("aria-label",collapsed?"Speler uitklappen":"Speler inklappen");
-    personalPlayerToggle.textContent=collapsed?"⌃":"⌄";
-  });
   const setPlayerHidden=hidden=>{
     personalPlayer.classList.toggle("is-hidden",hidden);
     personalPlayerShow?.classList.toggle("hidden",!hidden);
