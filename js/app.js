@@ -1282,7 +1282,7 @@ function updateChatLatestButton(){
   const atBottom=chatIsNearBottom();
   if(atBottom)pendingChatMessages=0;
   button.classList.toggle("hidden",atBottom);
-  button.textContent=pendingChatMessages>0?(pendingChatMessages>99?"↓ 99+ nieuwe berichten":`↓ ${pendingChatMessages} nieuw`):"↓ Nieuwste";
+  button.textContent=pendingChatMessages>0?(pendingChatMessages>99?"99+ nieuw ↓":`${pendingChatMessages} nieuw ↓`):"Nieuwste ↓";
   button.setAttribute("aria-label",pendingChatMessages>0?"Ga naar nieuwste bericht, "+pendingChatMessages+" nieuwe berichten":"Ga naar nieuwste bericht");
 }
 $("chat-messages")?.addEventListener("scroll",updateChatLatestButton,{passive:true});
