@@ -1893,3 +1893,70 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
   .sidebar-bottom #personal-player-show{display:flex!important;max-width:180px!important}
   .main{padding-bottom:160px!important}
 }
+
+
+/* 2026-12-14: final polish for the library dock and profile banner crop. */
+/* The library view has its own layout rules; keep its player in the same fixed dock as every other desktop page. */
+@media(min-width:651px){
+  .main:has(#library-view:not(.hidden))>.personal-player,
+  .app>.main:has(#library-view:not(.hidden))>.personal-player{
+    position:fixed!important;
+    left:calc(50% - 55px)!important;
+    right:auto!important;
+    bottom:12px!important;
+    width:min(900px,calc(100vw - 610px))!important;
+    max-width:none!important;
+    margin:0!important;
+    transform:translateX(-50%)!important;
+    z-index:60!important;
+  }
+  .app.chat-collapsed .main:has(#library-view:not(.hidden))>.personal-player{
+    left:calc(50% + 115px)!important;
+    width:min(900px,calc(100vw - 270px))!important;
+  }
+}
+@media(min-width:651px) and (max-width:1100px){
+  .main:has(#library-view:not(.hidden))>.personal-player{
+    left:calc(50% - 65px)!important;
+    width:min(620px,calc(100vw - 530px))!important;
+  }
+  .app.chat-collapsed .main:has(#library-view:not(.hidden))>.personal-player{
+    left:calc(50% + 95px)!important;
+    width:min(720px,calc(100vw - 220px))!important;
+  }
+}
+@media(min-width:651px) and (max-width:900px){
+  .main:has(#library-view:not(.hidden))>.personal-player{
+    left:calc(50% - 65px)!important;
+    width:calc(100vw - 230px)!important;
+  }
+  .app.chat-collapsed .main:has(#library-view:not(.hidden))>.personal-player{
+    left:calc(50% + 95px)!important;
+    width:calc(100vw - 220px)!important;
+  }
+}
+/* Wider banner-only crop canvas. Avatar/PFP crop remains exactly the same size. */
+#profile-modal .modal-card{width:min(840px,100%)}
+#profile-modal .crop-stage-banner{
+  width:100%!important;
+  max-width:100%!important;
+  height:auto!important;
+  aspect-ratio:3.2/1!important;
+  min-height:0!important;
+  max-height:250px!important;
+}
+#profile-modal .crop-stage-avatar{
+  width:min(230px,65vw)!important;
+  height:min(230px,65vw)!important;
+}
+/* Crisp monochrome transport and volume symbols. */
+.personal-player .player-skip-icon{display:block;width:19px;height:19px;fill:currentColor}
+.personal-player .personal-volume-icon{
+  display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;
+  border-radius:6px;background:#c9ceca;color:#101510;
+}
+.personal-player .personal-volume-icon svg{display:block;width:17px;height:17px;fill:currentColor}
+@media(max-width:650px){
+  #profile-modal .modal-card{width:min(100%,840px)}
+  #profile-modal .crop-stage-banner{max-height:210px!important}
+}
