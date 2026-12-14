@@ -171,6 +171,11 @@
               <button id="radio-play" class="play-button" title="Lokaal radio-geluid aan/uit">▶</button>
               <span id="radio-duration">0:00</span>
             </div>
+            <label class="radio-volume-control" for="radio-volume">
+              <span>Jouw volume</span>
+              <input id="radio-volume" type="range" min="0" max="100" value="80" step="1" aria-label="Lokaal radiovolume">
+              <output id="radio-volume-value" for="radio-volume">80%</output>
+            </label>
             <p id="radio-status" class="status">Radio maakt verbinding...</p>
             <p class="tiny muted">De afspeelknop bedient alleen jouw browser. De gezamenlijke radio blijft voor iedereen gelijk.</p>
           </div>
@@ -287,7 +292,11 @@
     <form id="community-upload-form">
       <label for="community-music-file">Muziekbestanden</label>
       <input id="community-music-file" type="file" accept=".mp3,.webm,.mp4" multiple required>
-      <p class="tiny muted">Meerdere bestanden tegelijk · maximaal 20 MB per bestand.</p>
+      <p class="tiny muted">Meerdere bestanden tegelijk · maximaal 10 MB per bestand. Bestanden worden na elkaar verwerkt.</p>
+      <div id="community-upload-progress" class="community-upload-progress hidden" aria-live="polite">
+        <div class="community-upload-progress-heading"><span id="community-upload-progress-label">Upload voorbereiden...</span><strong id="community-upload-progress-percent">0%</strong></div>
+        <div class="community-upload-progress-track" role="progressbar" aria-label="Uploadvoortgang" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="community-upload-progress-fill"></span></div>
+      </div>
       <button id="community-upload-button" class="primary" type="submit">♫ Muziek uploaden</button>
     </form>
     <p id="community-upload-status" class="status" role="status" aria-live="polite"></p>
