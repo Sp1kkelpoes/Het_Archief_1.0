@@ -1,6 +1,6 @@
 const $w = id => document.getElementById(id);
 let client = null, activeItemId = null, ytPlayer = null, ytReady = false, ytReadyPromise = null;
-let snapshotTimer = null, heartbeatTimer = null, syncTimer = null, countdownTimer = null, ytCountdownTimer = null, realtime = null;
+let snapshotTimer = null, snapshotRefreshTimer = null, heartbeatTimer = null, syncTimer = null, countdownTimer = null, ytCountdownTimer = null, realtime = null;
 let currentSnapshot = null, muted = true, busy = false, localVolume = 0.7;
 
 function loadYouTubeApi() {
@@ -135,6 +135,15 @@ function renderQueue(queue = []) {
     row.append(number, info);
     list.append(row);
   });
+}
+
+function scheduleSnapshotRefresh() {
+  if (!watchroomRunning) return;
+  if (snapshotRefreshTimer) clearTimeout(snapshotRefreshTimer);
+  snapshotRefreshTimer = setTimeout(() => {
+    snapshotRefreshTimer = null;
+    fetchSnapshot();
+  }, 250);
 }
 
 async function fetchSnapshot() {
@@ -371,9 +380,11 @@ let watchroomListenersBound = false, watchroomRunning = false;
 function stopWatchroom() {
   if (heartbeatTimer) clearInterval(heartbeatTimer);
   if (snapshotTimer) clearInterval(snapshotTimer);
+  if (snapshotRefreshTimer) clearTimeout(snapshotRefreshTimer);
   if (syncTimer) clearInterval(syncTimer);
   if (countdownTimer) clearInterval(countdownTimer);
   heartbeatTimer = snapshotTimer = syncTimer = countdownTimer = null;
+  snapshotRefreshTimer = null;
   if (realtime && client) client.removeChannel(realtime);
   realtime = null;
   stopPlayer();
@@ -409,11 +420,12 @@ function init() {
   fetchSnapshot();
   heartbeat();
   heartbeatTimer = setInterval(heartbeat, 15000);
-  snapshotTimer = setInterval(fetchSnapshot, 7000);
+  // Realtime delivers normal updates immediately; this is only a recovery fallback.
+  snapshotTimer = setInterval(fetchSnapshot, 30000);
   startSync();
   realtime = client.channel("watchroom-live")
-    .on("postgres_changes", { event: "*", schema: "public", table: "watchroom_queue" }, fetchSnapshot)
-    .on("postgres_changes", { event: "*", schema: "public", table: "watchroom_state" }, fetchSnapshot)
+    .on("postgres_changes", { event: "*", schema: "public", table: "watchroom_queue" }, scheduleSnapshotRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "watchroom_state" }, scheduleSnapshotRefresh)
     .subscribe();
 }
 
