@@ -184,6 +184,11 @@ function startAdmissionHeartbeat() {
 }
 
 function setView(view) {
+  // Admin is uitsluitend toegankelijk voor accounts met de rol admin of owner.
+  if (view === "admin" && !isAdmin()) {
+    view = "radio";
+    $("admin-nav")?.remove();
+  }
   currentView = view;
   watchroomActive = view === "watchroom";
   // Eén tab krijgt de Watchroom-audio. Andere tabs houden hun Watchroom stil
@@ -515,7 +520,11 @@ function updateProfileUI() {
   $("top-name").parentElement.querySelectorAll(".role-badge").forEach(node=>node.remove());
   addRoleBadge($("top-name").parentElement,profile?.role);
   $("side-account-code").textContent=profile?.public_id?"#"+profile.public_id:"#------";
-  $("admin-nav")?.classList.toggle("hidden",!isAdmin());
+  const adminNav = $("admin-nav");
+  if (adminNav) {
+    if (isAdmin()) adminNav.classList.remove("hidden");
+    else adminNav.remove();
+  }
   $("radio-admin-controls")?.classList.toggle("hidden",!isAdmin());
   setAvatar(profile?.avatar_url);
 }
