@@ -2230,3 +2230,10 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 @media(prefers-reduced-motion:reduce){
   .personal-player .personal-art.is-playing .equalizer i{animation:none!important}
 }
+
+@media(min-width:651px){
+  .profile-button .role-badge{display:none!important}
+}
+@media(max-width:650px){
+  .profile-button .role-badge{display:none!important}
+}
