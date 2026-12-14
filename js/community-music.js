@@ -130,10 +130,49 @@ async function loadCommunityMusic() {
   }
 }
 
+async function invokeMusicUpload(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+
+  const { data, error } = await supabase.functions.invoke("upload-music", {
+    body: { filename: file.name, content: btoa(binary) }
+  });
+
+  if (error) {
+    let message = error.message || "Upload mislukt.";
+    try {
+      const details = await error.context?.json();
+      if (details?.error) message = details.error;
+    } catch {}
+    throw new Error(message);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+async function renameCommunitySong(song, newName) {
+  const { data, error } = await supabase.functions.invoke("upload-music", {
+    body: { action: "rename", path: song.path, name: newName }
+  });
+  if (error) {
+    let message = error.message || "Naam wijzigen mislukt.";
+    try {
+      const details = await error.context?.json();
+      if (details?.error) message = details.error;
+    } catch {}
+    throw new Error(message);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
 function showRenameEditor(row, song, title, editButton) {
   if (row.querySelector(".community-rename-form")) return;
-  const form = document.createElement("form");
-  form.className = "community-rename-form";
+  const renameForm = document.createElement("form");
+  renameForm.className = "community-rename-form";
 
   const input = document.createElement("input");
   input.type = "text";
@@ -152,94 +191,107 @@ function showRenameEditor(row, song, title, editButton) {
   cancel.type = "button";
   cancel.className = "secondary";
   cancel.textContent = "Annuleren";
-  cancel.addEventListener("click", () => form.remove());
+  cancel.addEventListener("click", () => renameForm.remove());
 
-  form.append(input, save, cancel);
-  row.append(form);
+  renameForm.append(input, save, cancel);
+  row.append(renameForm);
   input.focus();
   input.select();
 
-  async function uploadCommunityFile(file) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  let binary = "";
-  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-  }
-
-  const { data, error } = await supabase.functions.invoke("upload-music", {
-    body: { filename: file.name, content: btoa(binary) }
-  });
-
-  if (error) {
-    let message = error.message || "Upload mislukt.";
+  renameForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const newName = input.value.trim();
+    if (!newName) return;
+    save.disabled = true;
+    cancel.disabled = true;
+    save.textContent = "Opslaan...";
     try {
-      const details = await error.context.json();
-      if (details.error) message = details.error;
-    } catch {}
-    throw new Error(message);
-  }
-
-  if (data?.error) throw new Error(data.error);
-  return data;
+      const result = await renameCommunitySong(song, newName);
+      song.name = result.name || newName;
+      title.textContent = displayName(song);
+      renameForm.remove();
+    } catch (error) {
+      console.error("Muzieknaam wijzigen mislukt:", error);
+      save.disabled = false;
+      cancel.disabled = false;
+      save.textContent = "Opnieuw proberen";
+      input.setCustomValidity(error.message || "Naam wijzigen mislukt.");
+      input.reportValidity();
+      input.setCustomValidity("");
+    }
+  });
 }
 
-form.addEventListener("submit", async event => {
-  event.preventDefault();
+if (form) {
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (button.disabled) return;
 
-  const files = Array.from(fileInput.files || []);
-  if (!files.length) {
-    status.textContent = "Kies eerst een of meer muziekbestanden.";
-    return;
-  }
+    const files = Array.from(fileInput?.files || []);
+    if (!files.length) {
+      status.textContent = "Kies eerst een of meer muziekbestanden.";
+      return;
+    }
 
-  const invalidFiles = files.filter(file => !/\.(mp3|webm|mp4)$/i.test(file.name));
-  if (invalidFiles.length) {
-    status.textContent = "Niet toegestaan: " + invalidFiles.map(file => file.name).join(", ") + ". Alleen MP3-, WEBM- en MP4-bestanden zijn toegestaan.";
-    return;
-  }
+    const invalidFiles = files.filter(file => !/\\.(mp3|webm|mp4)$/i.test(file.name));
+    if (invalidFiles.length) {
+      status.textContent = "Niet toegestaan: " + invalidFiles.map(file => file.name).join(", ") +
+        ". Alleen MP3-, WEBM- en MP4-bestanden zijn toegestaan.";
+      return;
+    }
 
-  const oversizedFiles = files.filter(file => file.size > 20 * 1024 * 1024);
-  if (oversizedFiles.length) {
-    status.textContent = "Te groot: " + oversizedFiles.map(file => file.name).join(", ") + ". Elk bestand mag maximaal 20 MB zijn.";
-    return;
-  }
+    const oversizedFiles = files.filter(file => file.size === 0 || file.size > 20 * 1024 * 1024);
+    if (oversizedFiles.length) {
+      status.textContent = "Leeg of te groot: " + oversizedFiles.map(file => file.name).join(", ") +
+        ". Elk bestand moet groter zijn dan 0 bytes en maximaal 20 MB zijn.";
+      return;
+    }
 
-  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-  if (sessionError || !sessionData.session) {
-    status.textContent = "Je moet ingelogd zijn om muziek te uploaden.";
-    return;
-  }
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !sessionData.session) {
+      status.textContent = "Je moet ingelogd zijn om muziek te uploaden.";
+      return;
+    }
 
-  button.disabled = true;
-  const uploaded = [];
-  const failed = [];
+    button.disabled = true;
+    const uploaded = [];
+    const failed = [];
+    const originalButtonText = button.textContent;
 
-  try {
-    for (let index = 0; index < files.length; index++) {
-      const file = files[index];
-      status.textContent = `Uploaden ${index + 1}/${files.length}: ${file.name}`;
+    try {
+      for (let index = 0; index < files.length; index++) {
+        const file = files[index];
+        status.textContent = `Uploaden ${index + 1}/${files.length}: ${file.name}`;
+        button.textContent = `${index + 1}/${files.length} uploaden...`;
 
-      try {
-        await uploadCommunityFile(file);
-        uploaded.push(file.name);
-      } catch (error) {
-        console.error("Community muziek upload mislukt:", file.name, error);
-        failed.push({ name: file.name, message: error.message || "Upload mislukt." });
+        try {
+          await invokeMusicUpload(file);
+          uploaded.push(file.name);
+        } catch (error) {
+          console.error("Community muziek upload mislukt:", file.name, error);
+          failed.push({ name: file.name, message: error.message || "Upload mislukt." });
+        }
       }
-    }
 
-    fileInput.value = "";
-    if (uploaded.length) {
-      window.dispatchEvent(new Event("archive:music-uploaded"));
-      status.textContent = `Klaar: ${uploaded.length} van ${files.length} nummers geüpload.` +
-        (failed.length ? ` ${failed.length} mislukt: ${failed.map(item => item.name).join(", ")}.` : "");
-      await loadCommunityMusic();
-    } else {
-      status.textContent = `Geen nummers geüpload. ${failed.map(item => item.name + ": " + item.message).join(" | ")}`;
+      fileInput.value = "";
+      if (uploaded.length) {
+        window.dispatchEvent(new Event("archive:music-uploaded"));
+        await loadCommunityMusic();
+      }
+
+      const summary = `Klaar: ${uploaded.length} van ${files.length} nummers geüpload.`;
+      const failures = failed.length
+        ? `\\nMislukt (${failed.length}): ${failed.map(item => item.name + " (" + item.message + ")").join("; ")}`
+        : "";
+      status.textContent = summary + failures;
+    } catch (error) {
+      console.error("Bulk-upload afgebroken:", error);
+      status.textContent = error.message || "Bulk-upload mislukt.";
+    } finally {
+      button.disabled = false;
+      button.textContent = originalButtonText;
     }
-  } finally {
-    button.disabled = false;
-  }
-});
+  });
+}
 
 loadCommunityMusic();
