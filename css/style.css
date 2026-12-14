@@ -1242,10 +1242,19 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
  #top-name{font-size:10px;gap:3px}
  .profile-button .profile-tag{font-size:8px;padding:1px 4px}
 }
-/* Place the jump-to-latest control centered immediately above the composer. */
-.chat-jump-latest{position:relative;inset:auto;right:auto;bottom:auto;align-self:center;z-index:5;margin:0 auto 8px;min-height:32px;padding:6px 13px;flex:0 0 auto}
+/* Minimal jump-to-latest arrow, centered above the composer. */
+.chat-jump-latest{
+ position:relative;inset:auto;right:auto;bottom:auto;align-self:center;z-index:5;
+ display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+ margin:0 auto 5px;padding:2px 8px;min-height:26px;
+ background:transparent!important;border:0!important;border-radius:0!important;
+ box-shadow:none!important;color:var(--green,#a8f5bd);
+ font-size:20px;line-height:1;cursor:pointer
+}
+.chat-jump-latest:hover,.chat-jump-latest:active{background:transparent!important;box-shadow:none!important;color:#fff}
+.chat-jump-latest:focus-visible{outline:2px solid var(--green);outline-offset:3px}
 .chat-jump-latest.hidden{display:none}
 @media(max-width:1100px){.chat-jump-latest{right:auto;bottom:auto}}
 @media(max-width:650px){
- .app.chat-open-mobile>.chat-panel .chat-jump-latest{position:relative;inset:auto;align-self:center;margin:0 auto 7px;min-height:32px}
+ .app.chat-open-mobile>.chat-panel .chat-jump-latest{position:relative;inset:auto;align-self:center;margin:0 auto 5px;min-height:26px}
 }
