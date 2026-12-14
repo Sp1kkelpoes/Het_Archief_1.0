@@ -223,10 +223,16 @@ async function startPlayer(item, offset) {
           if (iframe) { iframe.style.pointerEvents = "none"; iframe.setAttribute("tabindex", "-1"); }
           event.target.setVolume(Math.round(localVolume * 100));
           if (muted || !canPlayWatchroomAudio()) event.target.mute(); else event.target.unMute();
-          // Apply the shared playback offset after the iframe is ready. The
-          // playerVars start option is unreliable when the iframe is recreated.
-          if (Number.isFinite(offset) && offset > 1) event.target.seekTo(offset, true);
-          event.target.playVideo();
+          // Start at the shared offset in one operation. Calling seekTo() and
+          // playVideo() separately can make YouTube restart the opening seconds.
+          if (!watchroomRunning || activeItemId !== item.id) {
+            try { event.target.stopVideo(); } catch {}
+            return;
+          }
+          event.target.loadVideoById({
+            videoId: id,
+            startSeconds: Math.max(0, Number(offset) || 0)
+          });
           if (ytCountdownTimer) clearInterval(ytCountdownTimer);
           ytCountdownTimer = setInterval(() => {
             if (!ytPlayer || activeItemId !== item.id) return;
@@ -355,12 +361,8 @@ function startSync() {
       video.currentTime = target;
       video.play().catch(() => {});
     }
-    if (ytPlayer?.getCurrentTime && ytPlayer.getPlayerState?.() === window.YT?.PlayerState?.PLAYING) {
-      const current = Number(ytPlayer.getCurrentTime());
-      // Never seek backwards during normal playback: doing so can make a
-      // YouTube embed replay the opening seconds on every sync cycle.
-      if (Number.isFinite(current) && target > current + 8) ytPlayer.seekTo(target, true);
-    }
+    // YouTube handles its shared start offset when the player is created.
+    // Re-seeking it on a timer can restart short opening segments repeatedly.
   }, 6000);
 }
 
