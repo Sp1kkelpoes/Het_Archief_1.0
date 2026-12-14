@@ -1713,11 +1713,49 @@ function subscribe() {
   presenceChannel=supabase.channel("archive-presence",{config:{presence:{key:user.id}}});
   presenceChannel.on("presence",{event:"sync"},()=>{
     const state=presenceChannel.presenceState();
-    const count=Object.keys(state).length;
+    const members=Object.values(state).flat().filter(member=>member?.user_id);
+    const count=members.length;
     $("online-count").textContent=`${count} online`;
+    const total=$("online-users-total");
+    if(total) total.textContent=String(count);
+    const list=$("online-users-list");
+    if(list){
+      list.replaceChildren();
+      members.sort((a,b)=>(a.username||"").localeCompare(b.username||""));
+      if(!members.length){
+        const empty=document.createElement("span");
+        empty.className="muted tiny";
+        empty.textContent="Niemand online";
+        list.append(empty);
+      } else {
+        members.forEach(member=>{
+          const row=document.createElement("div");
+          row.className="online-user";
+          const name=document.createElement("span");
+          name.className="online-user-name";
+          name.textContent=member.username||"Gebruiker";
+          if(member.avatar_url){
+            const avatar=document.createElement("img");
+            avatar.src=member.avatar_url;
+            avatar.alt="";
+            avatar.loading="lazy";
+            row.append(avatar);
+          } else {
+            const avatar=document.createElement("span");
+            avatar.className="online-user-avatar";
+            avatar.textContent=(member.username||"?").trim().charAt(0).toUpperCase();
+            row.append(avatar);
+          }
+          const dot=document.createElement("i");
+          dot.className="online-user-dot";
+          row.append(name,dot);
+          list.append(row);
+        });
+      }
+    }
   }).subscribe(async status=>{
     if(status==="SUBSCRIBED"){
-      await presenceChannel.track({user_id:user.id,username:profile?.username||"Gebruiker",online_at:new Date().toISOString()});
+      await presenceChannel.track({user_id:user.id,username:profile?.username||"Gebruiker",avatar_url:profile?.avatar_url||null,online_at:new Date().toISOString()});
     }
   });
 }
