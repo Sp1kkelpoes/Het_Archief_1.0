@@ -1651,27 +1651,29 @@ function renderAdminUsers(){
           const preset=document.createElement("select");preset.dataset.tag=tag;
           [["solid","Effen"],["rainbow","Regenboog"],["fire","Vuur"],["ocean","Oceaan"],["gold","Goud"],["neon","Neon"],["ice","IJs"],["custom","Eigen gradient"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;preset.append(option);});
           const saved=p.profile_tag_styles?.[tag]||{};preset.value=saved.preset||"solid";
+          const solidColor=document.createElement("input");solidColor.type="color";solidColor.dataset.solidTag=tag;solidColor.title="Tekstkleur";solidColor.value=p.profile_tag_colors?.[tag]||"#b9f5c5";
           const picker=document.createElement("div");picker.className="tag-gradient-pickers";const defaults=["#ff4d6d","#55df91","#53baff"];
           for(let index=0;index<3;index++){const color=document.createElement("input");color.type="color";color.dataset.tag=tag;color.dataset.stop=String(index);color.title="Gradientkleur "+(index+1);color.value=(saved.colors||[])[index]||defaults[index];picker.append(color);}
           const angle=document.createElement("input");angle.type="range";angle.min="0";angle.max="360";angle.step="5";angle.value=String(saved.angle??90);angle.dataset.tag=tag;angle.className="tag-gradient-angle";
           const angleLabel=document.createElement("small");angleLabel.textContent=angle.value+"°";angle.addEventListener("input",()=>angleLabel.textContent=angle.value+"°");
           const tools=document.createElement("div");tools.className="tag-gradient-tools";tools.append(picker,angle,angleLabel);
-          row.append(title,preset,tools);colors.append(row);
+          row.append(title,preset,solidColor,tools);colors.append(row);
         });
       };
       input.addEventListener("input",drawColors);drawColors();
       const save=document.createElement("button");save.className="secondary";save.textContent="Tags + gradients opslaan";
       save.addEventListener("click",async()=>{
         if(!isAdmin())return toast("Alleen admins en owner kunnen tags uitdelen.");
-        const values=[...new Set(input.value.split(",").map(x=>x.trim()).filter(Boolean))].slice(0,8);const styleMap={};
+        const values=[...new Set(input.value.split(",").map(x=>x.trim()).filter(Boolean))].slice(0,8);const styleMap={},colorMap={};
         colors.querySelectorAll(".admin-tag-style-row").forEach(row=>{
           const select=row.querySelector("select"),tag=select?.dataset.tag;if(!tag)return;
+          const solid=row.querySelector("[data-solid-tag]");if(solid)colorMap[tag]=solid.value;
           if(select.value==="custom"){const stops=[...row.querySelectorAll('input[type="color"]')].map(el=>el.value);styleMap[tag]={preset:"custom",colors:stops,angle:Number(row.querySelector(".tag-gradient-angle")?.value||90)};}
           else if(select.value!=="solid")styleMap[tag]={preset:select.value};
         });
-        const {error}=await supabase.rpc("archive_admin_set_profile_tags",{p_target_user_id:p.id,p_tags:values,p_colors:{},p_styles:styleMap});
+        const {error}=await supabase.rpc("archive_admin_set_profile_tags",{p_target_user_id:p.id,p_tags:values,p_colors:colorMap,p_styles:styleMap});
         if(error)return toast(error.message);
-        p.profile_tags=values;p.profile_tag_colors={};p.profile_tag_styles=styleMap;toast("Community-tags en gradients opgeslagen.");
+        p.profile_tags=values;p.profile_tag_colors=colorMap;p.profile_tag_styles=styleMap;toast("Community-tags en gradients opgeslagen.");
         if(openPublicProfileId===p.id)await showPublicProfile(p.id);
         if(currentView==="people")renderPeople();
         document.querySelectorAll(".chat-message").forEach(wrap=>{if(wrap.dataset.userId===p.id)refreshChatProfile(p.id);});
