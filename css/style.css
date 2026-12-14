@@ -1576,3 +1576,26 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
   .song-row{gap:8px;padding:10px 8px}
   .song-play{width:36px;height:36px;min-width:36px}
 }
+
+
+/* Mobile topbar profile button: keep the user's avatar visible beside notifications. */
+@media(max-width:650px){
+  .top-actions .profile-button{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    width:40px!important;min-width:40px!important;max-width:40px!important;
+    height:40px!important;min-height:40px!important;flex:0 0 40px!important;
+    padding:4px!important;gap:0!important;overflow:hidden!important;
+  }
+  .top-actions .profile-button .top-avatar-wrap{
+    position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
+    flex:0 0 30px!important;visibility:visible!important;opacity:1!important;
+  }
+  .top-actions .profile-button .top-avatar-wrap #top-avatar{
+    display:block!important;visibility:visible!important;opacity:1!important;
+    width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
+    flex:0 0 30px!important;border-radius:50%!important;object-fit:cover!important;
+    object-position:center!important;background:#29372d!important;
+  }
+  .top-actions .profile-button #top-name{display:none!important;}
+}
