@@ -142,10 +142,18 @@ async function invokeMusicUpload(file) {
     body: { filename: file.name, content }
   });
   if (error) {
-    let message = error.message || "Bulk-upload mislukt.";
+    let message = error.message || "Upload mislukt.";
     try {
-      const details = await error.context?.json();
-      if (details?.error) message = details.error;
+      const response = error.context;
+      if (response?.clone) {
+        const raw = await response.clone().text();
+        try {
+          const details = JSON.parse(raw);
+          message = details?.error || details?.message || message;
+        } catch {
+          if (raw.trim()) message = raw.trim().slice(0, 500);
+        }
+      }
     } catch {}
     throw new Error(message);
   }
