@@ -1986,3 +1986,91 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
  .app:not(.chat-open-mobile) .personal-player:not(.is-hidden){display:grid!important}
  .main{padding-bottom:105px!important}
 }
+
+
+/* Mobile personal player: compact artwork, readable controls and a proper minimize target. */
+@media(max-width:650px){
+  .personal-player,.personal-player.is-collapsed{
+    position:fixed!important;
+    padding:7px 42px 7px 7px!important;
+    grid-template-columns:30px minmax(0,1fr) auto!important;
+    grid-template-rows:30px 20px!important;
+    column-gap:7px!important;
+    row-gap:3px!important;
+    min-height:0!important;
+    border-radius:11px!important;
+  }
+  .personal-player .personal-art{
+    width:28px!important;height:28px!important;
+    min-width:28px!important;max-width:28px!important;
+    grid-column:1!important;grid-row:1!important;
+    font-size:14px!important;border-radius:6px!important;
+  }
+  .personal-player .personal-art-cover{width:100%!important;height:100%!important;object-fit:cover!important}
+  .personal-player .personal-art .equalizer{
+    bottom:3px!important;height:8px!important;gap:1px!important;
+    padding:1px 3px!important;border-radius:3px!important;
+  }
+  .personal-player .personal-art .equalizer i{width:2px!important;height:2px}
+  .personal-player .personal-art.is-playing .equalizer i{animation-name:eq-mobile!important}
+  @keyframes eq-mobile{from{height:2px}to{height:7px}}
+  .personal-player .personal-meta{
+    grid-column:2!important;grid-row:1!important;
+    min-width:0!important;gap:2px!important;overflow:hidden!important;
+  }
+  .personal-player .personal-meta strong{
+    font-size:10px!important;line-height:1.1!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  }
+  .personal-player .personal-meta small{font-size:8px!important;line-height:1.1!important}
+  .personal-player .personal-main-controls{
+    grid-column:3!important;grid-row:1!important;
+    gap:0!important;align-self:center!important;
+  }
+  .personal-player .personal-main-controls button:not(.personal-play){
+    width:22px!important;min-width:22px!important;height:26px!important;padding:2px!important;
+  }
+  .personal-player .personal-main-controls .personal-play{
+    width:28px!important;height:28px!important;min-width:28px!important;
+    flex-basis:28px!important;font-size:12px!important;
+  }
+  .personal-player .personal-main-controls .player-skip-icon{width:14px!important;height:14px!important}
+  .personal-player .personal-timeline{
+    grid-column:1/3!important;grid-row:2!important;
+    display:flex!important;gap:4px!important;min-width:0!important;width:100%!important;
+  }
+  .personal-player .personal-timeline span{font-size:7px!important}
+  .personal-player .personal-timeline input{min-width:0!important;width:100%!important;height:12px!important}
+  .personal-player .personal-volume{
+    grid-column:3!important;grid-row:2!important;
+    display:flex!important;align-items:center!important;justify-self:end!important;
+    width:100%!important;min-width:0!important;gap:3px!important;
+  }
+  .personal-player .personal-volume-icon{width:13px!important;height:13px!important;flex-basis:13px!important}
+  .personal-player .personal-volume-icon svg{width:12px!important;height:12px!important}
+  .personal-player .personal-volume input{width:42px!important;min-width:35px!important;max-width:42px!important;height:12px!important}
+  .personal-player .personal-player-hide{
+    position:absolute!important;top:2px!important;right:3px!important;
+    display:grid!important;place-items:center!important;
+    width:34px!important;height:30px!important;min-width:34px!important;
+    padding:0!important;font-size:21px!important;line-height:1!important;
+    border-radius:8px!important;z-index:5!important;
+    touch-action:manipulation!important;
+  }
+  .personal-player .personal-player-toggle{display:none!important}
+  .sidebar-bottom:has(#personal-player-show){
+    display:flex!important;position:fixed!important;left:8px!important;bottom:8px!important;
+    z-index:50!important;width:auto!important;margin:0!important;padding:0!important;
+    border:0!important;background:transparent!important;
+  }
+  .sidebar-bottom #personal-player-show{
+    display:grid!important;place-items:center!important;
+    width:44px!important;height:44px!important;min-width:44px!important;
+    padding:0!important;margin:0!important;border:1px solid #42634a!important;
+    border-radius:12px!important;background:#142319!important;color:#dfffe7!important;
+    box-shadow:0 6px 24px #0008!important;
+  }
+  .sidebar-bottom #personal-player-show svg{width:21px!important;height:21px!important}
+  .sidebar-bottom #personal-player-show .personal-player-show-label{display:none!important}
+  .app.chat-open-mobile .sidebar-bottom #personal-player-show{display:none!important}
+}
