@@ -233,7 +233,7 @@ if (form) {
       return;
     }
 
-    const invalidFiles = files.filter(file => !/\\.(mp3|webm|mp4)$/i.test(file.name));
+        const invalidFiles = files.filter(file => !/\.(mp3|webm|mp4)$/i.test(file.name));
     if (invalidFiles.length) {
       status.textContent = "Niet toegestaan: " + invalidFiles.map(file => file.name).join(", ") +
         ". Alleen MP3-, WEBM- en MP4-bestanden zijn toegestaan.";
