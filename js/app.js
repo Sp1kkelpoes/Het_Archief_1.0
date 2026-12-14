@@ -1687,10 +1687,16 @@ function subscribe() {
         refreshChatProfile(message.user_id);
       }
     })
+    // De gedeelde radio blijft globaal realtime: ook zonder online luisteraars blijft de server leidend.
     .on("postgres_changes",{event:"*",schema:"public",table:"radio_state"},async()=>{await loadRadioState();})
-    .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},payload=>{if(currentView==="people")loadPeople();if(currentView==="admin")loadAdminUsers();if(payload?.new?.id)refreshChatProfile(payload.new.id);})
-    .on("postgres_changes",{event:"*",schema:"public",table:"friend_requests"},()=>{loadFriendData();})
-    .on("postgres_changes",{event:"*",schema:"public",table:"user_follows"},()=>{if(openPublicProfileId)loadPublicFollowData(openPublicProfileId);})
+    // Profielwijzigingen alleen voor de ingelogde gebruiker volgen; geen updates van alle profielen ontvangen.
+    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"profiles",filter:"id=eq."+user.id},payload=>{if(currentView==="people")loadPeople();if(currentView==="admin")loadAdminUsers();if(payload?.new?.id)refreshChatProfile(payload.new.id);})
+    // Alleen vriendschapsverzoeken waarbij deze gebruiker afzender of ontvanger is.
+    .on("postgres_changes",{event:"*",schema:"public",table:"friend_requests",filter:"sender_id=eq."+user.id},()=>{loadFriendData();})
+    .on("postgres_changes",{event:"*",schema:"public",table:"friend_requests",filter:"receiver_id=eq."+user.id},()=>{loadFriendData();})
+    // Alleen volgrelaties waarbij de ingelogde gebruiker betrokken is.
+    .on("postgres_changes",{event:"*",schema:"public",table:"user_follows",filter:"follower_id=eq."+user.id},()=>{if(openPublicProfileId)loadPublicFollowData(openPublicProfileId);})
+    .on("postgres_changes",{event:"*",schema:"public",table:"user_follows",filter:"following_id=eq."+user.id},()=>{if(openPublicProfileId)loadPublicFollowData(openPublicProfileId);})
     .subscribe();
 
   if(presenceChannel)supabase.removeChannel(presenceChannel);
