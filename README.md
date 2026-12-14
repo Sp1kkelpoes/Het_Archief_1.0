@@ -36,16 +36,25 @@ Het Archief combineert een persoonlijke muziekbibliotheek, een gezamenlijke auto
 - Profielfoto uploaden.
 - Openbare gebruikersprofielen.
 - Gebruikers zoeken.
-- Online aanwezigheidsindicator.
+- Community-overzicht met online/offline-status.
+- Eigen community-tags zoals `[SUPER]`, naast de bestaande `[ADMIN]`- en `[OWNER]`-labels.
+- Beheerders kunnen tagkleuren, vooraf ingestelde gradients en eigen gradients met drie kleurstops en een instelbare hoek uitdelen.
+- Online/offline-indicator als klein bolletje rechts onder op de profielfoto in de chat.
 
 ### 💬 Realtime chat
 - Berichten versturen.
 - Afbeeldingen delen.
 - Profielfoto's en gebruikersnamen bij berichten.
+- Online-status direct op de profielfoto, met een groene of grijze indicator.
+- Tekstuele profiel-tags zonder extra badge-achtergrond, met lettergradients.
 - Openbare profielen bekijken vanuit de chat.
 - Realtime updates via Supabase.
 - Maximaal 1500 tekens per bericht.
 - Maximaal 5 MB per geüploade chatafbeelding.
+
+### Community-tags en moderatie
+
+Community-tags worden in `profiles.profile_tags` opgeslagen. Kleuren en gradientinstellingen staan apart in `profile_tag_colors` en `profile_tag_styles`. De functie `archive_admin_set_profile_tags` controleert server-side of de aanvrager admin of owner is. Alleen de owner kan de tags van admin- en owneraccounts wijzigen. Eigen gradients bevatten drie kleurstops en een hoek van 0 tot 360 graden.
 
 ## Technologie
 
@@ -112,8 +121,9 @@ Beschikbare database-updates:
 - `supabase-1.2.1-radiofix.sql`
 - `supabase-1.2.2-auto-radio.sql`
 - `supabase-1.2.3-radio-sync.sql`
+- `supabase-3.5-community-tags-watchroom-recovery.sql` (community-tagstijlen en herstel van afgelopen Watch Room-video's)
 
-Controleer welke migraties al zijn uitgevoerd voordat je ze toepast.
+Controleer welke migraties al zijn uitgevoerd voordat je ze toepast. De migratie `supabase-3.5-community-tags-watchroom-recovery.sql` is bedoeld voor bestaande installaties die de eerdere Watch Room- en communitytabellen al hebben.
 
 ### 3. Configuratie
 
