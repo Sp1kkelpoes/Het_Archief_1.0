@@ -2389,3 +2389,28 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
     letter-spacing:.06em!important;
   }
 }
+
+
+/* Public profile: tags sit centered directly below the username and stay readable. */
+.public-profile-card #public-profile-tags{
+  display:flex!important;
+  width:100%;
+  justify-content:center!important;
+  align-items:center!important;
+  flex-wrap:wrap!important;
+  gap:8px 10px!important;
+  margin:2px 0 12px!important;
+}
+.public-profile-card #public-profile-tags .profile-tags{
+  display:flex!important;
+  justify-content:center!important;
+  align-items:center!important;
+  flex-wrap:wrap!important;
+  gap:8px 10px!important;
+  margin:0!important;
+}
+.public-profile-card #public-profile-tags .profile-tag{
+  font-size:14px!important;
+  line-height:1.45!important;
+  letter-spacing:.02em!important;
+}
