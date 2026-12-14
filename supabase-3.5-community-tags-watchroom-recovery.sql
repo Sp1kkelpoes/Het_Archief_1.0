@@ -59,7 +59,7 @@ begin
       if preset in ('rainbow','fire','ocean','gold','neon','ice') then
         clean_styles := clean_styles || jsonb_build_object(item.key,jsonb_build_object('preset',preset));
       elsif preset = 'custom' then
-        if jsonb_typeof(item.value->'colors') <> 'array' or jsonb_array_length(item.value->'colors') <> 3 then
+        if jsonb_typeof(item.value->'colors') is distinct from 'array' or coalesce(jsonb_array_length(item.value->'colors'),0) <> 3 then
           raise exception 'Een eigen gradient moet precies drie kleuren hebben.';
         end if;
         if exists(select 1 from jsonb_array_elements_text(item.value->'colors') c(value) where value !~ '^#[0-9A-Fa-f]{6}
