@@ -130,19 +130,16 @@ async function loadCommunityMusic() {
   }
 }
 
-async function invokeMusicUpload(files) {
-  const payload = [];
-  for (const file of files) {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    let binary = "";
-    for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-      binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-    }
-    payload.push({ filename: file.name, content: btoa(binary) });
+async function invokeMusicUpload(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
   }
-
+  const content = btoa(binary);
+  // Eén bestand per Edge Function-request voorkomt pieken in het geheugengebruik.
   const { data, error } = await supabase.functions.invoke("upload-music", {
-    body: { files: payload }
+    body: { filename: file.name, content }
   });
   if (error) {
     let message = error.message || "Bulk-upload mislukt.";
@@ -243,10 +240,10 @@ if (form) {
       return;
     }
 
-    const oversizedFiles = files.filter(file => file.size === 0 || file.size > 20 * 1024 * 1024);
+    const oversizedFiles = files.filter(file => file.size === 0 || file.size > 10 * 1024 * 1024);
     if (oversizedFiles.length) {
       status.textContent = "Leeg of te groot: " + oversizedFiles.map(file => file.name).join(", ") +
-        ". Elk bestand moet groter zijn dan 0 bytes en maximaal 20 MB zijn.";
+        ". Elk bestand moet groter zijn dan 0 bytes en maximaal 10 MB zijn.";
       return;
     }
 
