@@ -1058,3 +1058,32 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .klipy-gif-item img{width:100%;height:100%;display:block;object-fit:cover}.klipy-gif-item:hover{border-color:#75ce89;transform:translateY(-1px)}
 .klipy-gif-attribution{margin:0;text-align:center;color:#8da795;font-size:10px}body.klipy-picker-open{overflow:hidden}
 @media(max-width:650px){#klipy-gif-modal{position:fixed;inset:0;z-index:12000;display:flex;align-items:stretch;justify-content:stretch;padding:0}#klipy-gif-modal.hidden{display:none!important}#klipy-gif-modal .klipy-gif-card{width:100%;height:100dvh;max-height:100dvh;max-width:none;border:0;border-radius:0;padding:calc(14px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));gap:12px}.klipy-gif-results{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-height:0;flex:1}.klipy-gif-heading h2{font-size:20px}}
+
+
+/* Logout altijd bereikbaar, ook op mobiel */
+.logout-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:38px;
+  padding:8px 13px;
+  border:1px solid #70403b;
+  border-radius:9px;
+  background:#321c1b;
+  color:#ffb4aa;
+  font-size:12px;
+  font-weight:800;
+  white-space:nowrap;
+  transition:background .15s,border-color .15s;
+}
+.logout-button:hover{background:#512623;border-color:#a85c51}
+@media(max-width:650px){
+  .sidebar-bottom{display:none!important}
+  .topbar{gap:6px}
+  .breadcrumbs{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8px;letter-spacing:.6px}
+  .top-actions{flex:0 0 auto;gap:5px}
+  #profile-open-top{width:38px;height:38px;justify-content:center;padding:4px;flex:0 0 38px}
+  #profile-open-top span{display:none}
+  #logout-btn{min-height:38px;padding:7px 9px;gap:4px;font-size:10px}
+}
