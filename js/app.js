@@ -2042,11 +2042,18 @@ window.addEventListener("storage", event => {
 window.addEventListener("pagehide", () => { try { if (localStorage.getItem(AUDIO_OWNER_KEY) === audioTabId) localStorage.removeItem(AUDIO_OWNER_KEY); } catch {} });
 
 const personalPlayer=$("personal-player");
+const personalPlayerToggle=$("personal-player-toggle");
 const personalPlayerHide=$("personal-player-hide");
 const personalPlayerShow=$("personal-player-show");
 if(personalPlayer){
-  // Desktop player stays in its compact docked state; the old up/down control is removed.
   personalPlayer.classList.add("is-collapsed");
+  // The expand/collapse control remains available on mobile; desktop uses the minimize control.
+  personalPlayerToggle?.addEventListener("click",()=>{
+    const collapsed=personalPlayer.classList.toggle("is-collapsed");
+    personalPlayerToggle.setAttribute("aria-expanded",String(!collapsed));
+    personalPlayerToggle.setAttribute("aria-label",collapsed?"Speler uitklappen":"Speler inklappen");
+    personalPlayerToggle.textContent=collapsed?"⌃":"⌄";
+  });
   const setPlayerHidden=hidden=>{
     personalPlayer.classList.toggle("is-hidden",hidden);
     personalPlayerShow?.classList.toggle("hidden",!hidden);
