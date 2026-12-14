@@ -1089,3 +1089,9 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
   #profile-open-top span{display:none}
   #logout-btn{min-height:38px;padding:7px 9px;gap:4px;font-size:10px}
 }
+
+/* KLIPY picker: keep every preview in its own grid cell. */
+#klipy-gif-results.klipy-gif-results{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:row!important;grid-auto-rows:150px!important;align-content:start!important;align-items:stretch!important;gap:10px!important;min-height:0;flex:1;overflow-y:auto;}
+#klipy-gif-results .klipy-gif-item{display:block!important;position:relative!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;aspect-ratio:auto!important;margin:0!important;}
+#klipy-gif-results .klipy-gif-item img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;object-fit:cover!important;}
+@media(max-width:650px){#klipy-gif-results.klipy-gif-results{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:145px!important;gap:8px!important;}}
