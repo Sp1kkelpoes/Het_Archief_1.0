@@ -2238,3 +2238,84 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
   .profile-button .role-badge{display:none!important}
 }
 
+/* Mobile-only: restore the local-player visualizer and give volume its own full-width row. */
+@media(max-width:650px){
+  .personal-player:not(.is-collapsed){
+    grid-template-columns:42px minmax(0,1fr) auto!important;
+    grid-template-rows:40px 16px 18px!important;
+    row-gap:5px!important;
+    padding-bottom:9px!important;
+  }
+  .personal-player:not(.is-collapsed) .personal-timeline{
+    grid-column:1/-1!important;
+    grid-row:2!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  .personal-player:not(.is-collapsed) .personal-volume{
+    grid-column:1/-1!important;
+    grid-row:3!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-self:stretch!important;
+    align-self:center!important;
+    width:100%!important;
+    min-width:0!important;
+    gap:8px!important;
+    padding:0 1px!important;
+    margin:0!important;
+  }
+  .personal-player:not(.is-collapsed) .personal-volume-icon{
+    display:grid!important;
+    place-items:center!important;
+    flex:0 0 20px!important;
+    width:20px!important;
+    height:20px!important;
+    margin:0!important;
+  }
+  .personal-player:not(.is-collapsed) .personal-volume-icon svg{
+    width:17px!important;
+    height:17px!important;
+  }
+  .personal-player:not(.is-collapsed) .personal-volume input{
+    display:block!important;
+    flex:1 1 auto!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    height:16px!important;
+    margin:0!important;
+  }
+  .personal-player .personal-art .equalizer{
+    display:flex!important;
+    align-items:flex-end!important;
+    justify-content:center!important;
+    gap:2px!important;
+    opacity:0!important;
+    height:13px!important;
+    width:27px!important;
+  }
+  .personal-player .personal-art.is-playing .equalizer{opacity:1!important}
+  .personal-player .personal-art .equalizer i{
+    display:block!important;
+    width:3px!important;
+    height:4px!important;
+    min-height:2px!important;
+    max-height:11px!important;
+    flex:0 0 3px!important;
+    transform:scaleY(.45);
+    transform-origin:bottom center;
+    border-radius:3px!important;
+    background:var(--green)!important;
+  }
+  .personal-player .personal-art.is-playing .equalizer i{
+    animation:archive-mobile-eq .48s ease-in-out infinite alternate!important;
+  }
+  .personal-player .personal-art.is-playing .equalizer i:nth-child(2){animation-delay:.12s!important}
+  .personal-player .personal-art.is-playing .equalizer i:nth-child(3){animation-delay:.24s!important}
+  .personal-player .personal-art.is-playing .equalizer i:nth-child(4){animation-delay:.07s!important}
+}
+@keyframes archive-mobile-eq{
+  from{transform:scaleY(.25)}
+  to{transform:scaleY(1)}
+}
