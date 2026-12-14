@@ -130,19 +130,22 @@ async function loadCommunityMusic() {
   }
 }
 
-async function invokeMusicUpload(file) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  let binary = "";
-  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+async function invokeMusicUpload(files) {
+  const payload = [];
+  for (const file of files) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = "";
+    for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+    }
+    payload.push({ filename: file.name, content: btoa(binary) });
   }
 
   const { data, error } = await supabase.functions.invoke("upload-music", {
-    body: { filename: file.name, content: btoa(binary) }
+    body: { files: payload }
   });
-
   if (error) {
-    let message = error.message || "Upload mislukt.";
+    let message = error.message || "Bulk-upload mislukt.";
     try {
       const details = await error.context?.json();
       if (details?.error) message = details.error;
@@ -253,25 +256,20 @@ if (form) {
       return;
     }
 
+    const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+    if (totalSize > 40 * 1024 * 1024) {
+      status.textContent = "De totale bulk-upload mag maximaal 40 MB zijn. Verdeel de bestanden over meerdere batches.";
+      return;
+    }
+
     button.disabled = true;
-    const uploaded = [];
-    const failed = [];
     const originalButtonText = button.textContent;
-
     try {
-      for (let index = 0; index < files.length; index++) {
-        const file = files[index];
-        status.textContent = `Uploaden ${index + 1}/${files.length}: ${file.name}`;
-        button.textContent = `${index + 1}/${files.length} uploaden...`;
-
-        try {
-          await invokeMusicUpload(file);
-          uploaded.push(file.name);
-        } catch (error) {
-          console.error("Community muziek upload mislukt:", file.name, error);
-          failed.push({ name: file.name, message: error.message || "Upload mislukt." });
-        }
-      }
+      status.textContent = files.length + " bestanden voorbereiden...";
+      button.textContent = "Bulk-upload voorbereiden...";
+      const result = await invokeMusicUpload(files);
+      const uploaded = result?.uploaded || [];
+      const failed = result?.failed || [];
 
       fileInput.value = "";
       if (uploaded.length) {
@@ -279,13 +277,13 @@ if (form) {
         await loadCommunityMusic();
       }
 
-      const summary = `Klaar: ${uploaded.length} van ${files.length} nummers geüpload.`;
+      const summary = "Klaar: " + uploaded.length + " van " + files.length + " nummers geüpload.";
       const failures = failed.length
-        ? `\nMislukt (${failed.length}): ${failed.map(item => item.name + " (" + item.message + ")").join("; ")}`
+        ? "\\nMislukt (" + failed.length + "): " + failed.map(item => item.filename + " (" + item.error + ")").join("; ")
         : "";
       status.textContent = summary + failures;
     } catch (error) {
-      console.error("Bulk-upload afgebroken:", error);
+      console.error("Bulk-upload mislukt:", error);
       status.textContent = error.message || "Bulk-upload mislukt.";
     } finally {
       button.disabled = false;
