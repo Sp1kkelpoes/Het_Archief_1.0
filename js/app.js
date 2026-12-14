@@ -2055,8 +2055,9 @@ const personalPlayerToggle=$("personal-player-toggle");
 const personalPlayerHide=$("personal-player-hide");
 const personalPlayerShow=$("personal-player-show");
 if(personalPlayer){
-  personalPlayer.classList.add("is-collapsed");
-  // The expand/collapse control remains available on mobile; desktop uses the minimize control.
+  // Start zichtbaar; verbergen gebeurt uitsluitend na een klik op de min-knop.
+  personalPlayer.classList.remove("is-hidden");
+  personalPlayerShow?.classList.add("hidden");
   personalPlayerToggle?.addEventListener("click",()=>{
     const collapsed=personalPlayer.classList.toggle("is-collapsed");
     personalPlayerToggle.setAttribute("aria-expanded",String(!collapsed));
@@ -2066,11 +2067,18 @@ if(personalPlayer){
   const setPlayerHidden=hidden=>{
     personalPlayer.classList.toggle("is-hidden",hidden);
     personalPlayerShow?.classList.toggle("hidden",!hidden);
-    try{localStorage.setItem("archive-personal-player-hidden",hidden?"1":"0");}catch{}
+    personalPlayerShow?.setAttribute("aria-hidden",String(!hidden));
   };
-  personalPlayerHide?.addEventListener("click",()=>setPlayerHidden(true));
-  personalPlayerShow?.addEventListener("click",()=>setPlayerHidden(false));
-  try{setPlayerHidden(localStorage.getItem("archive-personal-player-hidden")==="1");}catch{}
+  personalPlayerHide?.addEventListener("click",event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    setPlayerHidden(true);
+  });
+  personalPlayerShow?.addEventListener("click",event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    setPlayerHidden(false);
+  });
 }
 function setPersonalPlayerCover(url){
   const cover=$("personal-art-cover"),art=$("personal-art");
