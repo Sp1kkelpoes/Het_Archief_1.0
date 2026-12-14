@@ -1713,7 +1713,11 @@ function subscribe() {
   presenceChannel=supabase.channel("archive-presence",{config:{presence:{key:user.id}}});
   presenceChannel.on("presence",{event:"sync"},()=>{
     const state=presenceChannel.presenceState();
-    const members=Object.values(state).flat().filter(member=>member?.user_id);
+    const membersById=new Map();
+    Object.values(state).flat().forEach(member=>{
+      if(member?.user_id && !membersById.has(member.user_id)) membersById.set(member.user_id,member);
+    });
+    const members=[...membersById.values()];
     const count=members.length;
     $("online-count").textContent=`${count} online`;
     const total=$("online-users-total");
