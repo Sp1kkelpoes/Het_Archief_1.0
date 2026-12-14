@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101510">
   <title>Het Archief</title>
-  <link rel="stylesheet" href="css/style.css?v=20261214-chat-arrow-fix3">
+  <link rel="stylesheet" href="css/style.css?v=20261214-chat-pill-icons-presence-tags-4">
   <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg">
   <link rel="stylesheet" href="css/playlists.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -355,7 +355,7 @@
     <aside class="chat-panel">
       <div class="chat-header"><div><p class="eyebrow">DE COMMUNITY</p><h2>Chat</h2></div><div class="chat-header-actions"><button id="chat-toggle-close" class="chat-close-button" type="button" aria-label="Chat sluiten">×</button></div></div>
       <div id="chat-messages" class="chat-messages"><div class="empty-state">Nog geen berichten. Begin het gesprek.</div></div>
-      <button id="chat-jump-latest" class="chat-jump-latest hidden" type="button" aria-label="Ga naar nieuwste bericht">↓ Nieuwste</button>
+      <button id="chat-jump-latest" class="chat-jump-latest hidden" type="button" aria-label="Ga naar nieuwste bericht">Nieuwste ↓</button>
       <form id="chat-form" class="chat-form">
         <div id="chat-replying" class="chat-replying hidden"><div><strong>Antwoord aan <span id="chat-replying-name"></span></strong><span id="chat-replying-text"></span></div><button id="chat-reply-cancel" type="button" aria-label="Antwoord annuleren">×</button></div>
         <div id="chat-mention-picker" class="chat-mention-picker hidden" role="listbox" aria-label="Gebruikers taggen"></div>
@@ -423,7 +423,7 @@
     <div class="modal-card public-profile-card">
       <button type="button" class="modal-close" id="public-profile-close">×</button>
       <div id="public-profile-banner" class="public-profile-banner"></div>
-      <img id="public-profile-avatar" class="public-profile-avatar" src="" alt="">
+      <span id="public-profile-avatar-wrap" class="public-profile-avatar-wrap"><img id="public-profile-avatar" class="public-profile-avatar" src="" alt=""><i id="public-profile-presence-dot" class="public-profile-presence-dot is-offline" aria-label="Offline"></i></span>
       <p class="eyebrow">ARCHIEFPROFIEL</p>
       <h2 id="public-profile-name">Gebruiker</h2>
       <p id="public-profile-id" class="public-profile-id">Accountcode laden...</p>
