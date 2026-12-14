@@ -315,10 +315,10 @@ $("password-form").addEventListener("submit", async e => {
   setTimeout(() => $("password-modal").classList.add("hidden"), 1200);
 });
 
-$("logout-btn").addEventListener("click", async () => {
+document.querySelectorAll("#logout-btn, #logout-btn-mobile").forEach(button => button.addEventListener("click", async () => {
   try { await supabase.rpc("archive_release_user"); } catch (e) { console.warn("Sessie vrijgeven:", e); }
   await supabase.auth.signOut();
-});
+}));
 
 let editingProfileTarget=null;
 function openProfileEditor(target=null) {
