@@ -233,7 +233,7 @@ if (form) {
       return;
     }
 
-    const invalidFiles = files.filter(file => !/\.(mp3|webm|mp4)$/i.test(file.name));
+    const invalidFiles = files.filter(file => !/\\.(mp3|webm|mp4)$/i.test(file.name));
     if (invalidFiles.length) {
       status.textContent = "Niet toegestaan: " + invalidFiles.map(file => file.name).join(", ") +
         ". Alleen MP3-, WEBM- en MP4-bestanden zijn toegestaan.";
@@ -253,20 +253,48 @@ if (form) {
       return;
     }
 
-    const totalSize = files.reduce((sum, file) => sum + file.size, 0);
-    if (totalSize > 40 * 1024 * 1024) {
-      status.textContent = "De totale bulk-upload mag maximaal 40 MB zijn. Verdeel de bestanden over meerdere batches.";
-      return;
-    }
-
     button.disabled = true;
     const originalButtonText = button.textContent;
+    const progress = document.getElementById("community-upload-progress");
+    const progressFill = document.getElementById("community-upload-progress-fill");
+    const progressLabel = document.getElementById("community-upload-progress-label");
+    const progressPercent = document.getElementById("community-upload-progress-percent");
+    const progressTrack = progress?.querySelector('[role="progressbar"]');
+    const uploaded = [];
+    const failed = [];
+
+    if (progress) progress.classList.remove("hidden");
+    if (progressFill) progressFill.style.width = "0%";
+    if (progressPercent) progressPercent.textContent = "0%";
+    if (progressTrack) progressTrack.setAttribute("aria-valuenow", "0");
+
     try {
-      status.textContent = files.length + " bestanden voorbereiden...";
-      button.textContent = "Bulk-upload voorbereiden...";
-      const result = await invokeMusicUpload(files);
-      const uploaded = result?.uploaded || [];
-      const failed = result?.failed || [];
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const percentBefore = Math.round((i / files.length) * 100);
+        if (progressFill) progressFill.style.width = percentBefore + "%";
+        if (progressPercent) progressPercent.textContent = percentBefore + "%";
+        if (progressTrack) progressTrack.setAttribute("aria-valuenow", String(percentBefore));
+        if (progressLabel) progressLabel.textContent = "Bestand " + (i + 1) + " van " + files.length + ": " + file.name;
+        status.textContent = "Uploaden " + (i + 1) + "/" + files.length + " · " + file.name;
+        button.textContent = "Uploaden " + (i + 1) + "/" + files.length + "...";
+
+        try {
+          const result = await invokeMusicUpload(file);
+          if (result?.uploaded?.length) uploaded.push(...result.uploaded);
+          if (result?.failed?.length) failed.push(...result.failed);
+          if (!result?.uploaded?.length && !result?.failed?.length) {
+            failed.push({ filename: file.name, error: result?.error || "Upload gaf geen bevestiging terug." });
+          }
+        } catch (error) {
+          failed.push({ filename: file.name, error: error.message || "Upload mislukt." });
+        }
+
+        const percentAfter = Math.round(((i + 1) / files.length) * 100);
+        if (progressFill) progressFill.style.width = percentAfter + "%";
+        if (progressPercent) progressPercent.textContent = percentAfter + "%";
+        if (progressTrack) progressTrack.setAttribute("aria-valuenow", String(percentAfter));
+      }
 
       fileInput.value = "";
       if (uploaded.length) {
@@ -276,8 +304,9 @@ if (form) {
 
       const summary = "Klaar: " + uploaded.length + " van " + files.length + " nummers geüpload.";
       const failures = failed.length
-        ? "\nMislukt (" + failed.length + "): " + failed.map(item => item.filename + " (" + item.error + ")").join("; ")
+        ? "\\nMislukt (" + failed.length + "): " + failed.map(item => item.filename + " (" + item.error + ")").join("; ")
         : "";
+      if (progressLabel) progressLabel.textContent = "Upload voltooid · " + uploaded.length + "/" + files.length + " geslaagd";
       status.textContent = summary + failures;
     } catch (error) {
       console.error("Bulk-upload mislukt:", error);
