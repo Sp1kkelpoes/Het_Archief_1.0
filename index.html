@@ -53,7 +53,7 @@
         <button class="nav-link active" data-view="library"><span>▦</span> Het Archief</button>
         <button class="nav-link" data-view="radio"><span>◉</span> Archief Radio <i class="live-dot"></i></button>
         <button class="nav-link" data-view="watchroom"><span>▣</span> Watchroom <i class="live-dot"></i></button>
-        <button class="nav-link" data-view="people"><span>♙</span> Gebruikers</button>
+        <button class="nav-link" data-view="people"><span>♙</span> Community</button>
         <button class="nav-link" data-view="playlists"><span>♫</span> Playlists</button>
         <button class="nav-link" data-view="map"><span>&#9992;</span> Kaart</button>
         <button class="nav-link" data-view="community-music"><span>↑</span> Community Muziek</button>
@@ -317,17 +317,17 @@
       </section>
       <section id="people-view" class="view hidden">
         <div class="hero people-hero">
-          <div><p class="eyebrow">DE COMMUNITY</p><h1>Gebruikers</h1><p class="muted">Ontdek wie er in Het Archief zit en bekijk openbare profielen.</p></div>
+          <div><p class="eyebrow">DE COMMUNITY</p><h1>Community</h1><p class="muted">Ontdek wie er lid is en zie direct wie online of offline is.</p></div>
           <div class="hero-orb">◎</div>
         </div>
-        <div class="section-heading"><div><p class="eyebrow">ARCHIEFLEDEN</p><h2>Alle profielen</h2></div><button id="refresh-people" class="secondary">↻ Vernieuwen</button></div>
+        <div class="section-heading"><div><p class="eyebrow">ARCHIEFLEDEN</p><h2>Alle leden</h2></div><button id="refresh-people" class="secondary">↻ Vernieuwen</button></div>
         <div class="search-wrap"><span>⌕</span><input id="people-search" type="search" placeholder="Zoek gebruikers..."></div>
         <p id="people-status" class="status"></p>
         <div class="social-panels">
           <div class="panel"><div class="section-heading compact"><h2>Mijn vrienden <span id="friends-count">0</span></h2></div><div id="friends-list" class="friend-list"></div></div>
           <div class="panel"><div class="section-heading compact"><h2>Vriendschapsverzoeken</h2></div><div id="friend-requests-list" class="friend-list"></div><p id="friends-status" class="status"></p></div>
         </div>
-        <div class="section-heading"><div><p class="eyebrow">ONTDEKKEN</p><h2>Alle profielen</h2></div></div>
+        <div class="section-heading"><div><p class="eyebrow">COMMUNITY</p><h2>Leden</h2></div></div>
         <div id="people-list" class="people-grid"></div>
       </section>
 
@@ -353,11 +353,7 @@
     </main>
 
     <aside class="chat-panel">
-      <div class="chat-header"><div><p class="eyebrow">DE COMMUNITY</p><h2>Chat</h2></div><div class="chat-header-actions"><span class="online-label"><i class="live-dot"></i><span id="online-count">LIVE</span></span><button id="chat-toggle-close" class="chat-close-button" type="button" aria-label="Chat sluiten">×</button></div></div>
-      <section id="online-users-panel" class="online-users-panel" aria-label="Wie is online">
-        <div class="online-users-heading"><strong>Nu online</strong><span id="online-users-total">0</span></div>
-        <div id="online-users-list" class="online-users-list"><span class="muted tiny">Onlineleden laden…</span></div>
-      </section>
+      <div class="chat-header"><div><p class="eyebrow">DE COMMUNITY</p><h2>Chat</h2></div><div class="chat-header-actions"><button id="chat-toggle-close" class="chat-close-button" type="button" aria-label="Chat sluiten">×</button></div></div>
       <div id="chat-messages" class="chat-messages"><div class="empty-state">Nog geen berichten. Begin het gesprek.</div></div>
       <form id="chat-form" class="chat-form">
         <div id="chat-replying" class="chat-replying hidden"><div><strong>Antwoord aan <span id="chat-replying-name"></span></strong><span id="chat-replying-text"></span></div><button id="chat-reply-cancel" type="button" aria-label="Antwoord annuleren">×</button></div>
