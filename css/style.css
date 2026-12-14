@@ -1242,20 +1242,41 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
  #top-name{font-size:10px;gap:3px}
  .profile-button .profile-tag{font-size:8px;padding:1px 4px}
 }
-/* Jump-to-latest: remove every button surface, including browser defaults. */
-#chat-jump-latest,#chat-jump-latest:hover,#chat-jump-latest:active,#chat-jump-latest:focus{
- position:relative!important;inset:auto!important;right:auto!important;bottom:auto!important;
- align-self:center!important;z-index:5!important;display:inline-flex;flex:0 0 auto;
- align-items:center;justify-content:center;width:auto!important;min-width:0!important;
- min-height:24px!important;height:24px!important;margin:0 auto 5px!important;padding:0 6px!important;
- appearance:none!important;-webkit-appearance:none!important;
- background:transparent!important;background-color:transparent!important;background-image:none!important;
- border:0!important;border-radius:0!important;outline:0;box-shadow:none!important;
- color:var(--green)!important;font-size:20px!important;font-weight:400!important;line-height:1!important;
- text-shadow:none!important;cursor:pointer
+
+/* Het Archief brand assets and consistent SVG navigation icons. */
+.brand-logo{display:block;width:174px;max-width:100%;height:auto;object-fit:contain}
+.brand .brand-mark{display:none}
+.brand-mark img{display:block;width:44px;height:44px;object-fit:contain}
+.nav-link .nav-icon{display:block;flex:0 0 20px;width:20px;height:20px;object-fit:contain}
+.nav-link{gap:10px}
+@media(max-width:650px){
+ .brand-logo{width:142px}
+ .nav-link .nav-icon{width:19px;height:19px;flex-basis:19px}
 }
-#chat-jump-latest:hover{color:#fff!important}
+/* Jump-to-latest: compact green pill, centered directly above the composer. */
+#chat-jump-latest,
+#chat-jump-latest:hover,
+#chat-jump-latest:active,
+#chat-jump-latest:focus{
+ position:relative!important;inset:auto!important;right:auto!important;bottom:auto!important;
+ align-self:center!important;z-index:5!important;display:inline-flex!important;flex:0 0 auto!important;
+ align-items:center!important;justify-content:center!important;gap:6px!important;
+ width:auto!important;min-width:0!important;height:auto!important;min-height:30px!important;
+ margin:0 auto 6px!important;padding:5px 13px!important;
+ appearance:none!important;-webkit-appearance:none!important;
+ background:#183522!important;background-color:#183522!important;background-image:none!important;
+ border:1px solid #477451!important;border-radius:999px!important;
+ outline:0;box-shadow:0 3px 12px #0007!important;
+ color:#a8f5bd!important;font-size:11px!important;font-weight:750!important;line-height:1.2!important;
+ text-shadow:none!important;cursor:pointer!important
+}
+#chat-jump-latest:hover{background:#24502f!important;color:#fff!important;border-color:#65a875!important}
 #chat-jump-latest:focus-visible{outline:2px solid var(--green)!important;outline-offset:3px}
 #chat-jump-latest.hidden{display:none!important}
 #chat-jump-latest::before,#chat-jump-latest::after{content:none!important;display:none!important}
-@media(max-width:650px){.app.chat-open-mobile>.chat-panel #chat-jump-latest{position:relative!important;inset:auto!important;min-height:24px!important;height:24px!important;margin:0 auto 5px!important}}
+@media(max-width:650px){
+ .app.chat-open-mobile>.chat-panel #chat-jump-latest{
+  position:relative!important;inset:auto!important;min-height:29px!important;height:auto!important;
+  margin:0 auto 5px!important;padding:5px 12px!important
+ }
+}
