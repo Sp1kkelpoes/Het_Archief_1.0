@@ -1389,7 +1389,7 @@ function addProfileTags(parent,tags,colors={},styles={}){
   let gradient=PROFILE_TAG_GRADIENTS[preset];
   if(preset==="custom"){
    const stops=Array.isArray(style.stops)?style.stops.filter(stop=>/^#[0-9a-f]{6}$/i.test(stop.color||"")&&Number.isFinite(Number(stop.position))).map(stop=>stop.color+" "+Math.max(0,Math.min(100,Number(stop.position)))+"%"):(Array.isArray(style.colors)?style.colors.filter(color=>/^#[0-9a-f]{6}$/i.test(color)):[]);
-   if(stops.length>=2)gradient="linear-gradient("+Math.max(0,Math.min(360,Number(style.angle)||90)+"deg,"+stops.join(",")+")";
+   if(stops.length>=2)gradient="linear-gradient("+Math.max(0,Math.min(360,Number(style.angle)||90))+"deg,"+stops.join(",")+")";
   }
   if(gradient){
    el.classList.add("profile-tag-gradient");
