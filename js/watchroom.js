@@ -223,9 +223,9 @@ async function startPlayer(item, offset) {
   try {
     await loadYouTubeApi();
     if (activeItemId !== item.id) return;
+    // Create an empty player; load the video exactly once in onReady below.
     ytPlayer = new window.YT.Player("watchroom-player", {
-      videoId: id,
-      playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, mute: !canPlayWatchroomAudio() || muted },
+      playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, mute: !canPlayWatchroomAudio() || muted },
       events: {
         onReady: event => {
           const iframe = event.target.getIframe?.();
@@ -282,12 +282,22 @@ function toggleFullscreen() {
   else setStatus("Fullscreen wordt niet ondersteund door deze browser.");
 }
 
+let endedAdvanceInFlight = new Set();
+
 async function advanceEnded(itemId) {
-  // Elke ingelogde kijker stemt automatisch wanneer de video natuurlijk eindigt.
-  // Dezelfde gebruiker kan per video maar één stem uitbrengen.
-  const { error } = await watchroomRpc("watchroom_vote_skip", { p_item_id: itemId });
-  if (error) setStatus("Video automatisch afronden mislukt: " + error.message);
-  else await fetchSnapshot();
+  // Natural end advances the shared queue atomically; it is not a skip vote.
+  if (!itemId || endedAdvanceInFlight.has(itemId)) return;
+  endedAdvanceInFlight.add(itemId);
+  try {
+    const { error } = await watchroomRpc("watchroom_advance_ended", { p_item_id: itemId });
+    if (error) {
+      setStatus("Volgende video starten mislukt: " + error.message);
+      return;
+    }
+    await fetchSnapshot();
+  } finally {
+    endedAdvanceInFlight.delete(itemId);
+  }
 }
 
 async function heartbeat() {
