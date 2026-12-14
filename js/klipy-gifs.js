@@ -3,24 +3,40 @@ const modal=$gif("klipy-gif-modal");
 let context="chat",page=1,query="",busy=false,debounce=null;
 function openPicker(next){context=next;page=1;query="";$gif("klipy-gif-search").value="";$gif("klipy-gif-title").textContent=next==="chat"?"GIF in chat sturen":next==="avatar"?"GIF als profielfoto":"GIF als banner";modal.classList.remove("hidden");document.body.classList.add("klipy-picker-open");load(true);setTimeout(()=>$gif("klipy-gif-search").focus(),40);}
 function closePicker(){modal.classList.add("hidden");document.body.classList.remove("klipy-picker-open");}
+function mediaUrl(value){
+ if(typeof value==="string")return /^https:\/\//i.test(value)?value:null;
+ if(value&&typeof value.url==="string"&&/^https:\/\//i.test(value.url))return value.url;
+ return null;
+}
 async function load(reset=false){
- if(busy)return;if(reset){page=1;$gif("klipy-gif-results").replaceChildren();}
+ if(busy)return;
+ if(reset){page=1;$gif("klipy-gif-results").replaceChildren();}
  busy=true;$gif("klipy-gif-status").textContent="GIFs laden...";
  try{
   const {data,error}=await window.ARCHIVE_SUPABASE.functions.invoke("klipy-gifs",{body:{query,page}});
   if(error)throw error;if(data?.error)throw new Error(data.error);
   const items=data?.data?.data||data?.data?.results||data?.results||data?.data||[];
   const results=Array.isArray(items)?items:[];
-  $gif("klipy-gif-status").textContent=results.length?results.length+" GIFs":(page===1?"Geen GIFs gevonden.":"");
+  let shown=0;
   for(const item of results){
-   if(item?.type==="ad")continue;
-   const media=item?.media||item?.files||item?.variants||{};
-   const url=[item?.url,item?.gif_url,media?.gif?.url,media?.gif?.[0]?.url,media?.original?.url,media?.original?.[0]?.url,media?.mediumgif?.url,media?.mediumgif?.[0]?.url,media?.tinygif?.url,media?.tinygif?.[0]?.url,item?.images?.original?.url].find(v=>typeof v==="string"&&/^https:\/\//i.test(v));
+   const formats=item?.media_formats||item?.mediaFormats||{};
+   const legacy=item?.media||item?.files||item?.variants||{};
+   const url=[
+    formats?.gif?.url,formats?.mediumgif?.url,formats?.tinygif?.url,formats?.nanogif?.url,
+    legacy?.gif?.url,legacy?.gif?.[0]?.url,legacy?.original?.url,legacy?.original?.[0]?.url,
+    legacy?.mediumgif?.url,legacy?.mediumgif?.[0]?.url,item?.gif_url,item?.gif,item?.url
+   ].map(mediaUrl).find(Boolean);
    if(!url)continue;
-   const preview=[media?.small?.url,media?.preview?.url,media?.tinygif?.url,media?.tinygif?.[0]?.url,url].find(v=>typeof v==="string"&&/^https:\/\//i.test(v));
+   const preview=[
+    formats?.preview?.url,formats?.tinygif?.url,formats?.nanogif?.url,
+    legacy?.small?.url,legacy?.preview?.url,legacy?.tinygif?.url,legacy?.tinygif?.[0]?.url,url
+   ].map(mediaUrl).find(Boolean)||url;
    const button=document.createElement("button");button.type="button";button.className="klipy-gif-item";button.setAttribute("aria-label","GIF kiezen");
-   const img=document.createElement("img");img.src=preview;img.alt=item?.title||"GIF";img.loading="lazy";button.append(img);button.addEventListener("click",()=>selectGif(url));$gif("klipy-gif-results").append(button);
+   const img=document.createElement("img");img.src=preview;img.alt=item?.title||item?.content_description||"GIF";img.loading="lazy";
+   img.onerror=()=>{if(img.src!==url)img.src=url;};
+   button.append(img);button.addEventListener("click",()=>selectGif(url));$gif("klipy-gif-results").append(button);shown++;
   }
+  $gif("klipy-gif-status").textContent=shown?shown+" GIFs geladen":(page===1?"Geen bruikbare GIFs ontvangen.":"Geen GIFs meer.");
   if(results.length)page++;
  }catch(error){console.error("KLIPY:",error);$gif("klipy-gif-status").textContent=error?.message||"GIFs laden is mislukt.";}
  finally{busy=false;}
