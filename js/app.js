@@ -176,7 +176,7 @@ function setView(view) {
     const section = $(`${name}-view`);
     if (section) section.classList.toggle("hidden", name !== view);
   });
-  $("page-label").textContent = ({library:"MUZIEK",radio:"ARCHIEF RADIO",watchroom:"WATCHROOM",people:"GEBRUIKERS",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK",admin:"ADMIN PANEL"})[view] || "HET ARCHIEF";
+  $("page-label").textContent = ({library:"MUZIEK",radio:"ARCHIEF RADIO",watchroom:"WATCHROOM",people:"COMMUNITY",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK",admin:"ADMIN PANEL"})[view] || "HET ARCHIEF";
   document.querySelectorAll(".nav-link[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   if (view === "people") loadPeople();
   if (view === "admin") loadAdminUsers();
@@ -1360,6 +1360,7 @@ async function loadMessages() {
 }
 
 let peopleCache=[];
+let onlineUserIds=new Set();
 let friendRows=[];
 let openPublicProfileId=null;
 let followTargetId=null;
@@ -1547,19 +1548,36 @@ function renderPeople() {
     const card=document.createElement("button");
     card.className="person-card";
     card.addEventListener("click",()=>showPublicProfile(p.id));
+    const avatarWrap=document.createElement("div");
+    avatarWrap.className="person-avatar-wrap";
     const img=document.createElement("img");
     img.src=p.avatar_url||fallbackAvatar;
     img.style.objectPosition=p.avatar_position||"50% 50%";
     img.alt="";
+    const isOnline=onlineUserIds.has(p.id);
+    const dot=document.createElement("i");
+    dot.className="person-status-dot "+(isOnline?"is-online":"is-offline");
+    dot.title=isOnline?"Online":"Offline";
+    dot.setAttribute("aria-label",isOnline?"Online":"Offline");
+    avatarWrap.append(img,dot);
+    const details=document.createElement("div");
+    details.className="person-card-details";
     const name=document.createElement("strong");
+    name.className="person-card-name";
     name.textContent=p.username||"Archiefgebruiker";
-    addRoleBadge(card,p.role);addProfileTags(card,p.profile_tags,p.profile_tag_colors);
-    const bio=document.createElement("span");
-    bio.textContent=p.bio||"Nog geen bio toegevoegd.";
+    addRoleBadge(name,p.role);
     const code=document.createElement("small");
     code.className="person-id";
     code.textContent=p.public_id?"#"+p.public_id:"Code wordt geladen";
-    card.append(img,name,code,bio);
+    const status=document.createElement("span");
+    status.className="person-status-label "+(isOnline?"is-online":"is-offline");
+    status.textContent=isOnline?"Online":"Offline";
+    const bio=document.createElement("span");
+    bio.className="person-card-bio";
+    bio.textContent=p.bio||"Nog geen bio toegevoegd.";
+    details.append(name,code,status,bio);
+    addProfileTags(details,p.profile_tags,p.profile_tag_colors);
+    card.append(avatarWrap,details);
     list.append(card);
   });
 }
@@ -1718,45 +1736,8 @@ function subscribe() {
       if(member?.user_id && !membersById.has(member.user_id)) membersById.set(member.user_id,member);
     });
     const members=[...membersById.values()];
-    const count=members.length;
-    $("online-count").textContent=`${count} online`;
-    const total=$("online-users-total");
-    if(total) total.textContent=String(count);
-    const list=$("online-users-list");
-    if(list){
-      list.replaceChildren();
-      members.sort((a,b)=>(a.username||"").localeCompare(b.username||""));
-      if(!members.length){
-        const empty=document.createElement("span");
-        empty.className="muted tiny";
-        empty.textContent="Niemand online";
-        list.append(empty);
-      } else {
-        members.forEach(member=>{
-          const row=document.createElement("div");
-          row.className="online-user";
-          const name=document.createElement("span");
-          name.className="online-user-name";
-          name.textContent=member.username||"Gebruiker";
-          if(member.avatar_url){
-            const avatar=document.createElement("img");
-            avatar.src=member.avatar_url;
-            avatar.alt="";
-            avatar.loading="lazy";
-            row.append(avatar);
-          } else {
-            const avatar=document.createElement("span");
-            avatar.className="online-user-avatar";
-            avatar.textContent=(member.username||"?").trim().charAt(0).toUpperCase();
-            row.append(avatar);
-          }
-          const dot=document.createElement("i");
-          dot.className="online-user-dot";
-          row.append(name,dot);
-          list.append(row);
-        });
-      }
-    }
+    onlineUserIds=new Set(members.map(member=>member.user_id));
+    if(view==="people")renderPeople();
   }).subscribe(async status=>{
     if(status==="SUBSCRIBED"){
       await presenceChannel.track({user_id:user.id,username:profile?.username||"Gebruiker",avatar_url:profile?.avatar_url||null,online_at:new Date().toISOString()});
