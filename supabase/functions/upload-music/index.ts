@@ -127,7 +127,7 @@ Deno.serve(async (req: Request) => {
 
   const inputFiles = Array.isArray(body.files) ? body.files : [{ filename: body.filename, content: body.content }];
   if (!inputFiles.length) return json({ error: "Kies minimaal één muziekbestand." }, 400);
-  if (inputFiles.length > 25) return json({ error: "Maximaal 25 bestanden per bulk-upload." }, 400);
+  if (inputFiles.length > 1) return json({ error: "Verstuur bestanden één voor één. De website regelt de bulk-upload automatisch." }, 400);
 
   const prepared: Array<{ filename: string; safeName: string; bytes: Uint8Array }> = [];
   const failed: Array<{ filename: string; error: string }> = [];
@@ -152,14 +152,14 @@ Deno.serve(async (req: Request) => {
       failed.push({ filename: originalName, error: "Het bestand kon niet worden gelezen." });
       continue;
     }
-    if (!bytes.length || bytes.length > 20 * 1024 * 1024) {
-      failed.push({ filename: originalName, error: bytes.length ? "Maximale bestandsgrootte is 20 MB." : "Het bestand is leeg." });
+    if (!bytes.length || bytes.length > 10 * 1024 * 1024) {
+      failed.push({ filename: originalName, error: bytes.length ? "Maximale bestandsgrootte is 10 MB." : "Het bestand is leeg." });
       continue;
     }
     totalBytes += bytes.length;
     prepared.push({ filename: originalName, safeName, bytes });
   }
-  if (totalBytes > 40 * 1024 * 1024) return json({ error: "Een bulk-upload mag samen maximaal 40 MB bevatten." }, 413);
+  if (totalBytes > 10 * 1024 * 1024) return json({ error: "Maximale bestandsgrootte is 10 MB." }, 413);
   if (!prepared.length) return json({ success: false, uploaded: [], failed }, 400);
 
   const uploaded: Array<{ filename: string; name: string; path: string; url: string }> = [];
