@@ -159,105 +159,84 @@ function showRenameEditor(row, song, title, editButton) {
   input.focus();
   input.select();
 
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    const name = input.value.trim().replace(/\.(mp3|webm|mp4)$/i, "").trim();
-    if (!name) {
-      input.setCustomValidity("Vul een naam in.");
-      input.reportValidity();
-      return;
-    }
-    save.disabled = true;
-    cancel.disabled = true;
-    save.textContent = "Opslaan...";
-    try {
-      const { data, error } = await supabase.functions.invoke("upload-music", {
-        body: { action: "rename", path: song.path, name }
-      });
-      if (error) {
-        let message = error.message || "Naam wijzigen mislukt.";
-        try {
-          const details = await error.context.json();
-          if (details.error) message = details.error;
-        } catch {}
-        throw new Error(message);
-      }
-      if (data?.error) throw new Error(data.error);
-      song.name = name;
-      title.textContent = name;
-      window.dispatchEvent(new CustomEvent("archive:music-renamed", { detail: { path: song.path, name } }));
-      editButton.textContent = "✓ Opgeslagen";
-      form.remove();
-      window.dispatchEvent(new Event("archive:music-uploaded"));
-      setTimeout(() => { editButton.textContent = "✎ Naam wijzigen"; }, 1800);
-    } catch (error) {
-      alert(error.message || "Naam wijzigen mislukt.");
-      save.disabled = false;
-      cancel.disabled = false;
-      save.textContent = "Opslaan";
-    }
-  });
-}
+  async function uploadCommunityFile(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
 
-refreshButton?.addEventListener("click", loadCommunityMusic);
-searchInput?.addEventListener("input", renderCommunityMusic);
+  const { data, error } = await supabase.functions.invoke("upload-music", {
+    body: { filename: file.name, content: btoa(binary) }
+  });
+
+  if (error) {
+    let message = error.message || "Upload mislukt.";
+    try {
+      const details = await error.context.json();
+      if (details.error) message = details.error;
+    } catch {}
+    throw new Error(message);
+  }
+
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
 
-  const file = fileInput.files?.[0];
-  if (!file) {
-    status.textContent = "Kies eerst een muziekbestand.";
+  const files = Array.from(fileInput.files || []);
+  if (!files.length) {
+    status.textContent = "Kies eerst een of meer muziekbestanden.";
     return;
   }
 
-  if (!/\.(mp3|webm|mp4)$/i.test(file.name)) {
-    status.textContent = "Alleen MP3-, WEBM- en MP4-bestanden zijn toegestaan.";
+  const invalidFiles = files.filter(file => !/\.(mp3|webm|mp4)$/i.test(file.name));
+  if (invalidFiles.length) {
+    status.textContent = "Niet toegestaan: " + invalidFiles.map(file => file.name).join(", ") + ". Alleen MP3-, WEBM- en MP4-bestanden zijn toegestaan.";
     return;
   }
 
-  if (file.size > 20 * 1024 * 1024) {
-    status.textContent = "Het bestand mag maximaal 20 MB zijn.";
+  const oversizedFiles = files.filter(file => file.size > 20 * 1024 * 1024);
+  if (oversizedFiles.length) {
+    status.textContent = "Te groot: " + oversizedFiles.map(file => file.name).join(", ") + ". Elk bestand mag maximaal 20 MB zijn.";
+    return;
+  }
+
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !sessionData.session) {
+    status.textContent = "Je moet ingelogd zijn om muziek te uploaden.";
     return;
   }
 
   button.disabled = true;
-  status.textContent = "Uploaden...";
+  const uploaded = [];
+  const failed = [];
 
   try {
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !sessionData.session) {
-      throw new Error("Je moet ingelogd zijn om muziek te uploaden.");
-    }
+    for (let index = 0; index < files.length; index++) {
+      const file = files[index];
+      status.textContent = `Uploaden ${index + 1}/${files.length}: ${file.name}`;
 
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    let binary = "";
-    for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-      binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-    }
-
-    const { data, error } = await supabase.functions.invoke("upload-music", {
-      body: { filename: file.name, content: btoa(binary) }
-    });
-
-    if (error) {
-      let message = error.message || "Upload mislukt.";
       try {
-        const details = await error.context.json();
-        if (details.error) message = details.error;
-      } catch {}
-      throw new Error(message);
+        await uploadCommunityFile(file);
+        uploaded.push(file.name);
+      } catch (error) {
+        console.error("Community muziek upload mislukt:", file.name, error);
+        failed.push({ name: file.name, message: error.message || "Upload mislukt." });
+      }
     }
 
-    if (data?.error) throw new Error(data.error);
-
-    status.textContent = "Gelukt! Het nummer wordt toegevoegd aan de muziekbibliotheek.";
     fileInput.value = "";
-    window.dispatchEvent(new Event("archive:music-uploaded"));
-    await loadCommunityMusic();
-  } catch (error) {
-    console.error("Community muziek upload:", error);
-    status.textContent = error.message || "Upload mislukt.";
+    if (uploaded.length) {
+      window.dispatchEvent(new Event("archive:music-uploaded"));
+      status.textContent = `Klaar: ${uploaded.length} van ${files.length} nummers geüpload.` +
+        (failed.length ? ` ${failed.length} mislukt: ${failed.map(item => item.name).join(", ")}.` : "");
+      await loadCommunityMusic();
+    } else {
+      status.textContent = `Geen nummers geüpload. ${failed.map(item => item.name + ": " + item.message).join(" | ")}`;
+    }
   } finally {
     button.disabled = false;
   }
