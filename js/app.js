@@ -224,6 +224,17 @@ function setChatOpen(open) {
 
   appElement.classList.toggle("chat-open-mobile", mobile && open);
   appElement.classList.toggle("chat-collapsed", !mobile && !open);
+  try { localStorage.setItem("archive-chat-open", String(open)); } catch {}
+  if (open) {
+    // De chat kan tijdens het laden verborgen zijn geweest. Scroll pas nadat
+    // het paneel zichtbaar is en de browser de nieuwe layout heeft berekend.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const messages = $("chat-messages");
+      if (messages) messages.scrollTop = messages.scrollHeight;
+      pendingChatMessages = 0;
+      updateChatLatestButton();
+    }));
+  }
 
   ["chat-nav-toggle","chat-nav-toggle-mobile"].forEach(id=>{
     const navTab=$(id);if(!navTab)return;
@@ -263,15 +274,20 @@ $("chat-nav-toggle")?.addEventListener("click", toggleChat);
 $("chat-nav-toggle-mobile")?.addEventListener("click", toggleChat);
 $("chat-toggle-close")?.addEventListener("click", () => setChatOpen(false));
 
-// Standaard: desktop-chat open, mobiele chat gesloten.
-setChatOpen(false);
+// Herstel de chatstatus na een refresh: open blijft open, gesloten blijft gesloten.
+let savedChatOpen = false;
+try { savedChatOpen = localStorage.getItem("archive-chat-open") === "true"; } catch {}
+setChatOpen(savedChatOpen);
 
 let previousMobileChatMode = window.matchMedia("(max-width: 650px)").matches;
 window.addEventListener("resize", () => {
   const mobile = window.matchMedia("(max-width: 650px)").matches;
   if (mobile !== previousMobileChatMode) {
+    const wasOpen = previousMobileChatMode
+      ? $("app").classList.contains("chat-open-mobile")
+      : !$("app").classList.contains("chat-collapsed");
     previousMobileChatMode = mobile;
-    setChatOpen(false);
+    setChatOpen(wasOpen);
   }
 });
 
