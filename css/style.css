@@ -1095,3 +1095,24 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 #klipy-gif-results .klipy-gif-item{display:block!important;position:relative!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;aspect-ratio:auto!important;margin:0!important;}
 #klipy-gif-results .klipy-gif-item img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;object-fit:cover!important;}
 @media(max-width:650px){#klipy-gif-results.klipy-gif-results{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:145px!important;gap:8px!important;}}
+
+
+/* Community bulk-upload voortgang */
+.community-upload-progress{display:grid;gap:8px;margin:12px 0 14px;padding:12px;border:1px solid #2d3b31;border-radius:10px;background:#0c120e}
+.community-upload-progress.hidden{display:none}
+.community-upload-progress-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:var(--muted)}
+.community-upload-progress-heading span{min-width:0;overflow-wrap:anywhere}
+.community-upload-progress-heading strong{flex:none;color:var(--green);font-variant-numeric:tabular-nums}
+.community-upload-progress-track{height:9px;overflow:hidden;border-radius:99px;background:#29372d}
+.community-upload-progress-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#168d42,#42ef7c);transition:width .2s ease}
+
+/* Persoonlijk radiovolume: alleen de lokale audio-elementvolume wordt aangepast. */
+.radio-volume-control{display:grid;grid-template-columns:auto minmax(0,1fr) 42px;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;border:1px solid #2d3b31;border-radius:11px;background:#0c120e;color:var(--muted);font-size:12px}
+.radio-volume-control input{width:100%;min-width:0;min-height:34px;margin:0;accent-color:var(--green);cursor:pointer;touch-action:pan-y}
+.radio-volume-control output{text-align:right;color:var(--text);font-variant-numeric:tabular-nums;font-weight:700}
+@media(max-width:520px){
+  .radio-volume-control{grid-template-columns:1fr 42px;gap:5px 12px;padding:13px 14px}
+  .radio-volume-control span{grid-column:1/-1}
+  .radio-volume-control input{min-height:42px;padding:8px 0}
+  .community-upload-progress{padding:11px}
+}
