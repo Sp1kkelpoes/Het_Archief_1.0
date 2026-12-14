@@ -113,10 +113,22 @@ const fmt = s => Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor
 const configReady = () => cfg.SUPABASE_URL?.startsWith("https://") && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_URL.includes("YOUR-") && !cfg.SUPABASE_ANON_KEY.includes("YOUR_");
 
 function setAvatar(url) {
-  $("side-avatar").src = url || fallbackAvatar;
-  $("top-avatar").src = url || fallbackAvatar;
-  $("side-avatar").style.objectPosition=profile?.avatar_position||"50% 50%";
-  $("top-avatar").style.objectPosition=profile?.avatar_position||"50% 50%";
+  const avatarUrl = typeof url === "string" && url.trim() ? url.trim() : fallbackAvatar;
+  const position = profile?.avatar_position || "50% 50%";
+  ["side-avatar","top-avatar"].forEach(id => {
+    const image = $(id);
+    if (!image) return;
+    image.onerror = () => {
+      if (image.src !== fallbackAvatar) image.src = fallbackAvatar;
+    };
+    image.loading = "eager";
+    image.decoding = "async";
+    image.alt = id === "top-avatar" ? "Jouw profielfoto" : "Profielfoto";
+    image.style.objectPosition = position;
+    image.style.display = "block";
+    image.style.visibility = "visible";
+    image.src = avatarUrl;
+  });
 }
 
 function showApp() {
