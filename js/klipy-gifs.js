@@ -30,21 +30,21 @@ async function load(reset=false){
  busy=true;$gif("klipy-gif-status").textContent="GIFs laden...";
  try{
   const {data,error}=await window.ARCHIVE_SUPABASE.functions.invoke("klipy-gifs",{body:{query,page}});
-  if(error)throw error;if(data?.error)throw new Error(data.error);
-  const items=data?.data?.data||data?.data?.results||data?.results||data?.data||[];
-  const results=Array.isArray(items)?items:[];
+  if(error)throw error;
+  if(data?.result===false||data?.error||data?.message&&data?.data==null)throw new Error(data?.error||data?.message||"KLIPY kon geen GIFs leveren.");
+  const results=extractGifItems(data);
   let shown=0;
   for(const item of results){
    const formats=item?.media_formats||item?.mediaFormats||{};
    const legacy=item?.media||item?.files||item?.variants||{};
    const url=[
-    formats?.gif?.url,formats?.mediumgif?.url,formats?.tinygif?.url,formats?.nanogif?.url,
+    formats?.gif,formats?.mediumgif,formats?.tinygif,formats?.nanogif,formats?.original,
     legacy?.gif?.url,legacy?.gif?.[0]?.url,legacy?.original?.url,legacy?.original?.[0]?.url,
     legacy?.mediumgif?.url,legacy?.mediumgif?.[0]?.url,item?.gif_url,item?.gif,item?.url
    ].map(mediaUrl).find(Boolean);
    if(!url)continue;
    const preview=[
-    formats?.preview?.url,formats?.tinygif?.url,formats?.nanogif?.url,
+    formats?.preview,formats?.tinygif,formats?.nanogif,
     legacy?.small?.url,legacy?.preview?.url,legacy?.tinygif?.url,legacy?.tinygif?.[0]?.url,url
    ].map(mediaUrl).find(Boolean)||url;
    const button=document.createElement("button");button.type="button";button.className="klipy-gif-item";button.setAttribute("aria-label","GIF kiezen");
