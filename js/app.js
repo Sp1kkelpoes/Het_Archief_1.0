@@ -20,6 +20,16 @@ let admissionInterval = null, siteAdmissionGranted = false;
 let radioMuted = false, radioNormalVolume = 0.8, watchroomActive = false;
 let radioServerOffsetMs = 0, radioSyncTimer = null, radioLoadSequence = 0;
 
+function playbackIconMarkup(playing) {
+  return `<svg class="playback-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="icon-play" d="M8 5.2v13.6a1 1 0 0 0 1.5.86l10.2-6.8a1 1 0 0 0 0-1.72L9.5 4.34A1 1 0 0 0 8 5.2Z"/><g class="icon-pause"><rect x="6.5" y="4.5" width="4.2" height="15" rx="1.1"/><rect x="13.3" y="4.5" width="4.2" height="15" rx="1.1"/></g></svg>`;
+}
+function setPlaybackButton(button, playing) {
+  if (!button) return;
+  button.classList.toggle("is-playing", playing);
+  button.innerHTML = playbackIconMarkup(playing);
+  button.setAttribute("aria-label", playing ? "Pauzeren" : "Afspelen");
+}
+
 function updateRadioVolume() {
   // Demp beide achtergrondspelers lokaal in de Watchroom. De streams blijven doorlopen.
   let ownsWatchroomAudio = false;
@@ -28,7 +38,7 @@ function updateRadioVolume() {
   radioAudio.volume = radioNormalVolume;
   radioAudio.muted = silenceRadio;
   personalAudio.muted = ownsWatchroomAudio;
-  $("radio-play").textContent = (!silenceRadio && !radioAudio.paused) ? "Ⅱ" : "▶";
+  setPlaybackButton($("radio-play"), !silenceRadio && !radioAudio.paused);
 }
 
 const gemAvatar = "data:image/svg+xml," + encodeURIComponent(
@@ -581,12 +591,15 @@ function renderSongs() {
     path.className="song-path";
     path.textContent=s.path;
     meta.append(title,path);
+    const isPlaying = personalIndex >= 0 && songs[personalIndex]?.path === s.path && !personalAudio.paused;
     const play=document.createElement("button");
-    play.className="song-play";
-    play.textContent="▶";
-    play.title="Persoonlijk afspelen";
-    play.setAttribute("aria-label",`Speel ${s.name} af`);
-    play.addEventListener("click",()=>playSong(songs.findIndex(x=>x.path===s.path)));
+    play.className="song-play" + (isPlaying ? " is-playing" : "");
+    play.type="button";
+    play.innerHTML=playbackIconMarkup(isPlaying);
+    play.title=isPlaying?"Pauzeren":"Persoonlijk afspelen";
+    play.setAttribute("aria-label",`${isPlaying?"Pauzeer":"Speel"} ${s.name} ${isPlaying?"af":"af"}`);
+    play.addEventListener("click",event=>{event.stopPropagation();playSong(songs.findIndex(x=>x.path===s.path));});
+    row.addEventListener("click",()=>playSong(songs.findIndex(x=>x.path===s.path)));
     row.append(number,meta,play);
     list.append(row);
   });
@@ -602,7 +615,7 @@ function playSong(index, keepPlaylistQueue = false) {
   $("personal-subtitle").textContent = "Het Archief · persoonlijke speler";
   setPersonalPlayerCover(song.cover_url);
   $("personal-art").classList.add("is-playing");
-  personalAudio.play().then(()=>{$("personal-play").textContent="Ⅱ";}).catch(()=>toast("Klik nogmaals op afspelen om de muziek te starten."));
+  personalAudio.play().catch(()=>toast("Klik nogmaals op afspelen om de muziek te starten."));
   renderSongs();
 }
 
@@ -651,8 +664,8 @@ $("personal-seek").addEventListener("input",e=>{seeking=true;if(Number.isFinite(
 $("personal-seek").addEventListener("change",()=>seeking=false);
 personalAudio.volume=.8;
 
-personalAudio.addEventListener("play",()=>{$("personal-play").textContent="Ⅱ";$("personal-art").classList.add("is-playing");updateRadioVolume();renderSongs();});
-personalAudio.addEventListener("pause",()=>{$("personal-play").textContent="▶";$("personal-art").classList.remove("is-playing");updateRadioVolume();renderSongs();});
+personalAudio.addEventListener("play",()=>{setPlaybackButton($("personal-play"),true);$("personal-art").classList.add("is-playing");updateRadioVolume();renderSongs();});
+personalAudio.addEventListener("pause",()=>{setPlaybackButton($("personal-play"),false);$("personal-art").classList.remove("is-playing");updateRadioVolume();renderSongs();});
 personalAudio.addEventListener("timeupdate",()=>{
   $("personal-current").textContent=fmt(personalAudio.currentTime);
   if(!seeking && Number.isFinite(personalAudio.duration)) $("personal-seek").value=Math.round(personalAudio.currentTime/personalAudio.duration*1000);
