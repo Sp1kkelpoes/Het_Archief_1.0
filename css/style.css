@@ -1167,3 +1167,6 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
  .admin-tag-style-row{grid-template-columns:minmax(0,1fr);gap:6px}
  .tag-gradient-tools{grid-template-columns:auto minmax(50px,1fr) 30px}
 }
+
+.admin-tag-style-row>[data-solid-tag]{width:34px;height:30px;padding:2px;border:1px solid var(--line);border-radius:7px;background:var(--panel2)}
+@media(max-width:650px){.admin-tag-style-row>[data-solid-tag]{width:40px;height:34px}}
