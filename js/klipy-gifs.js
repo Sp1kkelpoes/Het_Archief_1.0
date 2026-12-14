@@ -4,9 +4,25 @@ let context="chat",page=1,query="",busy=false,debounce=null;
 function openPicker(next){context=next;page=1;query="";$gif("klipy-gif-search").value="";$gif("klipy-gif-title").textContent=next==="chat"?"GIF in chat sturen":next==="avatar"?"GIF als profielfoto":"GIF als banner";modal.classList.remove("hidden");document.body.classList.add("klipy-picker-open");load(true);setTimeout(()=>$gif("klipy-gif-search").focus(),40);}
 function closePicker(){modal.classList.add("hidden");document.body.classList.remove("klipy-picker-open");}
 function mediaUrl(value){
+ if(Array.isArray(value))return mediaUrl(value[0]);
  if(typeof value==="string")return /^https:\/\//i.test(value)?value:null;
- if(value&&typeof value.url==="string"&&/^https:\/\//i.test(value.url))return value.url;
- return null;
+ const url=value?.url||value?.src;
+ return typeof url==="string"&&/^https:\/\//i.test(url)?url:null;
+}
+function extractGifItems(payload){
+ const pending=[payload],seen=new Set();
+ while(pending.length){
+  const value=pending.shift();
+  if(!value||typeof value!=="object"||seen.has(value))continue;
+  seen.add(value);
+  if(Array.isArray(value)){
+   if(value.some(item=>item&&typeof item==="object"&&(item.media_formats||item.mediaFormats||item.media||item.files||item.gif_url)))return value;
+   pending.push(...value);
+  }else{
+   pending.push(...Object.values(value));
+  }
+ }
+ return [];
 }
 async function load(reset=false){
  if(busy)return;
