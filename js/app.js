@@ -1657,7 +1657,16 @@ function renderAdminUsers(){
           const angle=document.createElement("input");angle.type="range";angle.min="0";angle.max="360";angle.step="5";angle.value=String(saved.angle??90);angle.dataset.tag=tag;angle.className="tag-gradient-angle";
           const angleLabel=document.createElement("small");angleLabel.textContent=angle.value+"°";angle.addEventListener("input",()=>angleLabel.textContent=angle.value+"°");
           const tools=document.createElement("div");tools.className="tag-gradient-tools";tools.append(picker,angle,angleLabel);
-          row.append(title,preset,solidColor,tools);colors.append(row);
+          const preview=document.createElement("span");preview.className="tag-editor-preview";preview.textContent=tag;
+          const updatePreview=()=>{
+            preview.replaceChildren();
+            let gradient=PROFILE_TAG_GRADIENTS[preset.value];
+            if(preset.value==="custom")gradient="linear-gradient("+angle.value+"deg,"+[...picker.querySelectorAll('input[type="color"]')].map(el=>el.value).join(",")+")";
+            if(gradient){[...tag].forEach((character,index)=>{const letter=document.createElement("span");letter.textContent=character;letter.style.backgroundImage=gradient;letter.style.backgroundSize=(Math.max(1,tag.length)*100)+"% 100%";letter.style.backgroundPosition=(tag.length<=1?0:index/(tag.length-1)*100)+"% 0";preview.append(letter);});}
+            else{preview.textContent=tag;preview.style.color=solidColor.value;}
+          };
+          preset.addEventListener("change",updatePreview);solidColor.addEventListener("input",updatePreview);picker.addEventListener("input",updatePreview);angle.addEventListener("input",updatePreview);updatePreview();
+          row.append(title,preset,solidColor,tools,preview);colors.append(row);
         });
       };
       input.addEventListener("input",drawColors);drawColors();
