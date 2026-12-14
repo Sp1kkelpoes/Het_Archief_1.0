@@ -1457,7 +1457,15 @@ async function loadMessages() {
   $("chat-messages").querySelector(".empty-state")?.remove();
 
   (data||[]).reverse().forEach(addMessage);
-  $("chat-messages").scrollTop=$("chat-messages").scrollHeight;
+
+  // Wacht tot chat-afbeeldingen hun afmetingen hebben, zodat de scroll na
+  // een browser-refresh echt onder het nieuwste bericht blijft staan.
+  const chatMessages=$("chat-messages");
+  await Promise.all(Array.from(chatMessages.querySelectorAll(".message-image"),image=>
+    typeof image.decode==="function"?image.decode().catch(()=>{}):Promise.resolve()
+  ));
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  chatMessages.scrollTop=chatMessages.scrollHeight;
   pendingChatMessages=0;
   updateChatLatestButton();
 
