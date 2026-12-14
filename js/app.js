@@ -844,11 +844,23 @@ function setRadioCover(url) {
     img.src=url;
     img.alt="Albumcover";
     img.loading="lazy";
-    img.onerror=()=>{cover.replaceChildren();cover.textContent="♫";};
+    img.onerror=()=>{
+      if(cover.contains(img)) img.remove();
+      if(!cover.querySelector(".radio-equalizer")) cover.insertAdjacentHTML("afterbegin",'<span class="radio-cover-fallback">♫</span>');
+    };
     cover.append(img);
   } else {
-    cover.textContent="♫";
+    const fallback=document.createElement("span");
+    fallback.className="radio-cover-fallback";
+    fallback.textContent="♫";
+    cover.append(fallback);
   }
+  const eq=document.createElement("div");
+  eq.className="equalizer radio-equalizer";
+  eq.setAttribute("aria-hidden","true");
+  for(let i=0;i<4;i++) eq.append(document.createElement("i"));
+  cover.append(eq);
+  cover.classList.toggle("is-playing",!radioAudio.paused);
 }
 
 function syncRadioTrack() {
