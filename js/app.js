@@ -1387,9 +1387,9 @@ function addProfileTags(parent,tags,colors={},styles={}){
   const el=document.createElement("span");el.className="profile-tag";el.setAttribute("aria-label",tag);
   const style=styles?.[tag]||{};const preset=style.preset;
   let gradient=PROFILE_TAG_GRADIENTS[preset];
-  if(preset==="custom"&&Array.isArray(style.colors)&&style.colors.length>=2){
-   const stops=style.colors.filter(color=>/^#[0-9a-f]{6}$/i.test(color));
-   if(stops.length>=2)gradient="linear-gradient("+Math.max(0,Math.min(360,Number(style.angle)||90))+"deg,"+stops.join(",")+")";
+  if(preset==="custom"){
+   const stops=Array.isArray(style.stops)?style.stops.filter(stop=>/^#[0-9a-f]{6}$/i.test(stop.color||"")&&Number.isFinite(Number(stop.position))).map(stop=>stop.color+" "+Math.max(0,Math.min(100,Number(stop.position)))+"%"):(Array.isArray(style.colors)?style.colors.filter(color=>/^#[0-9a-f]{6}$/i.test(color)):[]);
+   if(stops.length>=2)gradient="linear-gradient("+Math.max(0,Math.min(360,Number(style.angle)||90)+"deg,"+stops.join(",")+")";
   }
   if(gradient){
    el.classList.add("profile-tag-gradient");
