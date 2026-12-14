@@ -1674,8 +1674,8 @@ function renderAdminUsers(){
               const h=document.createElement("button");h.type="button";h.className="tag-sequence-handle"+(i===selected?" selected":"");h.style.left=stop.position+"%";h.style.background=stop.color;h.dataset.hex=stop.color;h.title="Stop "+(i+1);
               h.addEventListener("click",()=>{selected=i;render();});
               let drag=false;h.addEventListener("pointerdown",ev=>{drag=true;h.setPointerCapture(ev.pointerId);ev.preventDefault();});
-              h.addEventListener("pointermove",ev=>{if(!drag)return;const r=track.getBoundingClientRect();stop.position=Math.max(0,Math.min(100,(ev.clientX-r.left)/r.width*100));stops.sort((a,b)=>a.position-b.position);selected=stops.indexOf(stop);render();});
-              h.addEventListener("pointerup",()=>drag=false);track.append(h);
+              h.addEventListener("pointermove",ev=>{if(!drag)return;const r=track.getBoundingClientRect();stop.position=Math.max(0,Math.min(100,(ev.clientX-r.left)/r.width*100));h.style.left=stop.position+"%";track.style.background=gradient();});
+              h.addEventListener("pointerup",()=>{if(!drag)return;drag=false;stops.sort((a,b)=>a.position-b.position);selected=stops.indexOf(stop);render();});track.append(h);
             });
             color.value=stops[selected].color;pos.value=String(Math.round(stops[selected].position));posLabel.textContent=pos.value+"%";remove.disabled=stops.length<=2;
             preview.replaceChildren();let g=PROFILE_TAG_GRADIENTS[preset.value];if(preset.value==="custom")g=gradient();
