@@ -1652,7 +1652,7 @@ function renderAdminUsers(){
           [["solid","Effen"],["rainbow","Regenboog"],["fire","Vuur"],["ocean","Oceaan"],["gold","Goud"],["neon","Neon"],["ice","IJs"],["custom","Eigen gradient"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;preset.append(o);});
           const saved=p.profile_tag_styles?.[tag]||{};preset.value=saved.preset||"solid";
           const solid=document.createElement("input");solid.type="color";solid.dataset.solidTag=tag;solid.title="Tekstkleur";solid.value=p.profile_tag_colors?.[tag]||"#b9f5c5";
-          let stops=Array.isArray(saved.stops)&&saved.stops.length>=2?saved.stops.map(x=>({position:Number(x.position)||0,color:x.color})):(Array.isArray(saved.colors)&&saved.colors.length>=2?saved.colors.map((color,i)=>({position:i/(saved.colors.length-1)*100,color}):[{position:0,color:"#ff4d6d"},{position:50,color:"#55df91"},{position:100,color:"#53baff"}]);
+          let stops=Array.isArray(saved.stops)&&saved.stops.length>=2?saved.stops.map(x=>({position:Number(x.position)||0,color:x.color})):(Array.isArray(saved.colors)&&saved.colors.length>=2?saved.colors.map((color,i)=>({position:i/(saved.colors.length-1)*100,color})):[{position:0,color:"#ff4d6d"},{position:50,color:"#55df91"},{position:100,color:"#53baff"}]);
           stops.sort((a,b)=>a.position-b.position);let selected=0;
           const editor=document.createElement("div");editor.className="tag-sequence-editor";
           const track=document.createElement("div");track.className="tag-sequence-track";
