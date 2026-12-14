@@ -198,7 +198,7 @@ function setView(view) {
     const section = $(`${name}-view`);
     if (section) section.classList.toggle("hidden", name !== view);
   });
-  $("page-label").textContent = ({library:"MUZIEK",radio:"ARCHIEF RADIO",watchroom:"WATCHROOM",people:"COMMUNITY",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK",admin:"ADMIN PANEL"})[view] || "HET ARCHIEF";
+  $("page-label").textContent = ({library:"MUZIEK",radio:"GEZAMENLIJKE RADIO",watchroom:"WATCHROOM",people:"COMMUNITY",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK",admin:"ADMIN PANEL"})[view] || "HET ARCHIEF";
   document.querySelectorAll(".nav-link[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   if (view === "people") loadPeople();
   if (view === "admin") loadAdminUsers();
@@ -209,6 +209,12 @@ function setView(view) {
 }
 
 document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+
+// Het logo brengt bezoekers altijd naar de gezamenlijke radio.
+document.querySelector(".brand")?.addEventListener("click", event => {
+  event.preventDefault();
+  setView("radio");
+});
 
 // Chatbediening: zijpaneel op desktop, volledig scherm op mobiel.
 function setChatOpen(open) {
@@ -1960,6 +1966,7 @@ async function start(sessionHint = null) {
     const admitted = await checkSiteAdmission();
     if (!admitted) return;
     showApp();
+    setView("radio");
     startAdmissionHeartbeat();
     await getProfile();
     await getMentionCandidates();
