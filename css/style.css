@@ -1348,3 +1348,7 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 @media(max-width:650px){
  .app.chat-open-mobile>.chat-panel #chat-jump-latest{position:relative!important;left:auto!important;bottom:auto!important;transform:none!important;margin:0 auto 6px!important}
 }
+
+@media(min-width:651px){
+ #logout-btn.logout-icon-button{display:grid!important;place-items:center!important;flex:0 0 38px!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;margin:0!important;padding:0!important;text-align:center!important;justify-content:center!important}
+}
