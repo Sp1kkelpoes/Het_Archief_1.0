@@ -282,12 +282,12 @@
   </div>
   <div class="panel community-upload-panel">
     <p class="eyebrow">MUZIEK TOEVOEGEN</p>
-    <h2>Upload een nummer</h2>
-    <p class="muted">Kies een MP3-, WEBM- of MP4-bestand. Je upload wordt toegevoegd aan de gezamenlijke muziekbibliotheek.</p>
+    <h2>Muziek in bulk uploaden</h2>
+    <p class="muted">Selecteer meerdere MP3-, WEBM- of MP4-bestanden tegelijk. Ze worden één voor één veilig toegevoegd aan de gezamenlijke muziekbibliotheek.</p>
     <form id="community-upload-form">
-      <label for="community-music-file">Muziekbestand</label>
-      <input id="community-music-file" type="file" accept=".mp3,.webm,.mp4" required>
-      <p class="tiny muted">Maximaal 20 MB per bestand.</p>
+      <label for="community-music-file">Muziekbestanden</label>
+      <input id="community-music-file" type="file" accept=".mp3,.webm,.mp4" multiple required>
+      <p class="tiny muted">Meerdere bestanden tegelijk · maximaal 20 MB per bestand.</p>
       <button id="community-upload-button" class="primary" type="submit">♫ Muziek uploaden</button>
     </form>
     <p id="community-upload-status" class="status" role="status" aria-live="polite"></p>
