@@ -1145,9 +1145,9 @@ async function getMentionCandidates(){
   if(mentionCandidates)return mentionCandidates;
   if(!mentionCandidatesPromise){
     mentionCandidatesPromise=(async()=>{
-      const {data,error}=await supabase.from("profiles").select("id,username").not("username","is",null).order("username",{ascending:true}).limit(500);
+      const {data,error}=await supabase.from("profiles").select("id,username,avatar_url").not("username","is",null).order("username",{ascending:true}).limit(500);
       if(error){console.warn("Gebruikers voor mentions laden:",error.message);return [];}
-      mentionCandidates=(data||[]).filter(p=>p.username).map(p=>({id:p.id,username:p.username,kind:"user"}));
+      mentionCandidates=(data||[]).filter(p=>p.username).map(p=>({id:p.id,username:p.username,avatar_url:p.avatar_url||null,kind:"user"}));
       return mentionCandidates;
     })();
   }
@@ -1169,7 +1169,7 @@ function renderMentionSuggestions(query){
   mentionMatches.forEach((person,index)=>{
     const option=document.createElement("button");option.type="button";option.className="chat-mention-option"+(index===mentionActiveIndex?" active":"");
     option.setAttribute("role","option");option.setAttribute("aria-selected",String(index===mentionActiveIndex));
-    const avatar=document.createElement("span");avatar.className="chat-mention-option-avatar";avatar.textContent=person.kind==="gem"?"✦":(person.username[0]||"?").toUpperCase();
+    const avatar=person.kind==="gem"?document.createElement("span"):document.createElement("img");avatar.className="chat-mention-option-avatar";if(person.kind==="gem"){avatar.textContent="✦";}else{avatar.src=person.avatar_url||fallbackAvatar;avatar.alt="";avatar.loading="lazy";}
     const label=document.createElement("span");label.className="chat-mention-option-label";label.textContent="@"+person.username;
     const type=document.createElement("small");type.textContent=person.kind==="gem"?"GEMINI":"GEBRUIKER";
     option.append(avatar,label,type);
@@ -1177,6 +1177,8 @@ function renderMentionSuggestions(query){
     picker.append(option);
   });
   picker.classList.remove("hidden");
+  const active=picker.querySelector(".chat-mention-option.active");
+  active?.scrollIntoView({block:"nearest"});
 }
 async function updateMentionSuggestions(){
   const input=$("chat-input"),before=input.value.slice(0,input.selectionStart);
@@ -1198,13 +1200,19 @@ function selectMention(index){
 }
 function handleMentionKeydown(event){
   const picker=$("chat-mention-picker");
-  if(!picker||picker.classList.contains("hidden"))return;
-  if(event.key==="ArrowDown"||event.key==="ArrowUp"){
+  const pickerOpen=picker&&!picker.classList.contains("hidden");
+  if(pickerOpen&&(event.key==="ArrowDown"||event.key==="ArrowUp")){
     event.preventDefault();mentionActiveIndex=(mentionActiveIndex+(event.key==="ArrowDown"?1:-1)+mentionMatches.length)%mentionMatches.length;
     renderMentionSuggestions($("chat-input").value.slice(0,$("chat-input").selectionStart).match(/@([^\n]{0,24})$/)?.[1]?.trim()||"");
-  }else if(event.key==="Enter"||event.key==="Tab"){
-    event.preventDefault();selectMention(mentionActiveIndex);
-  }else if(event.key==="Escape")hideMentionSuggestions();
+    return;
+  }
+  if(pickerOpen&&(event.key==="Enter"||event.key==="Tab")){
+    event.preventDefault();selectMention(mentionActiveIndex);return;
+  }
+  if(event.key==="Escape"&&pickerOpen){hideMentionSuggestions();return;}
+  if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){
+    event.preventDefault();$("chat-form").requestSubmit();
+  }
 }
 let replyingToMessage=null;
 function setReplyTarget(message){
