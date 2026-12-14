@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 56" fill="none" role="img" aria-label="Het Archief Logo">
+  <rect x="4" y="10" width="44" height="36" rx="6" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <path d="M4 17C4 13.6863 6.68629 11 10 11H21L25 15H42C45.3137 15 48 17.6863 48 21V22H4V17Z" fill="#16a34a" fill-opacity="0.2"/>
+  <rect x="14" y="29" width="3" height="9" rx="1.5" fill="#16a34a"/>
+  <rect x="20" y="24" width="3" height="14" rx="1.5" fill="#15803d"/>
+  <rect x="26" y="21" width="3" height="17" rx="1.5" fill="#16a34a"/>
+  <rect x="32" y="26" width="3" height="12" rx="1.5" fill="#15803d"/>
+  <rect x="38" y="30" width="3" height="8" rx="1.5" fill="#22c55e"/>
+  <text x="62" y="26" fill="#4b5563" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" letter-spacing="0.18em">HET</text>
+  <text x="61" y="45" fill="#111827" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" letter-spacing="0.04em">ARCHIEF</text>
+  <circle cx="171" cy="41" r="3" fill="#16a34a"/>
+</svg>
