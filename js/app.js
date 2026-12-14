@@ -1255,6 +1255,8 @@ function addMessage(m) {
   wrap.dataset.message=m.id;
   wrap.dataset.userId=m.user_id||"";
   wrap.dataset.messageId=m.id;
+  const avatarWrap=document.createElement("span");
+  avatarWrap.className="chat-avatar-wrap";
   const img=document.createElement("img");
   img.className="avatar";
   img.src=m.is_gem?gemAvatar:(m.profiles?.avatar_url||fallbackAvatar);
@@ -1291,6 +1293,7 @@ function addMessage(m) {
     }
     top.append(actions);
   }
+  avatarWrap.append(img);
   body.append(top);
   if(m.reply_to_message_id){
     const loading=document.createElement("span");loading.className="message-reply-loading";loading.textContent="Antwoord laden…";body.append(loading);
@@ -1309,7 +1312,7 @@ function addMessage(m) {
     image.alt="Gedeelde afbeelding";
     body.append(image);
   }
-  wrap.append(img,body);
+  wrap.append(avatarWrap,body);
   $("chat-messages").append(wrap);
   if(!m.is_gem)updateChatPresenceDot(wrap);
   $("chat-messages").scrollTop=$("chat-messages").scrollHeight;
@@ -1317,9 +1320,9 @@ function addMessage(m) {
 
 function updateChatPresenceDot(wrap){
  if(!wrap||!wrap.dataset.userId)return;
- const name=wrap.querySelector(".chat-profile-link");if(!name)return;
- let dot=wrap.querySelector(".chat-presence-dot");
- if(!dot){dot=document.createElement("i");dot.className="chat-presence-dot";dot.setAttribute("aria-label","Online-status");name.insertAdjacentElement("afterend",dot);}
+ const avatar=wrap.querySelector(".chat-avatar-wrap");if(!avatar)return;
+ let dot=avatar.querySelector(".chat-presence-dot");
+ if(!dot){dot=document.createElement("i");dot.className="chat-presence-dot";dot.setAttribute("aria-label","Online-status");avatar.append(dot);}
  const online=onlineUserIds.has(wrap.dataset.userId);
  dot.classList.toggle("is-online",online);dot.classList.toggle("is-offline",!online);dot.title=online?"Online":"Offline";
 }
@@ -1382,18 +1385,22 @@ function addProfileTags(parent,tags,colors={},styles={}){
  const wrap=document.createElement("span");wrap.className="profile-tags";
  tags.slice(0,8).forEach(tag=>{
   const el=document.createElement("span");el.className="profile-tag";el.setAttribute("aria-label",tag);
-  const gradient=PROFILE_TAG_GRADIENTS[styles?.[tag]?.preset];
+  const style=styles?.[tag]||{};const preset=style.preset;
+  let gradient=PROFILE_TAG_GRADIENTS[preset];
+  if(preset==="custom"&&Array.isArray(style.colors)&&style.colors.length>=2){
+   const stops=style.colors.filter(color=>/^#[0-9a-f]{6}$/i.test(color));
+   if(stops.length>=2)gradient="linear-gradient("+Math.max(0,Math.min(360,Number(style.angle)||90))+"deg,"+stops.join(",")+")";
+  }
   if(gradient){
    el.classList.add("profile-tag-gradient");
    [...String(tag)].forEach((character,index)=>{
-    const letter=document.createElement("span");letter.textContent=character===" "?" ":character;
+    const letter=document.createElement("span");letter.textContent=character;
     letter.style.backgroundImage=gradient;letter.style.backgroundSize=(Math.max(1,String(tag).length)*100)+"% 100%";
     letter.style.backgroundPosition=(String(tag).length<=1?0:index/(String(tag).length-1)*100)+"% 0";el.append(letter);
    });
-   el.style.borderColor=colors?.[tag]||"#607b68";
   }else{
    el.textContent=tag;const color=colors?.[tag];
-   if(/^#[0-9a-f]{6}$/i.test(color||"")){el.style.setProperty("--tag-color",color);el.style.color=color;el.style.borderColor=color;el.style.backgroundColor=color+"22";}
+   if(/^#[0-9a-f]{6}$/i.test(color||""))el.style.color=color;
   }
   wrap.append(el);
  });parent.append(wrap);
@@ -1641,24 +1648,30 @@ function renderAdminUsers(){
         input.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,8).forEach(tag=>{
           const row=document.createElement("div");row.className="admin-tag-style-row";
           const title=document.createElement("strong");title.textContent=tag;
-          const color=document.createElement("input");color.type="color";color.value=p.profile_tag_colors?.[tag]||"#b9f5c5";color.dataset.tag=tag;color.title="Randkleur";
-          const preset=document.createElement("select");preset.dataset.tag=tag;preset.title="Tagstijl";
-          [["solid","Effen"],["rainbow","Regenboog"],["fire","Vuur"],["ocean","Oceaan"],["gold","Goud"],["neon","Neon"],["ice","IJs"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;preset.append(option);});
-          preset.value=p.profile_tag_styles?.[tag]?.preset||"solid";row.append(title,color,preset);colors.append(row);
+          const preset=document.createElement("select");preset.dataset.tag=tag;
+          [["solid","Effen"],["rainbow","Regenboog"],["fire","Vuur"],["ocean","Oceaan"],["gold","Goud"],["neon","Neon"],["ice","IJs"],["custom","Eigen gradient"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;preset.append(option);});
+          const saved=p.profile_tag_styles?.[tag]||{};preset.value=saved.preset||"solid";
+          const picker=document.createElement("div");picker.className="tag-gradient-pickers";const defaults=["#ff4d6d","#55df91","#53baff"];
+          for(let index=0;index<3;index++){const color=document.createElement("input");color.type="color";color.dataset.tag=tag;color.dataset.stop=String(index);color.title="Gradientkleur "+(index+1);color.value=(saved.colors||[])[index]||defaults[index];picker.append(color);}
+          const angle=document.createElement("input");angle.type="range";angle.min="0";angle.max="360";angle.step="5";angle.value=String(saved.angle??90);angle.dataset.tag=tag;angle.className="tag-gradient-angle";
+          const angleLabel=document.createElement("small");angleLabel.textContent=angle.value+"°";angle.addEventListener("input",()=>angleLabel.textContent=angle.value+"°");
+          const tools=document.createElement("div");tools.className="tag-gradient-tools";tools.append(picker,angle,angleLabel);
+          row.append(title,preset,tools);colors.append(row);
         });
       };
       input.addEventListener("input",drawColors);drawColors();
-      const save=document.createElement("button");save.className="secondary";save.textContent="Tags + stijlen opslaan";
+      const save=document.createElement("button");save.className="secondary";save.textContent="Tags + gradients opslaan";
       save.addEventListener("click",async()=>{
         if(!isAdmin())return toast("Alleen admins en owner kunnen tags uitdelen.");
-        const values=[...new Set(input.value.split(",").map(x=>x.trim()).filter(Boolean))].slice(0,8);
-        const colorMap={},styleMap={};
-        colors.querySelectorAll('input[type="color"]').forEach(el=>colorMap[el.dataset.tag]=el.value);
-        colors.querySelectorAll("select[data-tag]").forEach(el=>{if(el.value!=="solid")styleMap[el.dataset.tag]={preset:el.value};});
-        const {error}=await supabase.rpc("archive_admin_set_profile_tags",{p_target_user_id:p.id,p_tags:values,p_colors:colorMap,p_styles:styleMap});
+        const values=[...new Set(input.value.split(",").map(x=>x.trim()).filter(Boolean))].slice(0,8);const styleMap={};
+        colors.querySelectorAll(".admin-tag-style-row").forEach(row=>{
+          const select=row.querySelector("select"),tag=select?.dataset.tag;if(!tag)return;
+          if(select.value==="custom"){const stops=[...row.querySelectorAll('input[type="color"]')].map(el=>el.value);styleMap[tag]={preset:"custom",colors:stops,angle:Number(row.querySelector(".tag-gradient-angle")?.value||90)};}
+          else if(select.value!=="solid")styleMap[tag]={preset:select.value};
+        });
+        const {error}=await supabase.rpc("archive_admin_set_profile_tags",{p_target_user_id:p.id,p_tags:values,p_colors:{},p_styles:styleMap});
         if(error)return toast(error.message);
-        p.profile_tags=values;p.profile_tag_colors=colorMap;p.profile_tag_styles=styleMap;
-        toast("Community-tags en stijlen opgeslagen.");
+        p.profile_tags=values;p.profile_tag_colors={};p.profile_tag_styles=styleMap;toast("Community-tags en gradients opgeslagen.");
         if(openPublicProfileId===p.id)await showPublicProfile(p.id);
         if(currentView==="people")renderPeople();
         document.querySelectorAll(".chat-message").forEach(wrap=>{if(wrap.dataset.userId===p.id)refreshChatProfile(p.id);});
