@@ -33,7 +33,8 @@ function youtubeId(url) {
 
 function expectedSeconds() {
   if (!currentSnapshot?.current?.started_at) return 0;
-  return Math.max(0, (Date.now() - new Date(currentSnapshot.current.started_at).getTime()) / 1000);
+  const started=Date.parse(currentSnapshot.current.started_at);
+  return Number.isFinite(started)?Math.max(0,(Date.now()-started)/1000):0;
 }
 
 function formatTime(seconds) {
@@ -207,7 +208,11 @@ async function startPlayer(item, offset) {
     video.volume = localVolume;
     video.src = item.url;
     video.addEventListener("loadedmetadata", () => {
-      if (Number.isFinite(video.duration) && offset < video.duration) video.currentTime = offset;
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        reportDuration(item.id, video.duration);
+        if (offset >= video.duration - 1) return advanceEnded(item.id);
+        video.currentTime = Math.min(offset, Math.max(0, video.duration - 0.5));
+      }
       updateRemainingTime();
       video.play().catch(() => setStatus("Klik op Geluid aan om de video te starten."));
     }, { once: true });
@@ -238,10 +243,7 @@ async function startPlayer(item, offset) {
             try { event.target.stopVideo(); } catch {}
             return;
           }
-          event.target.loadVideoById({
-            videoId: id,
-            startSeconds: Math.max(0, Number(offset) || 0)
-          });
+          event.target.cueVideoById({videoId:id,startSeconds:Math.max(0,Number(offset)||0)});
           if (ytCountdownTimer) clearInterval(ytCountdownTimer);
           ytCountdownTimer = setInterval(() => {
             if (!ytPlayer || activeItemId !== item.id) return;
@@ -260,7 +262,19 @@ async function startPlayer(item, offset) {
         },
         onStateChange: event => {
           updateRemainingTime();
-          if (event.data === window.YT.PlayerState.ENDED) advanceEnded(item.id);
+          if(event.data===window.YT.PlayerState.CUED){
+            const duration=Number(event.target.getDuration());
+            if(Number.isFinite(duration)&&duration>0){
+              reportDuration(item.id,duration);
+              if(Number(offset)>=duration-1){advanceEnded(item.id);return;}
+              event.target.playVideo();
+            }
+          }
+          if(event.data===window.YT.PlayerState.PLAYING){
+            const duration=Number(event.target.getDuration());
+            if(Number.isFinite(duration)&&duration>0)reportDuration(item.id,duration);
+          }
+          if(event.data===window.YT.PlayerState.ENDED)advanceEnded(item.id);
         },
         onError: () => setStatus("YouTube staat insluiten voor deze video niet toe.")
       }
@@ -283,6 +297,13 @@ function toggleFullscreen() {
 }
 
 let endedAdvanceInFlight = new Set();
+let durationReportedFor = new Set();
+async function reportDuration(itemId,seconds){
+ if(!itemId||!Number.isFinite(seconds)||seconds<=0||durationReportedFor.has(itemId))return;
+ durationReportedFor.add(itemId);
+ const {error}=await watchroomRpc("watchroom_report_duration",{p_item_id:itemId,p_duration_seconds:Math.min(86400,Math.ceil(seconds))});
+ if(error){durationReportedFor.delete(itemId);console.warn("Watchroom videoduur opslaan:",error.message);}
+}
 
 async function advanceEnded(itemId) {
   // Natural end advances the shared queue atomically; it is not a skip vote.
