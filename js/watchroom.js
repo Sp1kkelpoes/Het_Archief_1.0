@@ -230,7 +230,7 @@ async function startPlayer(item, offset) {
     if (activeItemId !== item.id) return;
     // Create an empty player; load the video exactly once in onReady below.
     ytPlayer = new window.YT.Player("watchroom-player", {
-      playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, mute: !canPlayWatchroomAudio() || muted },
+      playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, mute: !canPlayWatchroomAudio() || muted },
       events: {
         onReady: event => {
           const iframe = event.target.getIframe?.();
@@ -243,7 +243,7 @@ async function startPlayer(item, offset) {
             try { event.target.stopVideo(); } catch {}
             return;
           }
-          event.target.cueVideoById({videoId:id,startSeconds:Math.max(0,Number(offset)||0)});
+          event.target.loadVideoById({videoId:id,startSeconds:Math.max(0,Number(offset)||0)});
           if (ytCountdownTimer) clearInterval(ytCountdownTimer);
           ytCountdownTimer = setInterval(() => {
             if (!ytPlayer || activeItemId !== item.id) return;
@@ -270,6 +270,7 @@ async function startPlayer(item, offset) {
               event.target.playVideo();
             }
           }
+          if(event.data===window.YT.PlayerState.PAUSED){event.target.playVideo();}
           if(event.data===window.YT.PlayerState.PLAYING){
             const duration=Number(event.target.getDuration());
             if(Number.isFinite(duration)&&duration>0)reportDuration(item.id,duration);
@@ -390,20 +391,13 @@ function toggleLocalSound() {
 }
 
 function startSync() {
-  if (syncTimer) clearInterval(syncTimer);
-  if (countdownTimer) clearInterval(countdownTimer);
-  countdownTimer = setInterval(updateRemainingTime, 1000);
-  syncTimer = setInterval(() => {
-    if (!currentSnapshot?.current?.item || !activeItemId) return;
-    const target = expectedSeconds();
-    const video = $w("watchroom-mp4");
-    if (video && Number.isFinite(video.duration) && Math.abs(video.currentTime - target) > 4 && target < video.duration) {
-      video.currentTime = target;
-      video.play().catch(() => {});
-    }
-    // YouTube handles its shared start offset when the player is created.
-    // Re-seeking it on a timer can restart short opening segments repeatedly.
-  }, 6000);
+  if(syncTimer)clearInterval(syncTimer);if(countdownTimer)clearInterval(countdownTimer);countdownTimer=setInterval(updateRemainingTime,1000);
+  syncTimer=setInterval(()=>{
+    if(!currentSnapshot?.current?.item||!activeItemId)return;
+    const target=expectedSeconds(),video=$w("watchroom-mp4");
+    if(video&&Number.isFinite(video.duration)&&target<video.duration){if(Math.abs(video.currentTime-target)>1.75)video.currentTime=Math.min(target,Math.max(0,video.duration-.25));if(video.paused)video.play().catch(()=>{});}
+    if(ytPlayer?.getCurrentTime&&ytPlayer?.seekTo&&ytPlayer?.getPlayerState){try{const duration=Number(ytPlayer.getDuration()),current=Number(ytPlayer.getCurrentTime()),state=ytPlayer.getPlayerState();if(Number.isFinite(duration)&&duration>0&&target<duration){if(Math.abs(current-target)>2.25)ytPlayer.seekTo(Math.min(target,duration-.25),true);if(state!==window.YT.PlayerState.PLAYING&&state!==window.YT.PlayerState.BUFFERING)ytPlayer.playVideo();}}catch{}}
+  },4000);
 }
 
 let watchroomListenersBound = false, watchroomRunning = false;
