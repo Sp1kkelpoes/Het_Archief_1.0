@@ -1223,3 +1223,29 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 .cover-placeholder.is-playing .radio-equalizer i:nth-child(4){animation-delay:.1s}
 .cover-placeholder.is-playing .radio-cover-image{filter:brightness(.72)}
 @media(max-width:650px){.cover-placeholder .radio-equalizer{bottom:5px}}
+
+/* Top-right profile identity: aligned tags and live presence dot. */
+.profile-button{display:flex;align-items:center;gap:8px;min-width:0;max-width:min(42vw,360px)}
+.top-avatar-wrap{position:relative;display:inline-flex;flex:0 0 34px;width:34px;height:34px}
+.top-avatar-wrap #top-avatar{display:block;width:34px;height:34px}
+.top-presence-dot{position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border:2px solid var(--panel2);border-radius:50%;background:#69756c;box-shadow:0 0 0 1px #0b100c}
+.top-presence-dot.is-online{background:#35dc72;box-shadow:0 0 7px #35dc72a6}
+#top-name{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;max-width:100%;line-height:1.35;text-align:left;overflow-wrap:anywhere}
+.profile-button>.role-badge,.profile-button .profile-tags{flex:0 1 auto;min-width:0}
+.profile-button .profile-tags{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;margin:0}
+.profile-button .profile-tag{padding:1px 5px;font-size:9px;line-height:1.35;white-space:nowrap}
+.profile-button>.role-badge{white-space:nowrap;font-size:9px}
+@media(max-width:650px){
+ .profile-button{max-width:48vw;padding:4px 8px 4px 4px;gap:6px}
+ .top-avatar-wrap,.top-avatar-wrap #top-avatar{width:30px;height:30px;flex-basis:30px}
+ .top-avatar-wrap{height:30px}
+ #top-name{font-size:10px;gap:3px}
+ .profile-button .profile-tag{font-size:8px;padding:1px 4px}
+}
+/* Place the jump-to-latest control centered immediately above the composer. */
+.chat-jump-latest{position:relative;inset:auto;right:auto;bottom:auto;align-self:center;z-index:5;margin:0 auto 8px;min-height:32px;padding:6px 13px;flex:0 0 auto}
+.chat-jump-latest.hidden{display:none}
+@media(max-width:1100px){.chat-jump-latest{right:auto;bottom:auto}}
+@media(max-width:650px){
+ .app.chat-open-mobile>.chat-panel .chat-jump-latest{position:relative;inset:auto;align-self:center;margin:0 auto 7px;min-height:32px}
+}
