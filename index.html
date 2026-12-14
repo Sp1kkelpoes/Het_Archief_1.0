@@ -346,16 +346,16 @@
         <div class="personal-art" id="personal-art"><img id="personal-art-cover" class="personal-art-cover hidden" alt=""><span>♫</span><div class="equalizer"><i></i><i></i><i></i><i></i></div></div>
         <div class="personal-meta"><strong id="personal-title">Kies een nummer</strong><small id="personal-subtitle">Persoonlijke speler</small></div>
         <div class="personal-main-controls">
-          <button id="personal-prev" title="Vorig nummer" aria-label="Vorig nummer">⏪</button>
+          <button id="personal-prev" title="Vorig nummer" aria-label="Vorig nummer"><svg class="player-skip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2v14H5zM20 5v14L9 12z"/></svg></button>
           <button id="personal-play" class="personal-play" title="Afspelen">▶</button>
-          <button id="personal-next" title="Volgend nummer" aria-label="Volgend nummer">⏩</button>
+          <button id="personal-next" title="Volgend nummer" aria-label="Volgend nummer"><svg class="player-skip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
         </div>
         <div class="personal-timeline">
           <span id="personal-current">0:00</span>
           <input id="personal-seek" type="range" min="0" max="1000" value="0" aria-label="Voortgang">
           <span id="personal-duration">0:00</span>
         </div>
-        <div class="personal-volume"><span>🔊</span><input id="personal-volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
+        <div class="personal-volume"><span class="personal-volume-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zm12.5 3a3.5 3.5 0 0 0-2-3.16v6.31a3.5 3.5 0 0 0 2-3.15zM13.5 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg></span><input id="personal-volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
         <button id="personal-player-toggle" class="personal-player-toggle" type="button" aria-expanded="false" aria-controls="personal-player" aria-label="Speler uitklappen">⌃</button>
         <button id="personal-player-hide" class="personal-player-hide" type="button" aria-label="Speler minimaliseren" title="Speler minimaliseren">–</button>
         <audio id="personal-audio" preload="metadata"></audio>
