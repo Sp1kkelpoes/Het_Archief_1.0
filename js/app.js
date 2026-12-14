@@ -677,6 +677,16 @@ personalAudio.addEventListener("ended",()=>{
   if(songs.length) playSong((personalIndex+1)%songs.length);
 });
 
+const radioVolumeSlider = $("radio-volume");
+const radioVolumeValue = $("radio-volume-value");
+if (radioVolumeSlider) {
+  radioVolumeSlider.addEventListener("input", () => {
+    radioNormalVolume = Math.max(0, Math.min(1, Number(radioVolumeSlider.value) / 100));
+    if (radioVolumeValue) radioVolumeValue.textContent = radioVolumeSlider.value + "%";
+    updateRadioVolume();
+  });
+}
+
 $("radio-play").title="Lokaal radio-geluid aan/uit";
 $("radio-play").setAttribute("aria-label","Lokaal radio-geluid aan/uit");
 $("radio-play").addEventListener("click",()=>{
