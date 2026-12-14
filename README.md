@@ -1,204 +1,170 @@
 # Het Archief
 
-Een Spotify-geïnspireerde muziekwebsite gebouwd met HTML, CSS, JavaScript, GitHub Pages en Supabase.
-
-Het Archief combineert een persoonlijke muziekbibliotheek, een gezamenlijke automatische radio en een community met profielen en realtime chat.
+**Het Archief** is een zelfstandige, Spotify-geïnspireerde muziek- en communityomgeving. Het project draait om één centrale gedachte: muziek luisteren hoeft niet alleen iets individueels te zijn. Gebruikers kunnen hun eigen muziek ontdekken en afspelen, samen naar dezelfde radio luisteren en ondertussen contact houden binnen een eigen community.
 
 **Live website:** https://sp1kkelpoes.github.io/Het_Archief_1.0/
 
-## Functies
+---
 
-### 🎵 Muziekbibliotheek
-- Centrale muziekbibliotheek op basis van `music.json`.
-- Muziekbestanden worden rechtstreeks vanuit de GitHub-repository geladen.
-- Automatisch opnieuw inlezen van de muziekbibliotheek iedere vijf minuten.
-- Zoeken naar nummers.
-- Persoonlijke muziekspeler met afspelen, pauzeren, vorige/volgende nummer, volume en voortgang.
-- Persoonlijke muziek beïnvloedt de gezamenlijke radio niet.
+## Het project in het kort
 
-### 📻 Archief Radio
-- Eén gezamenlijke radio voor alle ingelogde gebruikers.
-- Automatische willekeurige shuffle wanneer een nummer afgelopen is.
-- Het huidige nummer wordt bij voorkeur uitgesloten van de volgende selectie.
-- Geen stemrondes of handmatige nummerkeuze door gebruikers.
-- Automatische synchronisatie tussen verschillende browsers.
-- Synchronisatie van het huidige nummer en de afspeelpositie via de Supabase-serverklok.
-- Realtime updates wanneer het volgende nummer wordt geselecteerd.
-- De radio blijft lokaal per browser te dempen of hoorbaar te maken.
-- De persoonlijke speler dempt automatisch het radio-geluid in dezelfde browser.
+Het Archief brengt verschillende onderdelen samen in één omgeving:
 
-### 👥 Community en profielen
-- Accountregistratie en inloggen.
-- Google OAuth.
-- Wachtwoordherstel via e-mail.
-- Aanpasbare gebruikersnaam.
-- Persoonlijke bio.
-- Profielfoto uploaden.
-- Openbare gebruikersprofielen.
-- Gebruikers zoeken.
-- Community-overzicht met online/offline-status.
-- Eigen community-tags zoals `[SUPER]`, naast de bestaande `[ADMIN]`- en `[OWNER]`-labels.
-- Beheerders kunnen tagkleuren, vooraf ingestelde gradients en eigen gradients met drie kleurstops en een instelbare hoek uitdelen.
-- Online/offline-indicator als klein bolletje rechts onder op de profielfoto in de chat.
+- Een uitgebreide muziekbibliotheek met zoekfunctie en persoonlijke afspeelmogelijkheden.
+- Een gezamenlijke radio die voor alle gebruikers dezelfde nummers en afspeelpositie deelt.
+- Een community met accounts, persoonlijke profielen, volgers en online-status.
+- Een realtime chat met afbeeldingen, reacties, vermeldingen en profielverwijzingen.
+- Een Watch Room waarin gebruikers samen video's kunnen bekijken.
+- Community- en beheerdersfuncties voor uploads, moderatie, instellingen en gebruikersbeheer.
 
-### 💬 Realtime chat
-- Berichten versturen.
+De onderdelen zijn met elkaar verbonden, maar hebben ieder een eigen functie. De persoonlijke muziekspeler staat bijvoorbeeld los van de gezamenlijke radio. Zo kan iemand eigen muziek luisteren zonder de radio voor andere gebruikers te beïnvloeden.
+
+## Muziekbibliotheek en persoonlijke speler
+
+De muziekbibliotheek vormt de basis van de muziekervaring. Nummers worden centraal aangeboden en zijn doorzoekbaar op titel en artiest. Bij nummers kan bijbehorende coverafbeelding worden weergegeven.
+
+Iedere gebruiker heeft daarnaast een persoonlijke speler. Daarmee kan de gebruiker:
+
+- Nummers afspelen en pauzeren.
+- Door de afspeellijst navigeren met vorige en volgende.
+- De afspeelpositie aanpassen.
+- Het lokale volume regelen.
+- De speler inklappen of weer openen.
+
+De persoonlijke speler werkt lokaal in de eigen browser. Het afspelen, pauzeren of aanpassen van het volume verandert dus niet de muziek of afspeelpositie van andere gebruikers.
+
+## Archief Radio
+
+Archief Radio is de gezamenlijke radio van Het Archief. Alle luisteraars krijgen dezelfde huidige track en dezelfde globale afspeelpositie te zien. De radio kiest automatisch volgende nummers uit de muziekbibliotheek via een shufflemechanisme.
+
+De gedeelde radiostatus wordt centraal bijgehouden. Daardoor kunnen verschillende browsers zich op hetzelfde nummer en dezelfde positie synchroniseren. Realtime updates zorgen ervoor dat een wijziging bij andere luisteraars wordt doorgegeven.
+
+Belangrijke eigenschappen:
+
+- Eén gezamenlijke nummerkeuze voor alle luisteraars.
+- Automatische shuffle en doorgang naar volgende nummers.
+- Synchronisatie van nummer en afspeelpositie.
+- Een lokale volumeregeling per gebruiker.
+- De persoonlijke speler kan de radio alleen in de eigen browser dempen.
+- Muziek toevoegen aan de bibliotheek kan de beschikbare selectie voor de radio uitbreiden.
+
+De radio deelt dus de muziekkeuze en timing, niet het fysieke geluidsvolume. Iedere gebruiker bepaalt zelf wat er op het eigen apparaat hoorbaar is.
+
+Omdat de website geen permanent draaiende mediaserver gebruikt, is de automatische overgang afhankelijk van een actieve browser die de radio kan bewaken. De centrale status wordt wel door de backend bewaard, zodat actieve luisteraars zich op dezelfde toestand kunnen afstemmen.
+
+## Community en gebruikersprofielen
+
+Het Archief heeft een eigen accountsysteem. Gebruikers kunnen een account aanmaken, inloggen en hun profiel naar eigen smaak aanpassen.
+
+Profielen kunnen onder andere bestaan uit:
+
+- Een unieke gebruikersnaam.
+- Een persoonlijke bio.
+- Een profielfoto en banner, inclusief ondersteunde GIF-afbeeldingen.
+- Een profielpagina die andere communityleden kunnen bekijken.
+- Volgers en gevolgde gebruikers.
+- Een zichtbare online- of offline-status.
+- Een registratiedatum en aanvullende profielinformatie.
+- Persoonlijke community-tags.
+
+Gebruikers kunnen andere leden opzoeken en vanuit verschillende onderdelen van de website hun profiel openen. Gebruikersnamen en profielidentiteit zijn bedoeld om accounts herkenbaar van elkaar te onderscheiden.
+
+## Realtime chat
+
+De chat brengt de community samen. Berichten worden realtime bijgewerkt, zodat gesprekken niet handmatig vernieuwd hoeven te worden.
+
+De chat ondersteunt onder meer:
+
+- Tekstberichten.
 - Afbeeldingen delen.
-- Profielfoto's en gebruikersnamen bij berichten.
-- Online-status direct op de profielfoto, met een groene of grijze indicator.
-- Tekstuele profiel-tags zonder extra badge-achtergrond, met lettergradients.
-- Openbare profielen bekijken vanuit de chat.
-- Realtime updates via Supabase.
-- Maximaal 1500 tekens per bericht.
-- Maximaal 5 MB per geüploade chatafbeelding.
+- Reacties op of antwoorden op berichten.
+- Vermeldingen van andere gebruikers met @gebruikersnaam.
+- Klikbare gebruikersnamen en profielverwijzingen.
+- Zichtbare profielafbeeldingen en online-indicatoren.
+- Meldingen voor relevante sociale interacties.
 
-### Community-tags en moderatie
+De chat is gekoppeld aan de gebruikersprofielen. Daardoor zijn namen, profielfoto's en community-tags herkenbaar bij berichten.
 
-Community-tags worden in `profiles.profile_tags` opgeslagen. Kleuren en gradientinstellingen staan apart in `profile_tag_colors` en `profile_tag_styles`. De functie `archive_admin_set_profile_tags` controleert server-side of de aanvrager admin of owner is. Alleen de owner kan de tags van admin- en owneraccounts wijzigen. Eigen gradients bevatten drie kleurstops en een hoek van 0 tot 360 graden.
+## Watch Room
 
-## Technologie
+De Watch Room is bedoeld om samen video's te bekijken. Gebruikers kunnen video's delen via ondersteunde YouTube-links of directe videobestanden.
 
-| Onderdeel | Technologie |
-|---|---|
-| Frontend | HTML, CSS, JavaScript |
-| Hosting | GitHub Pages |
-| Database | Supabase PostgreSQL |
-| Authenticatie | Supabase Auth |
-| Realtime | Supabase Realtime |
-| Afbeeldingen | Supabase Storage |
-| Muziekopslag | GitHub repository |
-| Muziekindex | music.json |
+De gedeelde Watch Room-ervaring bevat functies zoals:
 
-## Repositorystructuur
+- Een gezamenlijke videoweergave.
+- Een wachtrij voor video's.
+- Synchronisatie tussen deelnemers.
+- Een overzicht van aanwezige gebruikers.
+- Een gezamenlijk skipmechanisme.
+- Individuele lokale volumeregeling.
 
-```text
-Het_Archief_1.0/
-│
-├── index.html
-├── README.md
-├── favicon.svg
-├── music.json
-│
-├── css/
-│   └── style.css
-│
-├── js/
-│   ├── app.js
-│   └── config.js
-│
-├── music/
-│   └── muziekbestanden
-│
-├── .github/
-│   └── workflows/
-│
-└── supabase*.sql
-```
+De Watch Room is een aparte kijkervaring. Wanneer deze actief is, wordt andere audio van de website lokaal stilgezet om te voorkomen dat radio- of persoonlijke muziek door de video heen speelt.
 
-`config.js` bevat de lokale configuratie en hoeft niet publiekelijk gedeeld te worden.
+## Community-muziek en uploads
 
-## Installatie en configuratie
+De community kan bijdragen aan de muziekbibliotheek door muziek aan te leveren via de daarvoor bedoelde uploadfunctie. De uploadomgeving is gericht op het verwerken van meerdere bestanden en het beheren van muzieknummers.
 
-### 1. GitHub Pages
+De muziekverwerking en de publieke muziekbibliotheek hebben ieder een eigen rol: de uploadfunctie handelt het aanleveren af, terwijl de muziekbibliotheek de beschikbare nummers presenteert aan de spelers en de radio.
 
-1. Fork of clone deze repository.
-2. Open de repository-instellingen op GitHub.
-3. Ga naar Pages.
-4. Stel de deploymentbron in op de `main`-branch en de root-directory.
-5. De website wordt vervolgens gepubliceerd via GitHub Pages.
+Bijbehorende informatie, zoals bestandsnamen en covers, helpt om nummers herkenbaar te houden. De muziekbibliotheek en de gezamenlijke radio zijn op elkaar aangesloten, zodat nieuwe beschikbare muziek onderdeel kan worden van de selectie.
 
-### 2. Supabase
+## Beheer en moderatie
 
-Maak een Supabase-project aan en configureer de database.
+Het Archief bevat aparte functies voor gebruikers met beheerdersrechten. Deze functies zijn bedoeld om de community overzichtelijk en beheersbaar te houden.
 
-Voor een nieuwe database gebruik je `supabase.sql` als basisschema.
+Afhankelijk van de toegekende rechten kunnen beheerders onder andere:
 
-Voor bestaande databases gebruik je de bijbehorende migraties. Voer niet zomaar het basisschema opnieuw uit op een bestaande installatie.
+- Gebruikers opzoeken en beheren.
+- Community-tags toekennen.
+- Tagkleuren en tekststijlen instellen.
+- Gebruikers tijdelijk dempen.
+- Community-inhoud beheren.
+- Radio-gerelateerde beheerfuncties gebruiken.
 
-Beschikbare database-updates:
+Owner- en adminrechten zijn niet hetzelfde. Gevoelige beheeracties worden aan de serverkant gecontroleerd, zodat een gewone gebruiker niet simpelweg via de interface beheerdersrechten kan uitvoeren.
 
-- `supabase-1.2-migration.sql`
-- `supabase-1.2.1-radiofix.sql`
-- `supabase-1.2.2-auto-radio.sql`
-- `supabase-1.2.3-radio-sync.sql`
-- `supabase-3.5-community-tags-watchroom-recovery.sql` (community-tagstijlen en herstel van afgelopen Watch Room-video's)
+## Meldingen en sociale interactie
 
-Controleer welke migraties al zijn uitgevoerd voordat je ze toepast. De migratie `supabase-3.5-community-tags-watchroom-recovery.sql` is bedoeld voor bestaande installaties die de eerdere Watch Room- en communitytabellen al hebben.
+Sociale gebeurtenissen kunnen meldingen opleveren, bijvoorbeeld wanneer iemand een gebruiker vermeldt of op een bericht reageert. De meldingen sluiten aan op de realtime onderdelen van de website, zodat relevante activiteit zichtbaar wordt zonder dat gebruikers voortdurend pagina's hoeven te verversen.
 
-### 3. Configuratie
+## Technische basis en architectuur
 
-Maak lokaal `js/config.js` aan met je eigen instellingen:
+Het Archief bestaat uit een browsergerichte frontend met een aparte backend voor gegevens, accounts en realtimefunctionaliteit.
 
-```javascript
-window.ARCHIVE_CONFIG = {
-  SUPABASE_URL: "https://jouw-project.supabase.co",
-  SUPABASE_ANON_KEY: "jouw-publishable-key",
-  GITHUB_OWNER: "Sp1kkelpoes",
-  GITHUB_REPO: "Het_Archief_1.0",
-  GITHUB_BRANCH: "main",
-  MUSIC_FOLDER: "music/"
-};
-```
+| Onderdeel | Technologie | Rol binnen Het Archief |
+|---|---|---|
+| Gebruikersinterface | HTML, CSS en JavaScript | De website, spelers en interactieve onderdelen |
+| Websitehosting | GitHub Pages | Publiceren en aanbieden van de frontend |
+| Database | Supabase PostgreSQL | Profielen, radiostatus en communitygegevens |
+| Accounts | Supabase Auth | Registratie, inloggen en authenticatie |
+| Realtime communicatie | Supabase Realtime | Live updates voor chat, radio en communityfuncties |
+| Bestandsopslag | Supabase Storage | Gebruikersafbeeldingen en ondersteunde uploads |
+| Muziekbibliotheek | GitHub-opslag en music.json | Muziekbestanden en de centrale muziekindeling |
+| Serverlogica | Supabase-functies en databasefuncties | Gecontroleerde acties en backendverwerking |
+| Automatisering | GitHub Actions | Geautomatiseerde taken rond het project |
 
-Gebruik uitsluitend de Supabase publishable key (of legacy anon key). Zet nooit een service-role key in browsercode.
+### Hoe de onderdelen samenwerken
 
-### 4. Authenticatie
+De frontend verzorgt de interface en de interactie in de browser. Supabase verzorgt de onderdelen waarvoor gedeelde, blijvende of beveiligde gegevens nodig zijn. De database bewaart bijvoorbeeld profielinformatie en de gedeelde radiostatus. Realtime-functionaliteit verspreidt wijzigingen naar andere actieve gebruikers.
 
-Configureer in Supabase Authentication:
+Niet iedere actie wordt op dezelfde manier verwerkt. Lokale bediening, zoals het volume van de persoonlijke speler, blijft lokaal. Gedeelde acties, zoals een wijziging in de radiostatus of een nieuw chatbericht, worden via de backend verwerkt en kunnen bij andere gebruikers verschijnen.
 
-- E-mail en wachtwoord.
-- E-mailbevestiging indien gewenst.
-- Google OAuth.
-- Site URL en toegestane redirect-URL's.
+Toegangsregels en server-side controles bepalen welke gegevens gebruikers mogen lezen of wijzigen. Dit is vooral belangrijk voor profielen, uploads en beheerdersacties.
 
-Gebruik voor de huidige GitHub Pages-installatie:
+## Privacy en beveiliging
 
-`https://sp1kkelpoes.github.io/Het_Archief_1.0/`
+Het Archief gebruikt authenticatie en toegangscontrole om gebruikers en hun gegevens te beschermen. Databasebeveiliging via Row Level Security (RLS) beperkt welke gegevens een gebruiker kan benaderen. Gevoelige acties worden waar nodig via server-side functies gecontroleerd.
 
-Google OAuth vereist daarnaast een correct ingestelde Google Cloud OAuth-client en Supabase callback-URL.
+Publieke frontendcode is niet de plek voor geheime serverreferenties. Beheerdersrechten en andere gevoelige backendacties horen niet uitsluitend afhankelijk te zijn van wat de browserinterface toont.
 
-### 5. Muziek toevoegen
+## Ontwikkeling
 
-1. Upload nieuwe muziekbestanden naar de map `music/`.
-2. Werk `music.json` bij met de juiste bestandsnamen en paden.
-3. Commit en push de wijzigingen naar GitHub.
-4. De website leest de bijgewerkte muziekbibliotheek automatisch opnieuw in.
+Het Archief is een doorlopend project. Functies, vormgeving en backendonderdelen worden iteratief uitgebreid en verbeterd. Daarbij ligt de nadruk op een stabiele gezamenlijke muziekervaring, realtime samenwerking, een herkenbare community en een interface die zowel op desktop als mobiel bruikbaar is.
 
-De radio gebruikt dezelfde muziekbibliotheek voor de automatische shuffle.
+Het doel is niet alleen een muziekspeler, maar een complete eigen omgeving waarin muziek, video en community samenkomen.
 
-## Hoe Archief Radio werkt
+---
 
-De gedeelde radio gebruikt `radio_state` in Supabase om bij te houden welk nummer momenteel wordt afgespeeld.
-
-Wanneer een nummer afgelopen is:
-
-1. Een actieve browser detecteert dat het nummer afgelopen is.
-2. Er wordt willekeurig een volgend nummer uit de muziekbibliotheek gekozen.
-3. De browser vraagt Supabase om de overgang uit te voeren.
-4. PostgreSQL controleert de huidige radio-ronde en voorkomt dubbele overgangen.
-5. De nieuwe track en starttijd worden centraal opgeslagen.
-6. Andere browsers ontvangen de update via Supabase Realtime.
-7. Alle luisteraars synchroniseren naar dezelfde afspeelpositie.
-
-De database voorkomt dat meerdere browsers tegelijkertijd verschillende volgende nummers vastleggen.
-
-**Belangrijk:** de radio is een gedeelde stream qua nummerkeuze en positie, niet qua lokaal geluidsvolume. Iedere gebruiker bepaalt zelf of de radio hoorbaar is.
-
-Omdat de website op GitHub Pages draait, is er geen permanente server die zelfstandig JavaScript uitvoert. Het automatisch doorschakelen wordt daarom geactiveerd door een actieve browser. Als niemand online is wanneer een nummer eindigt, wordt het volgende nummer pas gekozen wanneer een gebruiker weer actief is.
-
-## Beveiliging
-
-- Supabase verzorgt authenticatie.
-- Databasebewerkingen worden via Supabase uitgevoerd.
-- Row Level Security (RLS) beschermt gebruikersgegevens.
-- Gebruikers kunnen hun eigen profiel aanpassen.
-- Uploads worden per gebruiker opgeslagen.
-- Gebruik nooit geheime serverkeys in publieke JavaScript-bestanden.
-
-## Project
-
-Het Archief is een doorlopende ontwikkeling. De nadruk ligt op een gezamenlijke muziekervaring, automatische radio, een eigen muziekbibliotheek en een community.
-
-Repository: https://github.com/Sp1kkelpoes/Het_Archief_1.0/
-
-Website: https://sp1kkelpoes.github.io/Het_Archief_1.0/
+**Project:** Het Archief  
+**Website:** https://sp1kkelpoes.github.io/Het_Archief_1.0/  
+**Repository:** https://github.com/Sp1kkelpoes/Het_Archief_1.0/
