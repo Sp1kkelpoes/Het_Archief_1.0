@@ -966,15 +966,15 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
 
 /* Chat mentions en autocomplete */
 .chat-form{position:relative}
-.chat-mention-picker{position:absolute;z-index:140;left:12px;right:12px;bottom:calc(100% - 5px);max-height:min(310px,45vh);overflow:auto;padding:6px;background:#111b14;border:1px solid #3b5942;border-radius:12px;box-shadow:0 14px 40px #000b}
+.chat-mention-picker{position:absolute;z-index:140;left:12px;right:12px;bottom:calc(100% - 5px);max-height:min(310px,45vh);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:6px;background:#111b14;border:1px solid #3b5942;border-radius:12px;box-shadow:0 14px 40px #000b}
 .chat-mention-picker.hidden{display:none!important}
 .chat-mention-option{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:#edf6ef;text-align:left;cursor:pointer}
 .chat-mention-option:hover,.chat-mention-option.active{background:#203528}
-.chat-mention-option-avatar{width:29px;height:29px;display:grid;place-items:center;flex:0 0 29px;border-radius:50%;background:#294b35;color:#a8e7b9;font-weight:800}
+.chat-mention-option-avatar{width:29px;height:29px;display:grid;place-items:center;flex:0 0 29px;border-radius:50%;object-fit:cover;background:#294b35;color:#a8e7b9;font-weight:800}
 .chat-mention-option-label{font-size:13px;font-weight:700}
 .chat-mention-option small{margin-left:auto;color:#8da795;font-size:9px;letter-spacing:.07em}
 .chat-mention{display:inline;color:#78b8ff;background:#18334d;border-radius:4px;padding:0 3px;font-weight:700} .chat-mention-link{font:inherit;border:0;cursor:pointer;vertical-align:baseline}.chat-mention-link:hover{color:#b6d9ff;background:#244b6b;text-decoration:underline}
-@media(max-width:650px){.chat-mention-picker{left:8px;right:8px;max-height:40vh}.chat-mention-option{padding:11px 10px;min-height:44px}}
+@media(max-width:650px){.chat-mention-picker{position:fixed;left:8px;right:8px;bottom:calc(112px + env(safe-area-inset-bottom));max-height:min(42dvh,360px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}.chat-mention-option{padding:11px 10px;min-height:48px}}
 
 
 /* Desktop-only layout refinement: keep profile and logout visible at common zoom levels. */
@@ -1204,7 +1204,7 @@ body{background:radial-gradient(ellipse at 48% -15%,#173b25 0,transparent 42%),#
  .app.chat-open-mobile>.chat-panel .chat-form{padding:9px}
  .app.chat-open-mobile>.chat-panel .chat-tools{gap:6px;flex-wrap:wrap}
  .app.chat-open-mobile>.chat-panel .send-button{min-height:38px;padding:9px 12px}
- .chat-jump-latest{right:12px;bottom:128px;min-height:40px;padding:9px 14px}
+ .chat-jump-latest{position:fixed;right:14px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:10020;min-height:42px;padding:10px 15px;box-shadow:0 5px 24px #000d}
 }
 @media(max-width:380px){
  .app.chat-open-mobile>.chat-panel .chat-input-meta{font-size:8px;gap:5px}
