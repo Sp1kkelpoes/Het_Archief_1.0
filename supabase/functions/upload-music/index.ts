@@ -48,7 +48,14 @@ Deno.serve(async (req: Request) => {
   const { data: authData, error: authError } = await db.auth.getUser(jwt);
   if (authError || !authData.user) return json({ error: "Je moet ingelogd zijn om muziek te uploaden." }, 401);
 
-  let body: { action?: string; path?: string; name?: string; filename?: string; content?: string };
+  let body: {
+    action?: string;
+    path?: string;
+    name?: string;
+    filename?: string;
+    content?: string;
+    files?: Array<{ filename?: string; content?: string }>;
+  };
   try {
     body = await req.json();
   } catch {
