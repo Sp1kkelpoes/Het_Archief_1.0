@@ -279,7 +279,7 @@ if (form) {
 
       const summary = "Klaar: " + uploaded.length + " van " + files.length + " nummers geüpload.";
       const failures = failed.length
-        ? "\\nMislukt (" + failed.length + "): " + failed.map(item => item.filename + " (" + item.error + ")").join("; ")
+        ? "\nMislukt (" + failed.length + "): " + failed.map(item => item.filename + " (" + item.error + ")").join("; ")
         : "";
       status.textContent = summary + failures;
     } catch (error) {
