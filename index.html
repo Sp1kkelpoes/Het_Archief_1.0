@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101510">
   <title>Het Archief</title>
-  <link rel="stylesheet" href="css/style.css?v=20261214-player-chat-mentions-6">
+  <link rel="stylesheet" href="css/style.css?v=20261214-personal-dock-7">
   <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg">
   <link rel="stylesheet" href="css/playlists.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -346,9 +346,9 @@
         <div class="personal-art" id="personal-art"><img id="personal-art-cover" class="personal-art-cover hidden" alt=""><span>♫</span><div class="equalizer"><i></i><i></i><i></i><i></i></div></div>
         <div class="personal-meta"><strong id="personal-title">Kies een nummer</strong><small id="personal-subtitle">Persoonlijke speler</small></div>
         <div class="personal-main-controls">
-          <button id="personal-prev" title="Vorig nummer">⏮</button>
+          <button id="personal-prev" title="Vorig nummer" aria-label="Vorig nummer">⏪</button>
           <button id="personal-play" class="personal-play" title="Afspelen">▶</button>
-          <button id="personal-next" title="Volgend nummer">⏭</button>
+          <button id="personal-next" title="Volgend nummer" aria-label="Volgend nummer">⏩</button>
         </div>
         <div class="personal-timeline">
           <span id="personal-current">0:00</span>
@@ -357,7 +357,7 @@
         </div>
         <div class="personal-volume"><span>🔊</span><input id="personal-volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
         <button id="personal-player-toggle" class="personal-player-toggle" type="button" aria-expanded="false" aria-controls="personal-player" aria-label="Speler uitklappen">⌃</button>
-        <button id="personal-player-hide" class="personal-player-hide" type="button" aria-label="Speler minimaliseren" title="Speler minimaliseren"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <button id="personal-player-hide" class="personal-player-hide" type="button" aria-label="Speler minimaliseren" title="Speler minimaliseren">–</button>
         <audio id="personal-audio" preload="metadata"></audio>
       </section>
     </main>
