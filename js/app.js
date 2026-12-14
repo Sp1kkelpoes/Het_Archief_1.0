@@ -493,12 +493,10 @@ async function saveProfile(e) {
 
 function updateProfileUI() {
   $("side-name").textContent = profile?.username || "Archiefgebruiker";
-  $("side-name").querySelectorAll(".profile-tags").forEach(n=>n.remove());addProfileTags($("side-name"),profile?.profile_tags,profile?.profile_tag_colors,profile?.profile_tag_styles);
   $("top-name").textContent = profile?.username || "Profiel";
   $("top-name").querySelectorAll(".profile-tags").forEach(n=>n.remove());addProfileTags($("top-name"),profile?.profile_tags,profile?.profile_tag_colors,profile?.profile_tag_styles);
   $("side-name").querySelectorAll(".role-badge").forEach(node=>node.remove());
   $("top-name").parentElement.querySelectorAll(".role-badge").forEach(node=>node.remove());
-  addRoleBadge($("side-name"),profile?.role);
   addRoleBadge($("top-name").parentElement,profile?.role);
   $("side-account-code").textContent=profile?.public_id?"#"+profile.public_id:"#------";
   $("admin-nav")?.classList.toggle("hidden",!isAdmin());
