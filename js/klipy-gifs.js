@@ -16,7 +16,7 @@ function extractGifItems(payload){
   if(!value||typeof value!=="object"||seen.has(value))continue;
   seen.add(value);
   if(Array.isArray(value)){
-   if(value.some(item=>item&&typeof item==="object"&&(item.media_formats||item.mediaFormats||item.media||item.files||item.gif_url)))return value;
+   if(value.some(item=>item&&typeof item==="object"&&(item.file||item.media_formats||item.mediaFormats||item.media||item.files||item.gif_url)))return value;
    pending.push(...value);
   }else{
    pending.push(...Object.values(value));
@@ -37,13 +37,16 @@ async function load(reset=false){
   for(const item of results){
    const formats=item?.media_formats||item?.mediaFormats||{};
    const legacy=item?.media||item?.files||item?.variants||{};
+   const klipyFile=item?.file||{};
    const url=[
+    klipyFile?.md?.gif,klipyFile?.hd?.gif,klipyFile?.sm?.gif,klipyFile?.xs?.gif,
     formats?.gif,formats?.mediumgif,formats?.tinygif,formats?.nanogif,formats?.original,
     legacy?.gif?.url,legacy?.gif?.[0]?.url,legacy?.original?.url,legacy?.original?.[0]?.url,
     legacy?.mediumgif?.url,legacy?.mediumgif?.[0]?.url,item?.gif_url,item?.gif,item?.url
    ].map(mediaUrl).find(Boolean);
    if(!url)continue;
    const preview=[
+    klipyFile?.xs?.gif,klipyFile?.sm?.gif,klipyFile?.md?.gif,
     formats?.preview,formats?.tinygif,formats?.nanogif,
     legacy?.small?.url,legacy?.preview?.url,legacy?.tinygif?.url,legacy?.tinygif?.[0]?.url,url
    ].map(mediaUrl).find(Boolean)||url;
