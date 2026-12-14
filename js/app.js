@@ -737,6 +737,7 @@ async function loadRadioState() {
 }
 
 let radioShuffleQueue = [];
+let shuffleQueueLoadPromise = null;
 
 async function loadShuffleQueue() {
   if (!user || !songs.length) {
@@ -744,16 +745,25 @@ async function loadShuffleQueue() {
     renderShuffleQueue();
     return;
   }
-  const {data,error}=await supabase.rpc("archive_get_shuffle_queue",{
-    p_available_tracks:songs.map(song=>song.path)
-  });
-  if(error) {
-    console.warn("Gezamenlijke shufflewachtrij:",error.message);
-    $("radio-queue-status").textContent="Shufflewachtrij laden mislukt: "+error.message;
-    return;
+  // Voorkom dubbele RPC's wanneer library- en radio-updates tegelijk binnenkomen.
+  if (shuffleQueueLoadPromise) return shuffleQueueLoadPromise;
+  shuffleQueueLoadPromise = (async () => {
+    const {data,error}=await supabase.rpc("archive_get_shuffle_queue",{
+      p_available_tracks:songs.map(song=>song.path)
+    });
+    if(error) {
+      console.warn("Gezamenlijke shufflewachtrij:",error.message);
+      $("radio-queue-status").textContent="Shufflewachtrij laden mislukt: "+error.message;
+      return;
+    }
+    radioShuffleQueue=Array.isArray(data?.queue)?data.queue:[];
+    renderShuffleQueue();
+  })();
+  try {
+    await shuffleQueueLoadPromise;
+  } finally {
+    shuffleQueueLoadPromise = null;
   }
-  radioShuffleQueue=Array.isArray(data?.queue)?data.queue:[];
-  renderShuffleQueue();
 }
 
 function renderShuffleQueue() {
@@ -1725,7 +1735,8 @@ async function start(sessionHint = null) {
     await Promise.all([loadLibrary(),loadMessages(),loadRadioState(),getMyChatMute()]);
     subscribe();
     window.dispatchEvent(new Event("archive:ready"));
-    if(!libraryInterval)libraryInterval=setInterval(loadLibrary,10000);
+    // De muziekbibliotheek verandert zelden; periodiek verversen blijft beschikbaar zonder elke 10 sec queries te doen.
+    if(!libraryInterval)libraryInterval=setInterval(loadLibrary,60000);
   } finally {
     starting=false;
     if (startRequested) {
