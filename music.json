@@ -353,5 +353,10 @@
     "name": "Спокойная ночь",
     "path": "music/Спокойная ночь.mp3",
     "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/music/Спокойная ночь.mp3"
+  },
+  {
+    "name": "Theme-song",
+    "path": "music/1797722009845-32c5a29f-Theme-song.mp4",
+    "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/music/1797722009845-32c5a29f-Theme-song.mp4"
   }
 ]
