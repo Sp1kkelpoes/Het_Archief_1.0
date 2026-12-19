@@ -220,6 +220,11 @@
     "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/music/1797723734485-7c27dad2-Travis-Scott---Burn-This-Shit-Down-from-Grand-Theft-Auto-VI-The-Album-Deluxe-Edition.mp3"
   },
   {
+    "name": "Soviet-connections",
+    "path": "music/1797723913934-ff0848c4-Soviet-connections.mp3",
+    "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/music/1797723913934-ff0848c4-Soviet-connections.mp3"
+  },
+  {
     "name": "18 мне уже -- I'm finally 18 (Ruki Vverkh!) in ENGLISH AND RUSSIAN",
     "path": "music/18 мне уже -- I'm finally 18 (Ruki Vverkh!) in ENGLISH AND RUSSIAN.mp3",
     "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/music/18 мне уже -- I'm finally 18 (Ruki Vverkh!) in ENGLISH AND RUSSIAN.mp3"
@@ -393,10 +398,5 @@
     "name": "Спокойная ночь",
     "path": "music/Спокойная ночь.mp3",
     "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/music/Спокойная ночь.mp3"
-  },
-  {
-    "name": "Soviet-connections",
-    "path": "music/1797723913934-ff0848c4-Soviet-connections.mp3",
-    "url": "https://raw.githubusercontent.com/sp1kkelpoes/Het_Archief_1.0/main/music/1797723913934-ff0848c4-Soviet-connections.mp3"
   }
 ]
