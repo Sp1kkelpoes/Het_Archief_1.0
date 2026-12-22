@@ -64,6 +64,9 @@
   Object.assign(translations, {
   "JOUW MUZIEKVERZAMELING": "YOUR MUSIC COLLECTION",
   "Pauzeren en doorspoelen zijn uitgeschakeld. Volume is alleen lokaal. De gezamenlijke afspeeltijd wordt automatisch gesynchroniseerd.": "Pausing and seeking are disabled. Volume is local only. Playback is automatically synchronized for everyone.",
+  "Vernieuwen":"Refresh","Fullscreen":"Fullscreen","Stem om over te slaan":"Vote to skip","Nummer overslaan":"Skip track","Voeg nummer toe":"Add track","Alles afspelen":"Play all","Toevoegen":"Add","Muziek uploaden":"Upload music","Vriend toevoegen":"Add friend","Volgen":"Follow","Aanmaken":"Create","Naam wijzigen":"Rename","Cover wijzigen":"Change cover","Rond · sleep de foto":"Round · drag the photo",
+  "EFFECTEN":"EFFECTS","Grote animaties bij speciale momenten":"Big animations for special moments","Interfacegeluiden":"Interface sounds","Voorbeeld bekijken":"Show preview","Klik of druk op Esc om over te slaan":"Click or press Esc to skip",
+  "VRIENDEN":"FRIENDS","Nieuwe vriend":"New friend","Setlist live":"Setlist live","PLAYLIST":"PLAYLIST","Nieuwe playlist":"New playlist","NIEUW IN HET ARCHIEF":"NEW IN THE ARCHIVE","Nummer toegevoegd":"Track added","Klaar om te draaien":"Ready to play","STEMMING":"VOTE","Gehaald!":"Passed!","De volgende video start":"The next video starts","MIJLPAAL":"MILESTONE","Het Archief groeit door":"The Archive keeps growing","AANKONDIGING":"ANNOUNCEMENT","MELDING":"NOTIFICATION","VOORBEELD":"PREVIEW","Zo ziet een groot moment eruit":"This is what a big moment looks like",
   "⇩ Importeer playlist (min. 10 nummers)": "⇩ Import playlist (min. 10 tracks)",
   "Nummer toevoegen aan setlist": "Add track to setlist",
   "＋ Voeg nummer toe": "＋ Add track",

@@ -61,7 +61,7 @@ function subscribeNotifications(){
   if(!user)return;
   if(notificationChannel)supabase.removeChannel(notificationChannel);
   notificationChannel=supabase.channel("archive-notifications-"+user.id)
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+user.id},()=>loadNotifications())
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+user.id},payload=>{loadNotifications();window.dispatchEvent(new CustomEvent("archive:notification",{detail:payload.new}));})
     .subscribe();
 }
 async function loadNotifications(){
@@ -1143,7 +1143,7 @@ async function loadPublicFollowData(id){
   $("public-following").innerHTML=(following||0)+' <span>Volgend</span>';
   const follow=$("public-profile-follow");
   follow.classList.toggle("hidden",id===user.id);
-  follow.textContent=mine?"Ontvolgen":"＋ Volgen";
+  follow.textContent=mine?"Ontvolgen":"Volgen";follow.dataset.ico=mine?"sluiten":"plus";
   follow.onclick=async()=>{
     const result=mine
       ?await supabase.from("user_follows").delete().eq("follower_id",user.id).eq("following_id",id)
@@ -1665,6 +1665,10 @@ async function respondFriendRequest(id,status) {
   const {error}=await supabase.from("friend_requests").update({status,updated_at:new Date().toISOString()}).eq("id",id);
   if(error){toast("Verzoek bijwerken mislukt: "+error.message);return;}
   await loadFriendData();
+  if(status==="accepted"){
+    const other=peopleCache.find(p=>p.id===friendRows.find(row=>row.id===id)?.sender_id);
+    window.dispatchEvent(new CustomEvent("archive:celebrate",{detail:{level:2,kicker:"VRIENDEN",title:"Nieuwe vriend",sub:other?.username||"",avatars:[{src:profile?.avatar_url,name:profile?.username},{src:other?.avatar_url,name:other?.username}]}}));
+  }
   if(openPublicProfileId) await updatePublicFriendButton(openPublicProfileId);
 }
 
@@ -1695,7 +1699,7 @@ async function updatePublicFriendButton(id) {
   if(row?.status==="accepted"){button.textContent="Vrienden";button.disabled=true;}
   else if(row?.receiver_id===user.id){button.textContent="Verzoek accepteren";button.onclick=()=>respondFriendRequest(row.id,"accepted");}
   else if(row){button.textContent="Verzoek verstuurd";button.disabled=true;}
-  else {button.textContent="＋ Vriend toevoegen";button.onclick=()=>sendFriendRequest(id);}
+  else {button.textContent="Vriend toevoegen";button.dataset.ico="plus";button.onclick=()=>sendFriendRequest(id);}
 }
 
 async function loadPeople() {
@@ -1705,8 +1709,19 @@ async function loadPeople() {
   if(error){$("people-status").textContent="Gebruikers laden mislukt: "+error.message;return;}
   peopleCache=data||[];
   renderPeople();
+  celebrateMilestone(peopleCache.length);
   $("people-status").textContent=peopleCache.length+" profielen in Het Archief";
 }
+// A member milestone is shown once per browser.
+function celebrateMilestone(count){
+  const reached=[10,25,50,100,250,500,1000].filter(step=>count>=step).pop();
+  if(!reached)return;
+  const seen=Number(localStorage.getItem("ha-milestone")||0);
+  if(reached<=seen)return;
+  localStorage.setItem("ha-milestone",String(reached));
+  window.dispatchEvent(new CustomEvent("archive:celebrate",{detail:{level:seen?3:2,kicker:"MIJLPAAL",title:reached+" leden",sub:"Het Archief groeit door",art:"stamp",avatars:peopleCache.filter(p=>p.avatar_url).slice(0,4).map(p=>({src:p.avatar_url,name:p.username}))}}));
+}
+
 function renderPeople() {
   const q=$("people-search").value.trim().toLowerCase(),list=$("people-list");
   list.replaceChildren();
@@ -1928,6 +1943,7 @@ $("radio-admin-setlist-start").addEventListener("click",async()=>{
   const {data,error}=await supabase.rpc("archive_admin_radio_setlist",{p_track_paths:radioAdminSetlist,p_available_tracks:songs.map(s=>s.path)});
   if(error)return toast(error.message);
   toast("Gezamenlijke setlist gestart ("+data.count+" nummers).");
+  window.dispatchEvent(new CustomEvent("archive:celebrate",{detail:{level:2,kicker:"ARCHIEF RADIO",title:"Setlist live",sub:data.count+" nummers voor iedereen",art:"radio"}}));
   await loadRadioState();await loadShuffleQueue();
 });
 function subscribe() {

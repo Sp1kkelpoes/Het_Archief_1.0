@@ -16,6 +16,8 @@ Deno.serve(async (req: Request) => {
     const upstream=await fetch(url.toString(),{headers:{Accept:"application/json"}});
     return new Response(await upstream.text(),{status:upstream.status,headers:{...corsHeaders,"Content-Type":upstream.headers.get("Content-Type")||"application/json","Cache-Control":"no-store"}});
   } catch(error) {
-    return Response.json({error:error instanceof Error?error.message:"GIF zoeken is mislukt."},{status:400,headers:corsHeaders});
+    // Fetch errors contain the request URL, and that URL holds the API key: never pass them on.
+    console.error("klipy-gifs:",error instanceof Error?error.name:"unknown error");
+    return Response.json({error:"GIF zoeken is mislukt."},{status:400,headers:corsHeaders});
   }
 });

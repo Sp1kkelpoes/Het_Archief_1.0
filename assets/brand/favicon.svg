@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="7" fill="#0b120e"/>
-  <rect x="3" y="5" width="26" height="22" rx="4" stroke="#ff2a4d" stroke-width="1.75"/>
-  <path d="M3 9.5C3 7.567 4.567 6 6.5 6H13L15.5 8.5H25.5C27.433 8.5 29 10.067 29 12V12.5H3V9.5Z" fill="#c1062c" fill-opacity="0.45"/>
-  <rect x="8.5" y="16.5" width="2" height="6" rx="1" fill="#ff6079"/>
-  <rect x="12.5" y="13.5" width="2" height="9" rx="1" fill="#ff2a4d"/>
-  <rect x="16.5" y="11.5" width="2" height="11" rx="1" fill="#ff6079"/>
-  <rect x="20.5" y="14.5" width="2" height="8" rx="1" fill="#ff2a4d"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Het Archief"><polygon fill="#ff2a4d" points="0,3 29,0 32,29 3,32"/><path transform="translate(7.00 5.50) rotate(-6 8.40 10.50) scale(0.21)" fill="#fff" fill-rule="evenodd" d="M22 0L58 0L80 100L53 100L50 82L30 82L27 100L0 100ZM31 34L31 66L55 50Z"/></svg>

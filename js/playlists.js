@@ -128,6 +128,7 @@ async function createPlaylist(event) {
 
   $p("playlist-create-form").reset();
   status("Playlist aangemaakt.");
+  window.dispatchEvent(new CustomEvent("archive:celebrate",{detail:{level:2,kicker:"PLAYLIST",title:"Nieuwe playlist",sub:name,art:"stamp"}}));
   await load();
 }
 

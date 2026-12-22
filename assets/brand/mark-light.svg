@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" role="img" aria-label="Het Archief Beeldmerk">
-  <rect x="4" y="6" width="40" height="36" rx="6" fill="#f0fdf4" stroke="#c1062c" stroke-width="2"/>
-  <path d="M4 13C4 9.68629 6.68629 7 10 7H19L23 11H38C41.3137 11 44 13.6863 44 17V18H4V13Z" fill="#e0103a" fill-opacity="0.22"/>
-  <rect x="12" y="25" width="3" height="9" rx="1.5" fill="#e0103a"/>
-  <rect x="18" y="20" width="3" height="14" rx="1.5" fill="#c1062c"/>
-  <rect x="24" y="17" width="3" height="17" rx="1.5" fill="#e0103a"/>
-  <rect x="30" y="22" width="3" height="12" rx="1.5" fill="#c1062c"/>
-  <rect x="36" y="26" width="3" height="8" rx="1.5" fill="#ff2a4d"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Het Archief"><polygon fill="#0b0a10" points="8,15 60,5 63,53 13,63"/><polygon fill="#ff2a4d" points="2,7 55,2 58,50 7,57"/><path transform="translate(15.50 10.00) rotate(-7 16.80 21.00) scale(0.42)" fill="#fff" fill-rule="evenodd" d="M22 0L58 0L80 100L53 100L50 82L30 82L27 100L0 100ZM31 34L31 66L55 50Z"/></svg>

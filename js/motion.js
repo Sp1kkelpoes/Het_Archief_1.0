@@ -15,6 +15,89 @@
     element["_" + className] = setTimeout(() => element.classList.remove(className), lifetime);
   }
 
+  /* Kinetic type ----------------------------------------------------------- */
+  // A temporary aria-hidden copy of a heading animates letter by letter on top of
+  // the real text, then disappears. The real text node is never touched, so
+  // translation, textContent writes and screen readers keep working.
+  function type(host, variant = "pull", delay = 0) {
+    if (!host || reduced.matches || !host.getClientRects().length) return;
+    host._typeDone?.();
+    const nodes = [...host.childNodes];
+    if (nodes.some(node => node.nodeType === 1 && node.tagName !== "BR")) return;
+    const style = getComputedStyle(host);
+    const layer = document.createElement("span");
+    layer.className = `k-layer k-${variant}`;
+    layer.setAttribute("aria-hidden", "true");
+    let count = 0;
+    for (const node of nodes) {
+      if (node.nodeType === 1) { layer.append(document.createElement("br")); continue; }
+      node.nodeValue.split(/(\s+)/).forEach(part => {
+        if (!part) return;
+        const box = document.createElement("span");
+        if (!part.trim()) { box.className = "k-sp"; layer.append(box); return; }
+        box.className = "k-word";
+        for (const character of part) {
+          const letter = document.createElement("span");
+          letter.className = "k-ch";
+          letter.dataset.ch = character;
+          letter.style.setProperty("--i", count++);
+          box.append(letter);
+        }
+        layer.append(box);
+      });
+    }
+    if (!count) return;
+    const step = Math.min(30, 300 / count);
+    layer.style.setProperty("--step", `${step}ms`);
+    layer.style.setProperty("--delay", `${delay}ms`);
+    Object.assign(layer.style, {
+      color: style.color, textShadow: style.textShadow,
+      left: style.paddingLeft, top: style.paddingTop
+    });
+    const madeRelative = style.position === "static";
+    if (madeRelative) host.style.position = "relative";
+    host.classList.add("k-host-playing");
+    // Measured with the class on (no kerning), so the copy breaks where the text does.
+    const oneLine = host.clientHeight < parseFloat(style.fontSize) * 1.9;
+    layer.style.width = `${host.clientWidth - parseFloat(layer.style.left) - parseFloat(style.paddingRight) + 3}px`;
+    if (oneLine) layer.style.whiteSpace = "nowrap";
+    host.append(layer);
+    const done = () => {
+      clearTimeout(timer);
+      observer.disconnect();
+      layer.remove();
+      host.classList.remove("k-host-playing");
+      if (madeRelative) host.style.position = "";
+      host._typeDone = null;
+    };
+    // If the app rewrites the heading while it plays, show the new text at once.
+    const observer = new MutationObserver(() => { if (!layer.isConnected) done(); });
+    observer.observe(host, { childList: true });
+    const timer = setTimeout(done, delay + count * step + 460);
+    host._typeDone = done;
+  }
+
+  function typeView(view) {
+    if (!view) return;
+    requestAnimationFrame(() => {
+      view.querySelectorAll(".hero h1, .radio-hero h1").forEach(h => type(h, "slice", 60));
+      view.querySelectorAll(".section-heading h2").forEach((h, i) => type(h, "pull", 180 + Math.min(i, 3) * 70));
+    });
+  }
+
+  // Modal titles drop in when their modal opens.
+  document.querySelectorAll(".modal").forEach(modal => {
+    let open = !modal.classList.contains("hidden");
+    new MutationObserver(() => {
+      const now = !modal.classList.contains("hidden");
+      if (now && !open) setTimeout(() => type(modal.querySelector("h2"), "drop"), 190);
+      open = now;
+    }).observe(modal, { attributes: true, attributeFilter: ["class"] });
+  });
+  // Entry screen title.
+  setTimeout(() => type(document.querySelector("#auth-screen:not(.hidden) h1"), "slice"), 120);
+  window.ArchiveMotion = { type };
+
   /* Section transitions ---------------------------------------------------- */
   let shownView = null;
   let wipe = null;
@@ -39,6 +122,7 @@
     shownView = view;
     if (!reduced.matches) playWipe();
     replay($(`${view}-view`), "ha-enter", 900);
+    typeView($(`${view}-view`));
     syncAllRanges();
   });
   window.addEventListener("archive:session-ended", () => {

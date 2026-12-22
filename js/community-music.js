@@ -62,7 +62,7 @@ function renderCommunityMusic() {
     const edit = document.createElement("button");
     edit.type = "button";
     edit.className = "secondary community-rename-button";
-    edit.textContent = "✎ Naam wijzigen";
+    edit.textContent = "Naam wijzigen"; edit.dataset.ico = "bewerken";
     edit.addEventListener("click", () => showRenameEditor(row, song, title, edit));
     const coverInput = document.createElement("input");
     coverInput.type = "file";
@@ -72,7 +72,7 @@ function renderCommunityMusic() {
     const coverButton = document.createElement("button");
     coverButton.type = "button";
     coverButton.className = "secondary community-cover-button";
-    coverButton.textContent = "▧ Cover wijzigen";
+    coverButton.textContent = "Cover wijzigen"; coverButton.dataset.ico = "afbeelding";
     coverButton.addEventListener("click",()=>coverInput.click());
     const gifButton = document.createElement("button");
     gifButton.type = "button";
@@ -338,6 +338,7 @@ if (form) {
       fileInput.value = "";
       if (uploaded.length) {
         window.dispatchEvent(new Event("archive:music-uploaded"));
+        window.dispatchEvent(new CustomEvent("archive:celebrate",{detail:{level:uploaded.length>=5?3:2,kicker:"NIEUW IN HET ARCHIEF",title:uploaded.length===1?"Nummer toegevoegd":uploaded.length+" nummers erbij",sub:"Klaar om te draaien",art:"stamp"}}));
         await loadCommunityMusic();
       }
 

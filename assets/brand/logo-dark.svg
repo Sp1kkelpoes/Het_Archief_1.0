@@ -1,18 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 56" fill="none" role="img" aria-label="Het Archief Logo">
-  <defs>
-    <linearGradient id="archiefGradDark" x1="4" y1="8" x2="52" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ff2a4d"/>
-      <stop offset="100%" stop-color="#c1062c"/>
-    </linearGradient>
-  </defs>
-  <rect x="4" y="10" width="44" height="36" rx="6" fill="#13111b" stroke="url(#archiefGradDark)" stroke-width="2"/>
-  <path d="M4 17C4 13.6863 6.68629 11 10 11H21L25 15H42C45.3137 15 48 17.6863 48 21V22H4V17Z" fill="#c1062c" fill-opacity="0.35"/>
-  <rect x="14" y="29" width="3" height="9" rx="1.5" fill="#ff6079"/>
-  <rect x="20" y="24" width="3" height="14" rx="1.5" fill="#ff2a4d"/>
-  <rect x="26" y="21" width="3" height="17" rx="1.5" fill="#ff6079"/>
-  <rect x="32" y="26" width="3" height="12" rx="1.5" fill="#ff2a4d"/>
-  <rect x="38" y="30" width="3" height="8" rx="1.5" fill="#e0103a"/>
-  <text x="62" y="26" fill="#9ca3af" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" letter-spacing="0.18em">HET</text>
-  <text x="61" y="45" fill="#f3f4f6" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" letter-spacing="0.04em">ARCHIEF</text>
-  <circle cx="171" cy="41" r="3" fill="#ff2a4d"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 271 72" width="271" height="72" role="img" aria-label="Het Archief"><g transform="translate(0 4)"><polygon fill="#fff" points="8,15 60,5 63,53 13,63"/><polygon fill="#ff2a4d" points="2,7 55,2 58,50 7,57"/><path transform="translate(15.50 10.00) rotate(-7 16.80 21.00) scale(0.42)" fill="#fff" fill-rule="evenodd" d="M22 0L58 0L80 100L53 100L50 82L30 82L27 100L0 100ZM31 34L31 66L55 50Z"/></g><polygon fill="#fff" points="75,5 129,3 126,22 72,24"/><path transform="translate(81.00 7.00) rotate(0 4.94 6.50) scale(0.13)" fill="#0b0a10" fill-rule="evenodd" d="M0 0L26 0L26 38L50 38L50 0L76 0L76 100L50 100L50 62L26 62L26 100L0 100Z"/><path transform="translate(92.70 7.00) rotate(0 4.16 6.50) scale(0.13)" fill="#0b0a10" fill-rule="evenodd" d="M0 0L64 0L59 22L26 22L26 39L54 39L51 61L26 61L26 78L64 78L59 100L0 100Z"/><path transform="translate(102.84 7.00) rotate(0 4.68 6.50) scale(0.13)" fill="#0b0a10" fill-rule="evenodd" d="M0 0L72 0L67 24L49 24L49 100L23 100L23 24L0 24Z"/><path transform="translate(74.00 29.00) rotate(-4 14.80 18.50) scale(0.37)" fill="#fff" fill-rule="evenodd" d="M22 0L58 0L80 100L53 100L50 82L30 82L27 100L0 100ZM31 34L31 66L55 50Z"/><path transform="translate(106.93 30.00) rotate(3 14.06 18.50) scale(0.37)" fill="#fff" fill-rule="evenodd" d="M0 0L50 0L73 17L73 45L58 56L76 100L47 100L33 63L26 63L26 100L0 100ZM26 22L43 22L48 27L48 36L43 41L26 41Z"/><path transform="translate(138.38 28.00) rotate(-2 12.95 18.50) scale(0.37)" fill="#fff" fill-rule="evenodd" d="M18 0L70 0L63 25L31 25L26 31L26 69L31 75L63 75L70 100L18 100L0 82L0 18Z"/><path transform="translate(167.61 30.00) rotate(3 14.06 18.50) scale(0.37)" fill="#fff" fill-rule="evenodd" d="M0 0L26 0L26 38L50 38L50 0L76 0L76 100L50 100L50 62L26 62L26 100L0 100Z"/><path transform="translate(199.06 29.00) rotate(-3 5.55 18.50) scale(0.37)" fill="#fff" fill-rule="evenodd" d="M3 0L30 0L27 100L0 100Z"/><path transform="translate(213.49 28.00) rotate(2 11.84 18.50) scale(0.37)" fill="#fff" fill-rule="evenodd" d="M0 0L64 0L59 22L26 22L26 39L54 39L51 61L26 61L26 78L64 78L59 100L0 100Z"/><path transform="translate(240.50 30.00) rotate(-3 11.47 18.50) scale(0.37)" fill="#fff" fill-rule="evenodd" d="M0 0L62 0L57 23L26 23L26 42L52 42L49 65L26 65L26 100L0 100Z"/><polygon fill="#ff2a4d" points="74,70 263.44,67 260.44,71 73,72"/></svg>

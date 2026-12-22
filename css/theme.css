@@ -381,7 +381,7 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
   font-size: 0 !important;
   border-radius: 50%;
   background:
-    radial-gradient(circle, var(--paper) 0 4px, var(--accent) 5px 23px, var(--ink) 24px 26px, transparent 27px),
+    radial-gradient(circle, var(--accent) 0 23px, var(--ink) 24px 26px, transparent 27px),
     conic-gradient(from 20deg, transparent 0 8%, rgba(255, 255, 255, .22) 12%, transparent 17% 56%, rgba(255, 255, 255, .14) 61%, transparent 66%),
     repeating-radial-gradient(circle, #0b0a10 0 2px, #252132 2.5px 4px);
   box-shadow: 10px 10px 0 rgba(0, 0, 0, .38);
@@ -390,10 +390,10 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
 .hero-orb::after, .radio-disc::after {
   content: "";
   position: absolute;
-  top: calc(50% - 17px);
+  top: calc(50% - 22px);
   left: calc(50% - 2px);
   width: 4px;
-  height: 11px;
+  height: 8px;
   background: var(--paper);
 }
 body.ha-radio-on .radio-disc { animation-duration: 2.6s; }
@@ -632,8 +632,8 @@ body.ha-radio-on #radio-progress { animation: ha-stripes .8s linear infinite; }
   clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 14px);
 }
 .chat-message.is-own .message-body { background: #35131f; box-shadow: inset -3px 0 0 var(--accent); }
-.chat-message .avatar { border-radius: 0; clip-path: polygon(14% 0, 100% 6%, 86% 100%, 0 92%); transition: transform var(--t-mid) var(--ease-snap); }
-.chat-message .clickable-avatar:hover { transform: rotate(-7deg) scale(1.1); }
+.chat-message .avatar { border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--accent); transition: transform var(--t-mid) var(--ease-snap); }
+.chat-message .clickable-avatar:hover { transform: scale(1.14); }
 .chat-profile-link, .gem-name { font-family: var(--f-cond); font-style: italic; font-weight: 800; font-size: 15px; letter-spacing: .02em; }
 .gem-name { color: var(--pulse); }
 .message-action { border-radius: 0; }
@@ -662,7 +662,7 @@ body.ha-radio-on #radio-progress { animation: ha-stripes .8s linear infinite; }
 }
 .person-card { clip-path: var(--shape-cut); }
 .person-card:hover, .community-music-row:hover { background: var(--ink-3); transform: translateY(-4px); box-shadow: inset 0 3px 0 var(--accent); }
-.person-avatar-wrap > img, .friend-row img, .admin-user-row img { border-radius: 0 !important; clip-path: polygon(10% 0, 100% 5%, 90% 100%, 0 95%); }
+.person-avatar-wrap > img, .friend-row img, .admin-user-row img { border-radius: 50% !important; object-fit: cover; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--accent); }
 .person-card-name { font-family: var(--f-cond); font-style: italic; font-weight: 800; font-size: 18px; }
 .community-music-cover { border-radius: 0; }
 
@@ -695,7 +695,8 @@ body.ha-radio-on #radio-progress { animation: ha-stripes .8s linear infinite; }
 .modal-card h2 { text-transform: uppercase; }
 .modal-close { border-radius: 0; transition: transform var(--t-mid) var(--ease-snap), background var(--t-fast); }
 .modal-close:hover { transform: rotate(90deg); background: var(--accent); color: #fff; }
-.public-profile-banner, .public-profile-avatar { border-radius: 0 !important; }
+.public-profile-banner { border-radius: 0 !important; }
+.public-profile-avatar { border-radius: 50% !important; object-fit: cover; }
 .klipy-gif-item { border-radius: 0; transition: transform var(--t-mid) var(--ease-snap); }
 .klipy-gif-item:hover { transform: scale(1.04) rotate(-1.5deg); }
 
@@ -809,16 +810,20 @@ body.ha-radio-on #radio-progress { animation: ha-stripes .8s linear infinite; }
 
 /* Click burst */
 .ha-burst { position: fixed; z-index: 14000; width: 0; height: 0; pointer-events: none; }
+/* Sparks are white and black: each splinter carries the other colour inside,
+   so it reads on any background. */
 .ha-burst i {
   position: absolute;
-  width: 11px;
-  height: 11px;
-  margin: -5px;
-  background: var(--accent);
-  clip-path: polygon(50% 0, 66% 50%, 50% 100%, 34% 50%);
-  animation: ha-shard .5s var(--ease-snap) forwards;
+  width: 14px;
+  height: 28px;
+  margin: -14px -7px;
+  background: var(--ink);
+  clip-path: polygon(50% 0, 100% 58%, 50% 100%, 0 58%);
+  animation: ha-shard .45s cubic-bezier(.1, .75, .3, 1) forwards;
 }
-.ha-burst i:nth-child(even) { background: var(--paper); }
+.ha-burst i::after { content: ""; position: absolute; inset: 4px 3px; background: #fff; clip-path: inherit; }
+.ha-burst i:nth-child(even) { background: #fff; }
+.ha-burst i:nth-child(even)::after { background: var(--ink); }
 
 @keyframes ha-spin { to { transform: rotate(360deg); } }
 @keyframes ha-ping { 0% { box-shadow: 0 0 0 0 rgba(255, 42, 77, .65); } 70%, 100% { box-shadow: 0 0 0 9px rgba(255, 42, 77, 0); } }
@@ -833,7 +838,11 @@ body.ha-radio-on #radio-progress { animation: ha-stripes .8s linear infinite; }
 @keyframes ha-swap { 0% { opacity: 0; translate: 30px 0; } 100% { opacity: 1; translate: 0 0; } }
 @keyframes ha-wipe-out { to { transform: translateX(120%) skewX(-14deg); } }
 @keyframes ha-wipe-word { 0%, 25% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 45% 0; } }
-@keyframes ha-shard { to { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(.3); } }
+@keyframes ha-shard {
+  from { transform: rotate(var(--r)) scale(1.1); }
+  65% { opacity: 1; }
+  to { opacity: 0; transform: translate(calc(var(--x) * 1.5), calc(var(--y) * 1.5)) rotate(var(--r)) scale(.45); }
+}
 
 /* Chat opens with a short slide wherever it was hidden before */
 .app:not(.chat-collapsed) > .chat-panel { animation: ha-drawer .38s var(--ease-snap); }
@@ -882,3 +891,87 @@ body.ha-radio-on #radio-progress { animation: ha-stripes .8s linear infinite; }
   }
   .ha-wipe, .ha-burst { display: none; }
 }
+
+/* 18. Icon family ---------------------------------------------------------- */
+[data-ico="vernieuwen"] { --ico: url("../assets/icons/vernieuwen.svg?v=nachtzender-3"); }
+[data-ico="volledig-scherm"] { --ico: url("../assets/icons/volledig-scherm.svg?v=nachtzender-3"); }
+[data-ico="next"] { --ico: url("../assets/icons/next.svg?v=nachtzender-3"); }
+[data-ico="plus"] { --ico: url("../assets/icons/plus.svg?v=nachtzender-3"); }
+[data-ico="play"] { --ico: url("../assets/icons/play.svg?v=nachtzender-3"); }
+[data-ico="uploaden"] { --ico: url("../assets/icons/uploaden.svg?v=nachtzender-3"); }
+[data-ico="bewerken"] { --ico: url("../assets/icons/bewerken.svg?v=nachtzender-3"); }
+[data-ico="afbeelding"] { --ico: url("../assets/icons/afbeelding.svg?v=nachtzender-3"); }
+[data-ico="sluiten"] { --ico: url("../assets/icons/sluiten.svg?v=nachtzender-3"); }
+[data-ico="album"] { --ico: url("../assets/icons/album.svg?v=nachtzender-3"); }
+[data-ico="watch-room"] { --ico: url("../assets/icons/watch-room.svg?v=nachtzender-3"); }
+[data-ico="admin"] { --ico: url("../assets/icons/admin.svg?v=nachtzender-3"); }
+[data-ico="community"] { --ico: url("../assets/icons/community.svg?v=nachtzender-3"); }
+[data-ico="gezamenlijke-radio"] { --ico: url("../assets/icons/gezamenlijke-radio.svg?v=nachtzender-3"); }
+[data-ico="zoeken"] { --ico: url("../assets/icons/zoeken.svg?v=nachtzender-3"); }
+[data-ico="shuffle"] { --ico: url("../assets/icons/shuffle.svg?v=nachtzender-3"); }
+[data-ico="succes"] { --ico: url("../assets/icons/succes.svg?v=nachtzender-3"); }
+[data-ico="reactie"] { --ico: url("../assets/icons/reactie.svg?v=nachtzender-3"); }
+[data-ico="verwijderen"] { --ico: url("../assets/icons/verwijderen.svg?v=nachtzender-3"); }
+[data-ico="pijltje-omhoog"] { --ico: url("../assets/icons/pijltje-omhoog.svg?v=nachtzender-3"); }
+[data-ico="pijltje-omlaag"] { --ico: url("../assets/icons/pijltje-omlaag.svg?v=nachtzender-3"); }
+[data-ico="uitloggen"] { --ico: url("../assets/icons/uitloggen.svg?v=nachtzender-3"); }
+[data-ico="muziekbibliotheek"] { --ico: url("../assets/icons/muziekbibliotheek.svg?v=nachtzender-3"); }
+[data-ico]::before,
+.message-action::before,
+.modal-close::before, .chat-close-button::before, #chat-reply-cancel::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: .45em;
+  vertical-align: -.18em;
+  background: currentColor;
+  -webkit-mask: var(--ico) center / contain no-repeat;
+  mask: var(--ico) center / contain no-repeat;
+}
+.ico { display: inline-block; flex: none; width: 18px; height: 18px; font-style: normal; }
+.ico::before { display: block; width: 100%; height: 100%; margin: 0; }
+.search-wrap > .ico { color: var(--accent); }
+.vote-icon.ico { width: 30px; height: 30px; display: grid; place-items: center; }
+.vote-icon.ico::before { width: 14px; height: 14px; }
+.hero-orb[data-ico]::before, .radio-disc[data-ico]::before {
+  position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  color: var(--paper); background: var(--paper);
+}
+.message-action, .modal-close, .chat-close-button, #chat-reply-cancel, .personal-player-toggle { font-size: 0 !important; }
+.message-action::before, .modal-close::before, .chat-close-button::before, #chat-reply-cancel::before { width: 14px; height: 14px; margin: 0; }
+.message-action { --ico: url("../assets/icons/reactie.svg?v=nachtzender-3"); }
+.message-action.message-delete { --ico: url("../assets/icons/verwijderen.svg?v=nachtzender-3"); }
+.modal-close, .chat-close-button, #chat-reply-cancel { --ico: url("../assets/icons/sluiten.svg?v=nachtzender-3"); }
+.personal-player-toggle::before {
+  content: ""; width: 16px; height: 16px; background: currentColor;
+  --ico: url("../assets/icons/pijltje-omhoog.svg?v=nachtzender-3");
+  -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
+}
+.personal-player-toggle[aria-expanded="true"]::before { --ico: url("../assets/icons/pijltje-omlaag.svg?v=nachtzender-3"); }
+.notification-bell { stroke: none !important; fill: currentColor !important; }
+.brand-logo { width: 190px !important; }
+@media (max-width: 900px) { .brand-logo { width: 142px !important; } }
+
+/* 19. Section accents ------------------------------------------------------- */
+/* Round avatars sit in an angular red "calling card" so profiles keep the cut look. */
+.public-profile-avatar-wrap { isolation: isolate; }
+.public-profile-avatar-wrap::before {
+  content: ""; position: absolute; inset: -12px -22px; z-index: -1; background: var(--accent);
+  clip-path: polygon(16% 8%, 100% 0, 84% 92%, 0 100%); rotate: -4deg;
+}
+.modal:not(.hidden) .public-profile-avatar-wrap::before { animation: m-stamp var(--t-graphic) var(--ease-punch) .2s backwards; }
+/* Each playlist is a numbered tape */
+#playlists-view { counter-reset: tape; }
+.playlist-card { counter-increment: tape; overflow: hidden; }
+.playlist-card::before {
+  content: counter(tape, decimal-leading-zero); position: absolute; right: 6px; top: 4px; z-index: 0;
+  font: italic 800 34px/1 var(--f-italic, sans-serif); color: transparent; -webkit-text-stroke: 1px rgba(255, 42, 77, .5); pointer-events: none;
+}
+.playlist-card { position: relative; }
+/* Chat header and notification list get the slanted label treatment */
+.chat-header .eyebrow { rotate: -2deg; }
+.notification-item.unread { box-shadow: inset 5px 0 0 var(--accent); }
+.social-panels :is(h2, h3) { font-size: clamp(15px, 1.5vw, 22px); overflow-wrap: anywhere; min-width: 0; }
+.social-panels > * { min-width: 0; }

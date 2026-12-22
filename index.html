@@ -5,17 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0a10">
   <title>Het Archief</title>
-  <link rel="stylesheet" href="css/style.css?v=nachtzender-1">
-  <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=nachtzender-1">
-  <link rel="stylesheet" href="css/playlists.css?v=nachtzender-1">
+  <link rel="stylesheet" href="css/style.css?v=nachtzender-3">
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=nachtzender-3">
+  <link rel="stylesheet" href="css/playlists.css?v=nachtzender-3">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="css/map.css?v=nachtzender-1">
-  <link rel="stylesheet" href="css/theme.css?v=nachtzender-2">
+  <link rel="stylesheet" href="css/map.css?v=nachtzender-3">
+  <link rel="stylesheet" href="css/theme.css?v=nachtzender-3">
+  <link rel="stylesheet" href="css/motion.css?v=nachtzender-3">
+  <link rel="stylesheet" href="css/takeover.css?v=nachtzender-3">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
+  <link rel="apple-touch-icon" href="./assets/brand/apple-touch-icon.png?v=nachtzender-3">
 </head>
 <body>
   <div id="auth-screen" class="auth-screen">
     <div class="auth-card">
-      <div class="brand-mark"><img src="./assets/brand/mark-dark.svg?v=nachtzender-1" alt="" width="44" height="44"></div>
+      <div class="brand-mark"><img src="./assets/brand/mark-dark.svg?v=nachtzender-3" alt="" width="44" height="44"></div>
       <p class="eyebrow">JOUW MUZIEK. JOUW PLEK.</p>
       <h1>Het Archief</h1>
       <p class="muted">Log in of maak een account om mee te luisteren en te chatten.</p>
@@ -38,7 +42,7 @@
 
   <div id="capacity-screen" class="capacity-screen hidden">
     <div class="capacity-card">
-      <div class="capacity-symbol">◉</div>
+      <div class="capacity-symbol"><img src="./assets/brand/loader.svg?v=nachtzender-3" alt="" width="72" height="72"></div>
       <p class="eyebrow">HET ARCHIEF · TOEGANGSCONTROLE</p>
       <h1>Even vol.</h1>
       <p id="capacity-message" class="muted">Het Archief heeft op dit moment het maximale aantal actieve gebruikers bereikt.</p>
@@ -49,27 +53,27 @@
 
   <div id="app" class="app hidden chat-collapsed">
     <aside class="sidebar">
-      <a class="brand" href="#"><img class="brand-logo" src="./assets/brand/logo-dark.svg?v=nachtzender-1" alt="Het Archief"></a>
+      <a class="brand" href="#"><img class="brand-logo" src="./assets/brand/logo-dark.svg?v=nachtzender-3" alt="Het Archief"></a>
       <nav>
-        <button class="nav-link active" data-view="library"><img class="nav-icon" src="./assets/icons/muziekbibliotheek.svg" alt="" aria-hidden="true"> Het Archief</button>
-        <button class="nav-link" data-view="radio"><img class="nav-icon" src="./assets/icons/gezamenlijke-radio.svg" alt="" aria-hidden="true"> Gezamenlijke Radio <i class="live-dot"></i></button>
-        <button class="nav-link" data-view="watchroom"><img class="nav-icon" src="./assets/icons/watch-room.svg" alt="" aria-hidden="true"> Watchroom <i class="live-dot"></i></button>
-        <button class="nav-link" data-view="people"><img class="nav-icon" src="./assets/icons/community.svg" alt="" aria-hidden="true"> Community</button>
-        <button class="nav-link" data-view="playlists"><img class="nav-icon" src="./assets/icons/playlist.svg" alt="" aria-hidden="true"> Playlists</button>
-        <button class="nav-link" data-view="map"><img class="nav-icon" src="./assets/icons/kalender.svg" alt="" aria-hidden="true"> Kaart</button>
-        <button class="nav-link" data-view="community-music"><img class="nav-icon" src="./assets/icons/muziek-toevoegen.svg" alt="" aria-hidden="true"> Community Muziek</button>
-        <button id="admin-nav" class="nav-link hidden" data-view="admin"><img class="nav-icon" src="./assets/icons/admin.svg" alt="" aria-hidden="true"> Admin Panel</button>
-        <button id="profile-settings-mobile" class="nav-link profile-settings-mobile" type="button" aria-label="Account en profiel instellingen" title="Account en profiel instellingen"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.8 1.8 0 0 0 .35 1.9l.05.05-1.65 2.86-.08-.03a1.8 1.8 0 0 0-1.95.52l-.05.07h-3.3l-.02-.09a1.8 1.8 0 0 0-1.35-1.35l-.09-.02-2.86 1.65-.06-.07a1.8 1.8 0 0 0-1.9-.35l-.08.03-1.65-2.86.07-.06a1.8 1.8 0 0 0 .52-1.95l-.03-.09v-3.3l.09-.02a1.8 1.8 0 0 0 1.35-1.35l.02-.09-1.65-2.86.07-.06a1.8 1.8 0 0 0 .35-1.9l-.03-.08 2.86-1.65.06.07a1.8 1.8 0 0 0 1.95.52l.09-.03h3.3l.02.09a1.8 1.8 0 0 0 1.35 1.35l.09.02 2.86-1.65.06.07a1.8 1.8 0 0 0 1.9.35l.08-.03 1.65 2.86-.07.06a1.8 1.8 0 0 0-.52 1.95l.03.09v3.3l-.09.02a1.8 1.8 0 0 0-1.35 1.35l-.02.09z"/></svg></button>
+        <button class="nav-link active" data-view="library"><img class="nav-icon" src="./assets/icons/muziekbibliotheek.svg?v=nachtzender-3" alt="" aria-hidden="true"> Het Archief</button>
+        <button class="nav-link" data-view="radio"><img class="nav-icon" src="./assets/icons/gezamenlijke-radio.svg?v=nachtzender-3" alt="" aria-hidden="true"> Gezamenlijke Radio <i class="live-dot"></i></button>
+        <button class="nav-link" data-view="watchroom"><img class="nav-icon" src="./assets/icons/watch-room.svg?v=nachtzender-3" alt="" aria-hidden="true"> Watchroom <i class="live-dot"></i></button>
+        <button class="nav-link" data-view="people"><img class="nav-icon" src="./assets/icons/community.svg?v=nachtzender-3" alt="" aria-hidden="true"> Community</button>
+        <button class="nav-link" data-view="playlists"><img class="nav-icon" src="./assets/icons/playlist.svg?v=nachtzender-3" alt="" aria-hidden="true"> Playlists</button>
+        <button class="nav-link" data-view="map"><img class="nav-icon" src="./assets/icons/kaart.svg?v=nachtzender-3" alt="" aria-hidden="true"> Kaart</button>
+        <button class="nav-link" data-view="community-music"><img class="nav-icon" src="./assets/icons/muziek-toevoegen.svg?v=nachtzender-3" alt="" aria-hidden="true"> Community Muziek</button>
+        <button id="admin-nav" class="nav-link hidden" data-view="admin"><img class="nav-icon" src="./assets/icons/admin.svg?v=nachtzender-3" alt="" aria-hidden="true"> Admin Panel</button>
+        <button id="profile-settings-mobile" class="nav-link profile-settings-mobile" type="button" aria-label="Account en profiel instellingen" title="Account en profiel instellingen"><svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M10 1H14L14.7 4.8 17.9 3.4 20.6 6.1 19.2 9.3 23 10V14L19.2 14.7 20.6 17.9 17.9 20.6 14.7 19.2 14 23H10L9.3 19.2 6.1 20.6 3.4 17.9 4.8 14.7 1 14V10L4.8 9.3 3.4 6.1 6.1 3.4 9.3 4.8ZM12 7.8 16.2 12 12 16.2 7.8 12Z"/></svg></button>
         
-        <button id="chat-nav-toggle-mobile" class="nav-link mobile-chat-button" type="button" aria-expanded="false" aria-controls="chat-panel" aria-label="Chat openen" title="Chat openen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></button>
-        <button id="logout-btn-mobile" class="nav-link mobile-logout-button" type="button" aria-label="Uitloggen" title="Uitloggen"><span aria-hidden="true">↪</span><span class="mobile-logout-label">Uitloggen</span></button>
+        <button id="chat-nav-toggle-mobile" class="nav-link mobile-chat-button" type="button" aria-expanded="false" aria-controls="chat-panel" aria-label="Chat openen" title="Chat openen"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M2 2.5 22.5 4 20.8 17 11.5 16.6 5 22.5 6.4 16.4 3.3 16.2ZM6 8.5V11.5H9V8.5ZM10.8 8.8V11.8H13.8V8.8ZM15.6 9V12H18.6V9Z"/></svg></button>
+        <button id="logout-btn-mobile" class="nav-link mobile-logout-button" type="button" aria-label="Uitloggen" title="Uitloggen"><i class="ico" data-ico="uitloggen" aria-hidden="true"></i><span class="mobile-logout-label">Uitloggen</span></button>
       </nav>
       <div class="sidebar-bottom">
-        <button id="personal-player-show" class="personal-player-show hidden" type="button" aria-label="Muziekspeler openen" title="Muziekspeler openen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="personal-player-show-label">Speler openen</span></button>
+        <button id="personal-player-show" class="personal-player-show hidden" type="button" aria-label="Muziekspeler openen" title="Muziekspeler openen"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M2 3H11L13 6H22V9H2ZM3 11H21L20 22H4ZM14.5 12 10 13.2V17.2A2.2 2.2 0 1 0 11.8 19.4V15.4L14.5 14.7Z"/></svg><span class="personal-player-show-label">Speler openen</span></button>
 
         
         <button id="chat-nav-toggle" class="sidebar-chat-open" type="button" aria-expanded="false" aria-controls="chat-panel">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M2 2.5 22.5 4 20.8 17 11.5 16.6 5 22.5 6.4 16.4 3.3 16.2ZM6 8.5V11.5H9V8.5ZM10.8 8.8V11.8H13.8V8.8ZM15.6 9V12H18.6V9Z"/></svg>
           <span>Chat openen</span>
         </button>
         <div class="sidebar-account-row">
@@ -78,7 +82,7 @@
             <span class="sidebar-profile-copy"><strong id="side-name">Gebruiker</strong><small id="side-account-code">#------</small><small class="profile-edit-label">Profiel- en accountinstellingen</small></span>
           </button>
           <button id="logout-btn" class="logout-icon-button" type="button" aria-label="Uitloggen" title="Uitloggen">
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M2.5 2H14V6H11V5.5H6V18.5H11V18H14V22H2.5ZM15 5.5 23 12 15 18.5V14.5H8.5V9.5H15Z"/></svg>
           </button>
         </div>
       </div>
@@ -89,7 +93,7 @@
         <div class="breadcrumbs">HET ARCHIEF <span>/</span> <b id="page-label">MUZIEK</b></div>
         <div class="top-actions">
           <button id="language-toggle" class="secondary language-toggle" type="button" aria-label="Switch to Dutch">EN</button>
-          <div class="notification-wrap"><button id="notifications-toggle" class="notification-button" type="button" aria-expanded="false" aria-label="Meldingen"><svg class="notification-bell" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="notification-count" class="notification-count hidden">0</span></button><div id="notifications-menu" class="notifications-menu hidden"><div class="notifications-heading"><strong>Meldingen</strong><div class="notifications-heading-actions"><button id="notifications-read-all" class="text-button" type="button">Alles gelezen</button><button id="notifications-close" class="notifications-close" type="button" aria-label="Meldingen sluiten">×</button></div></div><div id="notifications-list" class="notifications-list"><p class="tiny muted">Meldingen laden...</p></div></div></div>
+          <div class="notification-wrap"><button id="notifications-toggle" class="notification-button" type="button" aria-expanded="false" aria-label="Meldingen"><svg class="notification-bell" width="21" height="21" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M13 1.5 18 6 18.8 14.5 22.5 18H1.5L5.2 14.5 6 6 11 1.8ZM8.5 19.5H15.5L12 23Z"/></svg><span id="notification-count" class="notification-count hidden">0</span></button><div id="notifications-menu" class="notifications-menu hidden"><div class="notifications-heading"><strong>Meldingen</strong><div class="notifications-heading-actions"><button id="notifications-read-all" class="text-button" type="button">Alles gelezen</button><button id="notifications-close" class="notifications-close" type="button" aria-label="Meldingen sluiten">×</button></div></div><div id="notifications-list" class="notifications-list"><p class="tiny muted">Meldingen laden...</p></div></div></div>
           <button id="profile-open-top" class="profile-button" type="button" aria-label="Profiel bekijken" title="Profiel bekijken"><span class="top-avatar-wrap"><img id="top-avatar" src="" alt=""><i id="top-presence-dot" class="top-presence-dot is-online" aria-label="Online"></i></span><span id="top-name" class="top-name-accessibility">Profiel</span></button>
         </div>
       </header>
@@ -101,13 +105,13 @@
             <h1>Het Archief</h1>
             <p class="muted">Blader door alle nummers en speel af waar je zin in hebt.</p>
           </div>
-          <div class="hero-orb">♫</div>
+          <div class="hero-orb" data-ico="album"></div>
         </div>
         <div class="section-heading">
           <div><p class="eyebrow">BIBLIOTHEEK</p><h2>Alle nummers</h2></div>
-          <button id="refresh-library" class="secondary">↻ Vernieuwen</button>
+          <button id="refresh-library" class="secondary" data-ico="vernieuwen">Vernieuwen</button>
         </div>
-        <div class="search-wrap"><span>⌕</span><input id="song-search" type="search" placeholder="Zoek een nummer..."></div>
+        <div class="search-wrap"><i class="ico" data-ico="zoeken" aria-hidden="true"></i><input id="song-search" type="search" placeholder="Zoek een nummer..."></div>
         <p id="library-status" class="status">Muziekbibliotheek laden...</p>
         <div id="song-list" class="song-list"></div>
       </section>
@@ -120,13 +124,13 @@
             <p class="muted">Plak een YouTube-link of directe MP4-link en kijk samen.</p>
             <span class="live-pill"><i class="live-dot"></i> <span id="watchroom-online">0 online</span></span>
           </div>
-          <div class="hero-orb">▷</div>
+          <div class="hero-orb" data-ico="watch-room"></div>
         </div>
         <div class="watchroom-layout">
           <div class="panel watchroom-main-panel">
             <div class="section-heading compact">
               <div><p class="eyebrow">NU AAN HET SPELEN</p><h2 id="watchroom-current-title">Nog geen video</h2></div>
-              <span class="vote-icon">◉</span>
+              <i class="ico vote-icon" data-ico="watch-room" aria-hidden="true"></i>
             </div>
             <p id="watchroom-current-source" class="tiny muted">Voeg een YouTube- of MP4-link toe.</p>
             <div id="watchroom-player-stage" class="watchroom-player-stage"><div id="watchroom-player" class="watchroom-player-placeholder">Wachten op video…</div></div>
@@ -136,9 +140,9 @@
             </div>
             <div class="watchroom-controls">
               <button id="watchroom-sound" class="secondary" type="button">Geluid aan</button>
-              <button id="watchroom-fullscreen" class="secondary" type="button" aria-label="Fullscreen openen">⛶ Fullscreen</button>
+              <button id="watchroom-fullscreen" class="secondary" type="button" aria-label="Fullscreen openen" data-ico="volledig-scherm">Fullscreen</button>
               <label class="watchroom-volume-control" for="watchroom-volume"><span>Volume</span><input id="watchroom-volume" type="range" min="0" max="100" value="70" step="1"><output id="watchroom-volume-value">70%</output></label>
-              <button id="watchroom-skip" class="primary" type="button">⏭ Stem om over te slaan</button>
+              <button id="watchroom-skip" class="primary" type="button" data-ico="next">Stem om over te slaan</button>
             </div>
             <p id="watchroom-skip-count" class="tiny muted">0 stemmen</p>
             <p id="watchroom-status" class="status" role="status">Watchroom maakt verbinding…</p>
@@ -150,12 +154,12 @@
               <h2>Gooi een link in de wachtrij</h2>
               <form id="watchroom-add-form" class="watchroom-add-form">
                 <input id="watchroom-url" type="url" required maxlength="2000" placeholder="https://youtu.be/... of https://.../video.mp4">
-                <button id="watchroom-add" class="primary" type="submit">＋ Toevoegen</button>
+                <button id="watchroom-add" class="primary" type="submit" data-ico="plus">Toevoegen</button>
               </form>
               <p class="tiny muted">YouTube en directe MP4-links. Video's worden niet naar Het Archief geüpload.</p>
             </div>
             <div class="panel">
-              <div class="section-heading compact"><div><p class="eyebrow">GEZAMENLIJKE WACHTRIJ</p><h2>Hierna</h2></div><span class="vote-icon">⇄</span></div>
+              <div class="section-heading compact"><div><p class="eyebrow">GEZAMENLIJKE WACHTRIJ</p><h2>Hierna</h2></div><i class="ico vote-icon" data-ico="shuffle" aria-hidden="true"></i></div>
               <div id="watchroom-queue" class="watchroom-queue"></div>
             </div>
           </div>
@@ -170,7 +174,7 @@
             <p class="muted">Luister samen en chat samen terwijl Archief Radio voor iedereen speelt.</p>
             <span class="live-pill"><i class="live-dot"></i> GEZAMENLIJKE SESSIE</span>
           </div>
-          <div class="radio-disc">◉</div>
+          <div class="radio-disc" data-ico="gezamenlijke-radio"></div>
         </div>
         <div class="radio-grid">
           <div class="panel now-playing">
@@ -195,18 +199,18 @@
             <p class="tiny muted">De afspeelknop bedient alleen jouw browser. De gezamenlijke radio blijft voor iedereen gelijk.</p>
           </div>
           <div class="panel shuffle-panel">
-            <div class="section-heading compact"><div><p class="eyebrow">CENTRALE SHUFFLE</p><h2>Hierna op de radio</h2></div><span class="vote-icon">⇄</span></div>
+            <div class="section-heading compact"><div><p class="eyebrow">CENTRALE SHUFFLE</p><h2>Hierna op de radio</h2></div><i class="ico vote-icon" data-ico="shuffle" aria-hidden="true"></i></div>
             <div class="shuffle-next">
               <span class="tiny muted">VOLGENDE NUMMER</span>
               <strong id="radio-next-name">Shuffle wordt opgebouwd…</strong>
             </div>
             <div id="radio-queue-list" class="shuffle-queue-list"></div>
             <p id="radio-queue-status" class="tiny muted">Gezamenlijke wachtrij laden…</p>
-            <div id="radio-admin-controls" class="radio-admin-controls hidden"><p class="eyebrow">ADMIN RADIOBEHEER</p><button id="radio-admin-skip" class="secondary" type="button">⏭ Nummer overslaan</button><button id="radio-admin-reshuffle" class="secondary" type="button">⤨ Nieuwe shufflelijst</button><label>Nummer verplicht hierna <select id="radio-admin-force-track"><option value="">Kies een nummer...</option></select></label><button id="radio-admin-force" class="secondary" type="button">Zet als volgende</button><label>Playlist van moderator importeren <select id="radio-admin-import-playlist"><option value="">Kies je playlist...</option></select></label><button id="radio-admin-import-playlist-btn" class="secondary" type="button">⇩ Importeer playlist (min. 10 nummers)</button>
-            <label>Nummer toevoegen aan setlist <select id="radio-admin-setlist-source"><option value="">Kies een nummer...</option></select></label><button id="radio-admin-setlist-add" class="secondary" type="button">＋ Voeg nummer toe</button><div class="admin-setlist-order"><strong>Volgorde van de setlist</strong><ol id="radio-admin-setlist-order"></ol></div><button id="radio-admin-setlist-start" class="primary" type="button">▶ Start setlist voor iedereen</button><p class="tiny muted">Gebruik Omhoog/Omlaag om de volgorde te bepalen. De lijst vervangt de huidige gezamenlijke wachtrij.</p></div>
+            <div id="radio-admin-controls" class="radio-admin-controls hidden"><p class="eyebrow">ADMIN RADIOBEHEER</p><button id="radio-admin-skip" class="secondary" type="button" data-ico="next">Nummer overslaan</button><button id="radio-admin-reshuffle" class="secondary" type="button">⤨ Nieuwe shufflelijst</button><label>Nummer verplicht hierna <select id="radio-admin-force-track"><option value="">Kies een nummer...</option></select></label><button id="radio-admin-force" class="secondary" type="button">Zet als volgende</button><label>Playlist van moderator importeren <select id="radio-admin-import-playlist"><option value="">Kies je playlist...</option></select></label><button id="radio-admin-import-playlist-btn" class="secondary" type="button">⇩ Importeer playlist (min. 10 nummers)</button>
+            <label>Nummer toevoegen aan setlist <select id="radio-admin-setlist-source"><option value="">Kies een nummer...</option></select></label><button id="radio-admin-setlist-add" class="secondary" type="button" data-ico="plus">Voeg nummer toe</button><div class="admin-setlist-order"><strong>Volgorde van de setlist</strong><ol id="radio-admin-setlist-order"></ol></div><button id="radio-admin-setlist-start" class="primary" type="button">▶ Start setlist voor iedereen</button><p class="tiny muted">Gebruik Omhoog/Omlaag om de volgorde te bepalen. De lijst vervangt de huidige gezamenlijke wachtrij.</p></div>
           </div>
           <div class="panel vote-panel hidden">
-            <div class="section-heading compact"><div><p class="eyebrow">NA DIT NUMMER</p><h2>Stemronde</h2></div><span class="vote-icon">↗</span></div>
+            <div class="section-heading compact"><div><p class="eyebrow">NA DIT NUMMER</p><h2>Stemronde</h2></div><i class="ico vote-icon" data-ico="succes" aria-hidden="true"></i></div>
             <p id="vote-description" class="muted">Stem op welk nummer hierna moet spelen.</p>
             <div class="vote-timer-row"><span id="vote-phase">WACHT OP HET EINDE VAN HET NUMMER</span><strong id="vote-countdown">--:--</strong></div>
             <div class="vote-timer-track"><span id="vote-timer-fill"></span></div>
@@ -222,7 +226,7 @@
             <h1>Playlists</h1>
             <p class="muted">Maak je eigen verzamelingen en ontdek openbare playlists.</p>
           </div>
-          <div class="hero-orb">♫</div>
+          <div class="hero-orb" data-ico="album"></div>
         </div>
 
         <div class="panel playlist-create-panel">
@@ -235,14 +239,14 @@
               <input id="playlist-public" type="checkbox">
               Openbaar
             </label>
-            <button class="primary" type="submit">＋ Aanmaken</button>
+            <button class="primary" type="submit" data-ico="plus">Aanmaken</button>
           </form>
           <p id="playlist-status" class="status" role="status"></p>
         </div>
 
         <div class="section-heading">
           <div><p class="eyebrow">JOUW COLLECTIE</p><h2>Mijn playlists</h2></div>
-          <button id="playlist-refresh" class="secondary" type="button">↻ Vernieuwen</button>
+          <button id="playlist-refresh" class="secondary" type="button" data-ico="vernieuwen">Vernieuwen</button>
         </div>
         <div id="my-playlists" class="playlist-grid"></div>
 
@@ -255,7 +259,7 @@
           <div class="section-heading">
             <div><p class="eyebrow">AFSPEELLIJST</p><h2 id="playlist-detail-name">Playlist</h2></div>
             <div class="playlist-detail-actions">
-              <button id="playlist-play-all" class="primary" type="button">▶ Alles afspelen</button>
+              <button id="playlist-play-all" class="primary" type="button" data-ico="play">Alles afspelen</button>
               <button id="playlist-close" class="secondary" type="button">Sluiten</button>
             </div>
           </div>
@@ -264,7 +268,7 @@
             <label for="playlist-track-select">Nummer toevoegen uit Het Archief</label>
             <div class="playlist-add-row">
               <select id="playlist-track-select"></select>
-              <button id="playlist-add-track" class="primary" type="button">＋ Toevoegen</button>
+              <button id="playlist-add-track" class="primary" type="button" data-ico="plus">Toevoegen</button>
             </div>
           </div>
           <p id="playlist-detail-status" class="status"></p>
@@ -298,7 +302,7 @@
       <h1>Community Muziek</h1>
       <p class="muted">Deel muziek met iedereen in Het Archief.</p>
     </div>
-    <div class="hero-orb">♫</div>
+    <div class="hero-orb" data-ico="album"></div>
   </div>
   <div class="panel community-upload-panel">
     <p class="eyebrow">MUZIEK TOEVOEGEN</p>
@@ -312,31 +316,31 @@
         <div class="community-upload-progress-heading"><span id="community-upload-progress-label">Upload voorbereiden...</span><strong id="community-upload-progress-percent">0%</strong></div>
         <div class="community-upload-progress-track" role="progressbar" aria-label="Uploadvoortgang" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="community-upload-progress-fill"></span></div>
       </div>
-      <button id="community-upload-button" class="primary" type="submit">♫ Muziek uploaden</button>
+      <button id="community-upload-button" class="primary" type="submit" data-ico="uploaden">Muziek uploaden</button>
     </form>
     <p id="community-upload-status" class="status" role="status" aria-live="polite"></p>
   </div>
   <div class="section-heading community-library-heading">
     <div><p class="eyebrow">MUZIEKBIBLIOTHEEK</p><h2>Nummers beheren</h2></div>
-    <button id="community-music-refresh" class="secondary" type="button">↻ Vernieuwen</button>
+    <button id="community-music-refresh" class="secondary" type="button" data-ico="vernieuwen">Vernieuwen</button>
   </div>
   <p class="tiny muted">Iedereen kan de titel en cover van elk nummer aanpassen. Covers mogen JPG, PNG, WebP of GIF zijn. Geanimeerde GIF-covers blijven bewegen in de speler.</p>
-  <div class="search-wrap community-music-search"><span>⌕</span><input id="community-music-search" type="search" placeholder="Zoek een nummer om de naam te wijzigen..." aria-label="Zoek nummers om de naam te wijzigen"></div>
+  <div class="search-wrap community-music-search"><i class="ico" data-ico="zoeken" aria-hidden="true"></i><input id="community-music-search" type="search" placeholder="Zoek een nummer om de naam te wijzigen..." aria-label="Zoek nummers om de naam te wijzigen"></div>
   <div id="community-music-list" class="community-music-list" aria-live="polite"></div>
 </section>
 <section id="admin-view" class="view hidden">
-        <div class="hero people-hero"><div><p class="eyebrow">BEHEER</p><h1>Admin Panel</h1><p class="muted">Gebruikersbeheer voor Het Archief.</p></div><div class="hero-orb">⚙</div></div>
-        <div class="section-heading"><div><p class="eyebrow">GEBRUIKERS</p><h2>Community beheren</h2></div><button id="admin-refresh" class="secondary" type="button">↻ Vernieuwen</button></div>
-        <div class="search-wrap"><span>⌕</span><input id="admin-search" type="search" placeholder="Zoek op naam, accountcode, bio of tag..."></div>
+        <div class="hero people-hero"><div><p class="eyebrow">BEHEER</p><h1>Admin Panel</h1><p class="muted">Gebruikersbeheer voor Het Archief.</p></div><div class="hero-orb" data-ico="admin"></div></div>
+        <div class="section-heading"><div><p class="eyebrow">GEBRUIKERS</p><h2>Community beheren</h2></div><button id="admin-refresh" class="secondary" type="button" data-ico="vernieuwen">Vernieuwen</button></div>
+        <div class="search-wrap"><i class="ico" data-ico="zoeken" aria-hidden="true"></i><input id="admin-search" type="search" placeholder="Zoek op naam, accountcode, bio of tag..."></div>
         <p id="admin-status" class="status"></p><div id="admin-user-list" class="admin-user-list"></div>
       </section>
       <section id="people-view" class="view hidden">
         <div class="hero people-hero">
           <div><p class="eyebrow">DE COMMUNITY</p><h1>Community</h1><p class="muted">Ontdek wie er lid is en zie direct wie online of offline is.</p></div>
-          <div class="hero-orb">◎</div>
+          <div class="hero-orb" data-ico="community"></div>
         </div>
-        <div class="section-heading"><div><p class="eyebrow">ARCHIEFLEDEN</p><h2>Alle leden</h2></div><button id="refresh-people" class="secondary">↻ Vernieuwen</button></div>
-        <div class="search-wrap"><span>⌕</span><input id="people-search" type="search" placeholder="Zoek gebruikers..."></div>
+        <div class="section-heading"><div><p class="eyebrow">ARCHIEFLEDEN</p><h2>Alle leden</h2></div><button id="refresh-people" class="secondary" data-ico="vernieuwen">Vernieuwen</button></div>
+        <div class="search-wrap"><i class="ico" data-ico="zoeken" aria-hidden="true"></i><input id="people-search" type="search" placeholder="Zoek gebruikers..."></div>
         <p id="people-status" class="status"></p>
         <div class="social-panels">
           <div class="panel"><div class="section-heading compact"><h2>Mijn vrienden <span id="friends-count">0</span></h2></div><div id="friends-list" class="friend-list"></div></div>
@@ -350,16 +354,16 @@
         <div class="personal-art" id="personal-art"><img id="personal-art-cover" class="personal-art-cover hidden" alt=""><span>♫</span><div class="equalizer"><i></i><i></i><i></i><i></i></div></div>
         <div class="personal-meta"><strong id="personal-title">Kies een nummer</strong><small id="personal-subtitle">Persoonlijke speler</small></div>
         <div class="personal-main-controls">
-          <button id="personal-prev" title="Vorig nummer" aria-label="Vorig nummer"><svg class="player-skip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2v14H5zM20 5v14L9 12z"/></svg></button>
+          <button id="personal-prev" title="Vorig nummer" aria-label="Vorig nummer"><svg class="player-skip-icon" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M3.5 4H7V20H3.5ZM21.5 3.5V20.5L8 12Z"/></svg></button>
           <button id="personal-play" class="personal-play" title="Afspelen">▶</button>
-          <button id="personal-next" title="Volgend nummer" aria-label="Volgend nummer"><svg class="player-skip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+          <button id="personal-next" title="Volgend nummer" aria-label="Volgend nummer"><svg class="player-skip-icon" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M17 4H20.5V20H17ZM2.5 3.5 16 12 2.5 20.5Z"/></svg></button>
         </div>
         <div class="personal-timeline">
           <span id="personal-current">0:00</span>
           <input id="personal-seek" type="range" min="0" max="1000" value="0" aria-label="Voortgang">
           <span id="personal-duration">0:00</span>
         </div>
-        <div class="personal-volume"><span class="personal-volume-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zm12.5 3a3.5 3.5 0 0 0-2-3.16v6.31a3.5 3.5 0 0 0 2-3.15zM13.5 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg></span><input id="personal-volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
+        <div class="personal-volume"><span class="personal-volume-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M1.5 8.5H7L13.5 2.5V21.5L7 15.5H1.5ZM15.5 8 17.8 6.2 22 12 17.8 17.8 15.5 16 18.4 12Z"/></svg></span><input id="personal-volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
         <button id="personal-player-toggle" class="personal-player-toggle" type="button" aria-expanded="false" aria-controls="personal-player" aria-label="Speler uitklappen">⌃</button>
         <button id="personal-player-hide" class="personal-player-hide" type="button" aria-label="Speler minimaliseren" title="Speler minimaliseren">–</button>
         <audio id="personal-audio" preload="metadata"></audio>
@@ -395,7 +399,7 @@
       <label>Profielfoto (PNG, JPG, WebP of geanimeerde GIF) <input id="profile-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
       <button id="avatar-gif-open" class="secondary gif-profile-open" type="button">GIF zoeken voor profielfoto</button>
       <div class="crop-editor">
-        <div class="crop-editor-heading"><strong>Profielfoto uitsnede</strong><span>Vierkant · sleep de foto</span></div>
+        <div class="crop-editor-heading"><strong>Profielfoto uitsnede</strong><span>Rond · sleep de foto</span></div>
         <div class="crop-stage crop-stage-avatar"><img id="avatar-preview" src="" alt="Voorbeeld profielfoto uitsnede"><div class="crop-grid"></div></div>
         <p class="crop-drag-hint">Sleep horizontaal en verticaal om de uitsnede te verplaatsen.</p><label class="crop-zoom-control">In-/uitzoomen <input id="avatar-crop-zoom" type="range" min="0.25" max="3" step="0.05" value="1"><output>1.0×</output></label></div>
       <label>Profielbanner <input id="profile-banner" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
@@ -411,6 +415,11 @@
       <p class="tiny muted">De uitsnede wordt exact zo opgeslagen als in het voorbeeld. GIF-profielfotos behouden hun animatie; bij GIFs wordt de positie aangepast zonder de animatie plat te slaan. Bio maximaal 240 tekens.</p>
       <button class="primary" type="submit">Opslaan</button>
       <p id="profile-message" class="status"></p>
+      <div class="account-settings effect-settings"><p class="eyebrow">EFFECTEN</p>
+        <label class="effect-toggle"><input id="pref-takeovers" type="checkbox"> Grote animaties bij speciale momenten</label>
+        <label class="effect-toggle"><input id="pref-sounds" type="checkbox"> Interfacegeluiden</label>
+        <button id="takeover-preview" class="secondary" type="button" data-ico="play">Voorbeeld bekijken</button>
+      </div>
       <div class="account-settings" id="account-settings"><p class="eyebrow">ACCOUNTBEHEER</p>
         <label>E-mailadres<input id="profile-email" type="email" autocomplete="email"></label>
         <button id="profile-email-save" class="secondary" type="button">E-mailadres wijzigen</button>
@@ -446,7 +455,7 @@
       <div class="profile-follow-stats"><button id="public-followers" type="button">0 <span>Volgers</span></button><button id="public-following" type="button">0 <span>Volgend</span></button></div>
       <div id="public-follow-list" class="public-follow-list hidden"></div>
       <button id="public-profile-follow" class="secondary" type="button">Volgen</button>
-      <button id="public-profile-friend" class="primary" type="button">＋ Vriend toevoegen</button>
+      <button id="public-profile-friend" class="primary" type="button" data-ico="plus">Vriend toevoegen</button>
     </div>
   </div>
 
@@ -461,16 +470,17 @@
   </div>
   <div id="toast" class="toast"></div>
   <script>document.addEventListener("DOMContentLoaded",()=>document.getElementById("capacity-retry")?.addEventListener("click",()=>location.reload()));</script>
-  <script src="js/i18n.js?v=english-default-2"></script>
+  <script src="js/i18n.js?v=nachtzender-3"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
-  <script src="js/motion.js?v=nachtzender-1"></script>
+  <script src="js/motion.js?v=nachtzender-3"></script>
+  <script src="js/takeover.js?v=nachtzender-3"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="module" src="js/community-music.js?v=klipy-music-cover-1"></script>
-  <script type="module" src="js/klipy-gifs.js?v=music-cover-1"></script>
-  <script type="module" src="js/app.js?v=nachtzender-1"></script>
-  <script type="module" src="js/watchroom.js?v=watchroom-duration-recovery-3"></script>
-  <script type="module" src="js/playlists.js"></script>
+<script type="module" src="js/community-music.js?v=nachtzender-3"></script>
+  <script type="module" src="js/klipy-gifs.js?v=nachtzender-3"></script>
+  <script type="module" src="js/app.js?v=nachtzender-3"></script>
+  <script type="module" src="js/watchroom.js?v=nachtzender-3"></script>
+  <script type="module" src="js/playlists.js?v=nachtzender-3"></script>
 <script type="module" src="js/map.js"></script>
 </body>
 </html>

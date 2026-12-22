@@ -358,6 +358,7 @@ async function voteSkip() {
   $w("watchroom-skip-count").textContent = data.votes + " / " + data.needed + " skips";
   setStatus(data.advanced ? "De skipdrempel is gehaald. Volgende video wordt gestart." : "Skipstem geregistreerd.");
   await fetchSnapshot();
+  if (data.advanced) window.dispatchEvent(new CustomEvent("archive:celebrate",{detail:{level:2,kicker:"STEMMING",title:"Gehaald!",sub:"De volgende video start",art:"stamp"}}));
 }
 
 function applyLocalVolume() {
