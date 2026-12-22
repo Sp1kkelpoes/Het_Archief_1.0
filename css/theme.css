@@ -77,7 +77,15 @@ body::before {
 }
 
 h1, h2, h3 { font-family: var(--f-display); font-weight: 400; letter-spacing: -.01em; }
-.section-heading h2 { font-size: 25px; text-transform: uppercase; }
+/* style.css sets these with the `font` shorthand, so match its selectors */
+.section-heading h2, .chat-header h2, .auth-card h1, .capacity-card h1,
+.modal-card h2, .watchroom-side h2, .playlist-card h3 {
+  font-family: var(--f-display);
+  font-weight: 400;
+  letter-spacing: -.01em;
+}
+.brand { font-family: var(--f-display); }
+.section-heading h2 { font-size: 24px; text-transform: uppercase; }
 
 .eyebrow {
   display: flex;
