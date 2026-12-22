@@ -1336,7 +1336,7 @@ async function loadReplyPreview(message,container){
   container.replaceWith(preview);
 }
 async function deleteOwnMessage(messageId,wrap){
-  if(!confirm("Dit bericht definitief verwijderen?"))return;
+  if(!await window.ArchiveDialog.ask("Dit bericht definitief verwijderen?",{yes:"Verwijderen"}))return;
   const {error}=await supabase.from("messages").delete().eq("id",messageId).eq("user_id",user.id);
   if(error){toast("Bericht verwijderen mislukt: "+error.message);return;}
   wrap.remove();toast("Bericht verwijderd.");
@@ -1861,13 +1861,13 @@ function renderAdminUsers(){
       const duration=document.createElement("select");duration.className="admin-mute-select";
       [[5,"5 min"],[15,"15 min"],[30,"30 min"],[60,"1 uur"],[180,"3 uur"],[360,"6 uur"],[720,"12 uur"],[1440,"24 uur"]].forEach(([v,label])=>{const o=document.createElement("option");o.value=v;o.textContent=label;duration.append(o);});
       const mute=document.createElement("button");mute.className="secondary";mute.textContent="Mute";
-      mute.addEventListener("click",async()=>{const reason=prompt("Reden voor de chatmute (optioneel):","");if(reason===null)return;const {error}=await supabase.rpc("archive_admin_mute_user",{p_target_user_id:p.id,p_minutes:Number(duration.value),p_reason:reason});if(error){toast(error.message);return;}toast("Chatmute ingesteld voor "+formatMuteDuration(Number(duration.value))+".");});
+      mute.addEventListener("click",async()=>{const reason=await window.ArchiveDialog.ask("Reden voor de chatmute (optioneel):",{value:"",yes:"Mute"});if(reason===null)return;const {error}=await supabase.rpc("archive_admin_mute_user",{p_target_user_id:p.id,p_minutes:Number(duration.value),p_reason:reason});if(error){toast(error.message);return;}toast("Chatmute ingesteld voor "+formatMuteDuration(Number(duration.value))+".");});
       const unmute=document.createElement("button");unmute.className="secondary";unmute.textContent="Unmute";
       unmute.addEventListener("click",async()=>{const {error}=await supabase.rpc("archive_admin_unmute_user",{p_target_user_id:p.id});if(error)toast(error.message);else toast("Chatmute opgeheven.");});
       card.append(duration,mute,unmute);
       if(isOwner()){
         const role=document.createElement("button");role.className="secondary";role.textContent=p.role==="admin"?"Admin verwijderen":"Admin maken";
-        role.addEventListener("click",async()=>{const next=p.role==="admin"?"user":"admin";if(!confirm((next==="admin"?"Admin maken: ":"Adminrechten verwijderen: ")+p.username+"?"))return;const {error}=await supabase.rpc("archive_admin_set_role",{p_target_user_id:p.id,p_role:next});if(error){toast(error.message);return;}toast("Rol bijgewerkt.");await loadAdminUsers();});
+        role.addEventListener("click",async()=>{const next=p.role==="admin"?"user":"admin";if(!await window.ArchiveDialog.ask((next==="admin"?"Admin maken: ":"Adminrechten verwijderen: ")+p.username+"?"))return;const {error}=await supabase.rpc("archive_admin_set_role",{p_target_user_id:p.id,p_role:next});if(error){toast(error.message);return;}toast("Rol bijgewerkt.");await loadAdminUsers();});
         card.append(role);
       }
     }

@@ -43,10 +43,6 @@
 .k-drop .k-ch { animation-name: k-drop; }
 @keyframes k-drop { from { opacity: 0; transform: translateY(-.75em) rotate(-30deg) scale(2); } 50% { opacity: 1; } }
 
-/* Eyebrows open up like a label being stretched over a box */
-.view:not(.hidden) .eyebrow { animation: k-track var(--t-graphic) var(--ease-cut) backwards; }
-@keyframes k-track { from { letter-spacing: .7em; opacity: 0; } 40% { opacity: 1; } }
-
 /* The hero title is animated letter by letter, not as a block */
 .view:not(.hidden) .hero > div:first-child > h1,
 .view:not(.hidden) .radio-hero > div:first-child > h1 { animation: none; }
@@ -64,11 +60,6 @@
 .modal:not(.hidden) .modal-card { animation: m-cut-open var(--t-graphic) var(--ease-cut) backwards; }
 @keyframes m-cut-open { from { clip-path: polygon(46% 0, 54% 0, 54% 100%, 46% 100%); translate: 0 26px; } 55% { clip-path: polygon(-4% 0, 108% 0, 96% 100%, -8% 100%); } }
 
-/* Ambient: the giant hero word drifts, the backdrop breathes ---------------- */
-.view:not(.hidden) .hero::after,
-.view:not(.hidden) .radio-hero::after { animation: m-drift var(--t-ambient) ease-in-out infinite alternate; }
-@keyframes m-drift { to { translate: -34px 0; } }
-
 /* Cards answer the pointer with a tilt, never a glow ------------------------ */
 @media (hover: hover) {
   .person-card, .playlist-card { transition: rotate var(--t-nav) var(--ease-punch), translate var(--t-nav) var(--ease-punch); }
@@ -78,5 +69,4 @@
 @media (prefers-reduced-motion: reduce) {
   .k-layer { display: none; }
   .k-host-playing { color: inherit !important; }
-  .view:not(.hidden) .hero::after, .view:not(.hidden) .radio-hero::after { animation: none; }
 }

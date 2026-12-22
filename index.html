@@ -3,23 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0a10">
+  <meta name="theme-color" content="#050505">
   <title>Het Archief</title>
-  <link rel="stylesheet" href="css/style.css?v=nachtzender-3">
-  <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=nachtzender-3">
-  <link rel="stylesheet" href="css/playlists.css?v=nachtzender-3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alegreya+Sans:wght@500;700;800;900&family=Anton&family=Archivo+Black&family=Barlow+Condensed:ital,wght@0,700;1,700;1,800;1,900&family=Bevan&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=editie-1">
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=editie-1">
+  <link rel="stylesheet" href="css/playlists.css?v=editie-1">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="css/map.css?v=nachtzender-3">
-  <link rel="stylesheet" href="css/theme.css?v=nachtzender-3">
-  <link rel="stylesheet" href="css/motion.css?v=nachtzender-3">
-  <link rel="stylesheet" href="css/takeover.css?v=nachtzender-3">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
-  <link rel="apple-touch-icon" href="./assets/brand/apple-touch-icon.png?v=nachtzender-3">
+  <link rel="stylesheet" href="css/map.css?v=editie-1">
+  <link rel="stylesheet" href="css/theme.css?v=editie-1">
+  <link rel="stylesheet" href="css/motion.css?v=editie-1">
+  <link rel="stylesheet" href="css/takeover.css?v=editie-1">
+  <link rel="stylesheet" href="css/edition.css?v=editie-1">
+  
+  <link rel="apple-touch-icon" href="./assets/brand/apple-touch-icon.png?v=editie-1">
 </head>
 <body>
   <div id="auth-screen" class="auth-screen">
     <div class="auth-card">
-      <div class="brand-mark"><img src="./assets/brand/mark-dark.svg?v=nachtzender-3" alt="" width="44" height="44"></div>
+      <div class="brand-mark"><img src="./assets/brand/mark-dark.svg?v=editie-1" alt="" width="44" height="44"></div>
       <p class="eyebrow">JOUW MUZIEK. JOUW PLEK.</p>
       <h1>Het Archief</h1>
       <p class="muted">Log in of maak een account om mee te luisteren en te chatten.</p>
@@ -42,7 +46,7 @@
 
   <div id="capacity-screen" class="capacity-screen hidden">
     <div class="capacity-card">
-      <div class="capacity-symbol"><img src="./assets/brand/loader.svg?v=nachtzender-3" alt="" width="72" height="72"></div>
+      <div class="capacity-symbol"><img src="./assets/brand/loader.svg?v=editie-1" alt="" width="72" height="72"></div>
       <p class="eyebrow">HET ARCHIEF · TOEGANGSCONTROLE</p>
       <h1>Even vol.</h1>
       <p id="capacity-message" class="muted">Het Archief heeft op dit moment het maximale aantal actieve gebruikers bereikt.</p>
@@ -53,16 +57,16 @@
 
   <div id="app" class="app hidden chat-collapsed">
     <aside class="sidebar">
-      <a class="brand" href="#"><img class="brand-logo" src="./assets/brand/logo-dark.svg?v=nachtzender-3" alt="Het Archief"></a>
+      <a class="brand" href="#"><img class="brand-logo" src="./assets/brand/logo-dark.svg?v=editie-1" alt="Het Archief"></a>
       <nav>
-        <button class="nav-link active" data-view="library"><img class="nav-icon" src="./assets/icons/muziekbibliotheek.svg?v=nachtzender-3" alt="" aria-hidden="true"> Het Archief</button>
-        <button class="nav-link" data-view="radio"><img class="nav-icon" src="./assets/icons/gezamenlijke-radio.svg?v=nachtzender-3" alt="" aria-hidden="true"> Gezamenlijke Radio <i class="live-dot"></i></button>
-        <button class="nav-link" data-view="watchroom"><img class="nav-icon" src="./assets/icons/watch-room.svg?v=nachtzender-3" alt="" aria-hidden="true"> Watchroom <i class="live-dot"></i></button>
-        <button class="nav-link" data-view="people"><img class="nav-icon" src="./assets/icons/community.svg?v=nachtzender-3" alt="" aria-hidden="true"> Community</button>
-        <button class="nav-link" data-view="playlists"><img class="nav-icon" src="./assets/icons/playlist.svg?v=nachtzender-3" alt="" aria-hidden="true"> Playlists</button>
-        <button class="nav-link" data-view="map"><img class="nav-icon" src="./assets/icons/kaart.svg?v=nachtzender-3" alt="" aria-hidden="true"> Kaart</button>
-        <button class="nav-link" data-view="community-music"><img class="nav-icon" src="./assets/icons/muziek-toevoegen.svg?v=nachtzender-3" alt="" aria-hidden="true"> Community Muziek</button>
-        <button id="admin-nav" class="nav-link hidden" data-view="admin"><img class="nav-icon" src="./assets/icons/admin.svg?v=nachtzender-3" alt="" aria-hidden="true"> Admin Panel</button>
+        <button class="nav-link active" data-view="library"><img class="nav-icon" src="./assets/icons/muziekbibliotheek.svg?v=editie-1" alt="" aria-hidden="true"> <span class="nav-label">Het Archief</span></button>
+        <button class="nav-link" data-view="radio"><img class="nav-icon" src="./assets/icons/gezamenlijke-radio.svg?v=editie-1" alt="" aria-hidden="true"> <span class="nav-label">Gezamenlijke Radio</span> <i class="live-dot"></i></button>
+        <button class="nav-link" data-view="watchroom"><img class="nav-icon" src="./assets/icons/watch-room.svg?v=editie-1" alt="" aria-hidden="true"> <span class="nav-label">Watchroom</span> <i class="live-dot"></i></button>
+        <button class="nav-link" data-view="people"><img class="nav-icon" src="./assets/icons/community.svg?v=editie-1" alt="" aria-hidden="true"> <span class="nav-label">Community</span></button>
+        <button class="nav-link" data-view="playlists"><img class="nav-icon" src="./assets/icons/playlist.svg?v=editie-1" alt="" aria-hidden="true"> <span class="nav-label">Playlists</span></button>
+        <button class="nav-link" data-view="map"><img class="nav-icon" src="./assets/icons/kaart.svg?v=editie-1" alt="" aria-hidden="true"> <span class="nav-label">Kaart</span></button>
+        <button class="nav-link" data-view="community-music"><img class="nav-icon" src="./assets/icons/muziek-toevoegen.svg?v=editie-1" alt="" aria-hidden="true"> <span class="nav-label">Community Muziek</span></button>
+        <button id="admin-nav" class="nav-link hidden" data-view="admin"><img class="nav-icon" src="./assets/icons/admin.svg?v=editie-1" alt="" aria-hidden="true"> <span class="nav-label">Admin Panel</span></button>
         <button id="profile-settings-mobile" class="nav-link profile-settings-mobile" type="button" aria-label="Account en profiel instellingen" title="Account en profiel instellingen"><svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M10 1H14L14.7 4.8 17.9 3.4 20.6 6.1 19.2 9.3 23 10V14L19.2 14.7 20.6 17.9 17.9 20.6 14.7 19.2 14 23H10L9.3 19.2 6.1 20.6 3.4 17.9 4.8 14.7 1 14V10L4.8 9.3 3.4 6.1 6.1 3.4 9.3 4.8ZM12 7.8 16.2 12 12 16.2 7.8 12Z"/></svg></button>
         
         <button id="chat-nav-toggle-mobile" class="nav-link mobile-chat-button" type="button" aria-expanded="false" aria-controls="chat-panel" aria-label="Chat openen" title="Chat openen"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M2 2.5 22.5 4 20.8 17 11.5 16.6 5 22.5 6.4 16.4 3.3 16.2ZM6 8.5V11.5H9V8.5ZM10.8 8.8V11.8H13.8V8.8ZM15.6 9V12H18.6V9Z"/></svg></button>
@@ -90,7 +94,7 @@
 
     <main class="main">
       <header class="topbar">
-        <div class="breadcrumbs">HET ARCHIEF <span>/</span> <b id="page-label">MUZIEK</b></div>
+        <div class="top-place"><div class="dateblock" aria-hidden="true"><span class="date-numbers"><b id="date-day-number"></b><i id="date-month"></i></span><span id="date-weekday" class="cut-me"></span><span id="date-part"></span></div><div class="breadcrumbs"><small>HET ARCHIEF</small> <b id="page-label">MUZIEK</b></div></div>
         <div class="top-actions">
           <button id="language-toggle" class="secondary language-toggle" type="button" aria-label="Switch to Dutch">EN</button>
           <div class="notification-wrap"><button id="notifications-toggle" class="notification-button" type="button" aria-expanded="false" aria-label="Meldingen"><svg class="notification-bell" width="21" height="21" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M13 1.5 18 6 18.8 14.5 22.5 18H1.5L5.2 14.5 6 6 11 1.8ZM8.5 19.5H15.5L12 23Z"/></svg><span id="notification-count" class="notification-count hidden">0</span></button><div id="notifications-menu" class="notifications-menu hidden"><div class="notifications-heading"><strong>Meldingen</strong><div class="notifications-heading-actions"><button id="notifications-read-all" class="text-button" type="button">Alles gelezen</button><button id="notifications-close" class="notifications-close" type="button" aria-label="Meldingen sluiten">×</button></div></div><div id="notifications-list" class="notifications-list"><p class="tiny muted">Meldingen laden...</p></div></div></div>
@@ -158,7 +162,7 @@
               </form>
               <p class="tiny muted">YouTube en directe MP4-links. Video's worden niet naar Het Archief geüpload.</p>
             </div>
-            <div class="panel">
+            <div class="panel sheet">
               <div class="section-heading compact"><div><p class="eyebrow">GEZAMENLIJKE WACHTRIJ</p><h2>Hierna</h2></div><i class="ico vote-icon" data-ico="shuffle" aria-hidden="true"></i></div>
               <div id="watchroom-queue" class="watchroom-queue"></div>
             </div>
@@ -198,7 +202,7 @@
             <p id="radio-status" class="status">Radio maakt verbinding...</p>
             <p class="tiny muted">De afspeelknop bedient alleen jouw browser. De gezamenlijke radio blijft voor iedereen gelijk.</p>
           </div>
-          <div class="panel shuffle-panel">
+          <div class="panel shuffle-panel sheet">
             <div class="section-heading compact"><div><p class="eyebrow">CENTRALE SHUFFLE</p><h2>Hierna op de radio</h2></div><i class="ico vote-icon" data-ico="shuffle" aria-hidden="true"></i></div>
             <div class="shuffle-next">
               <span class="tiny muted">VOLGENDE NUMMER</span>
@@ -282,6 +286,7 @@
       <h1>Vliegtuigkaart</h1>
       <p class="muted">Live vliegtuigposities boven Nederland en omgeving.</p>
     </div>
+    <div class="hero-orb"></div>
     <div class="map-status">
       <span class="live-dot"></span>
       <span id="aircraft-status">Kaart wordt geladen...</span>
@@ -343,7 +348,7 @@
         <div class="search-wrap"><i class="ico" data-ico="zoeken" aria-hidden="true"></i><input id="people-search" type="search" placeholder="Zoek gebruikers..."></div>
         <p id="people-status" class="status"></p>
         <div class="social-panels">
-          <div class="panel"><div class="section-heading compact"><h2>Mijn vrienden <span id="friends-count">0</span></h2></div><div id="friends-list" class="friend-list"></div></div>
+          <div class="panel"><div class="section-heading compact"><h2 class="has-count"><span class="cut-me">Mijn vrienden</span> <span id="friends-count">0</span></h2></div><div id="friends-list" class="friend-list"></div></div>
           <div class="panel"><div class="section-heading compact"><h2>Vriendschapsverzoeken</h2></div><div id="friend-requests-list" class="friend-list"></div><p id="friends-status" class="status"></p></div>
         </div>
         <div class="section-heading"><div><p class="eyebrow">COMMUNITY</p><h2>Leden</h2></div></div>
@@ -470,17 +475,18 @@
   </div>
   <div id="toast" class="toast"></div>
   <script>document.addEventListener("DOMContentLoaded",()=>document.getElementById("capacity-retry")?.addEventListener("click",()=>location.reload()));</script>
-  <script src="js/i18n.js?v=nachtzender-3"></script>
+  <script src="js/i18n.js?v=editie-1"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
-  <script src="js/motion.js?v=nachtzender-3"></script>
-  <script src="js/takeover.js?v=nachtzender-3"></script>
+  <script src="js/cutout.js?v=editie-1"></script>
+  <script src="js/motion.js?v=editie-1"></script>
+  <script src="js/takeover.js?v=editie-1"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="module" src="js/community-music.js?v=nachtzender-3"></script>
-  <script type="module" src="js/klipy-gifs.js?v=nachtzender-3"></script>
-  <script type="module" src="js/app.js?v=nachtzender-3"></script>
-  <script type="module" src="js/watchroom.js?v=nachtzender-3"></script>
-  <script type="module" src="js/playlists.js?v=nachtzender-3"></script>
+<script type="module" src="js/community-music.js?v=editie-1"></script>
+  <script type="module" src="js/klipy-gifs.js?v=editie-1"></script>
+  <script type="module" src="js/app.js?v=editie-1"></script>
+  <script type="module" src="js/watchroom.js?v=editie-1"></script>
+  <script type="module" src="js/playlists.js?v=editie-1"></script>
 <script type="module" src="js/map.js"></script>
 </body>
 </html>

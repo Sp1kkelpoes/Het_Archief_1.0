@@ -19,7 +19,10 @@
   // A temporary aria-hidden copy of a heading animates letter by letter on top of
   // the real text, then disappears. The real text node is never touched, so
   // translation, textContent writes and screen readers keep working.
+  const CUT_ENTRANCE = { slice: "slam", pull: "pop", drop: "drop" };
   function type(host, variant = "pull", delay = 0) {
+    // Cut-out headings bring their own letters; animate those instead of a copy.
+    if (host && window.ArchiveCut?.play(host, CUT_ENTRANCE[variant], delay)) return;
     if (!host || reduced.matches || !host.getClientRects().length) return;
     host._typeDone?.();
     const nodes = [...host.childNodes];
@@ -102,17 +105,21 @@
   let shownView = null;
   let wipe = null;
 
-  function playWipe() {
+  function playWipe(view) {
     wipe?.remove();
     const layer = document.createElement("div");
     layer.className = "ha-wipe";
+    layer.dataset.to = view;
     layer.setAttribute("aria-hidden", "true");
     const word = document.createElement("b");
     layer.append(document.createElement("i"), document.createElement("i"), word);
     document.body.append(layer);
     wipe = layer;
     // Read the label after i18n has had its turn to translate it.
-    queueMicrotask(() => { word.textContent = $("page-label")?.textContent || ""; });
+    queueMicrotask(() => {
+      word.textContent = $("page-label")?.textContent || "";
+      word.style.setProperty("--len", Math.max(6, word.textContent.length));
+    });
     setTimeout(() => { layer.remove(); if (wipe === layer) wipe = null; }, 620);
   }
 
@@ -120,7 +127,7 @@
     const view = event.detail?.view;
     if (!view || view === shownView) return;
     shownView = view;
-    if (!reduced.matches) playWipe();
+    if (!reduced.matches) playWipe(view);
     replay($(`${view}-view`), "ha-enter", 900);
     typeView($(`${view}-view`));
     syncAllRanges();

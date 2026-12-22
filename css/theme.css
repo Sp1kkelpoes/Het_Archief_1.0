@@ -1,36 +1,35 @@
 /* ==========================================================================
-   Het Archief — "Nachtzender" design system
-   Loaded last. Visual layer only: layout behaviour stays in style.css.
+   Het Archief — "Nachteditie" design system
+   Tokens, controls and shared motion. The print-shop look (cut-out type, plates,
+   stamps, section layouts) lives in edition.css.
 
    Colour rule: crimson = shared and live (radio, chat, actions)
                 cyan    = personal (own player, presence, focus)
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:ital,wght@0,600;0,700;1,600;1,700;1,800&display=swap');
-
 /* 1. Tokens ---------------------------------------------------------------- */
 :root {
-  --ink: #0b0a10;
-  --ink-2: #13111b;
-  --ink-3: #1d1a29;
-  --ink-4: #2a2639;
-  --paper: #f6f2ee;
+  --ink: #050505;
+  --ink-2: #0d0d0d;
+  --ink-3: #1b1b1b;
+  --ink-4: #333333;
+  --paper: #f6f3ec;
 
   --bg: var(--ink);
   --panel: var(--ink-2);
   --panel2: var(--ink-3);
-  --line: #302b42;
+  --line: #3a3a3a;
   --text: var(--paper);
-  --muted: #aaa6bb;
+  --muted: #b9b5ad;
 
-  --accent: #ff2a4d;
-  --accent-deep: #c1062c;
-  --pulse: #3ce2ff;
+  --accent: #e5000f;
+  --accent-deep: #a8000b;
+  --pulse: #19e3ff;
   --pulse-deep: #1b63e8;
 
-  --f-display: 'Archivo Black', 'Arial Black', sans-serif;
+  --f-display: 'Anton', 'Impact', sans-serif;
   --f-cond: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --f-body: 'DM Sans', system-ui, sans-serif;
+  --f-body: 'Alegreya Sans', system-ui, sans-serif;
 
   --space-1: 6px;
   --space-2: 10px;
@@ -60,7 +59,7 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    linear-gradient(112deg, transparent 0 58%, rgba(255, 42, 77, .075) 58% 71%, transparent 71% 73%, rgba(255, 42, 77, .045) 73% 76%, transparent 76%),
+    linear-gradient(112deg, transparent 0 58%, rgba(229, 0, 15, .075) 58% 71%, transparent 71% 73%, rgba(229, 0, 15, .045) 73% 76%, transparent 76%),
     radial-gradient(60% 50% at 4% 102%, rgba(60, 226, 255, .09), transparent 70%),
     var(--halftone) 0 0 / 14px 14px,
     var(--ink);
@@ -275,7 +274,7 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
   .sidebar .nav-link.active { transform: translateX(6px); }
 }
 
-.live-dot { background: var(--accent); box-shadow: 0 0 0 0 rgba(255, 42, 77, .7); animation: ha-ping 2.2s var(--ease-snap) infinite; }
+.live-dot { background: var(--accent); box-shadow: 0 0 0 0 rgba(229, 0, 15, .7); animation: ha-ping 2.2s var(--ease-snap) infinite; }
 .nav-link.active .live-dot { background: #fff; }
 
 .sidebar-chat-open, .personal-player-show {
@@ -317,209 +316,6 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
   clip-path: var(--shape-slab);
 }
 .breadcrumbs span { color: var(--accent); }
-
-/* 5. Heroes ---------------------------------------------------------------- */
-.hero, .radio-hero {
-  --mark: "ARCHIEF";
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  border: 0;
-  border-radius: 0;
-  background: var(--ink-2);
-  box-shadow: none;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%);
-}
-.hero::before, .radio-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--halftone) 0 0 / 9px 9px, var(--accent-deep);
-  clip-path: polygon(68% 0, 100% 0, 100% 100%, 52% 100%);
-}
-.hero::after, .radio-hero::after {
-  content: var(--mark);
-  position: absolute;
-  inset: auto auto -.16em 30%;
-  z-index: -1;
-  height: auto;
-  background: none;
-  font-family: var(--f-display);
-  font-size: clamp(64px, 9vw, 130px);
-  line-height: 1;
-  white-space: nowrap;
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgba(255, 255, 255, .13);
-  transform: rotate(-5deg);
-  pointer-events: none;
-}
-.hero h1, .radio-hero h1 {
-  font-family: var(--f-display);
-  text-transform: uppercase;
-  letter-spacing: -.015em;
-  line-height: .98;
-  font-size: clamp(30px, 3.9vw, 56px);
-  text-shadow: 4px 4px 0 rgba(0, 0, 0, .5);
-}
-
-#library-view .hero { --mark: "ARCHIEF"; }
-#radio-view .radio-hero { --mark: "ON AIR"; }
-#watchroom-view .hero { --mark: "SCREEN"; }
-#people-view .hero { --mark: "CREW"; }
-#playlists-view .hero { --mark: "MIXTAPE"; }
-#map-view .hero { --mark: "SKY"; }
-#community-music-view .hero { --mark: "UPLOAD"; }
-#admin-view .hero { --mark: "CONTROL"; }
-
-/* The old glyph becomes an original spinning record */
-.hero-orb, .radio-disc {
-  flex: 0 0 auto;
-  position: relative;
-  width: 124px;
-  height: 124px;
-  font-size: 0 !important;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, var(--accent) 0 23px, var(--ink) 24px 26px, transparent 27px),
-    conic-gradient(from 20deg, transparent 0 8%, rgba(255, 255, 255, .22) 12%, transparent 17% 56%, rgba(255, 255, 255, .14) 61%, transparent 66%),
-    repeating-radial-gradient(circle, #0b0a10 0 2px, #252132 2.5px 4px);
-  box-shadow: 10px 10px 0 rgba(0, 0, 0, .38);
-  animation: ha-spin 14s linear infinite;
-}
-.hero-orb::after, .radio-disc::after {
-  content: "";
-  position: absolute;
-  top: calc(50% - 22px);
-  left: calc(50% - 2px);
-  width: 4px;
-  height: 8px;
-  background: var(--paper);
-}
-body.ha-radio-on .radio-disc { animation-duration: 2.6s; }
-body.ha-radio-on .radio-disc { box-shadow: 0 0 0 6px rgba(255, 255, 255, .12), 0 0 0 13px rgba(255, 255, 255, .06), 10px 10px 0 rgba(0, 0, 0, .38); }
-
-.live-pill {
-  border: 0;
-  border-radius: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--f-cond);
-  font-style: italic;
-  font-weight: 800;
-  font-size: 13px;
-  clip-path: var(--shape-slab);
-  padding-left: 18px;
-  padding-right: 20px;
-}
-
-/* 6. Panels and cards ------------------------------------------------------ */
-.panel, .playlist-card, .aircraft-map-panel {
-  position: relative;
-  border: 0;
-  border-radius: 0;
-  background: linear-gradient(160deg, rgba(34, 30, 48, .92), rgba(17, 15, 24, .94) 55%);
-  box-shadow: inset 0 0 0 1px var(--line), inset 0 3px 0 0 var(--ink-4);
-}
-.panel { clip-path: var(--shape-cut); }
-.panel::after, .playlist-card::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 56px;
-  height: 3px;
-  background: var(--accent);
-  transition: width .5s var(--ease-snap);
-}
-.panel:hover::after, .playlist-card:hover::after { width: 132px; }
-.playlist-card { transition: transform var(--t-mid) var(--ease-snap), box-shadow var(--t-mid) var(--ease-snap); }
-.playlist-card:hover { transform: translate(-3px, -3px); box-shadow: inset 0 0 0 1px var(--line), var(--shadow-hard); }
-.playlist-card h3 { text-transform: uppercase; }
-
-.empty-state {
-  border-radius: 0;
-  font-family: var(--f-cond);
-  font-style: italic;
-  font-size: 16px;
-  letter-spacing: .03em;
-}
-
-/* 7. Music library --------------------------------------------------------- */
-.song-row {
-  --sweep: linear-gradient(100deg, var(--accent-deep) 0 49%, var(--accent) 49% 50%, transparent 50%);
-  position: relative;
-  border: 0;
-  border-radius: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, .06);
-  background: var(--sweep) 100% 0 / 220% 100% no-repeat;
-  transition: background-position .42s var(--ease-snap), transform var(--t-mid) var(--ease-snap);
-}
-.song-row:hover { background: var(--sweep) 4% 0 / 220% 100% no-repeat; border-color: transparent; transform: translateX(6px); }
-.song-row .song-number {
-  font-family: var(--f-display);
-  font-style: italic;
-  font-size: 21px;
-  color: transparent;
-  -webkit-text-stroke: 1px var(--muted);
-}
-.song-row:hover .song-number { -webkit-text-stroke-color: #fff; color: #fff; }
-.song-row:hover .song-path { color: rgba(255, 255, 255, .85); }
-.song-title { font-weight: 700; }
-
-.song-row.song-playing {
-  background: var(--paper);
-  color: var(--ink);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
-  box-shadow: inset 7px 0 0 var(--accent);
-}
-.song-row.song-playing .song-number { color: var(--accent-deep); -webkit-text-stroke: 0; }
-.song-row.song-playing .song-title { color: var(--ink); }
-.song-row.song-playing .song-path { color: #57526a; }
-
-.song-play {
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: 0;
-  background: var(--ink-4);
-  color: #fff;
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-  box-shadow: none;
-  transition: background var(--t-fast), transform var(--t-mid) var(--ease-snap);
-}
-.song-row:hover .song-play { background: #fff; color: var(--ink); transform: rotate(0) scale(1.14); }
-.song-row.song-playing .song-play { background: var(--accent); color: #fff; }
-
-/* 8. Personal player ------------------------------------------------------- */
-.personal-player {
-  border: 0;
-  border-radius: 0;
-  background: linear-gradient(100deg, rgba(25, 44, 66, .97), rgba(14, 12, 21, .97) 34%);
-  box-shadow: inset 0 2px 0 var(--pulse), 0 -14px 36px rgba(0, 0, 0, .55);
-  backdrop-filter: blur(14px);
-}
-.personal-art { border-radius: 0; background: linear-gradient(135deg, var(--pulse-deep), var(--ink-3)); transition: transform var(--t-mid) var(--ease-snap), box-shadow var(--t-mid); }
-.personal-art img { border-radius: 0; }
-.personal-art.is-playing { animation: none; transform: rotate(-4deg); box-shadow: 4px 4px 0 var(--pulse); }
-.equalizer i { background: var(--pulse); border-radius: 0; }
-.personal-meta strong { font-family: var(--f-cond); font-style: italic; font-weight: 800; font-size: 17px; letter-spacing: .02em; }
-.personal-meta small { color: var(--pulse); }
-
-.personal-main-controls .personal-play {
-  background: var(--pulse);
-  color: var(--ink);
-  border-radius: 0;
-  width: 46px;
-  clip-path: var(--shape-slab);
-  box-shadow: none;
-  transition: background var(--t-fast), transform var(--t-mid) var(--ease-snap);
-}
-.personal-main-controls .personal-play:hover { background: #fff; transform: scale(1.08); }
-.personal-main-controls button:not(.personal-play) { transition: transform var(--t-mid) var(--ease-snap), color var(--t-fast); }
-#personal-prev:hover { transform: translateX(-3px); color: var(--pulse); }
-#personal-next:hover { transform: translateX(3px); color: var(--pulse); }
-.personal-player-toggle, .personal-player-hide { border-radius: 0; background: var(--ink-4); }
 
 /* 9. Radio ----------------------------------------------------------------- */
 #radio-cover {
@@ -604,56 +400,6 @@ body.ha-radio-on #radio-progress { animation: ha-stripes .8s linear infinite; }
 /* Night-time map: recolour the light OpenStreetMap tiles, markers untouched */
 #aircraft-map .leaflet-tile-pane { filter: invert(1) hue-rotate(195deg) saturate(.55) brightness(.92) contrast(.92); }
 
-/* 11. Chat ----------------------------------------------------------------- */
-.chat-panel { background: rgba(14, 12, 20, .97); border-left: 1px solid var(--line); }
-.chat-header {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-bottom: 2px solid var(--accent);
-}
-.chat-header::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--halftone) 0 0 / 8px 8px, var(--accent-deep);
-  clip-path: polygon(58% 0, 100% 0, 100% 100%, 42% 100%);
-}
-.chat-header h2 { font-size: 30px; text-transform: uppercase; font-style: italic; }
-.chat-close-button { border-radius: 0; }
-
-.chat-message { animation: ha-msg-in .38s var(--ease-snap) backwards; }
-.chat-message .message-body {
-  border-radius: 0;
-  border: 0;
-  background: var(--ink-3);
-  padding: 9px 12px 11px;
-  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 14px);
-}
-.chat-message.is-own .message-body { background: #35131f; box-shadow: inset -3px 0 0 var(--accent); }
-.chat-message .avatar { border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--accent); transition: transform var(--t-mid) var(--ease-snap); }
-.chat-message .clickable-avatar:hover { transform: scale(1.14); }
-.chat-profile-link, .gem-name { font-family: var(--f-cond); font-style: italic; font-weight: 800; font-size: 15px; letter-spacing: .02em; }
-.gem-name { color: var(--pulse); }
-.message-action { border-radius: 0; }
-.message-image { border-radius: 0; }
-.message-reply-preview { border-radius: 0; }
-.chat-mention-picker { border-radius: 0; border-top: 3px solid var(--accent); animation: ha-rise .24s var(--ease-snap); }
-.chat-replying:not(.hidden) { border-radius: 0; animation: ha-rise .24s var(--ease-snap); }
-.upload-button, .chat-gif-open { border-radius: 0; }
-#chat-jump-latest, #chat-jump-latest:hover {
-  border-radius: 0 !important;
-  border: 0 !important;
-  background: var(--paper) !important;
-  color: var(--ink) !important;
-  font-family: var(--f-cond);
-  font-style: italic;
-  font-weight: 800;
-  text-transform: uppercase;
-  clip-path: var(--shape-slab);
-}
-
 /* 12. Community and admin -------------------------------------------------- */
 .person-card, .friend-row, .admin-user-row, .community-music-row {
   border-radius: 0;
@@ -721,49 +467,6 @@ body.ha-radio-on #radio-progress { animation: ha-stripes .8s linear infinite; }
   transition: opacity var(--t-mid), transform var(--t-mid) var(--ease-snap);
 }
 
-/* 14. Entry screens -------------------------------------------------------- */
-.auth-screen, .capacity-screen {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  background: var(--ink);
-}
-.auth-screen::before, .capacity-screen::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--halftone) 0 0 / 11px 11px, linear-gradient(135deg, var(--accent-deep), var(--accent));
-  clip-path: polygon(0 0, 46% 0, 24% 100%, 0 100%);
-  animation: ha-slab-in .8s var(--ease-snap) backwards;
-}
-.auth-screen::after, .capacity-screen::after {
-  content: "HET ARCHIEF";
-  position: absolute;
-  right: -2vw;
-  bottom: -.14em;
-  z-index: -1;
-  font-family: var(--f-display);
-  font-size: 15vw;
-  line-height: 1;
-  white-space: nowrap;
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgba(255, 255, 255, .11);
-  transform: rotate(-6deg);
-  transform-origin: right bottom;
-  pointer-events: none;
-}
-.auth-card, .capacity-card {
-  border: 0;
-  border-radius: 0;
-  background: var(--ink-2);
-  box-shadow: inset 0 0 0 1px var(--line), 18px 18px 0 rgba(0, 0, 0, .55);
-  animation: ha-modal-in .65s var(--ease-snap) .1s backwards;
-}
-.auth-card h1, .capacity-card h1 { font-size: clamp(36px, 6vw, 50px); text-transform: uppercase; line-height: .95; }
-.auth-actions button { min-height: 44px; }
-.brand-mark { transform: rotate(-6deg); width: max-content; }
-
 /* 15. Motion --------------------------------------------------------------- */
 /* Section entrance: staggered hero typography, then content */
 .view:not(.hidden) .hero > div:first-child > *,
@@ -826,7 +529,7 @@ body.ha-radio-on #radio-progress { animation: ha-stripes .8s linear infinite; }
 .ha-burst i:nth-child(even)::after { background: var(--ink); }
 
 @keyframes ha-spin { to { transform: rotate(360deg); } }
-@keyframes ha-ping { 0% { box-shadow: 0 0 0 0 rgba(255, 42, 77, .65); } 70%, 100% { box-shadow: 0 0 0 9px rgba(255, 42, 77, 0); } }
+@keyframes ha-ping { 0% { box-shadow: 0 0 0 0 rgba(229, 0, 15, .65); } 70%, 100% { box-shadow: 0 0 0 9px rgba(229, 0, 15, 0); } }
 @keyframes ha-stripes { to { background-position: 22px 0; } }
 @keyframes ha-fade { from { opacity: 0; } }
 @keyframes ha-rise { from { opacity: 0; translate: 0 18px; } }
@@ -866,18 +569,8 @@ body.ha-radio-on #radio-progress { animation: ha-stripes .8s linear infinite; }
 }
 
 /* 16. Small screens -------------------------------------------------------- */
-@media (max-width: 900px) {
-  .hero-orb, .radio-disc { width: 82px; height: 82px; }
-  .hero-orb { background-size: 66%; }
-}
 @media (max-width: 650px) {
-  .hero h1, .radio-hero h1 { font-size: 27px; overflow-wrap: anywhere; }
-  .hero::before, .radio-hero::before { clip-path: polygon(82% 0, 100% 0, 100% 100%, 64% 100%); }
-  .hero-orb, .radio-disc { display: none; }
   .sidebar nav { scrollbar-width: none !important; }
-  .sidebar .nav-link::before { clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
-  .auth-screen::before, .capacity-screen::before { clip-path: polygon(0 0, 100% 0, 100% 12%, 0 26%); }
-  .modal .modal-card { box-shadow: inset 0 5px 0 var(--accent); }
 }
 
 /* 17. Reduced motion ------------------------------------------------------- */
@@ -893,29 +586,29 @@ body.ha-radio-on #radio-progress { animation: ha-stripes .8s linear infinite; }
 }
 
 /* 18. Icon family ---------------------------------------------------------- */
-[data-ico="vernieuwen"] { --ico: url("../assets/icons/vernieuwen.svg?v=nachtzender-3"); }
-[data-ico="volledig-scherm"] { --ico: url("../assets/icons/volledig-scherm.svg?v=nachtzender-3"); }
-[data-ico="next"] { --ico: url("../assets/icons/next.svg?v=nachtzender-3"); }
-[data-ico="plus"] { --ico: url("../assets/icons/plus.svg?v=nachtzender-3"); }
-[data-ico="play"] { --ico: url("../assets/icons/play.svg?v=nachtzender-3"); }
-[data-ico="uploaden"] { --ico: url("../assets/icons/uploaden.svg?v=nachtzender-3"); }
-[data-ico="bewerken"] { --ico: url("../assets/icons/bewerken.svg?v=nachtzender-3"); }
-[data-ico="afbeelding"] { --ico: url("../assets/icons/afbeelding.svg?v=nachtzender-3"); }
-[data-ico="sluiten"] { --ico: url("../assets/icons/sluiten.svg?v=nachtzender-3"); }
-[data-ico="album"] { --ico: url("../assets/icons/album.svg?v=nachtzender-3"); }
-[data-ico="watch-room"] { --ico: url("../assets/icons/watch-room.svg?v=nachtzender-3"); }
-[data-ico="admin"] { --ico: url("../assets/icons/admin.svg?v=nachtzender-3"); }
-[data-ico="community"] { --ico: url("../assets/icons/community.svg?v=nachtzender-3"); }
-[data-ico="gezamenlijke-radio"] { --ico: url("../assets/icons/gezamenlijke-radio.svg?v=nachtzender-3"); }
-[data-ico="zoeken"] { --ico: url("../assets/icons/zoeken.svg?v=nachtzender-3"); }
-[data-ico="shuffle"] { --ico: url("../assets/icons/shuffle.svg?v=nachtzender-3"); }
-[data-ico="succes"] { --ico: url("../assets/icons/succes.svg?v=nachtzender-3"); }
-[data-ico="reactie"] { --ico: url("../assets/icons/reactie.svg?v=nachtzender-3"); }
-[data-ico="verwijderen"] { --ico: url("../assets/icons/verwijderen.svg?v=nachtzender-3"); }
-[data-ico="pijltje-omhoog"] { --ico: url("../assets/icons/pijltje-omhoog.svg?v=nachtzender-3"); }
-[data-ico="pijltje-omlaag"] { --ico: url("../assets/icons/pijltje-omlaag.svg?v=nachtzender-3"); }
-[data-ico="uitloggen"] { --ico: url("../assets/icons/uitloggen.svg?v=nachtzender-3"); }
-[data-ico="muziekbibliotheek"] { --ico: url("../assets/icons/muziekbibliotheek.svg?v=nachtzender-3"); }
+[data-ico="vernieuwen"] { --ico: url("../assets/icons/vernieuwen.svg?v=editie-1"); }
+[data-ico="volledig-scherm"] { --ico: url("../assets/icons/volledig-scherm.svg?v=editie-1"); }
+[data-ico="next"] { --ico: url("../assets/icons/next.svg?v=editie-1"); }
+[data-ico="plus"] { --ico: url("../assets/icons/plus.svg?v=editie-1"); }
+[data-ico="play"] { --ico: url("../assets/icons/play.svg?v=editie-1"); }
+[data-ico="uploaden"] { --ico: url("../assets/icons/uploaden.svg?v=editie-1"); }
+[data-ico="bewerken"] { --ico: url("../assets/icons/bewerken.svg?v=editie-1"); }
+[data-ico="afbeelding"] { --ico: url("../assets/icons/afbeelding.svg?v=editie-1"); }
+[data-ico="sluiten"] { --ico: url("../assets/icons/sluiten.svg?v=editie-1"); }
+[data-ico="album"] { --ico: url("../assets/icons/album.svg?v=editie-1"); }
+[data-ico="watch-room"] { --ico: url("../assets/icons/watch-room.svg?v=editie-1"); }
+[data-ico="admin"] { --ico: url("../assets/icons/admin.svg?v=editie-1"); }
+[data-ico="community"] { --ico: url("../assets/icons/community.svg?v=editie-1"); }
+[data-ico="gezamenlijke-radio"] { --ico: url("../assets/icons/gezamenlijke-radio.svg?v=editie-1"); }
+[data-ico="zoeken"] { --ico: url("../assets/icons/zoeken.svg?v=editie-1"); }
+[data-ico="shuffle"] { --ico: url("../assets/icons/shuffle.svg?v=editie-1"); }
+[data-ico="succes"] { --ico: url("../assets/icons/succes.svg?v=editie-1"); }
+[data-ico="reactie"] { --ico: url("../assets/icons/reactie.svg?v=editie-1"); }
+[data-ico="verwijderen"] { --ico: url("../assets/icons/verwijderen.svg?v=editie-1"); }
+[data-ico="pijltje-omhoog"] { --ico: url("../assets/icons/pijltje-omhoog.svg?v=editie-1"); }
+[data-ico="pijltje-omlaag"] { --ico: url("../assets/icons/pijltje-omlaag.svg?v=editie-1"); }
+[data-ico="uitloggen"] { --ico: url("../assets/icons/uitloggen.svg?v=editie-1"); }
+[data-ico="muziekbibliotheek"] { --ico: url("../assets/icons/muziekbibliotheek.svg?v=editie-1"); }
 [data-ico]::before,
 .message-action::before,
 .modal-close::before, .chat-close-button::before, #chat-reply-cancel::before {
@@ -941,37 +634,16 @@ body.ha-radio-on #radio-progress { animation: ha-stripes .8s linear infinite; }
 }
 .message-action, .modal-close, .chat-close-button, #chat-reply-cancel, .personal-player-toggle { font-size: 0 !important; }
 .message-action::before, .modal-close::before, .chat-close-button::before, #chat-reply-cancel::before { width: 14px; height: 14px; margin: 0; }
-.message-action { --ico: url("../assets/icons/reactie.svg?v=nachtzender-3"); }
-.message-action.message-delete { --ico: url("../assets/icons/verwijderen.svg?v=nachtzender-3"); }
-.modal-close, .chat-close-button, #chat-reply-cancel { --ico: url("../assets/icons/sluiten.svg?v=nachtzender-3"); }
+.message-action { --ico: url("../assets/icons/reactie.svg?v=editie-1"); }
+.message-action.message-delete { --ico: url("../assets/icons/verwijderen.svg?v=editie-1"); }
+.modal-close, .chat-close-button, #chat-reply-cancel { --ico: url("../assets/icons/sluiten.svg?v=editie-1"); }
 .personal-player-toggle::before {
   content: ""; width: 16px; height: 16px; background: currentColor;
-  --ico: url("../assets/icons/pijltje-omhoog.svg?v=nachtzender-3");
+  --ico: url("../assets/icons/pijltje-omhoog.svg?v=editie-1");
   -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
 }
-.personal-player-toggle[aria-expanded="true"]::before { --ico: url("../assets/icons/pijltje-omlaag.svg?v=nachtzender-3"); }
+.personal-player-toggle[aria-expanded="true"]::before { --ico: url("../assets/icons/pijltje-omlaag.svg?v=editie-1"); }
 .notification-bell { stroke: none !important; fill: currentColor !important; }
 .brand-logo { width: 190px !important; }
 @media (max-width: 900px) { .brand-logo { width: 142px !important; } }
 
-/* 19. Section accents ------------------------------------------------------- */
-/* Round avatars sit in an angular red "calling card" so profiles keep the cut look. */
-.public-profile-avatar-wrap { isolation: isolate; }
-.public-profile-avatar-wrap::before {
-  content: ""; position: absolute; inset: -12px -22px; z-index: -1; background: var(--accent);
-  clip-path: polygon(16% 8%, 100% 0, 84% 92%, 0 100%); rotate: -4deg;
-}
-.modal:not(.hidden) .public-profile-avatar-wrap::before { animation: m-stamp var(--t-graphic) var(--ease-punch) .2s backwards; }
-/* Each playlist is a numbered tape */
-#playlists-view { counter-reset: tape; }
-.playlist-card { counter-increment: tape; overflow: hidden; }
-.playlist-card::before {
-  content: counter(tape, decimal-leading-zero); position: absolute; right: 6px; top: 4px; z-index: 0;
-  font: italic 800 34px/1 var(--f-italic, sans-serif); color: transparent; -webkit-text-stroke: 1px rgba(255, 42, 77, .5); pointer-events: none;
-}
-.playlist-card { position: relative; }
-/* Chat header and notification list get the slanted label treatment */
-.chat-header .eyebrow { rotate: -2deg; }
-.notification-item.unread { box-shadow: inset 5px 0 0 var(--accent); }
-.social-panels :is(h2, h3) { font-size: clamp(15px, 1.5vw, 22px); overflow-wrap: anywhere; min-width: 0; }
-.social-panels > * { min-width: 0; }

@@ -142,7 +142,42 @@
   "Volgend nummer starten mislukt:": "Failed to start next track:",
   "Automatisch volgend radionummer:": "Automatic next radio track:"
 });
-  const ignored = '#song-list,.song-title,.song-path,#radio-track-name,#radio-track-sub,#radio-next-name,.track-meta,.personal-player,.community-music-row,#playlist-track-list,#playlist-detail-name,.shuffle-next strong,.now-track,.radio-queue-list,.chat-message,#side-name,#top-name,.person-card,.public-profile-card,.notification-item,.playlist-card,.playlist-grid';
+Object.assign(translations, {
+  "Ontvolgen": "Unfollow",
+  "Nieuwe naam voor je playlist:": "New name for your playlist:",
+  "Dit bericht definitief verwijderen?": "Delete this message for good?",
+  "Reden voor de chatmute (optioneel):": "Reason for the chat mute (optional):",
+  "Lid sinds: Onbekend": "Member since: unknown",
+  "Verzoek verstuurd": "Request sent",
+  "Vriend verwijderen": "Remove friend",
+  "Gezamenlijke Radio": "Shared Radio",
+  "GEZAMENLIJKE RADIO": "SHARED RADIO",
+  "KAART": "MAP",
+  "COMMUNITY MUZIEK": "COMMUNITY MUSIC",
+  "Speler sluiten": "Close player",
+  "Speler openen": "Open player",
+  "Profiel- en accountinstellingen": "Profile and account settings",
+  "Jouw volume": "Your volume",
+  "⤨ Nieuwe shufflelijst": "⤨ New shuffle list",
+  "Nog geen nummers toegevoegd.": "No tracks added yet.",
+  "Ontdek wie er lid is en zie direct wie online of offline is.": "See who is a member and who is online right now.",
+  "Alle leden": "All members",
+  "Leden": "Members",
+  "Je hebt nog geen vrienden toegevoegd.": "You have not added any friends yet.",
+  "Geen openstaande verzoeken.": "No open requests.",
+  "Muziek in bulk uploaden": "Upload music in bulk",
+  "Selecteer meerdere MP3-, WEBM- of MP4-bestanden tegelijk. Ze worden één voor één veilig toegevoegd aan de gezamenlijke muziekbibliotheek.": "Select several MP3, WEBM or MP4 files at once. They are added safely to the shared music library one by one.",
+  "Muziekbestanden": "Music files",
+  "Meerdere bestanden tegelijk · maximaal 10 MB per bestand. Bestanden worden na elkaar verwerkt.": "Several files at once · 10 MB per file at most. Files are processed one after another.",
+  "Profiel bewerken": "Edit profile",
+  "Tags + gradients opslaan": "Save tags + gradients",
+  "Admin verwijderen": "Remove admin",
+  "Admin maken": "Make admin",
+  "Verwijderen": "Delete",
+  "Annuleren": "Cancel",
+  "Ja, doorgaan": "Yes, continue"
+});
+  const ignored = '#song-list,.song-title,.song-path,#radio-track-name,#radio-track-sub,#radio-next-name,.track-meta,.personal-player,.community-music-row,#playlist-track-list,#playlist-detail-name,.shuffle-next strong,.now-track,.radio-queue-list,.chat-message,#side-name,#top-name,.person-card,#public-profile-name,#public-profile-tags,#public-profile-bio,#public-follow-list,.notification-item,.playlist-card,.playlist-grid';
   const original = new WeakMap(), rendered = new WeakMap();
   const storageKey = 'archive-language-v3';
   let lang = localStorage.getItem(storageKey) === 'en' ? 'en' : 'nl';

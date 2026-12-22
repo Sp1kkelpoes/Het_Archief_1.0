@@ -143,7 +143,7 @@ async function toggleVisibility(playlist) {
 }
 
 async function renamePlaylist(playlist) {
-  const name = window.prompt("Nieuwe naam voor je playlist:", playlist.name);
+  const name = await window.ArchiveDialog.ask("Nieuwe naam voor je playlist:", { value: playlist.name, max: 60, yes: "Opslaan" });
   if (name === null) return;
   const clean = name.trim();
   if (!clean || clean.length > 60) return status("De naam moet 1 tot 60 tekens bevatten.");
@@ -158,7 +158,7 @@ async function renamePlaylist(playlist) {
 }
 
 async function deletePlaylist(playlist) {
-  if (!window.confirm(`Playlist "${playlist.name}" verwijderen?`)) return;
+  if (!await window.ArchiveDialog.ask(`Playlist "${playlist.name}" verwijderen?`, { yes: "Verwijderen" })) return;
 
   const { error } = await app.supabase
     .from("playlists")

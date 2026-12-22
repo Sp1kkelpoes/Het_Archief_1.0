@@ -5,7 +5,7 @@
 .playlist-visibility input{accent-color:var(--accent)}
 .playlist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:13px;margin-bottom:28px}
 .playlist-card{min-width:0;background:linear-gradient(145deg,#181725,#111018);border:1px solid #2c2a40;border-radius:12px;padding:17px}
-.playlist-card h3{font:700 16px 'Space Grotesk';overflow-wrap:anywhere;margin:0 0 8px}
+.playlist-card h3{font:700 16px 'Anton';overflow-wrap:anywhere;margin:0 0 8px}
 .playlist-card-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
 .playlist-card-actions button{font-size:10px;padding:8px 10px}
 .playlist-danger,.playlist-remove{background:#3a2020;color:#ffb6b6;border:1px solid #593131;border-radius:8px;padding:8px 10px;font-size:11px}

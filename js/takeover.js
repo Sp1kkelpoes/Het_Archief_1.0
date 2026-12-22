@@ -63,7 +63,7 @@
   const ART = { mask: "assets/brand/mask.svg", stamp: "assets/brand/stamp.svg", radio: "assets/brand/radio.svg", mark: "assets/brand/mark-dark.svg" };
   const art = name => {
     const image = el("img", `tk-art tk-art-${name}`);
-    image.src = `./${ART[name] || ART.mark}?v=nachtzender-3`;
+    image.src = `./${ART[name] || ART.mark}?v=editie-1`;
     image.alt = "";
     return image;
   };
