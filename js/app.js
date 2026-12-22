@@ -45,7 +45,7 @@ const gemAvatar = "data:image/svg+xml," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><defs><linearGradient id="g"><stop stop-color="#4285f4"/><stop offset="1" stop-color="#9b59b6"/></linearGradient></defs><rect width="80" height="80" rx="40" fill="#172333"/><circle cx="40" cy="40" r="31" fill="url(#g)"/><text x="40" y="52" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="35" fill="white">G</text></svg>`
 );
 const fallbackAvatar = "data:image/svg+xml," + encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" rx="40" fill="#26382b"/><text x="40" y="52" text-anchor="middle" font-size="38" fill="#1ed760">☺</text></svg>`
+  `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" rx="40" fill="#2a2639"/><text x="40" y="52" text-anchor="middle" font-size="38" fill="#ff2a4d">☺</text></svg>`
 );
 
 const toast = msg => {

@@ -1,6 +1,6 @@
 .map-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .map-status{display:flex;align-items:center;gap:8px;color:var(--muted,#a0a0a0);font-size:13px}
-.aircraft-map-panel{background:#101812;border:1px solid #2a4030;border-radius:14px;overflow:hidden}
+.aircraft-map-panel{background:#111018;border:1px solid #2c2a40;border-radius:14px;overflow:hidden}
 #aircraft-map{width:100%;height:min(68vh,720px);min-height:420px;background:#dce5e8;z-index:1}
 .aircraft-map-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 15px;color:var(--muted,#a0a0a0);font-size:12px}
 .aircraft-map-footer a{color:inherit;text-decoration:underline}

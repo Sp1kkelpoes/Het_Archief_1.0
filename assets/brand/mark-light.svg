@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" role="img" aria-label="Het Archief Beeldmerk">
-  <rect x="4" y="6" width="40" height="36" rx="6" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
-  <path d="M4 13C4 9.68629 6.68629 7 10 7H19L23 11H38C41.3137 11 44 13.6863 44 17V18H4V13Z" fill="#16a34a" fill-opacity="0.22"/>
-  <rect x="12" y="25" width="3" height="9" rx="1.5" fill="#16a34a"/>
-  <rect x="18" y="20" width="3" height="14" rx="1.5" fill="#15803d"/>
-  <rect x="24" y="17" width="3" height="17" rx="1.5" fill="#16a34a"/>
-  <rect x="30" y="22" width="3" height="12" rx="1.5" fill="#15803d"/>
-  <rect x="36" y="26" width="3" height="8" rx="1.5" fill="#22c55e"/>
+  <rect x="4" y="6" width="40" height="36" rx="6" fill="#f0fdf4" stroke="#c1062c" stroke-width="2"/>
+  <path d="M4 13C4 9.68629 6.68629 7 10 7H19L23 11H38C41.3137 11 44 13.6863 44 17V18H4V13Z" fill="#e0103a" fill-opacity="0.22"/>
+  <rect x="12" y="25" width="3" height="9" rx="1.5" fill="#e0103a"/>
+  <rect x="18" y="20" width="3" height="14" rx="1.5" fill="#c1062c"/>
+  <rect x="24" y="17" width="3" height="17" rx="1.5" fill="#e0103a"/>
+  <rect x="30" y="22" width="3" height="12" rx="1.5" fill="#c1062c"/>
+  <rect x="36" y="26" width="3" height="8" rx="1.5" fill="#ff2a4d"/>
 </svg>

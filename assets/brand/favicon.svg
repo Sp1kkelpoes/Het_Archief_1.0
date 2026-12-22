@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
   <rect width="32" height="32" rx="7" fill="#0b120e"/>
-  <rect x="3" y="5" width="26" height="22" rx="4" stroke="#22c55e" stroke-width="1.75"/>
-  <path d="M3 9.5C3 7.567 4.567 6 6.5 6H13L15.5 8.5H25.5C27.433 8.5 29 10.067 29 12V12.5H3V9.5Z" fill="#15803d" fill-opacity="0.45"/>
-  <rect x="8.5" y="16.5" width="2" height="6" rx="1" fill="#4ade80"/>
-  <rect x="12.5" y="13.5" width="2" height="9" rx="1" fill="#22c55e"/>
-  <rect x="16.5" y="11.5" width="2" height="11" rx="1" fill="#4ade80"/>
-  <rect x="20.5" y="14.5" width="2" height="8" rx="1" fill="#22c55e"/>
+  <rect x="3" y="5" width="26" height="22" rx="4" stroke="#ff2a4d" stroke-width="1.75"/>
+  <path d="M3 9.5C3 7.567 4.567 6 6.5 6H13L15.5 8.5H25.5C27.433 8.5 29 10.067 29 12V12.5H3V9.5Z" fill="#c1062c" fill-opacity="0.45"/>
+  <rect x="8.5" y="16.5" width="2" height="6" rx="1" fill="#ff6079"/>
+  <rect x="12.5" y="13.5" width="2" height="9" rx="1" fill="#ff2a4d"/>
+  <rect x="16.5" y="11.5" width="2" height="11" rx="1" fill="#ff6079"/>
+  <rect x="20.5" y="14.5" width="2" height="8" rx="1" fill="#ff2a4d"/>
 </svg>
