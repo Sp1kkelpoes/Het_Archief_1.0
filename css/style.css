@@ -667,7 +667,6 @@ body{background:radial-gradient(ellipse at 48% -15%,#212032 0,transparent 42%),#
 .modal{overflow-y:auto;align-items:start;overscroll-behavior:contain}
 .modal-card{max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;width:min(560px,100%);margin:auto}
 #profile-modal .modal-card{width:min(620px,100%)}
-.admin-user-list{max-height:calc(100dvh - 230px);overflow-y:auto;overscroll-behavior:contain;padding-right:5px}
 .admin-user-row{min-width:0}
 .admin-profile-editor{max-height:none;min-width:0}
 .admin-tag-editor{grid-template-columns:minmax(0,1fr);min-width:0}
@@ -700,7 +699,8 @@ body{background:radial-gradient(ellipse at 48% -15%,#212032 0,transparent 42%),#
 .personal-player.is-collapsed .personal-volume{display:none}
 .personal-player.is-collapsed .personal-main-controls{justify-content:flex-end}
 .main{padding-bottom:115px}
-.admin-user-list{max-height:calc(100dvh - 230px);min-height:180px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding:0 6px 18px 0;touch-action:pan-y}
+/* The page itself scrolls; a second scroll area inside it traps the wheel. */
+.admin-user-list{min-width:0}
 .admin-user-row{align-items:flex-start}
 .admin-profile-editor{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .admin-profile-editor input,.admin-profile-editor textarea{max-width:100%}
@@ -723,7 +723,6 @@ body{background:radial-gradient(ellipse at 48% -15%,#212032 0,transparent 42%),#
   .personal-player.is-collapsed .personal-timeline{display:none}
   .personal-player.is-collapsed .personal-art{width:34px;height:34px}
   .main{padding-bottom:85px}
-  .admin-user-list{max-height:calc(100dvh - 205px);min-height:150px;padding-bottom:12px}
 }
 
 /* Player blijft binnen de hoofdcontent en schuift niet over de chatkolom heen */

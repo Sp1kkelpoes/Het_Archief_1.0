@@ -18,6 +18,18 @@ Alleen 1 tegen 1 tussen twee mensen met de standaardregels telt mee voor de rang
 
 Besturing: W/S, pijltjes, muis of vinger. Spatie, klikken of de knop zet de tegenslag klaar. Esc is pauze als je alleen speelt, en anders weggaan.
 
+## Herrie en afleiding
+
+- **Omroeper:** first blood, double kill tot en met godlike, denied, humiliation, match point en een stapel pesterige opmerkingen. `hype.js` telt de reeksen en kiest de zin.
+- **Cut-in:** bij punten en tegenslagen scheurt er een strook door het beeld met de profielfoto van de speler.
+- **Gerrit de duif:** stelt midden in een rally een vraag met twee gewone antwoorden en één deadpan. Kiezen met 1, 2 of 3, klikken of tikken; de bal wacht niet. Alle spelers krijgen dezelfde vraag op hetzelfde moment, omdat iedere browser die uit de stand van het spel afleidt. Het antwoord gaat via `party:<id>:live` naar de anderen en telt nergens voor mee. Nieuwe vragen: een regel erbij in `TALKS` in `talk.js`, in het Nederlands en Engels.
+- **Crits:** pixelkruisjes en een crit-geluid bij een tegenslag of harde klap.
+- **Muziek:** "Beneath the Mask" uit de bibliotheek van de site. De plek in het nummer volgt uit de serverklok, dus iedereen hoort hetzelfde moment. Zolang het spel open is, staan radio en eigen speler op stil; ze lopen wel door. Staat het nummer niet meer in de bibliotheek, dan is er geen spelmuziek.
+
+Geluid en muziek hebben elk een knop in het spel en staan standaard aan. Dat staat los van de interfacegeluiden.
+
+Alle geluiden zitten in één bestand, `assets/sounds/tegenslag.mp3`; de tabel boven in `noise.js` zegt waar elk stuk begint. De stem komt uit de spraaksynthese eSpeak NG en is daarna bewerkt. Toeter, trombone, klap, kras en duif zijn berekend. De crit en de houweel zijn aangeleverde Minecraft-geluiden (Mojang).
+
 ## Bestanden
 
 | Bestand | Taak |
@@ -27,6 +39,9 @@ Besturing: W/S, pijltjes, muis of vinger. Spatie, klikken of de knop zet de tege
 | `js/games/party.js` | Verbinding met een kamer: voorspellen, bijsturen, klok gelijkzetten. |
 | `js/games/room.js` | Het kamerscherm: plekken, bots en regels. Ook de namen en gezichten van spelers. |
 | `js/games/tegenslag.js` | Speelscherm: aftellen, pauze, wachtrij, intro, uitslag. |
+| `js/games/hype.js` | Welke kreet wanneer. Alleen tellen en kiezen. |
+| `js/games/talk.js` | Gerrit: vragen, antwoorden en het tekstvak. |
+| `js/games/noise.js` | Omroeper, effecten en spelmuziek. |
 | `js/games/games.js` | De pagina: ranglijsten, uitslagen, uitnodigingen, spelcijfers op profielen. |
 | `css/games.css` | Vormgeving van pagina en speelscherm. |
 | `supabase/games-tegenslag.sql` | Basis: records, ranglijst, wachtrij, codes. Kan veilig opnieuw worden uitgevoerd. |
@@ -74,6 +89,13 @@ Dat is één keer schrijven per slag van een mens, nooit per beeld. Valt Realtim
 - Verschil in de plaats van de prop tussen de schermen, op een veld van 1000 breed: met twee mensen doorgaans 4, met vier doorgaans 15 en in 95% van de tijd hoogstens 52.
 - Botsterkte (slagen per misser, normale plaat): makkelijk ruim 2, normaal 5, moeilijk 13, meester 30.
 - Eindeloos, Engels, breedtes 390, 640, 1280 en 1440.
+
+Geluid, cut-ins en Gerrit, op dezelfde opstelling:
+
+- Twee spelers met twee bots en een snel duel, beide tot en met de uitslag: dezelfde vraag op beide schermen, 4 ms na elkaar; antwoorden komen bij de ander aan; muziek 0,02 seconde uit elkaar.
+- Een antwoord aanklikken zet geen tegenslag klaar. De sitemuziek is stil in het spel en weer hoorbaar erna.
+- 69 van 69 controles op reeksen, geluidstabel en vragenlijst.
+- De klank zelf is alleen gemeten, niet door een mens beoordeeld.
 
 **Echte database**, in een transactie die daarna is teruggedraaid: kamer maken, meedoen met een code, van plek wisselen, starten met bots, weggaan en pauze werken. Een gast die wil starten, direct lezen, interne functies en een vreemde worden geweigerd.
 

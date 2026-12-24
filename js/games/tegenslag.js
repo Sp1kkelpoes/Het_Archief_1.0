@@ -1,13 +1,16 @@
 // TEGENSLAG: the full-screen stage. Runs the endless mode and the games in a room.
-// Music, radio and watchroom keep playing underneath; nothing here touches them.
-import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-3";
-import { createArena, createControls } from "./arena.js?v=editie-3";
-import { createParty } from "./party.js?v=editie-3";
-import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-3";
+// The players of the site keep running, but silently: the game has its own music.
+import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-4";
+import { createArena, createControls } from "./arena.js?v=editie-4";
+import { createParty } from "./party.js?v=editie-4";
+import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-4";
+import { noise } from "./noise.js?v=editie-4";
+import { createHype } from "./hype.js?v=editie-4";
+import { createTalk, chance, TALK_COUNT } from "./talk.js?v=editie-4";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;
-const sound = (name, options) => window.ArchiveSound?.play(name, options);
+const sound = noise.play;
 const number = value => Number(value || 0).toLocaleString(window.ArchiveI18n?.getLanguage() === "en" ? "en-GB" : "nl-NL");
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -23,6 +26,9 @@ let run = null, recorder = null, runId = null, seed = 0, paused = false, best = 
 let party = null, room = null, queueTimer = 0;
 let returnFocus = null;
 let onClosed = () => {};
+const hype = createHype();
+let talked = "", talkAt = 0; // when the pigeon last came by, and when it comes next
+const talk = createTalk({ stage, noise, portrait, onPick: (number, pick) => party?.tell(number, pick) });
 
 export const TWIST_NAMES = { clean: "Schone druk", narrow: "Smalle kolom", double: "Dubbele druk", fog: "Mist", draft: "Tocht" };
 
@@ -41,12 +47,17 @@ function open(next) {
   arena.clear();
   call.className = "gs-call";
   $("gs-turn").textContent = "";
+  noise.open();
+  hype.reset();
+  talk.reset();
+  quiet();
   return session;
 }
 function screen(name) {
   stage.dataset.screen = name;
   stage.querySelectorAll(".gs-screen").forEach(node => node.classList.toggle("hidden", node.dataset.for !== name));
   controls?.enable(name === "play");
+  if (name !== "play") talk.end();
   if (name !== "play") requestAnimationFrame(() => stage.querySelector(`.gs-screen[data-for="${name}"] [data-first]`)?.focus({ preventScroll: true }));
 }
 export async function close() {
@@ -59,6 +70,9 @@ export async function close() {
   controls?.destroy(); controls = null;
   stage.classList.add("hidden");
   stage.dataset.screen = "idle";
+  talk.end();
+  quiet();
+  noise.close();
   document.body.classList.remove("is-gaming");
   returnFocus?.focus?.({ preventScroll: true });
   if (old) await old.leave();
@@ -76,6 +90,43 @@ function say(...parts) {
   call.classList.add("is-on");
   $("gs-live").textContent = parts.join(" ");
 }
+
+/* The announcer ----------------------------------------------------------------- */
+// A torn strip with the face of whoever it is about, the shout, and the voice.
+const cut = $("gs-cut");
+let lines = [], shouting = 0;
+const endlessFace = ours => (ours ? who({ user: app().getUser().id, seat: 1 }) : { name: "Drukpers", face: "./assets/art/bot.svg" });
+const faceOf = number => { const place = lineup.find(item => item.seat === number); return place ? { ...who(place), ours: place.ours } : null; };
+function strip(text, looks, ours, small) {
+  // Long shouts take two lines, broken near the middle.
+  const middle = text.length / 2;
+  const at = text.length > 12 ? [...text.matchAll(/ /g)].map(match => match.index).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0] : undefined;
+  const parts = at ? [text.slice(0, at), text.slice(at + 1)] : [text];
+  $("ci-word").replaceChildren(...parts.map(part => el("span", "", part)));
+  $("ci-word").style.setProperty("--n", Math.max(5, ...parts.map(part => part.length)));
+  $("ci-name").textContent = looks.name;
+  $("ci-face").replaceChildren(portrait(looks));
+  cut.className = "gs-cut";
+  void cut.offsetWidth;
+  cut.classList.add("is-on");
+  cut.classList.toggle("is-foe", !ours);
+  cut.classList.toggle("is-small", !!small || mode === "endless");
+}
+function shoutNext() {
+  const line = lines.shift();
+  clearTimeout(shouting);
+  shouting = 0;
+  if (!line) return;
+  let length = line.clip ? noise.speak(line.clip) : .75;
+  if (line.effect) sound(line.effect, { volume: line.effect === "boom" ? .8 : .42 });
+  if (line.looks) { strip(line.text, line.looks, line.ours, line.small); $("gs-live").textContent = line.text; } else say(line.text);
+  length = Math.min(1.5, Math.max(.75, length * .72));
+  shouting = setTimeout(() => { cut.className = "gs-cut"; shoutNext(); }, length * 1000);
+}
+// What just happened is more important than what was still being said.
+function shout(...list) { lines = list.filter(Boolean); shoutNext(); }
+function quiet() { lines = []; clearTimeout(shouting); shouting = 0; cut.className = "gs-cut"; }
+
 async function countdown(id, until) {
   for (let left = 3; left > 0; left -= 1) {
     if (until) { const pause = until() - left * 700; if (pause > 0) await wait(pause); }
@@ -83,12 +134,14 @@ async function countdown(id, until) {
     $("gs-count").textContent = left;
     $("gs-count").classList.remove("is-on"); void $("gs-count").offsetWidth; $("gs-count").classList.add("is-on");
     sound("count");
+    if (left === 3) noise.speak("ready");
     if (!until) await wait(620);
   }
   if (until) { const pause = until(); if (pause > 0) await wait(pause); }
   if (id !== session) return false;
   $("gs-count").classList.remove("is-on");
   sound("go");
+  noise.speak("fight");
   return true;
 }
 function meter(charge, armed, need = CHARGE) {
@@ -107,6 +160,7 @@ function coach() {
   try { seen = Number(localStorage.getItem("ha-coach")) || 0; localStorage.setItem("ha-coach", seen + 1); } catch { /* private window */ }
   $("gs-coach").classList.toggle("hidden", seen >= 4);
 }
+const opinion = () => { const word = talk.verdict(); return word ? [["Gerrit vindt je", word]] : []; };
 function rows(list) {
   $("gs-rows").replaceChildren(...list.map(([label, value], i) => {
     const row = el("li");
@@ -121,6 +175,7 @@ export async function playEndless(record = 0) {
   const id = open("endless");
   best = record;
   paused = false;
+  talkAt = 9 + Math.random() * 8;
   $("gs-me-score").textContent = "0";
   $("gs-edition").textContent = "1";
   $("gs-twists").replaceChildren();
@@ -180,24 +235,50 @@ function tickEndless(time) {
   meter(g.charge, g.armed > 0);
   arena.draw(endlessView(), seconds);
   if (g.over) { endEndless(); return; }
+  if (g.step / RATE > talkAt && g.wait <= 0 && !talk.isBusy()) {
+    talkAt = g.step / RATE + 24 + Math.random() * 16;
+    talk.ask(Math.floor(Math.random() * TALK_COUNT), endlessFace(true));
+  }
   loop = requestAnimationFrame(tickEndless);
 }
 function react(event) {
   if (event.type === "hit" || event.type === "counter") {
     const power = Math.min(1, (event.speed - 520) / 720);
-    sound(event.type, { power });
+    const rally = run ? run.game.rally : event.rally;
     arena.burst(event.x, event.y, event.type === "counter" ? 2 : .4 + power, event.x < FIELD.w / 2 ? 1 : -1);
-    if (event.type === "counter") say("Tegenslag!");
-    else if (event.mine && run && run.game.rally > 0 && run.game.rally % 10 === 0) say("Rally van", run.game.rally);
+    sound("pick", { rate: .85 + power * .5, volume: .5 + power * .3 });
+    if (event.type === "counter") {
+      sound("crit");
+      sound("counter");
+      arena.crit(event.x, event.y, 16);
+      const looks = run ? { ...endlessFace(true), ours: true } : faceOf(event.seat);
+      if (looks) shout({ text: "Tegenslag!", looks, ours: looks.ours, small: true });
+    } else if (power > .62 && Math.random() < .4) { sound("crit", { volume: .5, rate: 1.1 }); arena.crit(event.x, event.y, 6); }
+    if (event.type === "hit" && rally > 0 && rally % 10 === 0 && !shouting) shout(hype.rally(rally) || { text: `Rally ${rally}` });
   } else if (event.type === "wall") sound("wall");
   else if (event.type === "arm") sound("charge");
   else if (event.type === "takeover") say("Een bot neemt het over");
-  else if (event.type === "miss") { sound("miss"); arena.burst(20, event.y ?? FIELD.h / 2, 2, 1); if (run) { lives(run.game.lives); say("Mis!"); } else say("Punt voor hen"); }
-  else if (event.type === "point") { sound("point"); arena.burst(FIELD.w - 20, event.y ?? FIELD.h / 2, 2, -1); say(event.hot ? "Doorgeslagen!" : "Raak!"); }
+  else if (event.type === "answer") { const looks = faceOf(event.seat); if (looks) talk.heard(event.talk, event.pick, looks); }
+  else if (event.type === "miss" || event.type === "point") {
+    const ours = event.type === "point";
+    sound(event.type);
+    arena.burst(ours ? FIELD.w - 20 : 20, event.y ?? FIELD.h / 2, 2, ours ? -1 : 1);
+    if (ours) arena.crit(FIELD.w - 60, event.y ?? FIELD.h / 2, 10);
+    if (run) lives(run.game.lives);
+    const line = ours ? hype.point(event.hot) : hype.miss();
+    // The last point belongs to the result.
+    if (event.over || (run && run.game.lives <= 0)) return;
+    const looks = run ? endlessFace(ours) : faceOf(event.seat) || { name: "", face: "./assets/icons/profiel.svg" };
+    const target = event.target - 1;
+    const extra = run ? !ours && run.game.lives === 1 && { text: "Last life!", clip: "life" }
+      : (event.own === target || event.other === target) && { text: "Match point!", clip: "match" };
+    shout({ ...line, looks, ours }, extra);
+  }
   else if (event.type === "edition") {
     put("gs-edition", event.number);
     $("gs-twists").replaceChildren(...event.twists.map(name => el("em", "", TWIST_NAMES[name])));
     say("Editie", event.number, ...event.twists.slice(0, 1).map(name => TWIST_NAMES[name]));
+    lines.push({ text: "Level up!", clip: "levelup" });
     sound("stamp");
   }
 }
@@ -208,6 +289,8 @@ async function endEndless() {
   const payload = { run: runId, steps: g.step, log: recorder.log };
   controls.enable(false);
   sound("miss");
+  quiet();
+  talk.end();
   stage.classList.add("is-frozen");
   await wait(reduced.matches ? 200 : 750);
   stage.classList.remove("is-frozen");
@@ -215,14 +298,15 @@ async function endEndless() {
   $("gs-title").textContent = record ? "Voorpagina!" : "Uitgedrukt";
   $("gs-final").textContent = number(g.score);
   $("gs-versus-result").classList.add("hidden");
-  rows([["Editie gehaald", g.edition], ["Langste rally", g.bestRally], ["Teruggeslagen", g.hits], ["Beste score", number(Math.max(best, g.score))]]);
+  rows([["Editie gehaald", g.edition], ["Langste rally", g.bestRally], ["Teruggeslagen", g.hits], ["Beste score", number(Math.max(best, g.score))], ...opinion()]);
   $("gs-record").classList.toggle("hidden", !record);
   $("gs-again").textContent = "Nog een keer";
   $("gs-again").disabled = false;
   $("gs-change").classList.add("hidden");
   $("gs-note").textContent = "";
   screen("result");
-  sound(record ? "win" : "stamp");
+  sound(record ? "horn" : "trombone", { volume: .42 });
+  noise.speak(record ? "record" : "gameover");
   if (runId) save(payload, record, id);
   else $("gs-note").textContent = "Oefenronde: deze score is niet opgeslagen.";
 }
@@ -324,6 +408,7 @@ let lineup = [];     // who played, also after somebody has left
 function enter(first, id) {
   clearTimeout(queueTimer);
   shown = "";
+  talked = "";
   lineup = [];
   const mine = createParty({
     supabase: app().supabase, me: app().getUser().id,
@@ -394,6 +479,8 @@ async function intro(view, id, fresh) {
   const start = fresh && view.points === 0;
   if (start && until() > 3400) {
     stage.classList.remove("is-won");
+    hype.reset();
+    talk.reset();
     screen("versus");
     sound("tear");
     setTimeout(() => { if (id === session && stage.dataset.screen === "versus") sound("stamp"); }, 900);
@@ -424,7 +511,21 @@ function tickParty(time) {
   meter(now.charge, view.armed, now.need);
   if (now.size === 2) paintTurn(view, now);
   arena.draw(view, seconds);
+  // Everybody works out the same moment and the same question from the state of the game.
+  const key = `${now.id}:${now.round}:${now.points}`;
+  if (now.rally >= 2 && talked !== key) {
+    talked = key;
+    if (chance(key) < .5 && !talk.isBusy()) pester(key, now);
+  }
   loop = requestAnimationFrame(tickParty);
+}
+function pester(key, now) {
+  const number = Math.floor(chance(`${key}:vraag`) * TALK_COUNT), id = session;
+  talk.ask(number, faceOf(now.seat) || endlessFace(true));
+  // Bots have opinions too.
+  for (const place of now.seats) if (place.bot) setTimeout(() => {
+    if (id === session) talk.heard(number, Math.floor(chance(`${key}:${place.seat}`) * 3), who(place));
+  }, 1600 + chance(`${key}:${place.seat}:t`) * 2600);
 }
 // Two against two: always say whose ball it is.
 function paintTurn(view, now) {
@@ -438,10 +539,14 @@ function paintTurn(view, now) {
 }
 async function finish(view, id) {
   controls?.enable(false);
-  // Freeze on the last ball first, then the result.
+  // Freeze on the last ball first, then the face of the winner, then the result.
   if (stage.dataset.screen === "play") {
     stage.classList.add("is-frozen");
-    await wait(reduced.matches ? 200 : 850);
+    talk.end();
+    const winner = view.seats.find(place => place.ours === view.won && (place.user || place.bot)) || lineup.find(place => place.ours === view.won);
+    const line = hype.end(view.won, view.foeScore === 0);
+    if (view.reason === "left") quiet(); else shout({ ...line, looks: who(winner), ours: view.won });
+    await wait(view.reason === "left" ? 400 : 1450);
     stage.classList.remove("is-frozen");
     if (id !== session || !party || party.view().status !== "done") return;
   }
@@ -450,7 +555,7 @@ async function finish(view, id) {
   $("gs-final").textContent = `${view.score}–${view.foeScore}`;
   $("gs-versus-result").classList.remove("hidden");
   $("gs-versus-result").textContent = side(false).map(place => who(place).name).join(" & ");
-  rows([["Langste rally", view.bestRally], ["Punten", view.points]]);
+  rows([["Langste rally", view.bestRally], ["Punten", view.points], ...opinion()]);
   $("gs-record").classList.add("hidden");
   $("gs-retry").classList.add("hidden");
   stage.classList.toggle("is-won", view.won);
@@ -471,11 +576,10 @@ $("gs-pause").addEventListener("click", () => {
   if (stage.dataset.screen === "play") askPause(); else if (mode === "party") leaveParty(); else close();
 });
 stage.querySelectorAll("[data-leave]").forEach(button => button.addEventListener("click", () => (mode === "party" ? leaveParty() : close())));
-$("gs-sound").addEventListener("click", () => {
-  window.ArchiveSound?.set(!window.ArchiveSound.isOn());
-  $("gs-sound").setAttribute("aria-pressed", String(!!window.ArchiveSound?.isOn()));
-});
-$("gs-sound").setAttribute("aria-pressed", String(!!window.ArchiveSound?.isOn()));
+const paintSwitches = () => { $("gs-sound").setAttribute("aria-pressed", String(noise.isOn())); $("gs-music").setAttribute("aria-pressed", String(noise.isMusicOn())); };
+$("gs-sound").addEventListener("click", () => { noise.setOn(!noise.isOn()); paintSwitches(); });
+$("gs-music").addEventListener("click", () => { noise.setMusic(!noise.isMusicOn()); paintSwitches(); });
+paintSwitches();
 const invite = () => `${location.origin}${location.pathname}?kamer=${$("gs-code").textContent}`;
 $("gs-share").addEventListener("click", async () => {
   const url = invite();

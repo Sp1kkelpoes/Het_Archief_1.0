@@ -7,23 +7,29 @@
   let on = read();
   let context = null;
   let out = null;
+  let soft = null;
+  let loud = null;
   let hiss = null;
   let last = 0;
 
-  function ready() {
-    if (!on || document.hidden) return null;
+  function ready(force) {
+    if (!(on || force) || document.hidden) return null;
     if (!context) {
       const Context = window.AudioContext || window.webkitAudioContext;
       if (!Context) return null;
       context = new Context();
-      out = context.createGain();
-      out.gain.value = .16;
-      out.connect(context.destination);
+      soft = context.createGain();
+      soft.gain.value = .16;
+      loud = context.createGain();
+      loud.gain.value = .3;
+      soft.connect(context.destination);
+      loud.connect(context.destination);
       hiss = context.createBuffer(1, context.sampleRate * .5, context.sampleRate);
       const data = hiss.getChannelData(0);
       for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
     }
     if (context.state === "suspended") context.resume().catch(() => {});
+    out = force ? loud : soft;
     return context;
   }
 
@@ -79,6 +85,7 @@
     win: () => [262, 330, 392, 523, 659].forEach((f, i) => strike(f, f, .22, .45, "square", i * .075))
   };
 
+  // force: the game has its own sound switch (js/games/noise.js).
   function play(name, options) {
     const sound = SOUNDS[name];
     if (!sound) return;
@@ -86,7 +93,7 @@
     const now = performance.now();
     if (name === "move" && now - last < 45) return;
     last = now;
-    try { if (ready()) sound(options); } catch (error) { console.warn("Interfacegeluid:", error); }
+    try { if (ready(options?.force)) sound(options); } catch (error) { console.warn("Interfacegeluid:", error); }
   }
 
   const button = document.getElementById("sound-toggle");

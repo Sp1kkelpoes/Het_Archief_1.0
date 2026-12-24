@@ -17,6 +17,7 @@ let personalIndex = -1, libraryInterval = null;
 let playlistQueue = null;
 let starting = false, seeking = false, advancingRadio = false;
 let admissionInterval = null, siteAdmissionGranted = false;
+let gameAudio = false;   // TEGENSLAG is open and plays its own music
 let radioMuted = false, radioNormalVolume = 0.8, watchroomActive = false;
 let radioServerOffsetMs = 0, radioSyncTimer = null, radioLoadSequence = 0;
 
@@ -34,10 +35,10 @@ function updateRadioVolume() {
   // Demp beide achtergrondspelers lokaal in de Watchroom. De streams blijven doorlopen.
   let ownsWatchroomAudio = false;
   try { ownsWatchroomAudio = watchroomActive && localStorage.getItem(AUDIO_OWNER_KEY) === audioTabId; } catch {}
-  const silenceRadio = ownsWatchroomAudio || radioMuted || !personalAudio.paused;
+  const silenceRadio = gameAudio || ownsWatchroomAudio || radioMuted || !personalAudio.paused;
   radioAudio.volume = radioNormalVolume;
   radioAudio.muted = silenceRadio;
-  personalAudio.muted = ownsWatchroomAudio;
+  personalAudio.muted = gameAudio || ownsWatchroomAudio;
   setPlaybackButton($("radio-play"), !silenceRadio && !radioAudio.paused);
 }
 
@@ -1860,7 +1861,9 @@ function renderAdminUsers(){
         if(currentView==="people")renderPeople();
         document.querySelectorAll(".chat-message").forEach(wrap=>{if(wrap.dataset.userId===p.id)refreshChatProfile(p.id);});
       });
-      tags.append(input,colors,save);card.append(tags);
+      tags.append(input,colors,save);
+      const fold=document.createElement("details"),summary=document.createElement("summary");fold.className="admin-tags";summary.textContent="Tags bewerken";
+      fold.append(summary,tags);card.append(fold);
     }
     if(p.role!=="owner"){
       const duration=document.createElement("select");duration.className="admin-mute-select";
@@ -1969,7 +1972,7 @@ function subscribe() {
     // De gedeelde radio blijft globaal realtime: ook zonder online luisteraars blijft de server leidend.
     .on("postgres_changes",{event:"*",schema:"public",table:"radio_state"},async()=>{await loadRadioState();})
     // Profielwijzigingen alleen voor de ingelogde gebruiker volgen; geen updates van alle profielen ontvangen.
-    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"profiles",filter:"id=eq."+user.id},payload=>{if(currentView==="people")loadPeople();if(currentView==="admin")loadAdminUsers();if(payload?.new?.id)refreshChatProfile(payload.new.id);})
+    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"profiles",filter:"id=eq."+user.id},payload=>{if(currentView==="people")loadPeople();if(currentView==="admin"&&!$("admin-user-list").contains(document.activeElement))loadAdminUsers();if(payload?.new?.id)refreshChatProfile(payload.new.id);})
     // Alleen vriendschapsverzoeken waarbij deze gebruiker afzender of ontvanger is.
     .on("postgres_changes",{event:"*",schema:"public",table:"friend_requests",filter:"sender_id=eq."+user.id},()=>{loadFriendData();})
     .on("postgres_changes",{event:"*",schema:"public",table:"friend_requests",filter:"receiver_id=eq."+user.id},()=>{loadFriendData();})
@@ -2054,6 +2057,9 @@ window.ArchiveApp = {
   audioOwnerKey: AUDIO_OWNER_KEY,
   getUser: () => user,
   getSongs: () => songs,
+  serverNow: () => Date.now() + radioServerOffsetMs,
+  // Silences the players of the site while a game is open; they keep running.
+  setGameAudio: active => { gameAudio = active; updateRadioVolume(); },
   playSongByPath: path => {
     const index = songs.findIndex(song => song.path === path);
     if (index < 0) return false;

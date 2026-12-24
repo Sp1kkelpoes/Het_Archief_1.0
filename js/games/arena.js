@@ -1,12 +1,16 @@
 // Draws the TEGENSLAG field and reads the controls. Knows nothing about rules or
 // scores: it gets positions in field units (1000 x 560) and always puts "me" on the
 // left, or at the bottom when the screen is taller than it is wide.
-import { FIELD } from "./tegenslag-engine.js?v=editie-3";
+import { FIELD } from "./tegenslag-engine.js?v=editie-4";
 
 const INK = "#050505";
 const RED = "#e5000f";
 const PAPER = "#f6f3ec";
 const GREY = "#8d8980";
+// A critical hit: little crosses of pixels, white and black like every spark on the site.
+const CROSS = ["X.....X", ".XX.XX.", ".XXXXX.", "..XXX..", ".XXXXX.", ".XX.XX.", "X.....X"]
+  .flatMap((row, y) => [...row].flatMap((cell, x) => (cell === "X" ? [[x - 3.5, y - 3.5]] : [])));
+
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // A wad of paper: uneven, but the same every time.
@@ -22,6 +26,7 @@ export function createArena(canvas) {
   let scale = 1, left = 0, top = 0, upright = false, ratio = 1;
   let trails = new WeakMap();
   let shards = [];
+  let crosses = [];
   let shake = 0;
   let turn = 0;
   let depths = new Map();
@@ -197,6 +202,18 @@ export function createArena(canvas) {
       ctx.fillStyle = shard.color;
       shape(ctx, [[shard.x + cos, shard.y + sin], [shard.x - sin * .5, shard.y + cos * .5], [shard.x - cos, shard.y - sin * .7]]); ctx.fill();
     }
+    crosses = crosses.filter(cross => (cross.life -= seconds) > 0);
+    for (const cross of crosses) {
+      cross.vx *= Math.exp(-seconds * 3); cross.vy = cross.vy * Math.exp(-seconds * 3) + 260 * seconds;
+      cross.x += cross.vx * seconds; cross.y += cross.vy * seconds;
+      // Whole pixels only, and it shrinks in steps: it should look like a game from 2009.
+      const size = Math.max(1, Math.round(cross.size * Math.min(1, cross.life * 3)));
+      const x = Math.round(cross.x), y = Math.round(cross.y);
+      ctx.fillStyle = cross.dark ? PAPER : INK;
+      for (const [cx, cy] of CROSS) ctx.fillRect(x + cx * size - 2, y + cy * size - 2, size + 4, size + 4);
+      ctx.fillStyle = cross.dark ? INK : "#fff";
+      for (const [cx, cy] of CROSS) ctx.fillRect(x + cx * size, y + cy * size, size, size);
+    }
   }
 
   // Splinters are white and black, like everywhere on the site.
@@ -211,6 +228,15 @@ export function createArena(canvas) {
     if (shards.length > 120) shards.splice(0, shards.length - 120);
   }
 
+  function crit(x, y, amount = 8) {
+    if (reduced.matches) return;
+    for (let i = 0; i < amount; i += 1) {
+      const angle = Math.random() * Math.PI * 2, speed = 120 + Math.random() * 460;
+      crosses.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 90, size: 3 + Math.floor(Math.random() * 2), life: .45 + Math.random() * .4, dark: i % 4 === 3 });
+    }
+    if (crosses.length > 60) crosses.splice(0, crosses.length - 60);
+  }
+
   const pointToField = event => {
     const box = canvas.getBoundingClientRect();
     const along = upright
@@ -223,9 +249,9 @@ export function createArena(canvas) {
   watch.observe(canvas);
   resize();
   return {
-    draw, burst, resize, pointToField,
+    draw, burst, crit, resize, pointToField,
     isUpright: () => upright,
-    clear() { trails = new WeakMap(); depths = new Map(); shards = []; shake = 0; },
+    clear() { trails = new WeakMap(); depths = new Map(); shards = []; crosses = []; shake = 0; },
     destroy() { watch.disconnect(); }
   };
 }

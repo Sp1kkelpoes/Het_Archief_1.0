@@ -558,6 +558,10 @@ body.ha-radio-on #radio-cover { transform: rotate(-6deg); animation: ed-bop-lg 1
 .admin-user-row { background: var(--ink) !important; border-left: 7px solid var(--paper) !important; --cut: 18px; }
 .admin-user-row:hover { border-left-color: var(--accent) !important; }
 .admin-user-row .secondary { transform: skewX(-6deg); }
+.admin-tags { flex: 1 0 100%; min-width: 0; }
+.admin-tags summary { width: max-content; padding: 4px 2px; color: var(--grey); font: 400 15px/1.2 var(--f-stamp); font-size-adjust: none; letter-spacing: .03em; cursor: pointer; }
+.admin-tags summary:is(:hover, :focus-visible), .admin-tags[open] summary { color: #fff; }
+.admin-tags summary:focus-visible { outline: 3px solid var(--pulse); outline-offset: 2px; }
 .community-music-row { background: var(--ink) !important; border: 0 !important; border-left: 7px solid var(--paper) !important; border-radius: 0; }
 .community-music-row:hover { border-left-color: var(--accent) !important; transform: translateX(5px); box-shadow: none; }
 .community-music-row .secondary { border-width: 1px !important; }

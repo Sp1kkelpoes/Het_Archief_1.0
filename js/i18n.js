@@ -4,6 +4,8 @@
     "Je zit nog in een spel. Terug naar binnen":"You are still in a game. Back inside",
     "Sla de prop voorbij de ander. Dat is alles.":"Knock the wad past the other side. That is all.",
     "Beweeg":"Move",
+    "Tags bewerken":"Edit tags",
+    "Spelgeluid":"Game sound","Spelmuziek":"Game music","Gerrit vindt je":"Gerrit thinks you are","beleefd":"polite","netjes":"decent","dood vanbinnen":"dead inside","onbeleefd":"rude",
     "of je muis":"or your mouse",
     "Mik":"Aim",
     "Raak met de rand voor een scherpe hoek.":"Hit with the edge for a sharp angle.",
@@ -333,7 +335,7 @@ Object.assign(translations, {
   "Annuleren": "Cancel",
   "Ja, doorgaan": "Yes, continue"
 });
-  const ignored = '#song-list,.song-title,.song-path,#radio-track-name,#radio-track-sub,#radio-next-name,.track-meta,.personal-player,.community-music-row,#playlist-track-list,#playlist-detail-name,.shuffle-next strong,.now-track,.radio-queue-list,.chat-message,#side-name,#top-name,.person-card,#public-profile-name,#public-profile-tags,#public-profile-bio,#public-follow-list,.notification-item,.playlist-card,.playlist-grid,.gs-player strong,.rm-who .is-name,.game-rooms strong,#gs-versus-result,#gs-code,.game-top,.game-history strong';
+  const ignored = '#song-list,.song-title,.song-path,#radio-track-name,#radio-track-sub,#radio-next-name,.track-meta,.personal-player,.community-music-row,#playlist-track-list,#playlist-detail-name,.shuffle-next strong,.now-track,.radio-queue-list,.chat-message,#side-name,#top-name,.person-card,#public-profile-name,#public-profile-tags,#public-profile-bio,#public-follow-list,.notification-item,.playlist-card,.playlist-grid,.gs-player strong,.ci-name,.rm-who .is-name,.game-rooms strong,#gs-versus-result,#gs-code,.game-top,.game-history strong';
   const original = new WeakMap(), rendered = new WeakMap();
   const storageKey = 'archive-language-v3';
   let lang = localStorage.getItem(storageKey) === 'en' ? 'en' : 'nl';

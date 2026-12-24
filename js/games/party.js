@@ -5,7 +5,7 @@
 //
 // Seats 1 and 2 are the left team, 3 and 4 the right team; one against one uses 1 and 3.
 // On screen your own team is always on the left.
-import { FIELD, PLATE_SPEED, MAX_SPEED, COUNTER_SPEED, reflect } from "./tegenslag-engine.js?v=editie-3";
+import { FIELD, PLATE_SPEED, MAX_SPEED, COUNTER_SPEED, reflect } from "./tegenslag-engine.js?v=editie-4";
 
 const LEFT = FIELD.plane + FIELD.r;
 const RIGHT = FIELD.w - LEFT;
@@ -30,6 +30,7 @@ export function createParty({ supabase, me, onState, onEvent, onGone }) {
   let channel = null, live = null, online = false;
   let beatTimer = 0, closed = false, sentTarget = null, sentAt = 0;
   const ballKey = {};
+  let hitters = [0, 0, 0];    // who touched the ball last, per team
 
   const clock = () => performance.now() + performance.timeOrigin;
   const now = () => clock() + (offset || 0);
@@ -74,7 +75,10 @@ export function createParty({ supabase, me, onState, onEvent, onGone }) {
     cur = leg;
     claimAt = 0;
   }
-  const hitBy = (leg, next) => onEvent({ type: next.hot ? "counter" : "hit", mine: leg.turn === seat, ours: teamOf(leg.turn) === teamOf(seat), x: flip(next.bx), y: next.by, speed: next.speed });
+  const hitBy = (leg, next) => {
+    hitters[teamOf(leg.turn)] = leg.turn;
+    onEvent({ type: next.hot ? "counter" : "hit", seat: leg.turn, rally: next.rally, mine: leg.turn === seat, ours: teamOf(leg.turn) === teamOf(seat), x: flip(next.bx), y: next.by, speed: next.speed });
+  };
 
   function apply(next) {
     if (closed || !next) return;
@@ -89,7 +93,7 @@ export function createParty({ supabase, me, onState, onEvent, onGone }) {
     const points = `${next.round}:${next.s1 + next.s2}`;
     const legs = next.status === "live" ? next.legs : [];
     legs.forEach(leg => { leg.points = points; leg.sure = true; });
-    if (!before || before.round !== next.round) { answered = -1; armedUntil = 0; plates.forEach(plate => { plate.y = plate.target = homeOf(plate.seat); }); }
+    if (!before || before.round !== next.round) { answered = -1; armedUntil = 0; hitters = [0, 0, 0]; plates.forEach(plate => { plate.y = plate.target = homeOf(plate.seat); }); }
     if (!legs.length) cur = next.status === "live" ? null : cur;
     else {
       const time = now();
@@ -103,7 +107,9 @@ export function createParty({ supabase, me, onState, onEvent, onGone }) {
     }
     if (before?.status === "live" && before.round === next.round && before.s1 + before.s2 !== next.s1 + next.s2) {
       const mine = teamOf(seat) === 1 ? next.s1 > before.s1 : next.s2 > before.s2;
-      onEvent({ type: mine ? "point" : "miss" });
+      const team = mine ? teamOf(seat) : 3 - teamOf(seat);
+      const own = team === 1 ? next.s1 : next.s2, other = team === 1 ? next.s2 : next.s1;
+      onEvent({ type: mine ? "point" : "miss", seat: hitters[team] || team * 2 - 1, hot: !!before.legs.at(-1)?.hot, own, other, over: next.status !== "live", target: next.rules.points });
     }
     if (before?.status === "live" && next.status === "live") next.users.forEach((user, i) => { if (!user && before.users[i]) onEvent({ type: "takeover" }); });
     onState(view(), before);
@@ -122,7 +128,7 @@ export function createParty({ supabase, me, onState, onEvent, onGone }) {
       size: state.size, rules: state.rules, ranked: state.ranked, seat, seats, host: state.host === me, paused: state.paused,
       humans: seats.filter(place => place.user).length,
       score: left ? state.s1 : state.s2, foeScore: left ? state.s2 : state.s1, points: state.s1 + state.s2,
-      charge: state.charge[seat - 1], need: state.rules.charge, turn: cur?.turn || 0,
+      charge: state.charge[seat - 1], need: state.rules.charge, turn: cur?.turn || 0, rally: cur?.rally || 0,
       away: seats.some(place => place.away && !place.me),
       won: state.winner === teamOf(seat), reason: state.reason, bestRally: state.best_rally,
       startsIn: cur ? cur.t0 - now() : 0
@@ -141,6 +147,11 @@ export function createParty({ supabase, me, onState, onEvent, onGone }) {
         // Only for show: hits are decided by what each player reports to the server.
         const plate = plates[payload?.seat - 1];
         if (plate && plate.seat !== seat && state.users[plate.seat - 1] && Number.isFinite(payload.y)) plate.target = clamp(payload.y, 0, FIELD.h);
+      })
+      .on("broadcast", { event: "answer" }, ({ payload }) => {
+        // Only for show as well: what somebody told the pigeon.
+        const from = payload?.seat;
+        if ([1, 2, 3, 4].includes(from) && from !== seat && state.users[from - 1] && Number.isInteger(payload.talk) && [0, 1, 2].includes(payload.pick)) onEvent({ type: "answer", seat: from, talk: payload.talk, pick: payload.pick });
       })
       .subscribe();
     beat();
@@ -284,6 +295,7 @@ export function createParty({ supabase, me, onState, onEvent, onGone }) {
     again: () => act("party_again"),
     lobby: () => act("party_lobby"),
     pause: value => act("party_pause", { p_paused: value }),
+    tell: (talk, pick) => live?.send({ type: "broadcast", event: "answer", payload: { seat, talk, pick } }),
     height: () => plates[seat - 1].y,
     frame, view, now,
     async leave() {
