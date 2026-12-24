@@ -5,7 +5,7 @@
 //
 // Seats 1 and 2 are the left team, 3 and 4 the right team; one against one uses 1 and 3.
 // On screen your own team is always on the left.
-import { FIELD, PLATE_SPEED, MAX_SPEED, COUNTER_SPEED, reflect } from "./tegenslag-engine.js?v=editie-8";
+import { FIELD, PLATE_SPEED, MAX_SPEED, COUNTER_SPEED, reflect } from "./tegenslag-engine.js?v=editie-9";
 
 const LEFT = FIELD.plane + FIELD.r;
 const RIGHT = FIELD.w - LEFT;

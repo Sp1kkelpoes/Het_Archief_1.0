@@ -53,9 +53,10 @@ html[data-cut=left]::view-transition-old(root) { animation-name: en-cut-away-lef
 #date-weekday { --cut: 21px; }
 
 /* 3. Rooms: the same paper, cut differently ------------------------------------- */
+#rewards-view { --art: url("../assets/art/rewards.svg"); --stamp: var(--w-rewards); --ghost: var(--g-rewards); }
 #games-view { --art: url("../assets/art/games.svg"); --stamp: var(--w-games); --ghost: var(--g-games); }
-:root { --w-games: "SPEELGOED"; --g-games: "ERETITEL OF NIETS"; }
-:root:lang(en) { --w-games: "FAIR GAME"; --g-games: "GLORY OR NOTHING"; }
+:root { --w-games: "SPEELGOED"; --g-games: "ERETITEL OF NIETS"; --w-rewards: "GRATIS!"; --g-rewards: "ALLES OF NIETS"; }
+:root:lang(en) { --w-games: "FAIR GAME"; --g-games: "GLORY OR NOTHING"; --w-rewards: "FOR FREE!"; --g-rewards: "ALL OR NOTHING"; }
 
 @media (min-width: 651px) {
   /* Radio and map: mirrored, the picture speaks first */
@@ -77,13 +78,13 @@ html[data-cut=left]::view-transition-old(root) { animation-name: en-cut-away-lef
 :is(#watchroom-view, #map-view) .hero p.muted { color: #fff; }
 :is(#watchroom-view, #map-view) .hero .eyebrow { background: var(--accent); }
 /* Community and games: the paper itself is red, the field behind it black */
-:is(#people-view, #games-view) .hero { color: #fff; }
-:is(#people-view, #games-view) .hero::before { background: radial-gradient(circle, rgba(246, 243, 236, .9) 22%, transparent 25%) 0 0 / 11px 11px, var(--ink); }
-:is(#people-view, #games-view) .hero > div:first-of-type::before { background: var(--accent); }
-:is(#people-view, #games-view) .mast { color: #fff; border-color: #fff; }
-:is(#people-view, #games-view) .mast span:last-child { color: #fff; }
-:is(#people-view, #games-view) .hero p.muted { color: #fff; max-width: min(46ch, 52cqw); }
-:is(#people-view, #games-view) .hero::after { color: #fff; }
+:is(#people-view, #games-view, #rewards-view) .hero { color: #fff; }
+:is(#people-view, #games-view, #rewards-view) .hero::before { background: radial-gradient(circle, rgba(246, 243, 236, .9) 22%, transparent 25%) 0 0 / 11px 11px, var(--ink); }
+:is(#people-view, #games-view, #rewards-view) .hero > div:first-of-type::before { background: var(--accent); }
+:is(#people-view, #games-view, #rewards-view) .mast { color: #fff; border-color: #fff; }
+:is(#people-view, #games-view, #rewards-view) .mast span:last-child { color: #fff; }
+:is(#people-view, #games-view, #rewards-view) .hero p.muted { color: #fff; max-width: min(46ch, 52cqw); }
+:is(#people-view, #games-view, #rewards-view) .hero::after { color: #fff; }
 
 /* The picture leans towards the pointer (set by motion.js) */
 .hero-orb, .radio-disc { transform: translate(calc(var(--px, 0) * 16px), calc(var(--py, 0) * 12px)); transition: transform .3s ease-out; }
@@ -96,6 +97,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 body[data-view=radio] { --slab: polygon(0 0, 38% 0, 74% 100%, 60% 100%, 0 46%); }
 body[data-view=watchroom] { --slab: polygon(0 34%, 100% 12%, 100% 58%, 100% 58%, 0 86%); }
 body[data-view=games] { --slab: polygon(34% 0, 62% 0, 48% 100%, 48% 100%, 12% 100%); }
+body[data-view=rewards] { --slab: polygon(0 0, 30% 0, 100% 74%, 100% 100%, 82% 100%); }
 body[data-view=people] { --slab: polygon(100% 0, 100% 0, 100% 100%, 20% 100%, 20% 100%); }
 body[data-view=playlists] { --slab: polygon(0 0, 100% 0, 100% 30%, 100% 30%, 0 66%); }
 body[data-view=map] { --slab: polygon(20% 0, 100% 0, 100% 100%, 100% 100%, 62% 100%); }

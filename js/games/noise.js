@@ -34,7 +34,7 @@ function load() {
     gain.gain.value = .6;
     out.connect(gain).connect(context.destination);
   }
-  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-8", import.meta.url))
+  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-9", import.meta.url))
     .then(answer => { if (!answer.ok) throw new Error(`HTTP ${answer.status}`); return answer.arrayBuffer(); })
     .then(data => context.decodeAudioData(data))
     .then(buffer => { sheet = buffer; })
@@ -90,14 +90,16 @@ window.addEventListener("archive:mute-changed", () => { if (siteMuted()) noise.h
 
 export const noise = {
   // The stage opens: the site goes silent (it keeps running), the game takes over.
-  open(name = SONG) { title = name; load(); app()?.setGameAudio?.(true); wanted = true; roll(); clearInterval(drift); drift = setInterval(align, 8000); },
-  close() { wanted = false; clearInterval(drift); song?.pause(); noise.hush(); app()?.setGameAudio?.(false); },
+  // Football has no announcer and does not need the file with voices.
+  open(name = SONG, voices = true) { title = name; if (voices) load(); app()?.setGameAudio?.(true); wanted = true; roll(); clearInterval(drift); drift = setInterval(align, 8000); },
+  close() { wanted = false; noise.stand(0); clearInterval(drift); song?.pause(); noise.hush(); app()?.setGameAudio?.(false); },
   // Sounds from the file; anything else is made on the spot by js/sound.js.
   play(name, options) {
     if (!soundOn) return;
     if (SHEET[`fx_${name}`]) { if (start(`fx_${name}`, options)) return; }
     window.ArchiveSound?.play(name, { ...options, force: true });
   },
+  stand(level) { window.ArchiveSound?.atmosphere?.(soundOn ? level : 0); },
   // One voice at a time. Returns how long the line takes, also without sound.
   speak(name) {
     noise.hush();

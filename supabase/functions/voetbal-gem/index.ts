@@ -11,7 +11,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// GEM thinks: tactics and talk for a match of SCHIZO VOETBAL. A player's browser only says "now".
+// GEM coaches: tactics and one line of comment for a football match. A player's browser only says "now".
 // The database decides whether it is time and what Gemini gets to know (no names, no text
 // typed by players), and checks what comes back.
 Deno.serve(async (req) => {
@@ -27,11 +27,9 @@ Deno.serve(async (req) => {
     const { data: { user }, error: authError } = await admin.auth.getUser(token);
     if (authError || !user) return json({ error: "not_signed_in" }, 401);
 
-    const { room, said } = await req.json().catch(() => ({}));
+    const { room } = await req.json().catch(() => ({}));
     if (typeof room !== "string" || !UUID.test(room)) return json({ error: "invalid" }, 400);
-    const { data: facts, error } = await admin.rpc("voetbal__gem_ask", {
-      p_room: room, p_user: user.id, p_said: [0, 1, 2].includes(said) ? said : null,
-    });
+    const { data: facts, error } = await admin.rpc("voetbal__gem_ask", { p_room: room, p_user: user.id });
     if (error) throw error;
     if (!facts) return json({ ok: false });
 
@@ -42,7 +40,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: "user", parts: [{ text: question(facts) }] }],
-        generationConfig: { temperature: 1.1, topP: 0.95, maxOutputTokens: 900, responseMimeType: "application/json" },
+        generationConfig: { temperature: 0.8, topP: 0.95, maxOutputTokens: 300, responseMimeType: "application/json" },
       }),
     });
     const result = await response.json().catch(() => ({}));

@@ -1,4 +1,4 @@
--- Het Archief: SCHIZO VOETBAL rooms. Eleven against eleven, up to eight people, the other
+-- Het Archief: football rooms. Eleven against eleven, up to eight people, the other
 -- men are bots or GEM. Run after games-kamers.sql; safe to run again.
 --
 -- The match itself runs in the browser of one of the players (the runner), because a
@@ -34,6 +34,8 @@ create table if not exists public.voetbal_rooms (
   started_at timestamptz,
   ended_at timestamptz
 );
+-- Which footballer each seat is, 1 to 10: a person stays the same one for the whole match.
+alter table public.voetbal_rooms add column if not exists spots smallint[] not null default array[9, 6, 8, 10, 9, 6, 8, 10]::smallint[];
 create unique index if not exists voetbal_rooms_code on public.voetbal_rooms (code);
 create index if not exists voetbal_rooms_users on public.voetbal_rooms using gin (users);
 create index if not exists voetbal_rooms_host on public.voetbal_rooms (host);
@@ -64,18 +66,14 @@ language sql immutable set search_path = '' as $$
   select jsonb_build_object(
     'mode', case when p->>'mode' in ('match', 'pens', 'both') then p->>'mode' else 'both' end,
     'minutes', case when p->>'minutes' in ('2', '4', '6', '10') then (p->>'minutes')::int else 4 end,
-    'ref', case when p->>'ref' in ('0', '1', '2', '3') then (p->>'ref')::int else 1 end,
-    'gravity', case when p->>'gravity' = '2' then 2 else 1 end,
-    'ball', case when p->>'ball' in ('1', '2', '3') then (p->>'ball')::int else 1 end,
-    'offside', coalesce(p->>'offside' <> 'false', true),
-    'cards', coalesce(p->>'cards' <> 'false', true),
-    'wiki', coalesce(p->>'wiki' <> 'false', true))
+    'ref', case when p->>'ref' in ('0', '1', '2') then (p->>'ref')::int else 1 end,
+    'offside', coalesce(p->>'offside' <> 'false', true))
 $$;
 
 create or replace function public.voetbal__state(r public.voetbal_rooms) returns jsonb
 language sql volatile set search_path = '' as $$
   select jsonb_build_object('id', r.id, 'open', r.is_open, 'status', r.status, 'host', r.host, 'rules', r.rules,
-    'users', to_jsonb(r.users), 'again', to_jsonb(r.again), 'fill', to_jsonb(r.fill), 'runner', r.runner, 'round', r.round, 'seed', r.seed,
+    'users', to_jsonb(r.users), 'again', to_jsonb(r.again), 'fill', to_jsonb(r.fill), 'spots', to_jsonb(r.spots), 'runner', r.runner, 'round', r.round, 'seed', r.seed,
     's1', r.s1, 's2', r.s2, 'p1', r.p1, 'p2', r.p2, 'minute', r.minute, 'winner', r.winner, 'log', r.log,
     'gem', case when 5 = any(r.fill) or 6 = any(r.fill) then r.gem - 'key' - 'at' end,
     'away', (select jsonb_agg(r.users[i] is not null and coalesce(r.seen[i], r.created_at) < now() - interval '9 seconds' order by i) from generate_series(1, 8) i),
@@ -88,7 +86,7 @@ language sql volatile set search_path = '' as $$ select public.voetbal__state(r)
 create or replace function public.voetbal__save(r public.voetbal_rooms) returns void
 language sql volatile set search_path = '' as $$
   update public.voetbal_rooms set code = r.code, is_open = r.is_open, status = r.status, host = r.host, rules = r.rules, users = r.users, seen = r.seen, again = r.again,
-    fill = r.fill, runner = r.runner, round = r.round, seed = r.seed, s1 = r.s1, s2 = r.s2, p1 = r.p1, p2 = r.p2, minute = r.minute, winner = r.winner, log = r.log, gem = r.gem,
+    fill = r.fill, spots = r.spots, runner = r.runner, round = r.round, seed = r.seed, s1 = r.s1, s2 = r.s2, p1 = r.p1, p2 = r.p2, minute = r.minute, winner = r.winner, log = r.log, gem = r.gem,
     started_at = r.started_at, ended_at = r.ended_at where id = r.id
 $$;
 create or replace function public.voetbal__tell(r public.voetbal_rooms) returns jsonb
@@ -117,6 +115,14 @@ begin
   if r.host = gone then r.host := r.users[next]; end if;
   if r.runner = p_seat then r.runner := next; end if;
 end $$;
+
+-- The place somebody wants, or the first free one when a team mate already has it.
+create or replace function public.voetbal__place(r public.voetbal_rooms, p_seat integer, p_want integer) returns smallint
+language sql immutable set search_path = '' as $$
+  select w::smallint from unnest(array[p_want, 9, 6, 8, 10, 5, 7, 1, 4, 2, 3]) with ordinality q(w, o)
+  where w between 1 and 10 and not exists (select 1 from generate_series((p_seat - 1) / 4 * 4 + 1, (p_seat - 1) / 4 * 4 + 4) i where i <> p_seat and r.users[i] is not null and r.spots[i] = w)
+  order by o limit 1
+$$;
 
 create or replace function public.voetbal__leave_others(p_user uuid, p_keep uuid default null) returns void
 language plpgsql volatile set search_path = '' as $$
@@ -202,7 +208,7 @@ begin
     if seat is null then return jsonb_build_object('error', 'full'); end if;
     select ((seat - 1) / 4) * 4 + min(k) into seat from generate_series(1, 4) k where r.users[((seat - 1) / 4) * 4 + k] is null;
     perform public.voetbal__leave_others(me, r.id);
-    r.users[seat] := me; r.again[seat] := false;
+    r.users[seat] := me; r.again[seat] := false; r.spots[seat] := public.voetbal__place(r, seat, r.spots[seat]);
   end if;
   r.seen[seat] := now();
   perform public.voetbal__save(r);
@@ -217,8 +223,19 @@ begin
   r := public.voetbal__mine(p_room); seat := public.voetbal__seat(r, public.duel__me());
   if r.status = 'lobby' and p_team in (1, 2) and (seat - 1) / 4 + 1 <> p_team then
     select min(i) into target from generate_series(p_team * 4 - 3, p_team * 4) i where r.users[i] is null;
-    if target is not null then r.users[target] := r.users[seat]; r.seen[target] := now(); r.users[seat] := null; r.seen[seat] := null; end if;
+    if target is not null then r.spots[target] := public.voetbal__place(r, target, r.spots[seat]); r.users[target] := r.users[seat]; r.seen[target] := now(); r.users[seat] := null; r.seen[seat] := null; end if;
   end if;
+  perform public.voetbal__save(r);
+  return public.voetbal__tell(r);
+end $$;
+
+-- Another place in your own team, if nobody has it.
+create or replace function public.voetbal_spot(p_room uuid, p_spot integer) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare r public.voetbal_rooms; seat integer;
+begin
+  r := public.voetbal__mine(p_room); seat := public.voetbal__seat(r, public.duel__me());
+  if r.status = 'lobby' and p_spot between 1 and 10 and public.voetbal__place(r, seat, p_spot) = p_spot then r.spots[seat] := p_spot; end if;
   perform public.voetbal__save(r);
   return public.voetbal__tell(r);
 end $$;
@@ -307,7 +324,7 @@ begin
   if a < r.s1 or b < r.s2 or c < r.p1 or d < r.p2 or a + b > since / 5 + 1 or c + d > since / 3 + 1 then return public.voetbal__answer(r) || jsonb_build_object('error', 'invalid'); end if;
   select coalesce(jsonb_agg(jsonb_build_array((e->>0)::int, e->>1, (e->>2)::int, (e->>3)::int) order by o), '[]') into moments
     from (select e, o from jsonb_array_elements(case when jsonb_typeof(p->'log') = 'array' then p->'log' else '[]' end) with ordinality q(e, o)
-      where jsonb_typeof(e) = 'array' and e->>0 ~ '^\d{1,3}$' and e->>1 in ('goal', 'own', 'yellow', 'red', 'penalty', 'joker', 'wiki') and e->>2 ~ '^-?\d{1,2}$' and e->>3 ~ '^-?\d{1,2}$' order by o limit 60) q;
+      where jsonb_typeof(e) = 'array' and e->>0 ~ '^\d{1,3}$' and e->>1 in ('goal', 'own', 'yellow', 'red', 'penalty') and e->>2 ~ '^-?\d{1,2}$' and e->>3 ~ '^-?\d{1,2}$' order by o limit 60) q;
   r.s1 := a; r.s2 := b; r.p1 := c; r.p2 := d; r.minute := least(120, (p->>'minute')::int); r.log := moments;
   if p->'over' = 'true' and since > (case when r.rules->>'mode' = 'pens' then 12 else (r.rules->>'minutes')::int * 60 end) then
     r.status := 'done'; r.ended_at := now();
@@ -362,7 +379,8 @@ $$;
 
 /* GEM ------------------------------------------------------------------------------------ */
 -- Only the server function voetbal-gem calls these two. Shares its limits with TEGENSLAG.
-create or replace function public.voetbal__gem_ask(p_room uuid, p_user uuid, p_said integer default null) returns jsonb
+drop function if exists public.voetbal__gem_ask(uuid, uuid, integer);
+create or replace function public.voetbal__gem_ask(p_room uuid, p_user uuid) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare r public.voetbal_rooms; team integer; key text; clock double precision := public.duel__now();
 begin
@@ -382,7 +400,6 @@ begin
   return jsonb_build_object('key', key, 'phase', case when r.status = 'done' then 'einde' when r.log = '[]' and r.minute < 5 then 'begin' else 'spel' end,
     'mode', r.rules->>'mode', 'team', team, 'minute', r.minute, 'mine', case team when 1 then r.s1 else r.s2 end, 'theirs', case team when 1 then r.s2 else r.s1 end,
     'pens', case when r.p1 + r.p2 > 0 then jsonb_build_array(case team when 1 then r.p1 else r.p2 end, case team when 1 then r.p2 else r.p1 end) end,
-    'said', case when p_said between 0 and 2 then jsonb_build_array(r.gem->'talk'->'nl'->0, r.gem->'talk'->'nl'->(p_said + 1)) end,
     'won', r.winner = team, 'draw', r.winner = 0, 'log', r.log);
 end $$;
 
@@ -395,8 +412,6 @@ begin
   nl := nullif(btrim(left(regexp_replace(coalesce(p_plan->>'nl', ''), '[[:cntrl:][:space:]]+', ' ', 'g'), 110)), '');
   en := nullif(btrim(left(regexp_replace(coalesce(p_plan->>'en', ''), '[[:cntrl:][:space:]]+', ' ', 'g'), 110)), '');
   r.gem := r.gem || jsonb_build_object('n', floor(public.duel__now()),
-    'talk', case when r.status = 'live' and public.party__gem_lines(p_plan->'talk_nl') is not null then jsonb_build_object('nl', public.party__gem_lines(p_plan->'talk_nl'),
-      'en', coalesce(public.party__gem_lines(p_plan->'talk_en'), public.party__gem_lines(p_plan->'talk_nl'))) end,
     'nl', coalesce(nl, en), 'en', coalesce(en, nl), 'plan', jsonb_build_object(
     'zone', case when p_plan->>'zone' in ('boven', 'midden', 'onder') then p_plan->>'zone' end,
     'risk', case when p_plan->>'risk' in ('1', '2', '3') then (p_plan->>'risk')::int else 2 end,
@@ -433,6 +448,6 @@ begin
     if f.proname not like 'voetbal\_\_%' then execute format('grant execute on function %s to authenticated', f.signature); end if;
   end loop;
 end $$;
-grant execute on function public.voetbal__gem_ask(uuid, uuid, integer), public.voetbal__gem_say(uuid, text, jsonb) to service_role;
+grant execute on function public.voetbal__gem_ask(uuid, uuid), public.voetbal__gem_say(uuid, text, jsonb) to service_role;
 
 commit;

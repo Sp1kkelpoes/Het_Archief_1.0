@@ -1,7 +1,8 @@
 // Draws the TEGENSLAG field and reads the controls. Knows nothing about rules or
 // scores: it gets positions in field units (1000 x 560) and always puts "me" on the
 // left, or at the bottom when the screen is taller than it is wide.
-import { FIELD } from "./tegenslag-engine.js?v=editie-8";
+import { FIELD } from "./tegenslag-engine.js?v=editie-9";
+import { paintPattern, paintBall } from "./cosmetica.js?v=editie-9";
 
 const INK = "#050505";
 const RED = "#e5000f";
@@ -25,6 +26,14 @@ const WAD = Array.from({ length: 11 }, (_, i) => {
   const size = [1.12, .94, 1.05, .9, 1.1, .97, 1.08, .88, 1.06, .95, 1.02][i];
   return [Math.cos(angle) * size, Math.sin(angle) * size];
 });
+
+// The pattern of a plate from the boxes: printed once, then only copied.
+const prints = new Map();
+function printed(look) {
+  const key = JSON.stringify(look);
+  if (!prints.has(key)) { const sheet = Object.assign(document.createElement("canvas"), { width: 40, height: 240 }); paintPattern(sheet.getContext("2d"), look, 40, 240); prints.set(key, sheet); }
+  return prints.get(key);
+}
 
 export function createArena(canvas) {
   const ctx = canvas.getContext("2d");
@@ -93,11 +102,23 @@ export function createArena(canvas) {
     p.restore();
   }
 
-  function plate(y, half, face, back, lean, depth = 0) {
+  function plate(y, half, face, back, lean, depth = 0, skin = null) {
     const x = (lean > 0 ? FIELD.plane : FIELD.w - FIELD.plane) - depth * 20 * lean;
     const at = points => points.map(([a, b]) => [x + a * lean, y + b]);
     shape(ctx, at([[-22, -half - 5], [3, -half - 1], [0, half + 4], [-25, half - 2]])); ctx.fillStyle = back; ctx.fill();
     shape(ctx, at([[-17, -half + 1], [0, -half], [-2, half], [-20, half - 5]])); ctx.fillStyle = face; ctx.fill();
+    // Somebody's own plate. The edge keeps the colour that says whose it is.
+    if (skin) { ctx.save(); ctx.clip(); ctx.drawImage(printed(skin), x - (lean > 0 ? 20 : 0), y - half - 1, 20, half * 2 + 2); ctx.restore(); }
+  }
+
+  // The mascot sits on the end of the plate, upright however the field lies.
+  function mascot(image, x, y, lean) {
+    ctx.save();
+    ctx.translate(x - 10 * lean, y);
+    if (upright) ctx.rotate(Math.PI / 2);
+    if (lean < 0) ctx.scale(-1, 1);
+    ctx.drawImage(image, -34, upright ? -34 : -58, 68, 68);
+    ctx.restore();
   }
 
   /* Sabotage: everything here only changes what you see ------------------------------- */
@@ -233,9 +254,10 @@ export function createArena(canvas) {
       const goal = item.back ? 1 : 0;
       const depth = reduced.matches ? goal : (depths.get(item.key) ?? goal) + (goal - (depths.get(item.key) ?? goal)) * Math.min(1, seconds * 16);
       depths.set(item.key, depth);
-      if (item.me) plate(item.y, item.half, view.armed ? RED : item.back ? "#a8a59d" : PAPER, view.armed || view.charged ? PAPER : GREY, 1, depth);
-      else if (item.ours) plate(item.y, item.half, item.back ? "#3f3d39" : "#77746c", "#2a2826", 1, depth);
-      else plate(item.y, item.half, item.back ? "#5c0006" : RED, item.back ? "#6d6a63" : PAPER, -1, depth);
+      if (item.me) plate(item.y, item.half, view.armed ? RED : item.back ? "#a8a59d" : PAPER, view.armed || view.charged ? PAPER : GREY, 1, depth, !view.armed && !item.back && item.skin);
+      else if (item.ours) plate(item.y, item.half, item.back ? "#3f3d39" : "#77746c", "#2a2826", 1, depth, !item.back && item.skin);
+      else plate(item.y, item.half, item.back ? "#5c0006" : RED, item.back ? "#6d6a63" : item.skin ? RED : PAPER, -1, depth, !item.back && item.skin);
+      if (item.mascot && !item.back) mascot(item.mascot, item.me || item.ours ? FIELD.plane : FIELD.w - FIELD.plane, item.y - item.half - 2, item.me || item.ours ? 1 : -1);
       if (item.me && list.length > 2) {
         // a small arrow, so that you never mistake your partner for yourself
         ctx.fillStyle = item.back ? GREY : PAPER;
@@ -270,11 +292,13 @@ export function createArena(canvas) {
         const nx = -ball.vy / speed, ny = ball.vx / speed;
         if (trail.length > 2) {
           const [tx, ty] = trail[0];
-          ctx.fillStyle = ball.ghost || (ball.hot ? RED : "#55524c");
-          shape(ctx, [[tx, ty], [ball.x + nx * FIELD.r, ball.y + ny * FIELD.r], [ball.x - nx * FIELD.r, ball.y - ny * FIELD.r]]); ctx.fill();
+          const bands = !ball.ghost && !ball.hot && ball.trail || [ball.ghost || (ball.hot ? RED : "#55524c")];
+          bands.forEach((color, i) => { const from = 1 - 2 * i / bands.length, to = 1 - 2 * (i + 1) / bands.length; ctx.fillStyle = color; shape(ctx, [[tx, ty], [ball.x + nx * FIELD.r * from, ball.y + ny * FIELD.r * from], [ball.x + nx * FIELD.r * to, ball.y + ny * FIELD.r * to]]); ctx.fill(); });
         }
       } else trail.length = 0;
       const spin = reduced.matches ? 0 : turn * (ball.hot ? 22 : 9);
+      // A hot ball is always red: that is a warning. Otherwise it is the ball of who hit it.
+      if (ball.skin && !ball.hot && !ball.ghost) { paintBall(ctx, ball.skin, ball.x, ball.y, FIELD.r + 2, spin); continue; }
       const cos = Math.cos(spin), sin = Math.sin(spin);
       const size = FIELD.r + (ball.hot ? 5 : 2);
       const body = WAD.map(([x, y]) => [ball.x + (x * cos - y * sin) * size, ball.y + (x * sin + y * cos) * size]);

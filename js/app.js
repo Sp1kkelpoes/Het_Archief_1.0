@@ -202,11 +202,11 @@ function setView(view) {
   } catch (error) { console.warn("Audio-tab synchronisatie:", error); }
   updateRadioVolume();
   window.dispatchEvent(new CustomEvent("archive:audio-owner-changed"));
-  ["library", "radio", "watchroom", "games", "people", "playlists", "map", "community-music", "admin"].forEach(name => {
+  ["library", "radio", "watchroom", "games", "rewards", "people", "playlists", "map", "community-music", "admin"].forEach(name => {
     const section = $(`${name}-view`);
     if (section) section.classList.toggle("hidden", name !== view);
   });
-  $("page-label").textContent = ({library:"MUZIEK",radio:"GEZAMENLIJKE RADIO",watchroom:"WATCHROOM",games:"GAMES",people:"COMMUNITY",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK",admin:"ADMIN PANEL"})[view] || "HET ARCHIEF";
+  $("page-label").textContent = ({library:"MUZIEK",radio:"GEZAMENLIJKE RADIO",watchroom:"WATCHROOM",games:"GAMES",rewards:"REWARDS",people:"COMMUNITY",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK",admin:"ADMIN PANEL"})[view] || "HET ARCHIEF";
   document.querySelectorAll(".nav-link[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   if (view === "people") loadPeople();
   if (view === "admin") loadAdminUsers();
@@ -1866,6 +1866,17 @@ function renderAdminUsers(){
       tags.append(input,colors,save);
       const fold=document.createElement("details"),summary=document.createElement("summary");fold.className="admin-tags";summary.textContent="Tags bewerken";
       fold.append(summary,tags);card.append(fold);
+    }
+    if(isAdmin()){
+      const sum=document.createElement("input");sum.type="number";sum.className="admin-credits";sum.min="-100000";sum.max="100000";sum.step="1";sum.placeholder="Credits";sum.setAttribute("aria-label","Aantal credits");
+      const give=document.createElement("button");give.className="secondary";give.textContent="Credits geven";
+      give.addEventListener("click",async()=>{
+        const value=Math.trunc(Number(sum.value));if(!value||Math.abs(value)>100000)return toast("Vul een getal in tot 100.000. Met een min ervoor haal je credits weg.");
+        give.disabled=true;const {data,error}=await supabase.rpc("kist_give",{p_user:p.id,p_amount:value,p_note:""});give.disabled=false;
+        if(error||data?.error)return toast(error?.message||"Dat ging niet goed.");
+        sum.value="";toast(p.username+": "+Number(data.credits).toLocaleString("nl-NL")+" credits");
+      });
+      card.append(sum,give);
     }
     if(p.role!=="owner"){
       const duration=document.createElement("select");duration.className="admin-mute-select";

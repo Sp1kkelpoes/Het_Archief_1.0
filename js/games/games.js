@@ -1,8 +1,8 @@
 // The Games section: scores, starting a mode, invitations and the strip on profiles.
 // A new game gets its own <article class="game-feature" data-game="…"> in index.html,
 // its own module next to tegenslag.js, and a `game` value in the table game_records.
-import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-8";
-import { openPitch, joinPitch, setClosed as setLeft, isOpen as isPlaying } from "./voetbal.js?v=editie-8";
+import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-9";
+import { openPitch, joinPitch, setClosed as setLeft, isOpen as isPlaying } from "./voetbal.js?v=editie-9";
 
 const $ = id => document.getElementById(id);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });
@@ -86,8 +86,9 @@ function stop() { active = false; clearInterval(timer); }
 
 window.addEventListener("archive:view-changed", event => (event.detail.view === "games" ? start() : stop()));
 window.addEventListener("archive:session-ended", () => { stop(); board = null; });
-setClosed(() => { if (active) load(); });
-setLeft(() => { if (active) load(); });
+const left = () => { if (active) load(); window.dispatchEvent(new Event("archive:game-closed")); };
+setClosed(left);
+setLeft(left);
 
 // Two players with different versions of the game do not see and hear the same things.
 // So before every game: is this page still the newest? If not, load it again first.
@@ -138,7 +139,7 @@ $("private-join").addEventListener("submit", async event => {
   if (await enterRoom(event.submitter || event.target.querySelector("button"), { p_code: $("private-code").value })) $("private-code").value = "";
 });
 
-/* Schizo Voetbal ------------------------------------------------------------------------- */
+/* Voetbal ------------------------------------------------------------------------- */
 let resume = null;
 async function loadPitch() {
   const { data, error } = await app().supabase.rpc("voetbal_board");

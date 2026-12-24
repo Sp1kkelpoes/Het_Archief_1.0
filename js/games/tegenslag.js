@@ -1,14 +1,16 @@
 // TEGENSLAG: the full-screen stage. Runs the endless mode and the games in a room.
 // The players of the site keep running, but silently: the game has its own music.
-import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-8";
-import { createArena, createControls } from "./arena.js?v=editie-8";
-import { createParty } from "./party.js?v=editie-8";
-import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-8";
-import { noise } from "./noise.js?v=editie-8";
-import { createHype } from "./hype.js?v=editie-8";
-import { CARDS, WARNING, createHand, createCurses, createMash } from "./sabotage.js?v=editie-8";
-import { GEM, createGem, isGem } from "./gem.js?v=editie-8";
-import { createTalk, chance, TALK_COUNT } from "./talk.js?v=editie-8";
+import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-9";
+import { createArena, createControls } from "./arena.js?v=editie-9";
+import { createParty } from "./party.js?v=editie-9";
+import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-9";
+import { noise } from "./noise.js?v=editie-9";
+import { createHype } from "./hype.js?v=editie-9";
+import { CARDS, WARNING, createHand, createCurses, createMash } from "./sabotage.js?v=editie-9";
+import { GEM, createGem, isGem } from "./gem.js?v=editie-9";
+import { createTalk, chance, TALK_COUNT } from "./talk.js?v=editie-9";
+import { lookOf } from "./cosmetica.js?v=editie-9";
+import { outfitOf } from "./outfits.js?v=editie-9";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;
@@ -219,11 +221,22 @@ function lives(left) {
   $("gs-lives").replaceChildren(...Array.from({ length: LIVES }, (_, i) => el("i", i < left ? "" : "is-gone")));
   $("gs-lives").setAttribute("aria-label", `${left}`);
 }
+// The mascot of a plate is a 3D model; its picture is only made when somebody wears one.
+const mascots = new Map();
+function mascotOf(outfit) {
+  const id = outfit?.mascotte;
+  if (!id) return null;
+  if (!mascots.has(id)) {
+    mascots.set(id, null);
+    import("../kist/plaatjes.js?v=editie-9").then(({ picture }) => picture(id)).then(url => { if (!url) return; const image = new Image(); image.onload = () => mascots.set(id, image); image.src = url; }).catch(error => console.warn("Mascotte:", error));
+  }
+  return mascots.get(id);
+}
 function endlessView() {
-  const g = run.game;
+  const g = run.game, outfit = outfitOf(app().getUser()?.id);
   return {
-    me: { y: g.player.y, half: g.half }, foe: { y: g.foe.y, half: g.foe.half },
-    balls: g.balls.map(ball => ({ key: ball, x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy, hot: ball.hot, waiting: g.wait > 0 || ball.hold > 0 })),
+    me: { y: g.player.y, half: g.half, skin: lookOf(outfit, "plaat"), mascot: mascotOf(outfit) }, foe: { y: g.foe.y, half: g.foe.half },
+    balls: g.balls.map(ball => ({ key: ball, x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy, hot: ball.hot, skin: ball.vx > 0 && lookOf(outfit, "prop"), trail: ball.vx > 0 && lookOf(outfit, "spoor")?.colors, waiting: g.wait > 0 || ball.hold > 0 })),
     incoming: g.wait <= 0 && g.balls.some(ball => ball.vx < 0 && ball.hold <= 0),
     outgoing: g.wait <= 0 && g.balls.every(ball => ball.vx > 0),
     charged: g.charge >= CHARGE, armed: g.armed > 0, fog: g.twists.includes("fog"), draft: g.draft,
@@ -576,6 +589,10 @@ function tickParty(time) {
   hand.paint(now.cards, !suffering && !mash.isOn());
   curses.paint(now.hexes, time4);
   controls.flip(view.hex.flip ? view.mirror : 0);
+  // Plates and balls from the boxes. Only looks: the plate stays exactly as long.
+  const wears = seat => outfitOf(now.seats.find(place => place.seat === seat)?.user);
+  view.plates.forEach(plate => { const outfit = wears(plate.key.seat); plate.skin = lookOf(outfit, "plaat"); plate.mascot = mascotOf(outfit); });
+  view.balls.forEach(ball => { const by = view.plates.find(plate => (ball.vx > 0 ? plate.me : !plate.ours)); ball.skin = by && lookOf(wears(by.key.seat), "prop"); ball.trail = by && lookOf(wears(by.key.seat), "spoor")?.colors; });
   arena.draw(view, seconds);
   stage.classList.toggle("is-trip", arena.trip() > .3);
   // Everybody works out the same moment and the same question from the state of the game.

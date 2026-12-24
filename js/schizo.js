@@ -134,14 +134,4 @@ form.addEventListener("submit", async event => {
 const files = $("schizo-files");
 files.addEventListener("toggle", () => { if (files.open) load(); });
 window.addEventListener("archive:view-changed", event => { if (event.detail.view === "games" && files.open) load(); });
-// After a match of Schizo Voetbal: the same order, filled in with what happened.
-window.addEventListener("archive:schizo-order", event => {
-  const { match, obsession, decade, length } = event.detail;
-  files.open = true;
-  $("schizo-match").value = match;
-  $("schizo-obsession").value = obsession;
-  form.elements.decade.value = decade;
-  form.elements.size.value = length;
-  form.requestSubmit();
-});
 window.addEventListener("archive:session-ended", () => { dossiers = []; names = new Map(); loaded = 0; paint(); show(null); });

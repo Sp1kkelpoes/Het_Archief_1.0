@@ -1,10 +1,12 @@
-// Everything you can wear. One list for the wardrobe, the boxes, football and pong; the
-// database holds the same ids with their rarity and value (supabase/kist.sql is checked
-// against this file by docs/KIST.md's test). No code runs from here, it is only data.
+// Everything you can win. One list for the wardrobe, the boxes, football and pong; the
+// database holds the same ids with their rarity and value (supabase/kist.sql is made from
+// this file). Football gear is what a footballer wears; the nonsense belongs to pong, where
+// it sits on your plate as a mascot. No code runs from here, it is only data.
 export const RARITY = [null,
   { nl: "Gewoon", en: "Common", color: "#b9b4a8" }, { nl: "Bijzonder", en: "Uncommon", color: "#ffffff" }, { nl: "Zeldzaam", en: "Rare", color: "#4fb3ff" },
-  { nl: "Episch", en: "Epic", color: "#c45cff" }, { nl: "Legendarisch", en: "Legendary", color: "#ffb300" }, { nl: "Jaldabaoth", en: "Yaldabaoth", color: "#ff1420" }];
-export const SLOTS = { hoofd: ["Hoofd", "Head"], shirt: ["Shirt", "Shirt"], schoenen: ["Schoenen", "Shoes"], rug: ["Rug", "Back"], spoor: ["Balspoor", "Ball trail"], plaat: ["Pong-plaat", "Pong plate"], prop: ["Pong-prop", "Pong ball"] };
+  { nl: "Episch", en: "Epic", color: "#c45cff" }, { nl: "Legendarisch", en: "Legendary", color: "#ffb300" }, { nl: "Mythisch", en: "Mythic", color: "#ff1420" }];
+export const SLOTS = { shirt: ["Tenue", "Kit"], schoenen: ["Voetbalschoenen", "Boots"], haar: ["Kapsel", "Hair"], armen: ["Armen", "Arms"], plaat: ["Plaat", "Plate"], prop: ["Bal", "Ball"], spoor: ["Balspoor", "Ball trail"], mascotte: ["Mascotte", "Mascot"] };
+export const FOOTBALL = ["shirt", "schoenen", "haar", "armen"], PONG = ["plaat", "prop", "spoor", "mascotte"];
 
 // Shapes for hats, backs and shoes: [form, sizes, colour, [x, y, z], [rotations]].
 // x is forward, y up, z to the side; the head has a radius of about .27 and y 0 is its top.
@@ -56,46 +58,55 @@ const SHOES = {
   brood: () => [["box", [.36, .16, .2], "#d9a066", [.05, .08, 0]], ["box", [.3, .03, .16], "#f0d9a8", [.05, .165, 0]]],
   slof: (a) => [["ball", [.14, 1.4, .7, .9], a, [.05, .07, 0]], ["ball", [.045], W, [.18, .17, .05]], ["ball", [.045], W, [.18, .17, -.05]], ["ball", [.022], K, [.22, .175, .05]], ["ball", [.022], K, [.22, .175, -.05]]]
 };
-export const MODELS = { hoofd: HATS, rug: BACKS, schoenen: SHOES };
+export const MASCOTS = { ...HATS, ...BACKS, ...SHOES };
 
 // [id, slot, rarity, value, Dutch, English, look]
 const h = (kind, ...colors) => ({ kind, colors });
 const p = (pattern, ...colors) => ({ pattern, colors });
 const LIST = [
-  ["pet-rood", "hoofd", 1, 12, "Rode pet", "Red cap", h("pet", R, K)], ["pet-wit", "hoofd", 1, 10, "Pet van niemand", "Nobody's cap", h("pet", W, "#8d8980")], ["muts-grijs", "hoofd", 1, 14, "Muts van oma", "Grandma's beanie", h("muts", "#8d8980", W)],
-  ["muts-oranje", "hoofd", 1, 16, "Verliezersmuts", "Loser's beanie", h("muts", O, B)], ["emmer-blauw", "hoofd", 1, 18, "Emmer", "Bucket", h("emmer", B)], ["krant", "hoofd", 2, 34, "Krantenhoed", "Newspaper hat", h("krant")],
-  ["pion", "hoofd", 2, 45, "Pion van de A7", "Cone from the motorway", h("pion")], ["pot", "hoofd", 2, 40, "Pannetje", "Saucepan", h("pot", S)], ["helm", "hoofd", 2, 48, "Bouwhelm", "Hard hat", h("helm", G, R)],
-  ["lamp", "hoofd", 2, 52, "Lampenkap (aan)", "Lampshade (on)", h("lamp", "#e8c9a0")], ["propeller", "hoofd", 3, 120, "Propellerpet", "Propeller cap", h("propeller", B, R)], ["cactus", "hoofd", 3, 130, "Cactus Kees", "Kevin the Cactus", h("cactus")],
-  ["hoge-hoed", "hoofd", 3, 145, "Hoge hoed van de notaris", "Notary's top hat", h("hoge", K, R)], ["vis", "hoofd", 3, 110, "Verse makreel", "Fresh mackerel", h("vis", "#5d8aa8")], ["folie", "hoofd", 3, 160, "Aluhoedje", "Tinfoil hat", h("folie")],
-  ["rooster", "hoofd", 4, 420, "Broodrooster", "Toaster", h("rooster")], ["duif", "hoofd", 4, 460, "Gerrit zelf", "Gerrit himself", h("duif")], ["frituur", "hoofd", 4, 380, "Frietje oorlog", "Bag of fries", h("frituur")],
-  ["hoorns", "hoofd", 4, 440, "Hoorns van de VAR", "Horns of the VAR", h("hoorns", R)], ["dievenmasker", "hoofd", 4, 520, "Inbrekersmasker", "Burglar's mask", h("masker", W, K)], ["krans", "hoofd", 5, 1400, "Heilige Rotonde", "Holy Roundabout", h("heiligenkrans", G)],
-  ["kroon", "hoofd", 5, 1600, "Kroon van Munnekezijl", "Crown of Munnekezijl", h("kroon", G, R)], ["tv", "hoofd", 5, 1500, "Zendermast-hoofd", "Broadcast head", h("tv")], ["oog", "hoofd", 5, 1750, "Het Oog", "The Eye", h("oog")],
-  ["bliksem", "hoofd", 5, 1300, "Kortsluiting", "Short circuit", h("bliksem", G)], ["jaldabaoth", "hoofd", 6, 9000, "Hoofd van Jaldabaoth", "Head of Yaldabaoth", h("jaldabaoth")],
+  // Football: your kit is what the whole team wears when you are its captain.
+  ["kit-rood", "shirt", 1, 10, "Klassiek rood", "Classic red", p("plain", "#c8102e", W)], ["kit-blauw", "shirt", 1, 11, "Koningsblauw", "Royal blue", p("plain", "#1546b8", W)], ["kit-groen", "shirt", 1, 12, "Flessengroen", "Bottle green", p("plain", "#0f6b3c", W)],
+  ["kit-oranje", "shirt", 1, 14, "Oranje", "Orange", p("plain", "#f26a1b", K)], ["kit-strepen", "shirt", 2, 38, "Rood-witte banen", "Red and white stripes", p("stripes", "#d0142c", W)], ["kit-zebra", "shirt", 2, 42, "Zwart-witte banen", "Black and white stripes", p("stripes", W, K)],
+  ["kit-hoepel", "shirt", 2, 40, "Groene hoepels", "Green hoops", p("hoops", W, "#12804a")], ["kit-baan", "shirt", 2, 46, "Brede middenbaan", "Centre panel", p("panel", W, "#c8102e")], ["kit-helft", "shirt", 2, 44, "Half om half", "Halves", p("halves", "#7a1230", "#8fc3ea")],
+  ["kit-sjerp", "shirt", 3, 125, "Rode sjerp", "Red sash", p("sash", W, "#d0142c")], ["kit-kruis", "shirt", 3, 130, "Geblokt", "Checkered", p("checks", W, "#c8102e")], ["kit-azuur", "shirt", 3, 135, "Azuur verloop", "Azure fade", p("fade", "#0f4fa8", "#63c7f2")],
+  ["kit-mouw", "shirt", 3, 120, "Contrastmouwen", "Contrast sleeves", p("sleeves", "#c8102e", W)], ["kit-geo", "shirt", 4, 430, "Uittenue geometrisch", "Geometric away kit", p("geo", "#10243f", "#1fb6a6", "#f2c14e")], ["kit-schaduw", "shirt", 4, 450, "Schaduwstreep", "Shadow stripe", p("stripes", "#17181c", "#26282f")],
+  ["kit-zonsop", "shirt", 4, 470, "Zonsopkomst", "Sunrise", p("fade", "#5b1a6e", "#ff8a3c")], ["kit-goudbies", "shirt", 5, 1500, "Zwart met goud", "Black and gold", p("pin", "#101012", G)], ["kit-wit-goud", "shirt", 5, 1600, "Wit met goud", "White and gold", p("pin", "#fbfaf5", "#c9962b")],
+  ["kit-kampioen", "shirt", 6, 8000, "Kampioenstenue", "Champions kit", p("foil", "#d9a11d", "#fff1b8")],
 
-  ["shirt-strepen", "shirt", 1, 12, "Boevenstrepen", "Crook stripes", p("hoops", W, K)], ["shirt-rood", "shirt", 1, 10, "Rood-wit", "Red and white", p("stripes", R, W)], ["shirt-blauw", "shirt", 1, 11, "Uitshirt uit 1987", "Away shirt from 1987", p("sash", B, W)],
-  ["shirt-bruin", "shirt", 1, 9, "Bruin (jammer)", "Brown (shame)", p("plain", T, W)], ["shirt-stip", "shirt", 2, 38, "Halftoon", "Halftone", p("dots", W, R)], ["shirt-blok", "shirt", 2, 42, "Finishvlag", "Finish flag", p("checks", W, K)],
-  ["shirt-hawaii", "shirt", 2, 50, "Hawaï in Drachten", "Hawaii in Drachten", p("flowers", "#00a896", P, G)], ["shirt-pak", "shirt", 2, 55, "Trouwpak", "Wedding suit", p("suit", K, W, R)], ["shirt-krant", "shirt", 3, 125, "Voorpagina", "Front page", p("news", W, K, R)],
-  ["shirt-spiraal", "shirt", 3, 140, "Hypnose", "Hypnosis", p("spiral", W, K)], ["shirt-vlam", "shirt", 3, 150, "Vlammen", "Flames", p("flames", K, O, G)], ["shirt-luipaard", "shirt", 3, 135, "Tante Truus", "Aunt Truus", p("leopard", "#e0a24a", K)],
-  ["shirt-kruiswoord", "shirt", 3, 115, "Kruiswoordpuzzel", "Crossword", p("cross", W, K)], ["shirt-ster", "shirt", 4, 430, "Sterrenregen", "Star storm", p("stars", K, G, R)], ["shirt-ogen", "shirt", 4, 480, "Duizend ogen", "Thousand eyes", p("eyes", R, W, K)],
-  ["shirt-glitch", "shirt", 4, 450, "Geen signaal", "No signal", p("glitch", K, "#00e5ff", "#ff2bd6")], ["shirt-goud", "shirt", 5, 1550, "Goudfolie", "Gold foil", p("foil", G, "#fff1b8")], ["shirt-trip", "shirt", 5, 1650, "Dinsdagmiddag", "Tuesday afternoon", p("trip", "#ff2bd6", G, "#00e5ff")],
-  ["shirt-demiurg", "shirt", 6, 8000, "Gewaad van de Demiurg", "Robe of the Demiurge", p("demiurge", "#1a0004", G, R)],
+  ["schoen-zwart", "schoenen", 1, 10, "Zwart leer", "Black leather", { colors: ["#141414", W] }], ["schoen-wit", "schoenen", 1, 12, "Wit", "White", { colors: ["#f4f4f2", "#30343b"] }], ["schoen-rood", "schoenen", 1, 13, "Rood", "Red", { colors: ["#d0142c", W] }],
+  ["schoen-blauw", "schoenen", 2, 40, "Elektrisch blauw", "Electric blue", { colors: ["#1766ff", W] }], ["schoen-geel", "schoenen", 2, 44, "Signaalgeel", "Signal yellow", { colors: ["#e8f000", K] }], ["schoen-mint", "schoenen", 3, 130, "Mint", "Mint", { colors: ["#4fe0b5", "#0c3b34"] }],
+  ["schoen-roze", "schoenen", 3, 140, "Felroze", "Hot pink", { colors: ["#ff3d8b", W] }], ["schoen-chroom", "schoenen", 4, 440, "Chroom", "Chrome", { colors: ["#cfd5dc", "#5b636e"] }], ["schoen-paars", "schoenen", 4, 420, "Ultraviolet", "Ultraviolet", { colors: ["#6a2cff", "#d6ff3d"] }],
+  ["schoen-goud", "schoenen", 5, 1450, "Gouden schoenen", "Golden boots", { colors: ["#dba520", "#fff1b8"] }], ["schoen-zwartgoud", "schoenen", 6, 7800, "Zwart goud", "Black gold", { colors: ["#0c0c0d", "#ffcf4a"] }],
 
-  ["schoen-wit", "schoenen", 1, 10, "Gympen van de markt", "Market trainers", h("kicks", W, "#8d8980")], ["schoen-rood", "schoenen", 1, 12, "Rode noppen", "Red studs", h("kicks", R, K)], ["klomp", "schoenen", 2, 46, "Klompen", "Clogs", h("klomp", G)],
-  ["slof", "schoenen", 2, 40, "Konijnensloffen", "Bunny slippers", h("slof", P)], ["flippers", "schoenen", 3, 130, "Zwemvliezen", "Flippers", h("flippers", N)], ["skates", "schoenen", 3, 140, "Rolschaatsen", "Roller skates", h("skates", R, K)],
-  ["brood-schoen", "schoenen", 4, 470, "Twee hele witten", "Two loaves of bread", h("brood")], ["veer", "schoenen", 4, 410, "Springveren", "Spring shoes", h("veer", B)], ["schoen-goud", "schoenen", 5, 1450, "Gouden schoen (nep)", "Golden boot (fake)", h("kicks", G, W)],
+  ["haar-kort", "haar", 1, 10, "Kort", "Short", h("kort")], ["haar-fade", "haar", 1, 12, "Opgeschoren", "Fade", h("fade")], ["haar-kaal", "haar", 1, 11, "Kaal", "Shaved", h("kaal")], ["haar-krul", "haar", 2, 40, "Krullen", "Curls", h("krul", "#1a1411")],
+  ["haar-lang", "haar", 2, 42, "Lang", "Long", h("lang", "#6b4226")], ["haar-knot", "haar", 2, 45, "Knot", "Bun", h("knot", "#3b2416")], ["haar-band", "haar", 3, 125, "Haarband", "Headband", h("band", "#3b2416", W)], ["haar-kuif", "haar", 3, 130, "Kuif", "Quiff", h("kuif", "#c79a4b")],
+  ["haar-vlechten", "haar", 4, 430, "Vlechten", "Braids", h("vlechten", "#0e0b0a")], ["haar-hanenkam", "haar", 4, 410, "Hanenkam", "Mohawk", h("hanenkam", "#1a1411")], ["haar-platina", "haar", 5, 1400, "Platinablond", "Platinum blond", h("kuif", "#f3ead0")],
 
-  ["rugzak", "rug", 1, 15, "Schooltas", "School bag", h("rugzak", B, K)], ["cape-rood", "rug", 2, 50, "Gordijn als cape", "Curtain cape", h("cape", R, K)], ["ballon", "rug", 2, 44, "Ballon van de opening", "Opening-day balloon", h("ballon", R)],
-  ["klok", "rug", 3, 150, "Stationsklok", "Station clock", h("klok")], ["frikandel", "rug", 3, 155, "Frikandel XXL", "Sausage XXL", h("frikandel")], ["nietmachine", "rug", 4, 490, "Nietmachine der Waarheid", "Stapler of Truth", h("nietmachine")],
-  ["jetpack", "rug", 4, 510, "Jetpack (leeg)", "Jetpack (empty)", h("jetpack")], ["vleugels", "rug", 5, 1600, "Vleugels van Gerrit", "Wings of Gerrit", h("vleugels", W)], ["armen", "rug", 6, 8500, "Zes armen te veel", "Six arms too many", h("armen")],
+  ["arm-polsband", "armen", 1, 13, "Polsbanden", "Wristbands", h("polsband", W)], ["arm-zwart", "armen", 1, 14, "Zwart ondershirt", "Black undershirt", h("ondershirt", "#17181c")], ["arm-wit", "armen", 2, 38, "Wit ondershirt", "White undershirt", h("ondershirt", "#f4f4f2")],
+  ["arm-handschoen", "armen", 2, 46, "Winterhandschoenen", "Winter gloves", h("handschoenen", K)], ["arm-aanvoerder", "armen", 4, 480, "Aanvoerdersband", "Captain's armband", h("aanvoerder", "#ffd400", K)], ["arm-goud", "armen", 5, 1500, "Gouden aanvoerdersband", "Golden armband", h("aanvoerder", "#dba520", "#fff1b8")],
 
+  // Pong: the nonsense.
+  ["plaat-rood", "plaat", 1, 12, "Rode plaat", "Red plate", p("plain", R, W)], ["plaat-streep", "plaat", 1, 14, "Afzetlint", "Barrier tape", p("tape", W, R)], ["plaat-hout", "plaat", 2, 36, "Snijplank", "Chopping board", p("wood", "#c98f4e", T)],
+  ["plaat-blok", "plaat", 2, 40, "Dambord", "Chessboard", p("checks", W, K)], ["plaat-friet", "plaat", 3, 120, "Eén frietje", "One single fry", p("plain", G, O)], ["plaat-lat", "plaat", 3, 135, "Liniaal van de juf", "Teacher's ruler", p("ruler", G, K)],
+  ["plaat-neon", "plaat", 4, 450, "Neonbuis", "Neon tube", p("glow", "#ff2bd6", W)], ["plaat-goud", "plaat", 5, 1500, "Goudstaaf", "Gold bar", p("foil", G, "#fff1b8")], ["plaat-zwaard", "plaat", 6, 7500, "Zwaard van de Drukpers", "Sword of the Press", p("glow", R, G)],
+  ["prop-rood", "prop", 1, 12, "Rode prop", "Red paper ball", { kind: "wad", colors: [R, K] }], ["prop-kaas", "prop", 2, 44, "Blokje kaas", "Cube of cheese", { kind: "cheese", colors: [G, O] }], ["prop-bal", "prop", 2, 38, "Voetbal", "Football", { kind: "football", colors: [W, K] }],
+  ["prop-oog", "prop", 3, 145, "Oogbal", "Eyeball", { kind: "eye", colors: [W, R] }], ["prop-duif", "prop", 3, 130, "Ei van Gerrit", "Gerrit's egg", { kind: "egg", colors: ["#e9f2f5", "#8f97a3"] }], ["prop-ster", "prop", 4, 460, "Ninjaster", "Throwing star", { kind: "star", colors: [W, R] }],
+  ["prop-gehakt", "prop", 4, 400, "Gehaktbal", "Meatball", { kind: "meat", colors: [T, "#8a5a3a"] }], ["prop-zon", "prop", 5, 1550, "Kleine zon", "Small sun", { kind: "sun", colors: [G, R] }],
   ["spoor-rood", "spoor", 1, 14, "Rode streep", "Red streak", { colors: [R] }], ["spoor-inkt", "spoor", 2, 42, "Inktspoor", "Ink trail", { colors: [K, W] }], ["spoor-vuur", "spoor", 3, 140, "Vuur", "Fire", { colors: [R, O, G] }],
   ["spoor-ijs", "spoor", 3, 125, "Bevroren sloot", "Frozen ditch", { colors: ["#bdf0ff", B] }], ["spoor-kermis", "spoor", 4, 440, "Kermis", "Funfair", { colors: [R, G, N, B, P] }], ["spoor-goud", "spoor", 5, 1400, "Belastingteruggave", "Tax refund", { colors: [G, "#fff1b8"] }],
-
-  ["plaat-rood", "plaat", 1, 12, "Rode plaat", "Red plate", p("plain", R, W)], ["plaat-streep", "plaat", 1, 14, "Afzetlint", "Barrier tape", p("tape", W, R)], ["plaat-hout", "plaat", 2, 36, "Snijplank", "Chopping board", p("wood", "#c98f4e", T)], ["plaat-blok", "plaat", 2, 40, "Dambord", "Chessboard", p("checks", W, K)],
-  ["plaat-friet", "plaat", 3, 120, "Eén frietje", "One single fry", p("plain", G, O)], ["plaat-lat", "plaat", 3, 135, "Liniaal van de juf", "Teacher's ruler", p("ruler", G, K)], ["plaat-neon", "plaat", 4, 450, "Neonbuis", "Neon tube", p("glow", "#ff2bd6", W)], ["plaat-goud", "plaat", 5, 1500, "Goudstaaf", "Gold bar", p("foil", G, "#fff1b8")], ["plaat-zwaard", "plaat", 6, 7500, "Zwaard van de Drukpers", "Sword of the Press", p("glow", R, G)],
-
-  ["prop-rood", "prop", 1, 12, "Rode prop", "Red paper ball", { kind: "wad", colors: [R, K] }], ["prop-kaas", "prop", 2, 44, "Blokje kaas", "Cube of cheese", { kind: "cheese", colors: [G, O] }], ["prop-bal", "prop", 2, 38, "Voetbal", "Football", { kind: "football", colors: [W, K] }],
-  ["prop-oog", "prop", 3, 145, "Oogbal", "Eyeball", { kind: "eye", colors: [W, R] }], ["prop-duif", "prop", 3, 130, "Ei van Gerrit", "Gerrit's egg", { kind: "egg", colors: ["#e9f2f5", "#8f97a3"] }], ["prop-ster", "prop", 4, 460, "Ninjaster", "Throwing star", { kind: "star", colors: [W, R] }], ["prop-gehakt", "prop", 4, 400, "Gehaktbal", "Meatball", { kind: "meat", colors: [T, "#8a5a3a"] }], ["prop-zon", "prop", 5, 1550, "Kleine zon", "Small sun", { kind: "sun", colors: [G, R] }]
+  ["pet-rood", "mascotte", 1, 12, "Rode pet", "Red cap", h("pet", R, K)], ["pet-wit", "mascotte", 1, 10, "Pet van niemand", "Nobody's cap", h("pet", W, "#8d8980")], ["muts-grijs", "mascotte", 1, 14, "Muts van oma", "Grandma's beanie", h("muts", "#8d8980", W)],
+  ["muts-oranje", "mascotte", 1, 16, "Verliezersmuts", "Loser's beanie", h("muts", O, B)], ["emmer-blauw", "mascotte", 1, 18, "Emmer", "Bucket", h("emmer", B)], ["krant", "mascotte", 2, 34, "Krantenhoed", "Newspaper hat", h("krant")],
+  ["pion", "mascotte", 2, 45, "Pion van de A7", "Cone from the motorway", h("pion")], ["pot", "mascotte", 2, 40, "Pannetje", "Saucepan", h("pot", S)], ["helm", "mascotte", 2, 48, "Bouwhelm", "Hard hat", h("helm", G, R)],
+  ["lamp", "mascotte", 2, 52, "Lampenkap (aan)", "Lampshade (on)", h("lamp", "#e8c9a0")], ["propeller", "mascotte", 3, 120, "Propellerpet", "Propeller cap", h("propeller", B, R)], ["cactus", "mascotte", 3, 130, "Cactus Kees", "Kevin the Cactus", h("cactus")],
+  ["hoge-hoed", "mascotte", 3, 145, "Hoge hoed van de notaris", "Notary's top hat", h("hoge", K, R)], ["vis", "mascotte", 3, 110, "Verse makreel", "Fresh mackerel", h("vis", "#5d8aa8")], ["folie", "mascotte", 3, 160, "Aluhoedje", "Tinfoil hat", h("folie")],
+  ["rooster", "mascotte", 4, 420, "Broodrooster", "Toaster", h("rooster")], ["duif", "mascotte", 4, 460, "Gerrit zelf", "Gerrit himself", h("duif")], ["frituur", "mascotte", 4, 380, "Frietje oorlog", "Bag of fries", h("frituur")],
+  ["hoorns", "mascotte", 4, 440, "Hoorns van de VAR", "Horns of the VAR", h("hoorns", R)], ["dievenmasker", "mascotte", 4, 520, "Inbrekersmasker", "Burglar's mask", h("masker", W, K)], ["krans", "mascotte", 5, 1400, "Heilige Rotonde", "Holy Roundabout", h("heiligenkrans", G)],
+  ["kroon", "mascotte", 5, 1600, "Kroon van Munnekezijl", "Crown of Munnekezijl", h("kroon", G, R)], ["tv", "mascotte", 5, 1500, "Zendermast-hoofd", "Broadcast head", h("tv")], ["oog", "mascotte", 5, 1750, "Het Oog", "The Eye", h("oog")],
+  ["bliksem", "mascotte", 5, 1300, "Kortsluiting", "Short circuit", h("bliksem", G)], ["jaldabaoth", "mascotte", 6, 9000, "Hoofd van Jaldabaoth", "Head of Yaldabaoth", h("jaldabaoth")], ["klomp", "mascotte", 2, 46, "Klompen", "Clogs", h("klomp", G)],
+  ["slof", "mascotte", 2, 40, "Konijnensloffen", "Bunny slippers", h("slof", P)], ["flippers", "mascotte", 3, 130, "Zwemvliezen", "Flippers", h("flippers", N)], ["skates", "mascotte", 3, 140, "Rolschaatsen", "Roller skates", h("skates", R, K)],
+  ["brood-schoen", "mascotte", 4, 470, "Twee hele witten", "Two loaves of bread", h("brood")], ["veer", "mascotte", 4, 410, "Springveren", "Spring shoes", h("veer", B)], ["ballon", "mascotte", 2, 44, "Ballon van de opening", "Opening-day balloon", h("ballon", R)],
+  ["klok", "mascotte", 3, 150, "Stationsklok", "Station clock", h("klok")], ["frikandel", "mascotte", 3, 155, "Frikandel XXL", "Sausage XXL", h("frikandel")], ["nietmachine", "mascotte", 4, 490, "Nietmachine der Waarheid", "Stapler of Truth", h("nietmachine")],
+  ["jetpack", "mascotte", 4, 510, "Jetpack (leeg)", "Jetpack (empty)", h("jetpack")], ["vleugels", "mascotte", 5, 1600, "Vleugels van Gerrit", "Wings of Gerrit", h("vleugels", W)], ["armen", "mascotte", 6, 8500, "Zes armen te veel", "Six arms too many", h("armen")]
 ];
 export const ITEMS = LIST.map(([id, slot, rarity, value, nl, en, look]) => ({ id, slot, rarity, value, nl, en, look }));
 export const ITEM = Object.fromEntries(ITEMS.map(item => [item.id, item]));
@@ -107,28 +118,40 @@ export function paintPattern(c, { pattern, colors: [a, b = "#fff", d = b] }, w, 
   const each = (n, work) => { for (let i = 0; i < n; i += 1) work(i); };
   // The same shirt always looks the same.
   let seed = 9; const any = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
-  const star = (x, y, r) => { c.beginPath(); each(10, i => { const q = i * Math.PI / 5, s = i % 2 ? r * .42 : r; c.lineTo(x + Math.sin(q) * s, y - Math.cos(q) * s); }); c.fill(); };
   c.fillStyle = a; c.fillRect(0, 0, w, h2);
   c.fillStyle = b;
   if (pattern === "stripes") each(8, i => c.fillRect(i * w / 8, 0, w / 16, h2));
   else if (pattern === "hoops") each(4, i => c.fillRect(0, (i + .3) * h2 / 4, w, h2 / 8));
+  else if (pattern === "panel") { c.fillRect(w * .4, 0, w * .2, h2); c.fillRect(0, 0, w * .1, h2); c.fillRect(w * .9, 0, w * .1, h2); }
+  else if (pattern === "halves") c.fillRect(w * .5, 0, w * .5, h2);
+  else if (pattern === "fade") { const g = c.createLinearGradient(0, 0, 0, h2); g.addColorStop(.1, a); g.addColorStop(.95, b); c.fillStyle = g; c.fillRect(0, 0, w, h2); }
+  else if (pattern === "sleeves") c.fillRect(0, 0, w, h2 * .1);
+  else if (pattern === "pin") { each(16, i => c.fillRect(i * w / 16, 0, Math.max(1.5, w / 130), h2)); c.fillRect(0, 0, w, h2 * .07); c.fillRect(0, h2 * .93, w, h2 * .07); }
+  else if (pattern === "geo") each(60, i => { c.fillStyle = i % 4 ? b : d; c.globalAlpha = i % 3 ? .35 : .9; const x = i % 10 * w / 10, y = Math.floor(i / 10) * h2 / 6; c.beginPath(); c.moveTo(x, y + (i % 2) * h2 / 6); c.lineTo(x + w / 10, y + h2 / 12); c.lineTo(x, y + h2 / 6 * (1 - i % 2)); c.fill(); c.globalAlpha = 1; });
   else if (pattern === "sash") { c.save(); c.translate(w / 2, h2 / 2); c.rotate(.7); c.fillRect(-w, -h2 * .09, w * 2, h2 * .18); c.restore(); }
-  else if (pattern === "dots") each(96, i => { const x = i % 12, y = Math.floor(i / 12); c.beginPath(); c.arc((x + (y % 2) / 2 + .25) * w / 12, (y + .5) * h2 / 8, w / 12 * (.12 + y * .045), 0, 7); c.fill(); });
   else if (pattern === "checks") each(64, i => { if ((i + Math.floor(i / 8)) % 2) c.fillRect(i % 8 * w / 8, Math.floor(i / 8) * h2 / 8, w / 8 + 1, h2 / 8 + 1); });
-  else if (pattern === "cross") { each(64, i => { if (any() < .3) c.fillRect(i % 8 * w / 8, Math.floor(i / 8) * h2 / 8, w / 8, h2 / 8); }); c.strokeStyle = b; c.lineWidth = 1.5; each(9, i => { c.strokeRect(i * w / 8, -2, 0, h2 + 4); c.strokeRect(-2, i * h2 / 8, w + 4, 0); }); }
-  else if (pattern === "flowers") each(16, i => { c.fillStyle = i % 2 ? b : d; const x = any() * w, y = any() * h2, r = w * .045; each(5, k => { c.beginPath(); c.arc(x + Math.cos(k * 1.257) * r, y + Math.sin(k * 1.257) * r, r * .8, 0, 7); c.fill(); }); });
-  else if (pattern === "suit") { const x = w * .5; c.beginPath(); c.moveTo(x - w * .11, 0); c.lineTo(x + w * .11, 0); c.lineTo(x, h2 * .55); c.fill(); c.fillStyle = d; c.beginPath(); c.moveTo(x - 4, 0); c.lineTo(x + 4, 0); c.lineTo(x + 6, h2 * .38); c.lineTo(x, h2 * .5); c.lineTo(x - 6, h2 * .38); c.fill(); }
-  else if (pattern === "news") { each(9, i => c.fillRect(6, 34 + i * (h2 - 40) / 9, w - 12, 2)); c.fillStyle = d; c.fillRect(6, 8, w - 12, 18); each(3, i => { c.fillStyle = a; c.fillRect((i + 1) * w / 4 - 2, 30, 4, h2); }); }
-  else if (pattern === "spiral" || pattern === "trip") each(pattern === "trip" ? 40 : 26, i => { c.strokeStyle = pattern === "trip" ? [a, b, d][i % 3] : i % 2 ? a : b; c.lineWidth = w / 30; c.beginPath(); c.ellipse(w / 2 + Math.sin(i) * 3, h2 / 2 + Math.cos(i * 1.3) * 3, i * w / 34, i * h2 / 38, i * .3, 0, 7); c.stroke(); });
-  else if (pattern === "flames") each(2, k => { c.fillStyle = k ? d : b; c.beginPath(); c.moveTo(0, h2); each(17, i => c.lineTo(i * w / 16, h2 - (i % 2 ? .75 - k * .3 : .25 - k * .1) * h2 * (.8 + any() * .3))); c.lineTo(w, h2); c.fill(); });
-  else if (pattern === "leopard") each(46, () => { const x = any() * w, y = any() * h2, r = 3 + any() * 5; c.beginPath(); c.arc(x, y, r, any() * 6, 5 + any() * 6); c.lineWidth = 3; c.strokeStyle = b; c.stroke(); });
-  else if (pattern === "stars") each(26, i => { c.fillStyle = i % 3 ? b : d; star(any() * w, any() * h2, 4 + any() * 9); });
-  else if (pattern === "eyes") each(15, i => { const x = (i % 5 + .5) * w / 5, y = (Math.floor(i / 5) + .5) * h2 / 3; c.fillStyle = b; c.beginPath(); c.ellipse(x, y, w / 13, h2 / 14, 0, 0, 7); c.fill(); c.fillStyle = d; c.beginPath(); c.arc(x + 2, y, w / 32, 0, 7); c.fill(); });
-  else if (pattern === "glitch") each(34, i => { c.fillStyle = [b, d, "#fff"][i % 3]; c.fillRect(any() * w * .8, any() * h2, any() * w * .5, 2 + any() * 5); });
   else if (pattern === "foil") each(18, i => { c.globalAlpha = .55; c.beginPath(); c.moveTo(any() * w, any() * h2); c.lineTo(any() * w, any() * h2); c.lineTo(any() * w, any() * h2); c.fill(); c.globalAlpha = 1; });
-  else if (pattern === "demiurge") { c.strokeStyle = b; c.lineWidth = 2; each(12, i => { c.beginPath(); c.moveTo(w / 2, h2 * .4); c.lineTo(w / 2 + Math.cos(i * .5236) * w, h2 * .4 + Math.sin(i * .5236) * w); c.stroke(); }); c.fillStyle = b; c.beginPath(); c.arc(w / 2, h2 * .4, w * .12, 0, 7); c.fill(); c.fillStyle = d; c.beginPath(); c.arc(w / 2, h2 * .4, w * .055, 0, 7); c.fill(); }
   else if (pattern === "tape") { c.save(); c.translate(w / 2, h2 / 2); c.rotate(-.7); each(24, i => c.fillRect(-w - h2, (i - 12) * 26, (w + h2) * 2, 13)); c.restore(); }
   else if (pattern === "wood") each(7, i => { c.globalAlpha = .5; c.fillRect(i * w / 7 + any() * 4, 0, 2, h2); c.globalAlpha = 1; });
   else if (pattern === "ruler") each(24, i => c.fillRect(0, i * h2 / 24, i % 4 ? w * .3 : w * .6, 2));
   else if (pattern === "glow") c.fillRect(w * .34, 0, w * .32, h2);
+}
+
+/* The ball of TEGENSLAG, for the field and the wardrobe ------------------------------------ */
+export function paintBall(c, { kind, colors: [a, b] }, x, y, r, spin = 0, edge = "#050505") {
+  const path = points => { c.beginPath(); points.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.closePath(); };
+  const round = (n, size) => Array.from({ length: n }, (_, i) => { const q = i / n * Math.PI * 2, s = size(i) * r; return [Math.cos(q) * s, Math.sin(q) * s]; });
+  const dot = (px, py, s, color) => { c.fillStyle = color; c.beginPath(); c.arc(px * r, py * r, s * r, 0, 7); c.fill(); };
+  c.save(); c.translate(x, y); c.rotate(spin); c.lineJoin = "round";
+  const body = kind === "cheese" ? [[-1, -.8], [1.1, -.3], [1, .9], [-1, .9]].map(([px, py]) => [px * r, py * r]) : kind === "star" ? round(8, i => (i % 2 ? .5 : 1.45)) : kind === "sun" ? round(20, i => (i % 2 ? .95 : 1.4))
+    : kind === "egg" ? round(20, i => 1 + .28 * Math.max(0, Math.cos(i / 20 * Math.PI * 2))) : kind === "wad" || kind === "meat" ? round(11, i => [1.12, .94, 1.05, .9, 1.1, .97, 1.08, .88, 1.06, .95, 1.02][i]) : round(24, () => 1.05);
+  path(body); c.lineWidth = Math.max(4, r * .4); c.strokeStyle = edge; c.stroke(); c.fillStyle = a; c.fill();
+  if (kind === "cheese") { dot(-.4, .1, .24, b); dot(.35, .35, .3, b); dot(.3, -.15, .13, b); }
+  else if (kind === "football") { dot(0, 0, .4, b); for (let i = 0; i < 5; i += 1) dot(Math.cos(i * 1.257) * .88, Math.sin(i * 1.257) * .88, .22, b); }
+  else if (kind === "eye") { dot(.2, 0, .6, b); dot(.32, 0, .3, "#050505"); dot(.45, -.14, .1, "#fff"); }
+  else if (kind === "egg") { dot(-.3, -.35, .14, b); dot(.3, .25, .18, b); dot(.6, -.3, .1, b); dot(-.4, .4, .1, b); }
+  else if (kind === "star") { dot(0, 0, .28, b); }
+  else if (kind === "sun") { dot(0, 0, .72, b); dot(-.18, -.12, .28, a); }
+  else { c.fillStyle = b; path([body[0], body[2], [0, 0]]); c.fill(); path([body[5], body[7], [2, 0]]); c.fill(); }
+  c.restore();
 }

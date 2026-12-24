@@ -139,3 +139,7 @@ Geluid, cut-ins en Gerrit, op dezelfde opstelling:
 - In een kleine community kan de wachtrij leeg zijn. Eigen spel met bots werkt altijd.
 - Bij veel vertraging (meer dan ongeveer een halve seconde) kan een slag zichtbaar worden teruggedraaid.
 - Sluit iemand het tabblad, dan merken de anderen dat pas na 8 tot 15 seconden.
+
+## Kleren
+
+Plaat, bal, spoor en mascotte komen uit de kleedkamer (`KIST.md`). Ze veranderen alleen hoe het eruitziet, nooit de maat of de snelheid.

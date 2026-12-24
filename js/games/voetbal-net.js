@@ -1,9 +1,9 @@
-// Online matches of SCHIZO VOETBAL. One browser runs the match (the runner): it hears what
+// Online football matches. One browser runs the match (the runner): it hears what
 // everybody presses, lets the bots think, and tells the others how things stand a few times
 // a second. The others work ahead with the same engine, so your own man reacts at once, and
 // slide gently to what the runner says. When the runner leaves, the next one simply goes on.
-import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, copy, step, freeze, thaw, valid, minute, seatTeam } from "./voetbal-engine.js?v=editie-8";
-import { createMinds } from "./voetbal-bots.js?v=editie-8";
+import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, copy, step, freeze, thaw, valid, minute, seatTeam } from "./voetbal-engine.js?v=editie-9";
+import { createMinds } from "./voetbal-bots.js?v=editie-9";
 
 const TICK = 1000 / RATE;
 // Realtime allows a limited number of messages a second, so more people means fewer each.
@@ -20,7 +20,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone }) {
   let clock = 0, lastWord = 0, log = [], reported = "", toldEnd = 0, paused = false;
   let main = null, own = null, others = new Map(), beatTimer = 0, worker = null;
   let drift = [];             // how far every man and the ball still are from the truth
-  let card = 0, cardFor = 0;
+  const queue = Array.from({ length: SEATS }, () => []), waited = Array(SEATS).fill(0);
 
   const now = () => performance.now();
   const running = () => !!state && state.runner === seat;
@@ -38,7 +38,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone }) {
     const team = seatTeam(seat - 1);
     return {
       ...state, seat, team, host: state.host === me, me, runs: running(), humans: count(), paused,
-      seats: state.users.map((user, i) => ({ seat: i + 1, team: seatTeam(i), user, me: i + 1 === seat, host: user === state.host, away: !!state.away[i], again: state.again[i] })),
+      seats: state.users.map((user, i) => ({ seat: i + 1, team: seatTeam(i), spot: state.spots[i], user, me: i + 1 === seat, host: user === state.host, away: !!state.away[i], again: state.again[i] })),
       won: state.winner === team, draw: state.winner === 0, hasGem: !!state.gem,
       asker: !!state.gem && running()
     };
@@ -58,7 +58,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone }) {
     if (state.status === "live" && round !== state.round) begin();
     if (game) {
       // Somebody came in or left: their place in the match changes along.
-      if (running()) game.people = people();
+      if (running()) { game.people = people(); game.spots = state.spots.slice(); }
       levels = levelsOf(state.fill);
     }
     if (state.status === "live" && (before?.round !== state.round || before?.runner !== state.runner || String(before?.users) !== String(state.users) || !own)) wire();
@@ -69,10 +69,10 @@ export function createFootball({ supabase, me, onState, onEvent, onGone }) {
   const rules = () => ({ ...state.rules, seed: state.seed });
   function begin() {
     round = state.round;
-    game = createMatch({ ...rules(), people: people() });
+    game = createMatch({ ...rules(), people: people(), spots: state.spots });
     think = createMinds();
     levels = levelsOf(state.fill);
-    heard = Array(SEATS).fill(IDLE);
+    heard = Array(SEATS).fill(IDLE); queue.forEach(list => { list.length = 0; });
     input = IDLE; sentInput = -1;
     log = []; reported = ""; toldEnd = 0; seenEvents = 0; drift = []; paused = false;
     clock = lastWord = now();
@@ -104,9 +104,13 @@ export function createFootball({ supabase, me, onState, onEvent, onGone }) {
 
   function hear(number, payload) {
     if (closed || !payload || !game) return;
-    // The answer to a question of Gerrit or GEM is only for show.
-    if (Number.isInteger(payload.talk) && [0, 1, 2].includes(payload.pick)) { onEvent({ type: "answer", seat: number, talk: payload.talk, pick: payload.pick }); return; }
-    if (running()) { if (valid(payload.i)) heard[number - 1] = payload.i; return; }
+    if (running()) {
+      // Kept in a row: how long a button was held must survive messages that arrive together.
+      const list = queue[number - 1];
+      if (valid(payload.i)) list.push({ i: payload.i, after: Math.min(60, Math.max(0, Number(payload.d) || 0) / TICK * .9) });
+      if (list.length > 12) list.splice(0, list.length - 12);
+      return;
+    }
     if (number !== state.runner || !payload.g) return;
     const next = thaw(payload.g, { ...rules() });
     if (!next || (next.tick < game.tick - 900 && next.phase !== PHASE.over && game.count > 0 && next.count < game.count - 30)) return;
@@ -137,8 +141,21 @@ export function createFootball({ supabase, me, onState, onEvent, onGone }) {
     if (type === "goal") log.push([at, by >= 0 && (by < 11 ? 1 : 2) !== value ? "own" : "goal", by, value]);
     else if (type === "yellow" || type === "red") log.push([at, type, by, value]);
     else if (type === "penalty") log.push([at, type, by, value]);
-    else if (type === "wiki") log.push([at, value === 1 ? "joker" : "wiki", -1, value]);
     if (log.length > 60) log.splice(0, log.length - 60);
+  }
+
+  // What somebody presses at this very step.
+  function listen(s) {
+    const list = queue[s];
+    waited[s] += 1;
+    // Nothing for a while: then nobody is pressing anything any more.
+    if (waited[s] > 2.5 * RATE) heard[s] = IDLE;
+    while (list.length && (list[0].i >> 10 === heard[s] >> 10 || waited[s] >= list[0].after)) {
+      const pressed = list[0].i >> 10 !== heard[s] >> 10;
+      heard[s] = list.shift().i; waited[s] = 0;
+      if (pressed) break;
+    }
+    return heard[s];
   }
 
   /* The match ----------------------------------------------------------------------------------- */
@@ -164,10 +181,9 @@ export function createFootball({ supabase, me, onState, onEvent, onGone }) {
       clock += steps * TICK;
       if (time - clock > 1500) clock = time;
       while (steps-- > 0 && game.phase !== PHASE.over) {
-        const plan = state.gem?.plan, bots = think(game, levels, plan ? [null, plan, plan] : []);
-        const seats = heard.map((value, i) => (bots.seats[i] ?? value));
-        seats[seat - 1] = steady();
-        step(game, seats, bots.men);
+        const plan = state.gem?.plan, { men } = think(game, levels, plan ? [null, plan, plan] : []), seats = heard.map((_, i) => listen(i));
+        seats[seat - 1] = input;
+        step(game, seats, men);
         collect(game);
       }
       report();
@@ -179,13 +195,12 @@ export function createFootball({ supabase, me, onState, onEvent, onGone }) {
       if (steps <= 0) return;
       clock += steps * TICK;
       const seats = game.held.slice();
-      while (steps-- > 0) { seats[seat - 1] = steady(); step(game, seats, null); }
-      const value = steady();
-      if (value !== sentInput && time - sentAt > (count() > 4 ? 150 : 90)) { sentInput = value; sentAt = time; send({ i: value }); } else if (time - sentAt > 1000) { sentAt = time; send({ i: value }); }
+      while (steps-- > 0) { seats[seat - 1] = input; step(game, seats, null); }
+      // Buttons go at once, the direction a few times a second.
+      const gap = time - sentAt, busy = count() > 4 ? 150 : 90;
+      if (gap > 1000 || (input !== sentInput && gap > (input >> 10 !== sentInput >> 10 ? 35 : busy))) { sentInput = input; sentAt = time; send({ i: input, d: Math.round(gap) }); }
     }
   }
-  // A card is held down long enough to survive the network.
-  const steady = () => (cardFor > now() ? (input & 4095) | card << 12 : input & 4095);
 
   // A worker keeps time when the browser puts a hidden tab to sleep.
   function timer() {
@@ -230,10 +245,9 @@ export function createFootball({ supabase, me, onState, onEvent, onGone }) {
     begin: () => act("voetbal_start"),
     again: () => act("voetbal_again"),
     lobby: () => act("voetbal_lobby"),
-    card(which) { card = which; cardFor = now() + 260; },
+    spot: number => act("voetbal_spot", { p_spot: number }),
     // Alone against bots there is nobody to keep waiting.
     pause(value) { if (count() === 1 && state.status === "live") { paused = value; clock = now(); onState(view(), state); } },
-    tell: (talk, pick) => send({ talk, pick }),
     async leave() {
       const id = state?.id;
       closed = true;
