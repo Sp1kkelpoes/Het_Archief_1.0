@@ -1,10 +1,10 @@
 /* ==========================================================================
    Het Archief — Schizo Voetbal: the order form, the files and the front page
    ========================================================================== */
-#schizo-view { --art: url("../assets/art/schizo.svg"); --stamp: var(--w-schizo); --ghost: var(--g-schizo); container-type: inline-size; }
-:root { --w-schizo: "BUITENSPEL"; --g-schizo: "DE BAL WEET ALLES"; }
-:root:lang(en) { --w-schizo: "OFFSIDE"; --g-schizo: "THE BALL KNOWS"; }
-body[data-view=schizo] { --slab: polygon(0 12%, 30% 0, 100% 74%, 100% 100%, 0 40%); }
+.sv-files { container-type: inline-size; margin: 34px 0 10px; }
+.sv-files > summary { width: max-content; max-width: 100%; padding: 9px 40px 12px 22px; background: var(--paper); color: var(--ink); clip-path: polygon(0 8%, 100% 0, 96% 92%, 1% 100%); font: 400 26px/1.1 var(--f-stamp); font-size-adjust: none; text-transform: uppercase; cursor: pointer; }
+.sv-files > summary:is(:hover, :focus-visible) { background: var(--accent); color: #fff; outline: 0; }
+.sv-files > .muted { margin: 14px 0 18px; }
 
 .sv-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 26px 34px; align-items: start; }
 .sv-form { display: grid; gap: 8px; padding: 26px 30px 24px; }

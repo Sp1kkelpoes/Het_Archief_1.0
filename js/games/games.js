@@ -1,7 +1,8 @@
 // The Games section: scores, starting a mode, invitations and the strip on profiles.
 // A new game gets its own <article class="game-feature" data-game="…"> in index.html,
 // its own module next to tegenslag.js, and a `game` value in the table game_records.
-import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-7";
+import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-8";
+import { openPitch, joinPitch, setClosed as setLeft, isOpen as isPlaying } from "./voetbal.js?v=editie-8";
 
 const $ = id => document.getElementById(id);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });
@@ -62,6 +63,7 @@ function paint() {
 }
 async function load() {
   if (!app()?.getUser()) return;
+  loadPitch();
   const status = $("games-status");
   try {
     const { data, error } = await app().supabase.rpc("game_board");
@@ -78,18 +80,19 @@ function start() {
   if (active) return;
   active = true;
   load();
-  timer = setInterval(() => { if (!document.hidden && !isOpen()) load(); }, 10000);
+  timer = setInterval(() => { if (!document.hidden && !isOpen() && !isPlaying()) load(); }, 10000);
 }
 function stop() { active = false; clearInterval(timer); }
 
 window.addEventListener("archive:view-changed", event => (event.detail.view === "games" ? start() : stop()));
 window.addEventListener("archive:session-ended", () => { stop(); board = null; });
 setClosed(() => { if (active) load(); });
+setLeft(() => { if (active) load(); });
 
 // Two players with different versions of the game do not see and hear the same things.
 // So before every game: is this page still the newest? If not, load it again first.
 const VERSION = new URL(import.meta.url).searchParams.get("v");
-async function outdated(code = "") {
+async function outdated(code = "", param = "kamer") {
   try {
     const answer = await fetch(`./index.html?t=${Date.now()}`, { cache: "no-store", signal: AbortSignal.timeout(2500) });
     const newest = answer.ok && (await answer.text()).match(/js\/games\/games\.js\?v=([\w-]+)/)?.[1];
@@ -98,7 +101,7 @@ async function outdated(code = "") {
   } catch { return false; }
   toast("Er is een nieuwe versie van het spel. De pagina wordt ververst.");
   const url = new URL(location.href);
-  url.searchParams.set("kamer", code || "nieuw");
+  url.searchParams.set(param, code || "nieuw");
   setTimeout(() => location.replace(url), 1300);
   return true;
 }
@@ -135,16 +138,61 @@ $("private-join").addEventListener("submit", async event => {
   if (await enterRoom(event.submitter || event.target.querySelector("button"), { p_code: $("private-code").value })) $("private-code").value = "";
 });
 
+/* Schizo Voetbal ------------------------------------------------------------------------- */
+let resume = null;
+async function loadPitch() {
+  const { data, error } = await app().supabase.rpc("voetbal_board");
+  if (error || !data) { console.warn("Voetbal laden:", error); return; }
+  resume = data.resume;
+  $("football-resume").classList.toggle("hidden", !resume);
+  $("football-rooms").classList.toggle("hidden", !data.rooms.length);
+  $("football-rooms").replaceChildren(...data.rooms.map(room => {
+    const row = el("li"), image = Object.assign(document.createElement("img"), { src: room.avatar_url || "./assets/icons/profiel.svg", alt: "" }), join = Object.assign(el("button", "secondary", "Meedoen"), { type: "button" });
+    image.style.objectPosition = room.avatar_position || "50% 50%";
+    join.addEventListener("click", () => enterPitch(join, { p_room: room.id }));
+    row.append(image, el("strong", "", room.username || "?"), el("span", "", room.status === "live" ? "Al bezig" : "In de kleedkamer"), join);
+    return row;
+  }));
+  $("football-history").classList.toggle("hidden", !data.history.length);
+  $("football-history").replaceChildren(...data.history.map(match => {
+    const mine = match.team === 1, row = el("li", match.winner === match.team ? "is-won" : "is-lost"), pens = match.p1 + match.p2 ? ` (${mine ? match.p1 : match.p2}–${mine ? match.p2 : match.p1})` : "";
+    row.append(el("span", "result", !match.winner ? "Gelijk" : match.winner === match.team ? "Winst" : "Verlies"), el("strong", "", match.foes?.join(" & ") || (match.foe_fill >= 5 ? "GEM" : "Bots")), el("b", "", `${mine ? match.s1 : match.s2}–${mine ? match.s2 : match.s1}${pens}`));
+    return row;
+  }));
+}
+async function enterPitch(button, args) {
+  $("football-error").textContent = "";
+  button.disabled = true;
+  if (await outdated(args.p_code, "voetbal")) return false;
+  const problem = await joinPitch(args);
+  button.disabled = false;
+  if (problem) { $("football-error").textContent = ERRORS[problem] || ERRORS.failed; load(); }
+  return !problem;
+}
+const PITCHES = { "football-room": {}, "football-now": { start: true, rules: { mode: "both" }, fill: [2, 2] }, "football-gem": { start: true, rules: { mode: "both" }, fill: [2, 5] }, "football-pens": { start: true, rules: { mode: "pens" }, fill: [2, 2] } };
+Object.entries(PITCHES).forEach(([id, change]) => $(id).addEventListener("click", async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  if (await outdated("", "voetbal")) return;
+  if (await openPitch(change)) toast(ERRORS.failed);
+  button.disabled = false;
+}));
+$("football-resume").addEventListener("click", event => enterPitch(event.currentTarget, { p_room: resume }));
+$("football-join").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (await enterPitch(event.submitter || event.target.querySelector("button"), { p_code: $("football-code").value })) $("football-code").value = "";
+});
+
 // An invitation link fills in the code; the visitor still decides to join.
-const invited = new URLSearchParams(location.search).get("kamer");
+const asked = new URLSearchParams(location.search), param = asked.has("voetbal") ? "voetbal" : "kamer", invited = asked.get(param), box = param === "voetbal" ? "football" : "private";
 function openInvite() {
   document.querySelector('.nav-link[data-view="games"]')?.click();
   const code = invited === "nieuw" ? "" : invited.replace(/[^a-z0-9]/gi, "").slice(0, 6).toUpperCase();
-  $("private-code").value = code;
+  $(`${box}-code`).value = code;
   const url = new URL(location.href);
-  url.searchParams.delete("kamer");
+  url.searchParams.delete(param);
   history.replaceState(null, "", url);
-  if (code) setTimeout(() => { $("private-join").scrollIntoView({ block: "center" }); $("private-join").querySelector("button").focus(); }, 700);
+  if (code) setTimeout(() => { $(`${box}-join`).scrollIntoView({ block: "center" }); $(`${box}-join`).querySelector("button").focus(); }, 700);
 }
 if (invited) {
   if (app()?.getUser()) setTimeout(openInvite, 0);

@@ -10,7 +10,7 @@ const SHEET = {
   mash: [76.51, 2.127], strong: [78.786, 2.106], weak: [81.042, 1.492], drugs: [82.684, 2.22], fx_horn: [85.054, 1.545], fx_trombone: [86.749, 2.25], fx_boom: [89.149, 1.7],
   fx_scratch: [90.999, 0.57], fx_coo: [91.719, 1.03], fx_warp: [92.899, 2.3], fx_crit: [95.349, 0.667], fx_pick: [96.166, 0.201]
 };
-// "Beneath the Mask", from the site's own library.
+// "Beneath the Mask", from the site's own library. A game may bring another song from it.
 const SONG = "mEpsyvKCV3k";
 const SONG_VOLUME = .34;
 
@@ -34,7 +34,7 @@ function load() {
     gain.gain.value = .6;
     out.connect(gain).connect(context.destination);
   }
-  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-7", import.meta.url))
+  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-8", import.meta.url))
     .then(answer => { if (!answer.ok) throw new Error(`HTTP ${answer.status}`); return answer.arrayBuffer(); })
     .then(data => context.decodeAudioData(data))
     .then(buffer => { sheet = buffer; })
@@ -55,7 +55,7 @@ function start(name, { volume = 1, rate = 1, delay = 0 } = {}) {
 
 /* Music ------------------------------------------------------------------------------ */
 // Everybody hears the same moment of the song: its place follows from the server clock.
-let song = null, wanted = false, drift = 0;
+let song = null, wanted = false, drift = 0, title = SONG, playing = "";
 const place = () => (app().serverNow() / 1000) % song.duration;
 function align() {
   if (!song || !Number.isFinite(song.duration) || song.paused) return;
@@ -65,9 +65,12 @@ function align() {
 const quiet = () => { song.volume = SONG_VOLUME * (speaking ? .45 : 1); };
 async function roll() {
   if (!wanted || !musicOn) return;
-  if (!song) {
-    const found = app()?.getSongs().find(item => item.path.includes(SONG));
+  if (!song || playing !== title) {
+    const found = app()?.getSongs().find(item => item.path.includes(title));
+    song?.pause();
+    song = null;
     if (!found) return;
+    playing = title;
     song = new Audio(found.url);
     song.loop = true;
     song.muted = siteMuted();
@@ -77,7 +80,7 @@ async function roll() {
   quiet();
   // Browsers may refuse sound until something is pressed; then try once more.
   try { await song.play(); } catch { ["pointerdown", "keydown"].forEach(type => document.addEventListener(type, roll, { once: true })); }
-  if (!wanted || !musicOn) song.pause();
+  if (!wanted || !musicOn) song?.pause();
 }
 
 // Some browsers only let sound begin inside a click or a key press.
@@ -87,7 +90,7 @@ window.addEventListener("archive:mute-changed", () => { if (siteMuted()) noise.h
 
 export const noise = {
   // The stage opens: the site goes silent (it keeps running), the game takes over.
-  open() { load(); app()?.setGameAudio?.(true); wanted = true; roll(); clearInterval(drift); drift = setInterval(align, 8000); },
+  open(name = SONG) { title = name; load(); app()?.setGameAudio?.(true); wanted = true; roll(); clearInterval(drift); drift = setInterval(align, 8000); },
   close() { wanted = false; clearInterval(drift); song?.pause(); noise.hush(); app()?.setGameAudio?.(false); },
   // Sounds from the file; anything else is made on the spot by js/sound.js.
   play(name, options) {

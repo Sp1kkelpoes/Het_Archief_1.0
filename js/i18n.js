@@ -5,12 +5,29 @@
     "Sla de prop voorbij de ander. Dat is alles.":"Knock the wad past the other side. That is all.",
     "Beweeg":"Move",
     "Tags bewerken":"Edit tags",
-    "Spelgeluid":"Game sound","Sabotage":"Sabotage","Er is een nieuwe versie van het spel. De pagina wordt ververst.":"There is a new version of the game. The page will reload.","Sabotagekaarten":"Sabotage cards","pest de ander met een kaart.":"annoy the others with a card.","Tik op een kaart en pest de ander.":"Tap a card and annoy the others.","Trip":"Trip","Trip!":"Trip!","Omgekeerd":"Reversed","Omgekeerd!":"Reversed!","Inktvlek":"Ink spill","Inktvlek!":"Ink spill!","Duivenplaag":"Pigeon swarm","Duivenplaag!":"Pigeons!","Aardbeving":"Earthquake","Aardbeving!":"Earthquake!","Rammen!":"Mash it!","Ram!":"Mash!","Wie drukt het vaakst?":"Who presses the most?","Te sterk!":"Too strong!","Zwak!":"Weak!","Gelijk!":"Draw!","Niemand krijgt iets.":"Nobody gets anything.","Geen sabotage voor jou.":"No sabotage for you.","Dat wordt trippen.":"You are going to trip.","Jouw meter is vol, zij gaan trippen.":"Your meter is full, they are going to trip.","Hun meter is vol, jij gaat trippen.":"Their meter is full, you are going to trip.","Tik!":"Tap!","Spelmuziek":"Game music","Gerrit vindt je":"Gerrit thinks you are","beleefd":"polite","netjes":"decent","dood vanbinnen":"dead inside","onbeleefd":"rude",
+    "Spelgeluid":"Game sound","Sabotage":"Sabotage","Er is een nieuwe versie van het spel. De pagina wordt ververst.":"There is a new version of the game. The page will reload.","Sabotagekaarten":"Sabotage cards","pest de ander met een kaart.":"annoy the others with a card.","Tik op een kaart en pest de ander.":"Tap a card and annoy the others.","Trip":"Trip","Trip!":"Trip!","Omgekeerd":"Reversed","Omgekeerd!":"Reversed!","Inktvlek":"Ink spill","Inktvlek!":"Ink spill!","Duivenplaag!":"Pigeons!","Aardbeving":"Earthquake","Aardbeving!":"Earthquake!","Rammen!":"Mash it!","Ram!":"Mash!","Wie drukt het vaakst?":"Who presses the most?","Te sterk!":"Too strong!","Zwak!":"Weak!","Gelijk!":"Draw!","Niemand krijgt iets.":"Nobody gets anything.","Geen sabotage voor jou.":"No sabotage for you.","Dat wordt trippen.":"You are going to trip.","Jouw meter is vol, zij gaan trippen.":"Your meter is full, they are going to trip.","Hun meter is vol, jij gaat trippen.":"Their meter is full, you are going to trip.","Tik!":"Tap!","Spelmuziek":"Game music","Gerrit vindt je":"Gerrit thinks you are","beleefd":"polite","netjes":"decent","dood vanbinnen":"dead inside","onbeleefd":"rude",
     "of je muis":"or your mouse",
     "Mik":"Aim",
     "Raak met de rand voor een scherpe hoek.":"Hit with the edge for a sharp angle.",
     "Meter vol?":"Meter full?",
     "Eigen spel":"Your own game",
+    "NIEUW":"NEW","Elf tegen elf in 3D. Echte regels, onechte gebeurtenissen.":"Eleven against eleven in 3D. Real rules, unreal events.",
+    "Lopen":"Run","of pijltjes. Je bent wie de bal heeft.":"or arrows. You are whoever has the ball.","Sleep links over het veld. Je bent wie de bal heeft.":"Drag across the pitch. You are whoever has the ball.",
+    "Schieten":"Shoot","tik: pass. Vasthouden: schot.":"tap: pass. Hold: shot.","Schop: tik voor een pass, houd vast voor een schot.":"Kick: tap to pass, hold to shoot.",
+    "Sliding":"Slide","raak de bal, niet het been. Anders geel of rood.":"hit the ball, not the leg. Or see yellow or red.","Raak de bal, niet het been. Anders geel of rood.":"Hit the ball, not the leg. Or see yellow or red.",
+    "speel een kaart. Pak kratten voor nieuwe.":"play a card. Grab crates for new ones.","Tik op een kaart. Pak kratten voor nieuwe.":"Tap a card. Grab crates for new ones.",
+    "Eigen wedstrijd":"Your own match","Met vrienden, bots, GEM of alles door elkaar.":"With friends, bots, GEM or all of them mixed.","Meteen spelen":"Play now","Jij en tien bots tegen elf bots.":"You and ten bots against eleven bots.",
+    "Elf keer Gemini aan de overkant.":"Eleven times Gemini on the other side.","Penalty's":"Penalties","Alleen vanaf de stip.":"Only from the spot.",
+    "Je wedstrijd is nog bezig. Terug het veld op":"Your match is still going. Back onto the pitch","Al bezig":"Under way","In de kleedkamer":"In the dressing room","Gelijk":"Draw",
+    "lopen":"run","tik: pass · vasthouden: schot":"tap: pass · hold: shot","sliding":"slide","Schop":"Kick","Gras maaien":"Mowing the grass","Het veld wordt opgebouwd…":"Building the pitch…","Dit apparaat kan het 3D-veld niet tonen.":"This device cannot show the 3D pitch.",
+    "Beide":"Both","Speeltijd":"Playing time","Scheidsrechter":"Referee","Blind":"Blind","Streng":"Strict","Hoort stemmen":"Hears voices","Bal":"Ball","Strandbal":"Beach ball","Bowlingbal":"Bowling ball",
+    "Zwaartekracht":"Gravity","Aarde":"Earth","Maan":"Moon","Rest van Team 1":"Rest of Team 1","Rest van Team 2":"Rest of Team 2","Slappe bots":"Weak bots","Bots":"Bots","Goede bots":"Good bots","Topbots":"Top bots","Gemengd":"Mixed","Buitenspel":"Offside","Joker":"Joker",
+    "Elf tegen elf. Deel de code: tot acht mensen kunnen meedoen.":"Eleven against eleven. Share the code: up to eight people can join.","Wachten tot de maker van de kamer aftrapt.":"Waiting for the maker of the room to kick off.",
+    "Jij speelt →":"You attack →","← Jij speelt":"← You attack","Goal!":"Goal!","Eigen goal!":"Own goal!","Geel!":"Yellow!","Rood!":"Red!","Twee keer geel!":"Second yellow!","Strafschop!":"Penalty!","Penalty's!":"Penalties!","Joker!":"Joker!",
+    "Gele kaart":"Yellow card","Rode kaart":"Red card","Doelpunt":"Goal","Eigen doelpunt":"Own goal","JOKER":"JOKER","Op de paal!":"Off the post!","Gered!":"Saved!","Buitenspel!":"Offside!","Rust":"Half-time","Gelijk: penalty's!":"Draw: penalties!","Nieuwe kaart":"New card","Corner":"Corner","Jij draait nu de wedstrijd":"You are now running the match",
+    "Maanlanding":"Moon landing","Reuzenbal":"Giant ball","IJsbaan":"Ice rink","Magneetvoeten":"Magnet feet","Duivenplaag":"Pigeon swarm","Gapend doel":"Gaping goal","Drukpers":"Printing press","Omgekochte scheids":"Bribed ref","Shirtruil":"Shirt swap","Niemand":"Nobody",
+    "Gelijkspel":"A draw","Schizo-verslag laten schrijven":"Have a schizo report written","Het verslag wordt geschreven. Je vindt het straks bij Games.":"The report is being written. You will find it on the Games page.","Je wordt vervangen door een bot.":"A bot takes your place.",
+    "Schizo-verslagen":"Schizo reports","Bestel een wedstrijdverslag dat nooit had mogen bestaan. Of laat er een schrijven na je eigen wedstrijd.":"Order a match report that should never have existed. Or have one written after your own match.","Hier spelen":"Play here","Jouw wedstrijden":"Your matches",
     "1v1 of 2v2, met vrienden en bots.":"1v1 or 2v2, with friends and bots.",
     "Snel duel":"Quick duel",
     "Eindeloos":"Endless",
@@ -441,5 +458,7 @@ Object.assign(translations, {
   });
   observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title']});
   applyLanguage();
-  window.ArchiveI18n={getLanguage:()=>lang,translate:applyLanguage};
+  // For text that is cut into pieces before it reaches the page.
+  const say=text=>(lang==='en'&&translations[text])||text;
+  window.ArchiveI18n={getLanguage:()=>lang,translate:applyLanguage,say};
 })();

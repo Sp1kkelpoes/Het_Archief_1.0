@@ -16,7 +16,7 @@ Het Archief brengt verschillende onderdelen samen in één omgeving:
 - Een realtime chat met afbeeldingen, reacties, vermeldingen en profielverwijzingen.
 - Een Watch Room waarin gebruikers samen video's kunnen bekijken.
 - Een Games-pagina met TEGENSLAG: 1 tegen 1 of 2 tegen 2 met mensen en bots, eigen regels, snelle duels en eindeloos spelen, met omroeper, cut-ins en een bemoeizuchtige duif (zie `docs/TEGENSLAG.md`). Ook te spelen tegen GEM (Gemini), die terugpraat.
-- Schizo Voetbal: verzonnen wedstrijddossiers, geschreven door Gemini (zie `docs/SCHIZO-VOETBAL.md`).
+- Schizo Voetbal: online 3D-voetbal, elf tegen elf met vrienden, bots en GEM, plus verzonnen wedstrijdverslagen door Gemini (zie `docs/SCHIZO-VOETBAL.md`).
 - Community- en beheerdersfuncties voor uploads, moderatie, instellingen en gebruikersbeheer.
 
 De onderdelen zijn met elkaar verbonden, maar hebben ieder een eigen functie. De persoonlijke muziekspeler staat bijvoorbeeld los van de gezamenlijke radio. Zo kan iemand eigen muziek luisteren zonder de radio voor andere gebruikers te beïnvloeden.

@@ -1,14 +1,14 @@
 // TEGENSLAG: the full-screen stage. Runs the endless mode and the games in a room.
 // The players of the site keep running, but silently: the game has its own music.
-import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-7";
-import { createArena, createControls } from "./arena.js?v=editie-7";
-import { createParty } from "./party.js?v=editie-7";
-import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-7";
-import { noise } from "./noise.js?v=editie-7";
-import { createHype } from "./hype.js?v=editie-7";
-import { CARDS, WARNING, createHand, createCurses, createMash } from "./sabotage.js?v=editie-7";
-import { GEM, createGem, isGem } from "./gem.js?v=editie-7";
-import { createTalk, chance, TALK_COUNT } from "./talk.js?v=editie-7";
+import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-8";
+import { createArena, createControls } from "./arena.js?v=editie-8";
+import { createParty } from "./party.js?v=editie-8";
+import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-8";
+import { noise } from "./noise.js?v=editie-8";
+import { createHype } from "./hype.js?v=editie-8";
+import { CARDS, WARNING, createHand, createCurses, createMash } from "./sabotage.js?v=editie-8";
+import { GEM, createGem, isGem } from "./gem.js?v=editie-8";
+import { createTalk, chance, TALK_COUNT } from "./talk.js?v=editie-8";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;

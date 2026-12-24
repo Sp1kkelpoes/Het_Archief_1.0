@@ -85,6 +85,10 @@
     charge: () => { strike(520, 1040, .1, .4, "square"); },
     point: () => { strike(392, 392, .1, .5, "square"); strike(587, 587, .18, .5, "square", .09); },
     miss: () => { strike(200, 60, .3, .9, "sawtooth"); noise(1200, 300, .25, .5, .8); },
+    // football: a pea whistle, a stand full of people, a ball in the net
+    whistle: ({ long = false, short = false } = {}) => (long ? [0, .34, .68] : [0]).forEach((at, i) => { const length = short ? .14 : i === 2 ? .7 : .26; for (let k = 0; k < length / .022; k += 1) strike(k % 2 ? 2850 : 3150, k % 2 ? 2900 : 3080, .03, .5, "square", at + k * .022); noise(3000, 3100, length, .5, 5, at); }),
+    crowd: () => { [[500, 900, 1.900], [900, 1400, 1.600], [1300, 700, 2.100]].forEach(([from, to, length], i) => { for (let k = 0; k < 5; k += 1) noise(from + k * 60, to, .48, 1.1, .7, i * .05 + k * length / 6); }); },
+    net: () => { noise(5200, 1400, .28, .9, .8); strike(130, 60, .2, .8); },
     count: () => strike(330, 320, .08, .7, "square"),
     go: () => { strike(660, 650, .2, .7, "square"); noise(2000, 6000, .15, .5, 1.2); },
     win: () => [262, 330, 392, 523, 659].forEach((f, i) => strike(f, f, .22, .45, "square", i * .075))
