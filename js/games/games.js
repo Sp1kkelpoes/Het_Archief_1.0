@@ -1,7 +1,7 @@
 // The Games section: scores, starting a mode, invitations and the strip on profiles.
 // A new game gets its own <article class="game-feature" data-game="…"> in index.html,
 // its own module next to tegenslag.js, and a `game` value in the table game_records.
-import { playEndless, findDuel, createRoom, joinRoom, resumeDuel, setClosed, isOpen } from "./tegenslag.js";
+import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-3";
 
 const $ = id => document.getElementById(id);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });
@@ -44,10 +44,21 @@ function paint() {
   $("games-waiting").classList.toggle("hidden", !board.waiting);
   $("games-history").replaceChildren(...board.history.map(match => {
     const row = el("li", match.won ? "is-won" : "is-lost");
-    row.append(el("span", "result", match.won ? "Winst" : "Verlies"), el("strong", "", match.username || "?"), ...(match.reason === "left" ? [el("small", "", "opgegeven")] : []), el("b", "", `${match.mine}–${match.theirs}`));
+    row.append(el("span", "result", match.won ? "Winst" : "Verlies"), el("strong", "", match.foes.map(name => name || "Bot").join(" & ")), ...(match.reason === "left" ? [el("small", "", "opgegeven")] : []), el("b", "", `${match.mine}–${match.theirs}`));
     return row;
   }));
   $("games-history-empty").classList.toggle("hidden", !!board.history.length);
+  $("games-resume").classList.toggle("hidden", !board.resume);
+  $("games-rooms").classList.toggle("hidden", !board.rooms.length);
+  $("games-rooms").replaceChildren(...board.rooms.map(room => {
+    const row = el("li");
+    const image = Object.assign(document.createElement("img"), { src: room.avatar_url || "./assets/icons/profiel.svg", alt: "" });
+    image.style.objectPosition = room.avatar_position || "50% 50%";
+    const join = Object.assign(el("button", "secondary", "Meedoen"), { type: "button" });
+    join.addEventListener("click", () => enterRoom(join, { p_room: room.id }));
+    row.append(image, el("strong", "", room.username || "?"), el("span", "", room.size === 2 ? "2 tegen 2" : "1 tegen 1"), join);
+    return row;
+  }));
 }
 async function load() {
   if (!app()?.getUser()) return;
@@ -63,70 +74,51 @@ async function load() {
     status.textContent = "De scores konden niet worden geladen.";
   }
 }
-// A reload or a second tab: offer to go back into a running duel.
-async function findOpenDuel() {
-  const me = app()?.getUser()?.id;
-  if (!me || isOpen()) return;
-  const { data } = await app().supabase.from("duel_matches").select("id").in("status", ["lobby", "live"]).order("created_at", { ascending: false }).limit(1);
-  $("games-resume").classList.toggle("hidden", !data?.length);
-  $("games-resume").onclick = async () => {
-    const { data: state } = await app().supabase.rpc("duel_beat", { p_match: data[0].id });
-    $("games-resume").classList.add("hidden");
-    if (state?.id && ["lobby", "live"].includes(state.status)) resumeDuel(state); else toast("Dit duel is al afgelopen.");
-  };
-}
 function start() {
   if (active) return;
   active = true;
   load();
-  findOpenDuel().catch(() => {});
-  timer = setInterval(() => { if (!document.hidden && !isOpen()) load(); }, 20000);
+  timer = setInterval(() => { if (!document.hidden && !isOpen()) load(); }, 10000);
 }
 function stop() { active = false; clearInterval(timer); }
 
 window.addEventListener("archive:view-changed", event => (event.detail.view === "games" ? start() : stop()));
 window.addEventListener("archive:session-ended", () => { stop(); board = null; });
-setClosed(() => { if (active) { load(); findOpenDuel().catch(() => {}); } });
+setClosed(() => { if (active) load(); });
 
 $("play-endless").addEventListener("click", () => playEndless(board?.record?.best_score || 0));
-$("play-public").addEventListener("click", findDuel);
-$("play-private").addEventListener("click", () => {
-  const box = $("private-box");
-  const show = box.classList.contains("hidden");
-  box.classList.toggle("hidden", !show);
-  $("play-private").setAttribute("aria-expanded", String(show));
-  if (show) $("private-code").focus({ preventScroll: false });
-});
-const ERRORS = { not_found: "Deze code bestaat niet of is verlopen.", full: "Deze kamer is al vol.", too_many: "Te veel pogingen. Wacht een minuut.", failed: "Geen verbinding. Probeer het opnieuw." };
-$("private-create").addEventListener("click", async event => {
+$("play-quick").addEventListener("click", findDuel);
+$("play-room").addEventListener("click", async event => {
   const button = event.currentTarget;
   button.disabled = true;
-  const problem = await createRoom();
+  if (await openRoom()) toast(ERRORS.failed);
   button.disabled = false;
-  if (problem === "failed") toast(ERRORS.failed);
 });
-$("private-join").addEventListener("submit", async event => {
-  event.preventDefault();
-  const button = event.submitter || event.target.querySelector("button");
+const ERRORS = { not_found: "Deze kamer bestaat niet of is verlopen.", full: "Deze kamer is al vol.", busy: "Ze zijn al aan het spelen. Probeer het zo nog eens.", too_many: "Te veel pogingen. Wacht een minuut.", failed: "Geen verbinding. Probeer het opnieuw." };
+async function enterRoom(button, args) {
   $("private-error").textContent = "";
   button.disabled = true;
-  const problem = await joinRoom($("private-code").value);
+  const problem = await joinRoom(args);
   button.disabled = false;
-  if (problem) $("private-error").textContent = ERRORS[problem] || ERRORS.failed;
-  else $("private-code").value = "";
+  if (problem) { $("private-error").textContent = ERRORS[problem] || ERRORS.failed; load(); }
+  return !problem;
+}
+// A reload or a second tab: go back into the room.
+$("games-resume").addEventListener("click", event => enterRoom(event.currentTarget, { p_room: board?.resume }));
+$("private-join").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (await enterRoom(event.submitter || event.target.querySelector("button"), { p_code: $("private-code").value })) $("private-code").value = "";
 });
 
 // An invitation link fills in the code; the visitor still decides to join.
-const invited = new URLSearchParams(location.search).get("duel");
+const invited = new URLSearchParams(location.search).get("kamer");
 function openInvite() {
   document.querySelector('.nav-link[data-view="games"]')?.click();
-  $("private-box").classList.remove("hidden");
-  $("play-private").setAttribute("aria-expanded", "true");
   $("private-code").value = invited.replace(/[^a-z0-9]/gi, "").slice(0, 6).toUpperCase();
   const url = new URL(location.href);
-  url.searchParams.delete("duel");
+  url.searchParams.delete("kamer");
   history.replaceState(null, "", url);
-  setTimeout(() => { $("private-box").scrollIntoView({ block: "center" }); $("private-join").querySelector("button").focus(); }, 700);
+  setTimeout(() => { $("private-join").scrollIntoView({ block: "center" }); $("private-join").querySelector("button").focus(); }, 700);
 }
 if (invited) {
   if (app()?.getUser()) setTimeout(openInvite, 0);

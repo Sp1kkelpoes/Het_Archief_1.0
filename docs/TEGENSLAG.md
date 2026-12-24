@@ -1,16 +1,22 @@
 # TEGENSLAG en de Games-pagina
 
-Een duel met twee drukplaten en een prop papier. Eigen spelregel: na vier keer terugslaan is je **tegenslag** geladen, een slag die 1,4 keer zo snel is en gespiegeld wegkaatst.
+Een pingpongspel met drukplaten en een prop papier. Eigen spelregel: na een paar keer terugslaan is je **tegenslag** geladen, een slag die 1,4 keer zo snel is en gespiegeld wegkaatst.
 
 ## Standen
 
 | Stand | Hoe het werkt |
 |---|---|
-| Eindeloze editie | Tegen de drukpers. Elke twee punten een nieuwe editie die sneller is en iets verandert (smalle plaat, twee proppen, mist, tocht). Drie levens. |
-| Openbaar duel | Wachtrij, automatisch gekoppeld, kleedkamer, wie het eerst zeven punten heeft. |
-| Besloten duel | Kamer met een code van zes tekens of een uitnodigingslink (`?duel=CODE`). Nergens openbaar te zien. |
+| Eigen spel | Een kamer voor 1 tegen 1 of 2 tegen 2. Elke plek is een mens of een bot (vier niveaus). Wat bij de start leeg is, wordt een bot. |
+| Snel duel | Wachtrij, automatisch gekoppeld, standaardregels. |
+| Eindeloos | Alleen tegen de drukpers. Elke twee punten een nieuwe editie. Drie levens. |
 
-Besturing: W/S, pijltjes, muis of vinger. Spatie of klikken zet de tegenslag klaar, Esc is pauze of (in een duel) opgeven.
+De maker van een kamer kiest: spelers, punten (3 tot 15), tempo, versnelling per slag, grootte van de plaat, na hoeveel slagen de tegenslag klaar is, samen om de beurt of elk een helft, mist en krimpende platen. Drie knoppen zetten alles in één keer goed: Standaard, Rustig aan en Chaos. De laatste keuze wordt onthouden.
+
+Een kamer heeft een code van zes tekens en een link (`?kamer=CODE`). Hij staat alleen in de lijst als de maker "Iedereen mag binnenlopen" aanzet. Wie de code heeft, mag ook de plek van een bot innemen.
+
+Alleen 1 tegen 1 tussen twee mensen met de standaardregels telt mee voor de ranglijst.
+
+Besturing: W/S, pijltjes, muis of vinger. Spatie, klikken of de knop zet de tegenslag klaar. Esc is pauze als je alleen speelt, en anders weggaan.
 
 ## Bestanden
 
@@ -18,36 +24,39 @@ Besturing: W/S, pijltjes, muis of vinger. Spatie of klikken zet de tegenslag kla
 |---|---|
 | `js/games/tegenslag-engine.js` | De regels. Geen DOM, klok of `Math.random`: hetzelfde begingetal en dezelfde invoer geven altijd dezelfde score. |
 | `js/games/arena.js` | Tekenen op canvas en besturing. |
-| `js/games/duel.js` | Verbinding met een online duel. |
-| `js/games/tegenslag.js` | Speelscherm: aftellen, pauze, wachtrij, kleedkamer, intro, uitslag. |
+| `js/games/party.js` | Verbinding met een kamer: voorspellen, bijsturen, klok gelijkzetten. |
+| `js/games/room.js` | Het kamerscherm: plekken, bots en regels. Ook de namen en gezichten van spelers. |
+| `js/games/tegenslag.js` | Speelscherm: aftellen, pauze, wachtrij, intro, uitslag. |
 | `js/games/games.js` | De pagina: ranglijsten, uitslagen, uitnodigingen, spelcijfers op profielen. |
 | `css/games.css` | Vormgeving van pagina en speelscherm. |
-| `supabase/games-tegenslag.sql` | Tabellen, rechten en functies. Kan veilig opnieuw worden uitgevoerd. |
+| `supabase/games-tegenslag.sql` | Basis: records, ranglijst, wachtrij, codes. Kan veilig opnieuw worden uitgevoerd. |
+| `supabase/games-kamers.sql` | Kamers, bots en regels. Uitvoeren ná het vorige bestand; kan ook opnieuw. |
 | `supabase/functions/game-score/` | Speelt een eindeloze ronde na en bewaart de score. |
 
 `supabase/functions/game-score/engine.js` **moet een exacte kopie zijn** van `js/games/tegenslag-engine.js`. Verander je de regels, kopieer het bestand dan en publiceer de functie opnieuw, anders worden scores afgekeurd.
 
 Een nieuw spel erbij: een kaart in `#games-view`, een eigen bestand in `js/games/` en een eigen waarde in de kolom `game` van `game_records`.
 
-## Synchronisatie van duels
+## Synchronisatie
 
 Er is geen spelserver; de database is de scheidsrechter.
 
-1. Tussen twee platen vliegt de prop in een rechte lijn. De server bewaart alleen zo'n traject: beginpunt, snelheid en begintijd. Beide browsers rekenen daaruit dezelfde baan uit.
-2. Komt de prop bij jouw plaat, dan meldt je browser de hoogte van je plaat. De server berekent zelf waar de prop is en beslist raak of mis.
-3. De nieuwe stand gaat via een privékanaal van Supabase Realtime (`duel:<id>`) naar beide spelers.
-4. De bewegingen van de platen gaan via `duel:<id>:live`, hoogstens acht keer per seconde. Die zijn alleen voor het beeld en tellen niet mee.
-5. De browser voorspelt de slag alvast, zodat er geen vertraging te zien is, en schuift bij als de server iets anders zegt.
-6. Klokken worden gelijkgezet met het snelste antwoord van de server.
+1. Tussen twee platen vliegt de prop in een rechte lijn. De server bewaart alleen zo'n traject: beginpunt, snelheid, begintijd en welke plek hem moet terugslaan. Alle browsers rekenen daaruit dezelfde baan uit.
+2. Is het jouw beurt, dan meldt je browser de hoogte van je plaat. De server berekent zelf waar de prop is en beslist raak of mis.
+3. Bots speelt de server zelf, op het moment dat het traject ontstaat. Hun antwoorden gaan als extra trajecten mee, tot er weer een mens aan de beurt is of een bot mist. Zo ziet iedereen hetzelfde.
+4. De nieuwe stand gaat via een privékanaal van Supabase Realtime (`party:<id>`) naar alle spelers.
+5. De bewegingen van de platen gaan via `party:<id>:live`, hoogstens acht keer per seconde. Die zijn alleen voor het beeld en tellen niet mee.
+6. De browser voorspelt de slag alvast en schuift bij als de server iets anders zegt. Klokken worden gelijkgezet met het snelste antwoord van de server.
 
-Dat is één keer schrijven per slag, dus ongeveer één keer per seconde, en nooit per beeld. Valt Realtime weg, dan haalt de browser de stand elke 0,7 seconde op.
+Dat is één keer schrijven per slag van een mens, nooit per beeld. Valt Realtime weg, dan haalt de browser de stand elke 0,7 seconde op.
 
-**Wegvallen:** elke speler meldt zich om de drie seconden. Na 8 seconden stilte ziet de ander "weggegaan", na 15 seconden wint die. Na een herlaadde pagina kun je binnen die tijd verder. Verlaten kamers worden opgeruimd zodra iemand anders een kamer maakt of gaat zoeken.
+**Weggaan of wegvallen:** bij 1 tegen 1 tussen twee mensen wint de ander. In alle andere gevallen neemt een bot de plek over. Wie wegvalt, wordt na 15 seconden stilte vervangen; binnen die tijd kun je na herladen gewoon verder. Verlaten kamers worden na drie minuten opgeruimd.
 
 ## Beveiliging
 
-- Row Level Security op alle zes tabellen. Browsers mogen nergens schrijven, alleen vastgelegde functies aanroepen.
-- Een duel is alleen leesbaar voor de twee spelers; hetzelfde geldt voor de kanalen. Spelers kunnen geen valse stand versturen.
+- Row Level Security op alle tabellen. Browsers mogen nergens schrijven, alleen vastgelegde functies aanroepen.
+- Een kamer is alleen te volgen door wie erin zit. Spelers kunnen geen valse stand versturen. De code gaat nooit mee in uitzendingen.
+- Alleen de maker verandert regels, start of zet iemand eruit. Daarna geldt een nieuwe code.
 - De server keurt onmogelijke bewegingen, te vroege en te late meldingen af. Dubbele meldingen doen niets.
 - Eén plek in de wachtrij per account. Codes raden stopt na tien pogingen per minuut.
 - Bij de eindeloze stand stuurt de browser geen score maar wat de speler deed. De server speelt dat na met een begingetal dat hij zelf uitgaf.
@@ -55,23 +64,25 @@ Dat is één keer schrijven per slag, dus ongeveer één keer per seconde, en no
 
 ## Testverslag (24 december 2026)
 
-**Lokale testopstelling**, met de echte migratie in een lokale Postgres, nagemaakte Realtime en 45 tot 72 ms kunstmatige vertraging:
+**Lokale testopstelling**, met de echte migraties in een lokale Postgres, nagemaakte Realtime en 45 tot 72 ms kunstmatige vertraging:
 
-- 76 van 76 databasetests geslaagd (wachtrij, vreemden, direct schrijven, valsspelen, uitslag, revanche, weggaan, besloten kamers, codes raden, wegvallen, opruimen, records).
-- Twee sessies naast elkaar: koppelen, kleedkamer, volledig duel tot 7-3, revanche, verbinding kwijt en terug, opgeven, verdergaan na herladen, besloten kamer met goede en foute code, spelen zonder Realtime.
-- Verschil in de plaats van de prop tussen beide schermen, op een veld van 1000 breed: doorgaans 7, in 90% van de tijd hoogstens 11. Zonder Realtime ook doorgaans 7, maar met korte uitschieters tot ruim 400.
-- Eindeloos: gespeeld tot het einde, score nagespeeld en bewaard. Geknoeide rondes worden geweigerd.
-- Toetsenbord, nagebootste aanraking, pauze, Engels, verminderde beweging, breedtes 390, 890 en 1440.
-- Muziek loopt door bij zes wisselingen van pagina en tijdens een spel: één keer geladen, nooit gepauzeerd.
+- 178 van 178 databasetests geslaagd (102 voor kamers, 76 voor de basis).
+- Vier sessies naast elkaar, 2 tegen 2, elk een helft: rally van bijna 70 slagen, volledig potje, revanche, iemand die weggaat (bot neemt over), iemand die herlaadt en terugkomt.
+- Twee mensen samen tegen twee bots, om de beurt: volledig potje.
+- Alleen tegen bots, met alle extra's aan, pauze en verder.
+- Snel duel zonder Realtime: volledig potje tot 7-1, met zichtbare correcties van de prop.
+- Verschil in de plaats van de prop tussen de schermen, op een veld van 1000 breed: met twee mensen doorgaans 4, met vier doorgaans 15 en in 95% van de tijd hoogstens 52.
+- Botsterkte (slagen per misser, normale plaat): makkelijk ruim 2, normaal 5, moeilijk 13, meester 30.
+- Eindeloos, Engels, breedtes 390, 640, 1280 en 1440.
 
-**Echte database**, in een transactie die daarna is teruggedraaid: twee accounts koppelen, starten en terugslaan werkt; direct schrijven, een valse score, een vreemde die meekijkt en een valse stand worden geweigerd. Bezoekers zonder account krijgen overal een weigering.
+**Echte database**, in een transactie die daarna is teruggedraaid: kamer maken, meedoen met een code, van plek wisselen, starten met bots, weggaan en pauze werken. Een gast die wil starten, direct lezen, interne functies en een vreemde worden geweigerd.
 
-**Niet getest:** een duel tussen twee echte ingelogde accounts via de echte Realtime-verbinding, het bewaren van een score met een echt account, en spelen op een echte telefoon.
+**Niet getest:** een potje tussen echte ingelogde accounts via de echte Realtime-verbinding, en spelen op een echte telefoon.
 
 ## Bekende grenzen
 
 - Een programma dat perfect mikt binnen de regels is niet te herkennen.
 - Het spel zelf is niet te spelen met een schermlezer; de menu's werken wel met het toetsenbord.
-- In een kleine community kan de wachtrij leeg zijn. Een besloten duel werkt dan beter.
+- In een kleine community kan de wachtrij leeg zijn. Eigen spel met bots werkt altijd.
 - Bij veel vertraging (meer dan ongeveer een halve seconde) kan een slag zichtbaar worden teruggedraaid.
-- Sluit iemand het tabblad, dan merkt de ander dat pas na 8 tot 15 seconden.
+- Sluit iemand het tabblad, dan merken de anderen dat pas na 8 tot 15 seconden.

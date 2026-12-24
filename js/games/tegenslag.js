@@ -1,8 +1,9 @@
-// TEGENSLAG: the full-screen stage. Runs the endless mode and the online duels.
+// TEGENSLAG: the full-screen stage. Runs the endless mode and the games in a room.
 // Music, radio and watchroom keep playing underneath; nothing here touches them.
-import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js";
-import { createArena, createControls } from "./arena.js";
-import { createDuel } from "./duel.js";
+import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-3";
+import { createArena, createControls } from "./arena.js?v=editie-3";
+import { createParty } from "./party.js?v=editie-3";
+import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-3";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;
@@ -15,11 +16,11 @@ const wait = ms => new Promise(done => setTimeout(done, ms));
 const stage = $("game-stage");
 const call = $("gs-call");
 let arena = null, controls = null;
-let mode = null;             // "endless" or "duel"
+let mode = null;             // "endless" or "party"
 let session = 0;             // goes up whenever a game is started or left
 let loop = 0, last = 0;
 let run = null, recorder = null, runId = null, seed = 0, paused = false, best = 0, backlog = 0;
-let duel = null, queueTimer = 0, lobbyTimer = 0, foe = null, foeId = null, lastPoints = -1;
+let party = null, room = null, queueTimer = 0;
 let returnFocus = null;
 let onClosed = () => {};
 
@@ -39,6 +40,7 @@ function open(next) {
   arena.resize();
   arena.clear();
   call.className = "gs-call";
+  $("gs-turn").textContent = "";
   return session;
 }
 function screen(name) {
@@ -51,17 +53,16 @@ export async function close() {
   session += 1;
   cancelAnimationFrame(loop);
   clearTimeout(queueTimer);
-  clearInterval(lobbyTimer);
-  const old = duel;
+  const old = party;
   const searching = stage.dataset.screen === "queue";
-  duel = null; run = null; mode = null; paused = false;
+  party = null; run = null; mode = null; paused = false;
   controls?.destroy(); controls = null;
   stage.classList.add("hidden");
   stage.dataset.screen = "idle";
   document.body.classList.remove("is-gaming");
   returnFocus?.focus?.({ preventScroll: true });
   if (old) await old.leave();
-  else if (searching) await app().supabase.rpc("duel_queue_leave").then(() => {}, () => {});
+  else if (searching) await app().supabase.rpc("party_quick_stop").then(() => {}, () => {});
   onClosed();
 }
 export const setClosed = handler => { onClosed = handler; };
@@ -90,19 +91,21 @@ async function countdown(id, until) {
   sound("go");
   return true;
 }
-function meter(charge, armed) {
-  $("gs-charge").querySelectorAll("i").forEach((node, i) => node.classList.toggle("is-full", i < charge));
-  $("gs-arm").classList.toggle("is-ready", charge >= CHARGE);
+function meter(charge, armed, need = CHARGE) {
+  const bars = $("gs-charge");
+  if (bars.children.length !== need) bars.replaceChildren(...Array.from({ length: need }, () => el("i")));
+  [...bars.children].forEach((node, i) => node.classList.toggle("is-full", i < charge));
+  $("gs-arm").classList.toggle("hidden", !need);
+  $("gs-arm").classList.toggle("is-ready", need > 0 && charge >= need);
   $("gs-arm").classList.toggle("is-armed", !!armed);
 }
 function put(id, value) { const node = $(id); if (node.textContent !== String(value)) { node.textContent = value; node.classList.remove("is-hit"); void node.offsetWidth; node.classList.add("is-hit"); } }
-function face(img, person) {
-  img.src = person?.avatar_url || "./assets/icons/profiel.svg";
-  img.style.objectPosition = person?.avatar_position || "50% 50%";
-}
-async function person(id) {
-  const { data } = await app().supabase.from("profiles").select("id,username,avatar_url,avatar_position").eq("id", id).maybeSingle();
-  return data;
+const tell = detail => window.dispatchEvent(new CustomEvent("archive:game-note", { detail }));
+// The first games start with a reminder of the controls.
+function coach() {
+  let seen = 0;
+  try { seen = Number(localStorage.getItem("ha-coach")) || 0; localStorage.setItem("ha-coach", seen + 1); } catch { /* private window */ }
+  $("gs-coach").classList.toggle("hidden", seen >= 4);
 }
 function rows(list) {
   $("gs-rows").replaceChildren(...list.map(([label, value], i) => {
@@ -135,7 +138,9 @@ export async function playEndless(record = 0) {
   run = createEndless(seed);
   recorder = createRecorder();
   arena.draw(endlessView(), 0);
+  coach();
   if (!await countdown(id)) return;
+  $("gs-coach").classList.add("hidden");
   controls.enable(true);
   controls.reset();
   if (!issued?.id) say("Oefenronde: score telt niet mee");
@@ -186,7 +191,8 @@ function react(event) {
     else if (event.mine && run && run.game.rally > 0 && run.game.rally % 10 === 0) say("Rally van", run.game.rally);
   } else if (event.type === "wall") sound("wall");
   else if (event.type === "arm") sound("charge");
-  else if (event.type === "miss") { sound("miss"); arena.burst(20, event.y ?? FIELD.h / 2, 2, 1); if (run) { lives(run.game.lives); say("Mis!"); } else say("Punt voor", foe?.username || "?"); }
+  else if (event.type === "takeover") say("Een bot neemt het over");
+  else if (event.type === "miss") { sound("miss"); arena.burst(20, event.y ?? FIELD.h / 2, 2, 1); if (run) { lives(run.game.lives); say("Mis!"); } else say("Punt voor hen"); }
   else if (event.type === "point") { sound("point"); arena.burst(FIELD.w - 20, event.y ?? FIELD.h / 2, 2, -1); say(event.hot ? "Doorgeslagen!" : "Raak!"); }
   else if (event.type === "edition") {
     put("gs-edition", event.number);
@@ -213,6 +219,7 @@ async function endEndless() {
   $("gs-record").classList.toggle("hidden", !record);
   $("gs-again").textContent = "Nog een keer";
   $("gs-again").disabled = false;
+  $("gs-change").classList.add("hidden");
   $("gs-note").textContent = "";
   screen("result");
   sound(record ? "win" : "stamp");
@@ -239,14 +246,18 @@ async function save(payload, record, id) {
 }
 
 /* Pause and leaving ------------------------------------------------------------------ */
+const alone = () => !!party && party.view().status === "live" && party.view().humans === 1;
 async function askPause() {
-  if (mode === "endless" && run && !run.game.over && stage.dataset.screen === "play") {
+  if (stage.dataset.screen !== "play") return;
+  if (mode === "endless" && run && !run.game.over) {
     paused = true;
     cancelAnimationFrame(loop);
     screen("pause");
-  } else if (mode === "duel") leaveDuel();
+  } else if (alone()) party.pause(true).catch(() => {});
+  else if (mode === "party") leaveParty();
 }
 async function resume() {
+  if (mode === "party") { party.pause(false).catch(() => {}); return; }
   const id = session;
   screen("play");
   controls.enable(false);
@@ -257,34 +268,35 @@ async function resume() {
   backlog = 0;
   loop = requestAnimationFrame(tickEndless);
 }
-async function leaveDuel() {
-  const live = duel && duel.view().status === "live";
-  if (live) {
-    const question = "Weet je het zeker? Als je nu stopt, wint je tegenstander.";
+async function leaveParty() {
+  const now = party?.view();
+  if (now?.status === "live" && now.humans > 1) {
+    const question = now.size === 1 ? "Weet je het zeker? Als je nu stopt, wint je tegenstander." : "Weet je het zeker? Een bot neemt je plek over.";
     const sure = window.ArchiveDialog?.ask ? await window.ArchiveDialog.ask(question, { yes: "Stoppen", no: "Doorspelen" }) : window.confirm(question);
     if (!sure) return;
   }
   close();
 }
-document.addEventListener("visibilitychange", () => { if (document.hidden && mode === "endless") askPause(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && (mode === "endless" || alone())) askPause(); });
 
-/* Duels --------------------------------------------------------------------------------- */
+/* Rooms and quick duels ------------------------------------------------------------------- */
+const giveBack = data => app().supabase.rpc(data?.id ? "party_leave" : "party_quick_stop", data?.id ? { p_room: data.id } : undefined).then(() => {}, () => {});
 export async function findDuel() {
-  const id = open("duel");
+  const id = open("party");
   screen("queue");
   const started = Date.now();
   const timer = setInterval(() => {
     if (id !== session || stage.dataset.screen !== "queue") { clearInterval(timer); return; }
     const seconds = Math.floor((Date.now() - started) / 1000);
     $("gs-queue-time").textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-    $("gs-queue-tip").classList.toggle("hidden", seconds < 20);
+    $("gs-queue-tip").classList.toggle("hidden", seconds < 12);
   }, 500);
   let first = true;
   const ask = async () => {
     if (id !== session) return;
-    const { data, error } = await app().supabase.rpc(first ? "duel_queue_join" : "duel_queue_wait");
-    // Left while the answer was on its way: give the place (or the match) back.
-    if (id !== session) { if (data?.id) app().supabase.rpc("duel_leave", { p_match: data.id }).then(() => {}, () => {}); else app().supabase.rpc("duel_queue_leave").then(() => {}, () => {}); return; }
+    const { data, error } = await app().supabase.rpc("party_quick", { p_first: first });
+    // Left while the answer was on its way: give the place (or the game) back.
+    if (id !== session) { giveBack(data); return; }
     $("gs-queue-error").classList.toggle("hidden", !error);
     if (!error) first = false;
     if (data?.id) { sound("note"); enter(data, id); return; }
@@ -292,136 +304,137 @@ export async function findDuel() {
   };
   ask();
 }
-export async function createRoom() {
-  const id = open("duel");
-  screen("queue");
-  const { data, error } = await app().supabase.rpc("duel_room_create");
-  if (id !== session) { if (data?.id) app().supabase.rpc("duel_leave", { p_match: data.id }).then(() => {}, () => {}); return "left"; }
-  if (error || !data?.id) { await close(); return "failed"; }
-  enter(data, id);
+export async function openRoom() {
+  const { size, rules } = savedRoom();
+  const { data, error } = await app().supabase.rpc("party_open", { p_size: size, p_rules: rules, p_open: false });
+  if (error || !data?.id) return "failed";
+  enter(data, open("party"));
   return null;
 }
-export async function joinRoom(code) {
-  const { data, error } = await app().supabase.rpc("duel_room_join", { p_code: code });
-  if (error) return "failed";
-  if (data?.error) return data.error;
-  enter(data, open("duel"));
+export async function joinRoom(args) {
+  const { data, error } = await app().supabase.rpc("party_join", args);
+  if (error || !data) return "failed";
+  if (data.error) return data.error;
+  enter(data, open("party"));
   return null;
 }
-export function resumeDuel(state) { enter(state, open("duel")); }
 
-async function enter(first, id) {
+let shown = "";      // round and status on screen
+let lineup = [];     // who played, also after somebody has left
+function enter(first, id) {
   clearTimeout(queueTimer);
-  foe = null; foeId = null; lastPoints = -1;
-  duel = createDuel({
+  shown = "";
+  lineup = [];
+  const mine = createParty({
     supabase: app().supabase, me: app().getUser().id,
-    onState: (view, before) => { if (id === session) show(view, before, id); },
+    onState: view => { if (id === session) show(view, id); },
     onEvent: event => {
       if (id !== session) return;
       if (event.type === "offline") { stage.classList.add("is-offline"); return; }
       react(event);
     },
-    onGone: () => { if (id === session) close(); }
+    onGone: why => { if (id !== session) return; tell(why === "removed" ? "Je bent uit de kamer gehaald." : "Deze kamer bestaat niet meer."); close(); }
   });
-  person(app().getUser().id).then(mine => {
-    [["gs-me-face", "gs-me-name"], ["gs-lobby-me-face", "gs-lobby-me-name"], ["gs-vs-me-face", "gs-vs-me-name"]].forEach(([img, name]) => { face($(img), mine); $(name).textContent = mine?.username || ""; });
-  });
-  const mine = duel;
-  await mine.start(first);
-  if (id !== session) mine.leave();
+  party = mine;
+  room ||= createRoom({ party: () => party, note: tell });
+  room.reset();
+  mine.start(first).then(() => { if (id !== session) mine.leave(); });
 }
-let shownStatus = null, shownId = null;
-function show(view, before, id) {
+const side = ours => lineup.filter(place => place.ours === ours).sort((a, b) => !!b.me - !!a.me);
+function paintNames() {
+  [["gs-me-team", true], ["gs-foe-team", false], ["gs-vs-me", true], ["gs-vs-foe", false]].forEach(([target, ours]) => {
+    $(target).replaceChildren(...side(ours).map(place => {
+      const looks = who(place, paintNames);
+      const player = el("span", "gs-player");
+      player.dataset.seat = place.seat;
+      player.append(portrait(looks), el("strong", "", looks.name));
+      return player;
+    }));
+  });
+  stage.dataset.size = lineup.length > 2 ? 2 : 1;
+}
+function show(view, id) {
   stage.classList.remove("is-offline");
-  if (view.foe !== foeId) {
-    foeId = view.foe;
-    foe = null;
-    paintFoe();
-    if (foeId) { const wanted = foeId; person(foeId).then(data => { if (wanted === foeId && id === session) { foe = data; paintFoe(); } }); }
+  stage.classList.toggle("is-foe-away", view.away && view.status === "live");
+  const key = `${view.round}:${view.status}`;
+  const fresh = key !== shown;
+  shown = key;
+  if (view.status !== "done") {
+    const before = JSON.stringify(lineup.map(place => [place.user, place.bot, place.seat]));
+    lineup = view.seats;
+    if (before !== JSON.stringify(lineup.map(place => [place.user, place.bot, place.seat]))) paintNames();
   }
-  stage.classList.toggle("is-foe-away", !!view.away && view.status !== "done");
-  const fresh = shownId !== view.id || shownStatus !== view.status || !["lobby", "versus", "play", "result"].includes(stage.dataset.screen);
-  shownId = view.id; shownStatus = view.status;
   if (view.status === "lobby") {
-    if (fresh) { lobby(view, id); }
-    $("gs-code-box").classList.toggle("hidden", view.kind !== "private" || !!view.foe);
-    $("gs-code").textContent = view.code || "";
-    $("gs-lobby-me").classList.toggle("is-ready", view.ready);
-    $("gs-lobby-foe").classList.toggle("is-ready", view.foeReady);
-    $("gs-lobby-foe").classList.toggle("is-empty", !view.foe);
-    $("gs-ready").disabled = !view.foe;
-    $("gs-ready").textContent = view.ready ? "Toch niet klaar" : "Ik ben klaar";
-    $("gs-ready").setAttribute("aria-pressed", String(view.ready));
-    $("gs-lobby-title").textContent = view.foe ? "Tegenstander gevonden" : "Wachten op je tegenstander";
+    if (fresh) { cancelAnimationFrame(loop); stage.classList.remove("is-won"); screen("lobby"); }
+    room.paint(view);
   }
+  if (view.status !== "lobby") { put("gs-me-score", view.score); put("gs-foe-score", view.foeScore); }
   if (view.status === "live") {
-    $("gs-me-score").textContent = view.score;
-    $("gs-foe-score").textContent = view.foeScore;
-    if (fresh) intro(view, id);
-    if (lastPoints >= 0 && view.points !== lastPoints) $(view.event === `point${view.side}` ? "gs-me-score" : "gs-foe-score").classList.add("is-hit");
-    lastPoints = view.points;
+    if (view.paused) { if (stage.dataset.screen !== "pause") { cancelAnimationFrame(loop); screen("pause"); } }
+    else if (fresh || stage.dataset.screen === "pause") intro(view, id, fresh);
   }
   if (view.status === "done") {
     if (fresh) finish(view, id);
-    $("gs-again").disabled = view.again || view.reason === "left";
-    $("gs-again").textContent = view.again ? "Wachten op antwoord…" : view.foeAgain ? "Revanche aannemen" : "Revanche";
-    if (view.reason !== "left") $("gs-note").textContent = view.event === `gone${3 - view.side}` ? "Je tegenstander is weg." : view.foeAgain && !view.again ? "Je tegenstander wil revanche!" : "";
-    if (view.event === `gone${3 - view.side}`) $("gs-again").disabled = true;
+    const mine = view.seats.find(place => place.me);
+    const lonely = view.kind === "quick" && view.humans < 2;
+    $("gs-again").disabled = mine.again || lonely;
+    $("gs-again").textContent = mine.again ? "Wachten op de rest…" : "Nog een keer";
+    $("gs-change").classList.toggle("hidden", !view.host || view.kind !== "custom");
+    $("gs-note").textContent = view.reason === "left" ? "Je tegenstander is weggegaan." : lonely ? "Je tegenstander is weg."
+      : !mine.again && view.seats.some(place => place.again) ? "Er wil iemand nog een keer!" : "";
   }
-  if (view.status === "abandoned") { window.dispatchEvent(new CustomEvent("archive:game-note", { detail: "Het duel is afgebroken." })); close(); }
 }
-function paintFoe() {
-  ["gs-foe-name", "gs-lobby-foe-name", "gs-vs-foe-name"].forEach(name => { $(name).textContent = foe?.username || (foeId ? "…" : ""); });
-  ["gs-foe-face", "gs-lobby-foe-face", "gs-vs-foe-face"].forEach(img => face($(img), foe));
-}
-function lobby(view, id) {
-  cancelAnimationFrame(loop);
-  screen("lobby");
-  clearInterval(lobbyTimer);
-  const limit = $("gs-lobby-limit");
-  limit.classList.toggle("hidden", view.kind !== "public");
-  if (view.kind !== "public") return;
-  // A public opponent should not wait for somebody who walked away.
-  const end = Date.now() + 25000;
-  lobbyTimer = setInterval(() => {
-    if (id !== session || stage.dataset.screen !== "lobby") { clearInterval(lobbyTimer); return; }
-    const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-    $("gs-lobby-left").textContent = left;
-    if (!left) { clearInterval(lobbyTimer); window.dispatchEvent(new CustomEvent("archive:game-note", { detail: "Niet iedereen was op tijd klaar." })); close(); }
-  }, 250);
-}
-// Darken, red shapes, both players, VS, the field, the countdown. The server gives both
-// players the same starting time, so a late arrival simply skips to where they should be.
-async function intro(view, id) {
-  clearInterval(lobbyTimer);
+// Darken, both teams, VS, the field, the countdown. The server gives everybody the same
+// starting time, so a late arrival simply skips to where they should be.
+async function intro(view, id, fresh) {
   arena.clear();
-  meter(view.charge, false);
-  const until = () => (duel ? duel.view().startsIn : 0);
-  if (view.points === 0 && until() > 3400) {
+  meter(view.charge, false, view.need);
+  const until = () => party?.view().startsIn ?? 0;
+  const still = () => id === session && party?.view().status === "live" && !party.view().paused;
+  const start = fresh && view.points === 0;
+  if (start && until() > 3400) {
+    stage.classList.remove("is-won");
     screen("versus");
     sound("tear");
     setTimeout(() => { if (id === session && stage.dataset.screen === "versus") sound("stamp"); }, 900);
     await wait(until() - 2700);
-    if (id !== session || !duel || duel.view().status !== "live") return;
+    if (!still()) return;
   }
   screen("play");
-  controls.reset();
+  tickParty.y = party.height();
+  controls.reset(tickParty.y);
+  if (start) coach();
   last = performance.now();
   cancelAnimationFrame(loop);
-  loop = requestAnimationFrame(tickDuel);
-  if (view.points === 0 && until() > 300) countdown(id, until);
+  loop = requestAnimationFrame(tickParty);
+  if ((start || !fresh) && until() > 300) await countdown(id, until);
+  $("gs-coach").classList.add("hidden");
 }
-function tickDuel(time) {
-  if (!duel || stage.dataset.screen !== "play") return;
+function tickParty(time) {
+  if (!party || stage.dataset.screen !== "play") return;
   const seconds = Math.min(.1, (time - last) / 1000);
   last = time;
-  const input = controls.read(tickDuel.y ?? FIELD.h / 2);
-  const view = duel.frame(seconds, input);
-  tickDuel.y = view.me.y;
+  const input = controls.read(tickParty.y);
+  const view = party.frame(seconds, input);
+  // Reporting the end of a game can close it within the same frame.
+  if (!party) return;
+  tickParty.y = view.mine;
   view.time = time / 1000;
-  meter(duel.view().charge, view.armed);
+  const now = party.view();
+  meter(now.charge, view.armed, now.need);
+  if (now.size === 2) paintTurn(view, now);
   arena.draw(view, seconds);
-  loop = requestAnimationFrame(tickDuel);
+  loop = requestAnimationFrame(tickParty);
+}
+// Two against two: always say whose ball it is.
+function paintTurn(view, now) {
+  const text = !view.incoming && !view.partner ? "" : view.incoming ? "Jouw beurt" : "Je maat";
+  const node = $("gs-turn");
+  if (node.textContent !== text) { node.textContent = text; node.classList.toggle("is-mine", view.incoming); }
+  if (stage.dataset.turn !== String(view.turn)) {
+    stage.dataset.turn = view.turn;
+    stage.querySelectorAll(".gs-top .gs-player").forEach(player => player.classList.toggle("is-turn", now.size === 2 && Number(player.dataset.seat) === view.turn));
+  }
 }
 async function finish(view, id) {
   controls?.enable(false);
@@ -430,17 +443,16 @@ async function finish(view, id) {
     stage.classList.add("is-frozen");
     await wait(reduced.matches ? 200 : 850);
     stage.classList.remove("is-frozen");
-    if (id !== session) return;
+    if (id !== session || !party || party.view().status !== "done") return;
   }
   cancelAnimationFrame(loop);
   $("gs-title").textContent = view.won ? "Gewonnen!" : "Verloren";
   $("gs-final").textContent = `${view.score}–${view.foeScore}`;
   $("gs-versus-result").classList.remove("hidden");
-  $("gs-versus-result").textContent = foe?.username || "";
+  $("gs-versus-result").textContent = side(false).map(place => who(place).name).join(" & ");
   rows([["Langste rally", view.bestRally], ["Punten", view.points]]);
   $("gs-record").classList.add("hidden");
   $("gs-retry").classList.add("hidden");
-  $("gs-note").textContent = view.reason === "left" ? (view.won ? "Je tegenstander is weggegaan." : "Je was te lang weg.") : "";
   stage.classList.toggle("is-won", view.won);
   screen("result");
   sound(view.won ? "win" : "stamp");
@@ -449,40 +461,35 @@ async function finish(view, id) {
 /* Buttons --------------------------------------------------------------------------------- */
 $("gs-resume").addEventListener("click", resume);
 $("gs-restart").addEventListener("click", () => playEndless(best));
+$("gs-change").addEventListener("click", () => party?.lobby().catch(() => {}));
 $("gs-again").addEventListener("click", () => {
   if (mode === "endless") { stage.classList.remove("is-won"); playEndless(best); return; }
   $("gs-again").disabled = true;
-  duel?.again().catch(() => { $("gs-again").disabled = false; });
-});
-$("gs-ready").addEventListener("click", () => {
-  const button = $("gs-ready");
-  const value = button.getAttribute("aria-pressed") !== "true";
-  button.disabled = true;
-  duel?.ready(value).catch(() => {}).finally(() => { button.disabled = false; });
+  party?.again().catch(() => { $("gs-again").disabled = false; });
 });
 $("gs-pause").addEventListener("click", () => {
-  if (stage.dataset.screen === "play") askPause(); else if (mode === "duel") leaveDuel(); else close();
+  if (stage.dataset.screen === "play") askPause(); else if (mode === "party") leaveParty(); else close();
 });
-stage.querySelectorAll("[data-leave]").forEach(button => button.addEventListener("click", () => (mode === "duel" ? leaveDuel() : close())));
+stage.querySelectorAll("[data-leave]").forEach(button => button.addEventListener("click", () => (mode === "party" ? leaveParty() : close())));
 $("gs-sound").addEventListener("click", () => {
   window.ArchiveSound?.set(!window.ArchiveSound.isOn());
   $("gs-sound").setAttribute("aria-pressed", String(!!window.ArchiveSound?.isOn()));
 });
 $("gs-sound").setAttribute("aria-pressed", String(!!window.ArchiveSound?.isOn()));
-const invite = () => `${location.origin}${location.pathname}?duel=${$("gs-code").textContent}`;
+const invite = () => `${location.origin}${location.pathname}?kamer=${$("gs-code").textContent}`;
 $("gs-share").addEventListener("click", async () => {
   const url = invite();
   try {
     if (navigator.share && window.matchMedia("(pointer: coarse)").matches) { await navigator.share({ title: "Tegenslag", url }); return; }
     await navigator.clipboard.writeText(url);
-    window.dispatchEvent(new CustomEvent("archive:game-note", { detail: "Uitnodiging gekopieerd." }));
-  } catch (error) { if (error?.name !== "AbortError") window.dispatchEvent(new CustomEvent("archive:game-note", { detail: "Kopiëren lukte niet. Deel de code." })); }
+    tell("Link gekopieerd. Stuur hem naar je vrienden.");
+  } catch (error) { if (error?.name !== "AbortError") tell("Kopiëren lukte niet. Deel de code."); }
 });
 // Keep the keyboard inside the stage while it is open.
 stage.addEventListener("keydown", event => {
-  if (event.key === "Escape" && stage.dataset.screen !== "play") { event.preventDefault(); if (stage.dataset.screen === "pause") resume(); else if (mode === "duel") leaveDuel(); else close(); return; }
+  if (event.key === "Escape" && !event.target.closest?.("select") && stage.dataset.screen !== "play") { event.preventDefault(); if (stage.dataset.screen === "pause") resume(); else if (mode === "party") leaveParty(); else close(); return; }
   if (event.key !== "Tab") return;
-  const list = [...stage.querySelectorAll("button:not([disabled]), input")].filter(node => node.getClientRects().length);
+  const list = [...stage.querySelectorAll("button:not([disabled]), input:not([disabled]), select")].filter(node => node.getClientRects().length);
   if (!list.length) return;
   const edge = event.shiftKey ? list[0] : list[list.length - 1];
   if (document.activeElement === edge || !stage.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? list[list.length - 1] : list[0]).focus(); }

@@ -1,7 +1,7 @@
 // Draws the TEGENSLAG field and reads the controls. Knows nothing about rules or
 // scores: it gets positions in field units (1000 x 560) and always puts "me" on the
 // left, or at the bottom when the screen is taller than it is wide.
-import { FIELD } from "./tegenslag-engine.js";
+import { FIELD } from "./tegenslag-engine.js?v=editie-3";
 
 const INK = "#050505";
 const RED = "#e5000f";
@@ -24,6 +24,7 @@ export function createArena(canvas) {
   let shards = [];
   let shake = 0;
   let turn = 0;
+  let depths = new Map();
 
   const field = target => {
     if (upright) target.setTransform(0, -scale, scale, 0, left, top + FIELD.w * scale);
@@ -75,8 +76,8 @@ export function createArena(canvas) {
     p.restore();
   }
 
-  function plate(y, half, face, back, lean) {
-    const x = lean > 0 ? FIELD.plane : FIELD.w - FIELD.plane;
+  function plate(y, half, face, back, lean, depth = 0) {
+    const x = (lean > 0 ? FIELD.plane : FIELD.w - FIELD.plane) - depth * 20 * lean;
     const at = points => points.map(([a, b]) => [x + a * lean, y + b]);
     shape(ctx, at([[-22, -half - 5], [3, -half - 1], [0, half + 4], [-25, half - 2]])); ctx.fillStyle = back; ctx.fill();
     shape(ctx, at([[-17, -half + 1], [0, -half], [-2, half], [-20, half - 5]])); ctx.fillStyle = face; ctx.fill();
@@ -95,7 +96,7 @@ export function createArena(canvas) {
 
     // Lamps along both goals carry the state: red is yours to return.
     const lamp = (x, color, wide) => { ctx.fillStyle = color; ctx.fillRect(x, 10, wide, FIELD.h - 20); };
-    lamp(6, view.incoming ? RED : view.charged ? PAPER : "#3a3a3a", view.incoming ? 12 : 6);
+    lamp(6, view.incoming ? RED : view.partner ? GREY : view.charged ? PAPER : "#3a3a3a", view.incoming || view.partner ? 12 : 6);
     lamp(FIELD.w - (view.outgoing ? 18 : 12), view.outgoing ? GREY : "#3a3a3a", view.outgoing ? 12 : 6);
 
     // The centre line is perforation that runs faster as the rally grows.
@@ -117,11 +118,30 @@ export function createArena(canvas) {
       }
     }
 
-    plate(view.foe.y, view.foe.half, RED, PAPER, -1);
-    plate(view.me.y, view.me.half, view.armed ? RED : PAPER, view.armed || view.charged ? PAPER : GREY, 1);
+    if (view.halves) {
+      // where your part ends and your partner's begins
+      ctx.fillStyle = "#77746c";
+      for (const x of [14, 46, 78, 110]) for (const at of [x, FIELD.w - x - 20]) ctx.fillRect(at, FIELD.h / 2 - 2, 20, 4);
+    }
+    // Two or four plates. Yours is always drawn last and is the only one in paper white.
+    const list = view.plates || [{ key: "foe", ...view.foe }, { key: "me", ...view.me, ours: true, me: true }];
+    for (const item of [...list].sort((a, b) => !!a.me - !!b.me || !!b.back - !!a.back)) {
+      const goal = item.back ? 1 : 0;
+      const depth = reduced.matches ? goal : (depths.get(item.key) ?? goal) + (goal - (depths.get(item.key) ?? goal)) * Math.min(1, seconds * 16);
+      depths.set(item.key, depth);
+      if (item.me) plate(item.y, item.half, view.armed ? RED : item.back ? "#a8a59d" : PAPER, view.armed || view.charged ? PAPER : GREY, 1, depth);
+      else if (item.ours) plate(item.y, item.half, item.back ? "#3f3d39" : "#77746c", "#2a2826", 1, depth);
+      else plate(item.y, item.half, item.back ? "#5c0006" : RED, item.back ? "#6d6a63" : PAPER, -1, depth);
+      if (item.me && list.length > 2) {
+        // a small arrow, so that you never mistake your partner for yourself
+        ctx.fillStyle = item.back ? GREY : PAPER;
+        const x = FIELD.plane + 30 - depth * 20;
+        shape(ctx, [[x, item.y], [x + 17, item.y - 10], [x + 17, item.y + 10]]); ctx.fill();
+      }
+    }
     if (view.armed) {
       ctx.fillStyle = PAPER;
-      const y = view.me.y, x = FIELD.plane + 16;
+      const y = view.mine ?? view.me.y, x = FIELD.plane + 16;
       shape(ctx, [[x, y - 26], [x + 26, y - 4], [x + 13, y - 2], [x + 24, y + 26], [x - 4, y + 5], [x + 9, y + 2]]); ctx.fill();
     }
 
@@ -205,7 +225,7 @@ export function createArena(canvas) {
   return {
     draw, burst, resize, pointToField,
     isUpright: () => upright,
-    clear() { trails = new WeakMap(); shards = []; shake = 0; },
+    clear() { trails = new WeakMap(); depths = new Map(); shards = []; shake = 0; },
     destroy() { watch.disconnect(); }
   };
 }
@@ -268,7 +288,7 @@ export function createControls(stage, arena, { armButton, onPause }) {
       arm = false;
       return { target, arm: armed };
     },
-    reset() { target = FIELD.h / 2; },
+    reset(y = FIELD.h / 2) { target = y; },
     destroy() { abort.abort(); }
   };
 }
