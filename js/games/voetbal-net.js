@@ -2,8 +2,8 @@
 // everybody presses, lets the bots think, and tells the others how things stand a few times
 // a second. The others work ahead with the same engine, so your own man reacts at once, and
 // slide gently to what the runner says. When the runner leaves, the next one simply goes on.
-import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, copy, step, freeze, thaw, valid, minute, seatTeam } from "./voetbal-engine.js?v=editie-9";
-import { createMinds } from "./voetbal-bots.js?v=editie-9";
+import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, copy, step, freeze, thaw, valid, pressed, minute, seatTeam } from "./voetbal-engine.js?v=editie-10";
+import { createMinds } from "./voetbal-bots.js?v=editie-10";
 
 const TICK = 1000 / RATE;
 // Realtime allows a limited number of messages a second, so more people means fewer each.
@@ -150,10 +150,10 @@ export function createFootball({ supabase, me, onState, onEvent, onGone }) {
     waited[s] += 1;
     // Nothing for a while: then nobody is pressing anything any more.
     if (waited[s] > 2.5 * RATE) heard[s] = IDLE;
-    while (list.length && (list[0].i >> 10 === heard[s] >> 10 || waited[s] >= list[0].after)) {
-      const pressed = list[0].i >> 10 !== heard[s] >> 10;
+    while (list.length && (pressed(list[0].i) === pressed(heard[s]) || waited[s] >= list[0].after)) {
+      const other = pressed(list[0].i) !== pressed(heard[s]);
       heard[s] = list.shift().i; waited[s] = 0;
-      if (pressed) break;
+      if (other) break;
     }
     return heard[s];
   }
@@ -198,7 +198,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone }) {
       while (steps-- > 0) { seats[seat - 1] = input; step(game, seats, null); }
       // Buttons go at once, the direction a few times a second.
       const gap = time - sentAt, busy = count() > 4 ? 150 : 90;
-      if (gap > 1000 || (input !== sentInput && gap > (input >> 10 !== sentInput >> 10 ? 35 : busy))) { sentInput = input; sentAt = time; send({ i: input, d: Math.round(gap) }); }
+      if (gap > 1000 || (input !== sentInput && gap > (pressed(input) !== pressed(sentInput) ? 35 : busy))) { sentInput = input; sentAt = time; send({ i: input, d: Math.round(gap) }); }
     }
   }
 
@@ -220,8 +220,8 @@ export function createFootball({ supabase, me, onState, onEvent, onGone }) {
   }
 
   // One screen frame: where everything is right now, for drawing.
-  function frame(seconds, pressed) {
-    if (Number.isInteger(pressed)) input = pressed;
+  function frame(seconds, next) {
+    if (Number.isInteger(next)) input = next;
     advance();
     const fade = Math.exp(-seconds * 9);
     drift.forEach(d => { d[0] *= fade; d[1] *= fade; d[2] *= fade; });

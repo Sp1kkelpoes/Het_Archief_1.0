@@ -1,12 +1,13 @@
 // Football: the full-screen stage. The room, the controls, the score bar and the 3D field
 // come together here. Rules live in voetbal-engine.js, the network in voetbal-net.js.
-import { PHASE, KINDS, PLACES, PITCH, FUEL, RATE, STAT, pack, teamOf, isKeeper, taking, minute, owner } from "./voetbal-engine.js?v=editie-9";
-import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-9";
-import { createField } from "./voetbal-veld.js?v=editie-9";
-import { loadThree } from "./speler.js?v=editie-9";
-import { outfitOf } from "./outfits.js?v=editie-9";
-import { who, portrait } from "./room.js?v=editie-9";
-import { noise } from "./noise.js?v=editie-9";
+import { PHASE, KINDS, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, teamOf, isKeeper, taking, minute, owner } from "./voetbal-engine.js?v=editie-10";
+import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-10";
+import { createField } from "./voetbal-veld.js?v=editie-10";
+import { loadThree, drawArm } from "./speler.js?v=editie-10";
+import { outfitOf } from "./outfits.js?v=editie-10";
+import { who, portrait } from "./room.js?v=editie-10";
+import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, ARMS, DANCES, say } from "./voetbal-instel.js?v=editie-10";
+import { noise } from "./noise.js?v=editie-10";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
@@ -42,27 +43,35 @@ document.body.insertAdjacentHTML("beforeend", `
 <div id="sv-stage" class="game-stage sv-stage hidden" role="dialog" aria-modal="true" aria-label="Voetbal" data-screen="idle" data-mode="voetbal">
   <div id="sv-field" class="gs-field sv-field">
     <div id="sv-canvas" class="gs-canvas"></div>
+    <div id="sv-glass" class="sv-glass" aria-hidden="true"></div>
     <div class="sv-bug"><span class="sv-side is-home"><i></i><b>${SHORT[1]}</b></span><b id="sv-score">0 – 0</b><span class="sv-side is-away"><b>${SHORT[2]}</b><i></i></span><span id="sv-time">00:00</span></div>
     <p id="sv-line" class="sv-line" role="status"></p>
     <div id="sv-banner" class="sv-banner" aria-hidden="true"><i class="sb-mark"></i><div><strong></strong><span></span></div></div>
     <div id="sv-again-tag" class="sv-replay">Herhaling</div>
     <p id="sv-hint" class="sv-hint" role="status"></p>
-    <div class="sv-me"><b id="sv-number">9</b><div><strong id="sv-name"></strong><small id="sv-role"></small><span class="sv-fuel"><i id="sv-fuel"></i></span></div></div>
+    <div class="sv-me"><b id="sv-number">9</b><div><strong id="sv-name"></strong><small id="sv-role"></small><span class="sv-fuel"><i id="sv-fuel"></i></span><span id="sv-health" class="sv-fuel sv-health"><i></i></span></div></div>
+    <div id="sv-gun" class="sv-gun" aria-hidden="true"><strong></strong><b></b><i></i></div>
     <figure class="sv-radar" aria-hidden="true"><canvas id="sv-radar" width="336" height="216"></canvas><figcaption id="sv-ball"></figcaption></figure>
+    <div id="sv-wheel" class="sv-wheel hidden" aria-hidden="true"><b></b></div>
+    <div id="sv-dances" class="sv-wheel sv-dances hidden" aria-hidden="true"><b></b></div>
+    <div id="sv-cross" class="sv-cross" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
     <ul id="sv-keys" class="sv-keys" aria-hidden="true"></ul>
     <div id="sv-stick" class="sv-stick" aria-hidden="true"><i></i></div>
     <div id="sv-pad" class="sv-pad"><button type="button" data-act="lob">Hoog</button><button type="button" data-act="shoot">Schot</button><button type="button" data-act="sprint">Sprint</button><button type="button" data-act="pass">Pass</button></div>
     <p id="sv-lost" class="gs-warning sv-lost" role="status">Even wachten op de anderen…</p>
   </div>
   <div class="gs-tools sv-tools">
+    <button id="sv-gear" type="button" aria-label="Instellingen" title="Instellingen"><i class="ico" data-ico="instellingen" aria-hidden="true"></i></button>
+    <button id="sv-full" type="button" aria-label="Volledig scherm" title="Volledig scherm"><i class="ico" data-ico="volledig-scherm" aria-hidden="true"></i></button>
     <button id="sv-sound" type="button" aria-label="Spelgeluid" title="Spelgeluid"><i class="ico" data-ico="volume" aria-hidden="true"></i></button>
     <button id="sv-music" type="button" aria-label="Spelmuziek" title="Spelmuziek"><i class="ico" data-ico="muziekbibliotheek" aria-hidden="true"></i></button>
     <button id="sv-close" type="button" aria-label="Pauze of stoppen" title="Pauze of stoppen"><i class="ico" data-ico="sluiten" aria-hidden="true"></i></button>
   </div>
   <section class="gs-screen hidden" data-for="loading"><h2 class="gs-title">Voetbal</h2><p id="sv-loading" class="gs-lead" role="status">Het stadion wordt opgebouwd…</p><div class="gs-actions"><button class="secondary" type="button" data-leave data-first>Weggaan</button></div></section>
   <section class="gs-screen hidden" data-for="pause"><h2 class="gs-title">Pauze</h2>
-    <dl class="sv-help"><div><dt><kbd>WASD</kbd></dt><dd>Lopen, ook met de pijltjes</dd></div><div><dt><kbd>Shift</kbd></dt><dd>Sprinten</dd></div><div><dt><kbd>Spatie</kbd></dt><dd>Pass, of vraag om de bal</dd></div><div><dt><kbd>E</kbd></dt><dd>Schieten, of tackelen</dd></div><div><dt><kbd>Q</kbd></dt><dd>Hoge bal of voorzet, of sliding</dd></div></dl>
-    <div class="gs-actions"><button id="sv-resume" class="primary" type="button" data-first>Verder spelen</button><button class="secondary" type="button" data-leave>Stoppen</button></div></section>
+    <dl id="sv-help" class="sv-help"></dl>
+    <div class="gs-actions"><button id="sv-resume" class="primary" type="button" data-first>Verder spelen</button><button id="sv-setup" class="secondary" type="button">Instellingen</button><button class="secondary" type="button" data-leave>Stoppen</button></div></section>
+  <section class="gs-screen gs-room hidden sv-settings" data-for="settings"><header class="sv-set-head"><h2>Instellingen</h2><button id="sv-back" class="primary" type="button" data-first>Terug</button></header><p class="gs-tip">Ctrl met W sluit in de browser een tabblad. Speel op volledig scherm, dan gebeurt dat niet.</p><div id="sv-panel" class="sv-panel"></div></section>
   <section class="gs-screen gs-room hidden" data-for="lobby">
     <header class="rm-head"><p class="rm-code"><small>Code</small> <b id="sv-code"></b></p><button id="sv-share" class="secondary" type="button">Link kopiëren</button><label class="rm-open"><input id="sv-open" type="checkbox"><span>Iedereen mag binnenlopen</span></label></header>
     <div class="sv-names"><strong>${TEAMS[1]}</strong><span>Kies je plek</span><strong>${TEAMS[2]}</strong></div>
@@ -88,8 +97,10 @@ let people = Array(8).fill(null), levels = [], asked = { key: "", at: -1e9 }, he
 function screen(name) {
   stage.dataset.screen = name;
   stage.querySelectorAll(".gs-screen").forEach(node => node.classList.toggle("hidden", node.dataset.for !== name));
+  if (name !== "settings") stopAsking();
+  if (name === "pause") paintHelp();
   if (name === "play") return;
-  keys.clear(); touch.x = touch.z = 0; ACTIONS.forEach(what => { touch[what] = false; });
+  letGo(); shutWheels(); touch.x = touch.z = 0; PAD.forEach(what => { touch[what] = false; });
   noise.stand(0);
   requestAnimationFrame(() => stage.querySelector(`.gs-screen[data-for="${name}"] [data-first]`)?.focus({ preventScroll: true }));
 }
@@ -109,6 +120,7 @@ export async function close() {
   const old = net;
   net = null;
   hushed();
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   screen("idle");
   stage.classList.add("hidden");
   field?.free(); field = null;
@@ -164,18 +176,158 @@ function gather(view) {
 }
 
 /* Controls ------------------------------------------------------------------------------------------ */
-const ACTIONS = ["pass", "shoot", "lob", "sprint"];
-const keys = new Set(), touch = { x: 0, z: 0, pass: false, shoot: false, lob: false, sprint: false, id: null, ox: 0, oy: 0 };
-const KEY = { KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", Space: "pass", KeyJ: "pass", KeyE: "shoot", KeyK: "shoot", KeyQ: "lob", KeyL: "lob", ShiftLeft: "sprint", ShiftRight: "sprint" };
+const PAD = ["pass", "shoot", "lob", "sprint"];
+const down = new Set(), touch = { x: 0, z: 0, pass: false, shoot: false, lob: false, sprint: false, id: null, ox: 0, oy: 0 };
+// Where the mouse is, and until when it still decides the direction after letting go.
+const mouse = { x: 0, y: 0, there: false, until: 0, moved: 0, turned: 0 };
+// What you carry. Typing 666 opens the cupboard, and closes it again.
+const cupboard = { open: false, gun: 0, last: 1, typed: [], kills: 0, lock: -1, dance: 0, since: 0 };
+let mode = "support";
+const letGo = () => down.clear();
+const playing = () => stage.dataset.screen === "play";
+function draw(gun) {
+  cupboard.gun = gun; cupboard.dance = 0; if (gun) cupboard.last = gun; else cupboard.lock = -1;
+  noise.play(gun ? "reload" : "studs");
+}
+function secret(code) {
+  if (code !== "Digit6" && code !== "Numpad6") { cupboard.typed = []; return false; }
+  const now = performance.now();
+  cupboard.typed = [...cupboard.typed.filter(at => now - at < 2500), now];
+  if (cupboard.typed.length < 3) return false;
+  cupboard.typed = [];
+  cupboard.open = !cupboard.gun; draw(cupboard.gun ? 0 : cupboard.last);
+  if (cupboard.open) banner({ title: "666", more: say2(`${keyName("fire")} vuurt · ${keyName("reload")} herlaadt · ${keyName("wheel")} vasthouden: kies je wapen · ${keyName("holster")} doet weg`, `${keyName("fire")} fires · ${keyName("reload")} reloads · hold ${keyName("wheel")}: pick a weapon · ${keyName("holster")} puts away`), kind: "arms" });
+  return true;
+}
+// Things that happen once per press.
+function once(action) {
+  if (action === "settings") { openSettings(); return; }
+  if (action === "full") { fullscreen(); return; }
+  if (action === "dance") { if (!wheels.wheel.open()) wheels.dance.spin(true); return; }
+  if (!cupboard.open) return;
+  if (action === "lock") lockOn();
+  else if (action === "holster") draw(cupboard.gun ? 0 : cupboard.last);
+  else if (action === "next") draw(cupboard.gun % ARMS.length + 1);
+  else if (action === "wheel") { if (!wheels.dance.open()) wheels.wheel.spin(true); }
+  else if (/^gun\d$/.test(action) && cupboard.gun !== Number(action[3])) draw(Number(action[3]));
+}
+function pressDown(code) {
+  const actions = actionsOf(code);
+  if (!down.has(code)) { down.add(code); actions.forEach(once); if (actions.includes("left") || actions.includes("right")) mouse.turned = performance.now(); }
+  return actions.length > 0;
+}
 document.addEventListener("keydown", event => {
-  if (stage.dataset.screen !== "play" || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (!playing() || event.metaKey) return;
   if (event.code === "Escape") { event.preventDefault(); askPause(); return; }
-  const action = KEY[event.code];
-  // A focused button in the corner must not be pressed by the space bar.
-  if (action) { event.preventDefault(); if (document.activeElement !== document.body) document.activeElement?.blur?.(); keys.add(action); }
+  const code = codeOf(event);
+  if (!event.repeat && secret(code)) { down.add(code); event.preventDefault(); return; }
+  // Also with Ctrl held down: that is the slide. A focused button must not hear the space bar.
+  if (pressDown(code)) { event.preventDefault(); if (document.activeElement !== document.body) document.activeElement?.blur?.(); }
 });
-document.addEventListener("keyup", event => { const action = KEY[event.code]; if (action) keys.delete(action); });
-window.addEventListener("blur", () => keys.clear());
+document.addEventListener("keyup", event => { const code = codeOf(event); down.delete(code); actionsOf(code).forEach(what => wheels[what]?.spin(false)); if (playing() && code === "AltLeft") event.preventDefault(); });
+window.addEventListener("blur", () => { letGo(); shutWheels(); });
+$("sv-field").addEventListener("pointerdown", event => { if (event.pointerType !== "mouse" || !playing()) return; event.preventDefault(); document.activeElement?.blur?.(); mouse.x = event.clientX; mouse.y = event.clientY; mouse.there = true; pressDown(`Mouse${event.button}`); });
+// A second mouse button while the first is down does not give a pointerdown.
+$("sv-field").addEventListener("mousedown", event => { if (!playing() || touch.id !== null) return; event.preventDefault(); if (mouse.there) pressDown(`Mouse${event.button}`); });
+document.addEventListener("mouseup", event => { if (down.delete(`Mouse${event.button}`)) mouse.until = performance.now() + 380; if (playing() && event.button > 2) event.preventDefault(); });
+document.addEventListener("mousemove", event => { if (event.movementX || event.movementY) { mouse.x = event.clientX; mouse.y = event.clientY; mouse.moved = performance.now(); mouse.there = !coarse.matches || touch.id === null; } });
+$("sv-field").addEventListener("contextmenu", event => event.preventDefault());
+$("sv-field").addEventListener("wheel", event => { if (event.ctrlKey && playing()) event.preventDefault(); if (playing() && cupboard.gun && Math.abs(event.deltaY) > 3 && performance.now() - (mouse.wheel || 0) > 160) { mouse.wheel = performance.now(); draw((cupboard.gun + (event.deltaY > 0 ? 0 : ARMS.length - 2)) % ARMS.length + 1); } }, { passive: false });
+
+/* Wheels: hold the key, point at one, let go ----------------------------------------------------------- */
+// key: the action that opens it. icon(i) draws one, none: what the middle means, pick(n) gets 1 or more.
+function createWheel(box, { list, icon, none, pick }) {
+  const items = list.map((name, i) => { const item = el("div", "sv-arm"), q = (i / list.length - .25) * Math.PI * 2; item.style.left = `${50 + Math.cos(q) * 37}%`; item.style.top = `${50 + Math.sin(q) * 37}%`; return item; });
+  box.append(...items); box.style.setProperty("--slice", `${360 / list.length}deg`);
+  let choice = 0;
+  const open = () => !box.classList.contains("hidden");
+  function point() {
+    if (!open()) return;
+    const at = box.getBoundingClientRect(), x = mouse.x - at.left - at.width / 2, y = mouse.y - at.top - at.height / 2, n = list.length;
+    choice = Math.hypot(x, y) < at.width * .13 ? 0 : (Math.round((Math.atan2(y, x) / (Math.PI * 2) + .25) * n) % n + n) % n + 1;
+    items.forEach((item, i) => item.classList.toggle("is-on", i + 1 === choice));
+    box.firstElementChild.textContent = choice ? say(list[choice - 1]) : say2(...none);
+  }
+  document.addEventListener("mousemove", point);
+  return {
+    open,
+    spin(yes, cancel = false) {
+      if (yes === open()) return;
+      if (yes) { items.forEach((item, i) => icon(item, i)); box.classList.remove("hidden"); point(); noise.play("dry"); return; }
+      box.classList.add("hidden");
+      if (!cancel) pick(choice);
+    }
+  };
+}
+const wheels = {
+  wheel: createWheel($("sv-wheel"), { list: ARMS, none: ["Wapen weg", "Holster"], pick: n => { if (n !== cupboard.gun) draw(n); }, icon: (item, i) => { if (!item.children.length) item.append(drawArm(i + 1, 250, 130), el("small")); item.lastElementChild.textContent = keyName(`gun${i + 1}`); } }),
+  dance: createWheel($("sv-dances"), { list: DANCES, none: ["Kies een dansje", "Pick a dance"], pick: n => { if (n) { cupboard.dance = n; cupboard.since = performance.now(); } }, icon: (item, i) => { if (!item.children.length) item.append(el("b")); item.firstElementChild.textContent = say(DANCES[i]); } })
+};
+const spinning = () => wheels.wheel.open() || wheels.dance.open();
+const shutWheels = () => { wheels.wheel.spin(false, true); wheels.dance.spin(false, true); };
+
+/* The crosshair, and holding on to somebody --------------------------------------------------------- */
+const cross = $("sv-cross");
+let gap = 0, wounds = 0, shotAt = -1e9, hitAt = -1e9;
+const alive = (g, k) => g.men[k]?.on && g.men[k].hp > 0;
+// The nearest one on the screen; the other side counts first.
+function nearestTo(g, me, x, y) {
+  let best = -1, least = 1e9;
+  g.men.forEach((m, k) => { if (k === me || !alive(g, k)) return; const at = field.project(m.x, 1.1, m.z), d = Math.hypot(at.x - x, at.y - y) * (teamOf(k) === teamOf(me) ? 3 : 1); if (at.seen && d < least) { least = d; best = k; } });
+  return best;
+}
+function lockOn() {
+  const g = net?.game(), me = g?.pick[net.view().seat - 1];
+  if (!cupboard.gun || !field || !g) return;
+  if (cupboard.lock >= 0) { cupboard.lock = -1; return; }
+  cupboard.lock = nearestTo(g, me, mouse.x, mouse.y); if (cupboard.lock >= 0) noise.play("dry");
+}
+// Who you hold on to. When he is out it jumps to whoever is closest.
+function heldOn(g, me) {
+  if (cupboard.lock < 0) return null;
+  if (!alive(g, cupboard.lock)) { const at = g.men[cupboard.lock], spot = field.project(at.x, 1.1, at.z); cupboard.lock = nearestTo(g, me, spot.x, spot.y); }
+  return cupboard.lock >= 0 ? g.men[cupboard.lock] : null;
+}
+function paintCross(g, me, seconds) {
+  const m = g.men[me], gun = GUNS[m?.gun], on = playing() && !!gun && !m.down && !spinning() && (mouse.there || cupboard.lock >= 0), now = performance.now();
+  cross.classList.toggle("is-on", on);
+  const sum = g.men.reduce((all, o, k) => all + (k === me || !o.on ? 0 : o.hp), 0);
+  if (sum < wounds && now - shotAt < (gun?.kind === "throw" || gun?.kind === "rocket" ? 2600 : 260)) hitAt = now;
+  wounds = sum;
+  if (!on) return;
+  const held = heldOn(g, me), at = held ? field.project(held.x, held.down ? .4 : 1.15, held.z) : { x: mouse.x, y: mouse.y }, box = $("sv-field").getBoundingClientRect();
+  gap += ((gun.kind === "cone" ? 26 : 8 + gun.wide * 90) + Math.hypot(m.vx, m.vz) * 1.2 - gap) * Math.min(1, seconds * 9);
+  const over = held || g.men.some((o, k) => { if (k === me || !alive(g, k)) return false; const p = field.project(o.x, 1.1, o.z); return Math.hypot(p.x - at.x, p.y - at.y) < 34; });
+  cross.dataset.kind = gun.kind === "blade" ? "blade" : gun.through ? "scope" : gun.kind;
+  cross.style.translate = `${Math.round(at.x - box.left)}px ${Math.round(at.y - box.top)}px`; cross.style.setProperty("--gap", `${gap.toFixed(1)}px`);
+  cross.classList.toggle("is-over", !!over); cross.classList.toggle("is-locked", !!held); cross.classList.toggle("is-hit", now - hitAt < 170);
+}
+
+/* Blood on the glass -------------------------------------------------------------------------------- */
+const glass = $("sv-glass");
+function splash(many) {
+  const gore = settings.look.gore;
+  if (!gore || document.hidden) return;
+  for (let i = 0; i < many * (.5 + gore / 5); i += 1) {
+    if (glass.children.length > 8 + gore * 4) glass.firstElementChild.remove();
+    // One big drop with little ones thrown around it.
+    const drop = el("i"), size = 7 + Math.random() ** 3 * (34 + gore * 5), blob = (x, y, r) => `radial-gradient(circle at ${x.toFixed(0)}% ${y.toFixed(0)}%, rgba(96, 0, 9, .84) ${(r * .72).toFixed(1)}px, rgba(46, 0, 4, .94) ${r.toFixed(1)}px, transparent ${(r + 1).toFixed(1)}px)`;
+    const spray = Array.from({ length: 7 }, () => blob(8 + Math.random() * 84, 8 + Math.random() * 84, size * (.05 + Math.random() * .13)));
+    drop.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 90}%;width:${size * 4}px;height:${size * 4}px;background:${[blob(50, 50, size / 2), blob(50 + Math.random() * 14 - 7, 50 + Math.random() * 14 - 7, size * .42), ...spray].join(",")};--fat:${size * .22}px;--run:${20 + size * 2.2}px;animation-duration:${3 + Math.random() * 3}s`;
+    drop.addEventListener("animationend", () => drop.remove()); glass.append(drop);
+  }
+}
+
+/* Full screen: there the browser lets go of Ctrl + W -------------------------------------------- */
+async function fullscreen() {
+  try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen({ navigationUI: "hide" }); } catch { tell("Volledig scherm lukt niet in deze browser."); }
+}
+document.addEventListener("fullscreenchange", () => {
+  if (document.fullscreenElement && net) navigator.keyboard?.lock?.(["Escape", "KeyW", "KeyS", "KeyA", "KeyD", "KeyQ", "KeyE", "KeyF", "KeyR", "KeyT", "KeyN", "Space", "Tab"]).catch(() => {});
+  else navigator.keyboard?.unlock?.();
+});
+// Ctrl + W in a window cannot be stopped, but the browser will ask first.
+window.addEventListener("beforeunload", event => { if (net?.view().status === "live" && (playing() || stage.dataset.screen === "pause")) event.preventDefault(); });
 const stick = $("sv-stick");
 $("sv-field").addEventListener("pointerdown", event => {
   if (event.pointerType === "mouse" || event.target.closest("button, a") || touch.id !== null) return;
@@ -199,14 +351,38 @@ Object.entries(pad).forEach(([what, button]) => {
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(type => button.addEventListener(type, off));
   button.addEventListener("contextmenu", event => event.preventDefault());
 });
+// On a phone the same two buttons tackle and slide when the other side has the ball.
+const thumb = { tackle: "shoot", slide: "lob" };
 const penaltyView = g => KINDS[g.set.kind] === "penalty" && (g.phase === PHASE.set || g.phase === PHASE.shot);
+let aimed = null, danced = -1, health = 100;
 function read(g) {
-  let x = (keys.has("right") - keys.has("left")) || touch.x, z = (keys.has("down") - keys.has("up")) || touch.z;
-  const size = Math.hypot(x, z), on = what => keys.has(what) || touch[what];
+  const live = playing() && !spinning(), armed = playing() && cupboard.gun, borrowed = armed ? [...settings.keys.fire, ...settings.keys.reload] : [], me = g.men[g.pick[net.view().seat - 1]];
+  // With a gun in your hands the key that fires does not kick as well.
+  const key = what => live && settings.keys[what].some(code => code && down.has(code) && (what === "fire" || what === "reload" || !borrowed.includes(code)));
+  const thumbs = what => { const defend = mode === "defend"; return defend && (what === "shoot" || what === "lob") ? false : thumb[what] ? defend && touch[thumb[what]] : touch[what]; };
+  const on = what => key(what) || !!thumbs(what);
+  let x = (key("right") - key("left")) || touch.x, z = (key("down") - key("up")) || touch.z;
+  const size = Math.hypot(x, z), now = performance.now();
   if (size > 1) { x /= size; z /= size; }
+  aimed = null;
+  const pointing = live && settings.look.aim === "mouse" && mouse.there && !coarse.matches && field;
   // From behind the ball, left and right are the two corners of the goal.
-  if (penaltyView(g)) { z = (keys.has("right") - keys.has("left") || touch.x) * g.set.dir * .92; x = 0; }
-  return pack({ x, z, pass: on("pass"), shoot: on("shoot"), lob: on("lob"), sprint: on("sprint") });
+  if (penaltyView(g)) {
+    z = (key("right") - key("left") || touch.x) * g.set.dir * .92; x = 0;
+    if (!z && pointing && mouse.moved > mouse.turned) { const at = field.pick(mouse.x, mouse.y, 0, g.set.dir * PITCH.x); if (at) z = Math.max(-1, Math.min(1, at.z / (PITCH.goal - .42))); }
+  } else if (pointing && me && (armed || now < mouse.until || [...down].some(code => code.startsWith("Mouse")))) {
+    const at = field.pick(mouse.x, mouse.y, armed ? 1.2 : .2), from = !armed && Math.hypot(g.ball.x - me.x, g.ball.z - me.z) < 2.5 ? g.ball : me;
+    if (at && Math.hypot(at.x - from.x, at.z - from.z) > .4) aimed = Math.atan2(at.z - from.z, at.x - from.x);
+  }
+  // Holding on to somebody: a rocket goes to where he will be.
+  const held = armed && me ? heldOn(g, g.pick[net.view().seat - 1]) : null;
+  if (held) { const gun = GUNS[armed], late = gun.kind === "rocket" || gun.kind === "throw" ? Math.hypot(held.x - me.x, held.z - me.z) / (gun.kind === "rocket" ? 27 : 12) : 0; aimed = Math.atan2(held.z + held.vz * late - me.z, held.x + held.vx * late - me.x); }
+  if (armed && key("fire")) shotAt = now;
+  if (cupboard.dance) {
+    if (!x && !z && !["pass", "shoot", "lob", "tackle", "slide"].some(on) && !(armed && key("fire"))) return pack({ dance: cupboard.dance });
+    cupboard.dance = 0;
+  }
+  return pack({ x, z, pass: on("pass"), shoot: on("shoot"), lob: on("lob"), sprint: on("sprint"), tackle: on("tackle"), slide: on("slide"), fire: armed && key("fire"), reload: armed && key("reload"), gun: armed || 0, aim: aimed ?? undefined });
 }
 
 /* What happens in the match ------------------------------------------------------------------------- */
@@ -227,7 +403,17 @@ function react({ type, by, value, game: g }) {
   else if (type === "save") { sound("glove"); if (value > 14) { sound("ooh"); comment(say2(`Redding van ${name}`, `Saved by ${name}`)); } }
   else if (type === "catch") sound("glove");
   else if (type === "slide" || type === "tackle") sound("studs");
-  else if (type === "knock") sound("bounce", { power: 1 });
+  else if (type === "knock") sound("thud", { power: 1 });
+  else if (type === "bump") sound("thud", { power: .3 });
+  else if (type === "jab") { if (by === me) sound("studs"); }
+  else if (type === "gun") { const m = g.men[by], own = g.men[me], far = own ? Math.hypot(m.x - own.x, m.z - own.z) : 20; sound(GUNS[Math.floor(value / 1e7)]?.name || "ak", { power: by === me ? 1 : Math.max(.3, 1 - far / 60) }); }
+  else if (type === "boom") sound("blast");
+  else if (type === "dead") {
+    if (settings.look.gore) { sound("splat"); const own = g.men[me], out = g.men[by], far = own && out ? Math.hypot(own.x - out.x, own.z - out.z) : 99; if (far < 6 && by !== me) splash(6 - far); }
+    if (value === me && by !== me) { cupboard.kills += 1; comment(say2(`${name} uitgeschakeld (${cupboard.kills})`, `${name} taken out (${cupboard.kills})`), 1500); } else if (by === me) comment(say2(`${value === me ? "Je eigen raket" : nameOf(value, g)} schakelt je uit`, `Taken out by ${value === me ? "your own rocket" : nameOf(value, g)}`), 2600);
+    const base = by < 11 ? 0 : 11;
+    if (g.men.slice(base, base + 11).every(m => !m.on || m.hp <= 0)) { roar = 1; banner({ title: say2("Uitgemoord", "Wiped out"), more: TEAMS[teamOf(by)], team: teamOf(by), kind: "arms" }); }
+  }
   else if (type === "call") { if (by === me) comment(say2("Je vraagt om de bal", "You call for the ball"), 900); }
   else if (type === "throw") comment(say2("Inworp ", "Throw-in ") + to(value));
   else if (type === "corner") { sound("whistle", { short: true }); comment(say2("Corner ", "Corner ") + to(value)); }
@@ -250,9 +436,9 @@ function react({ type, by, value, game: g }) {
 /* Every frame ----------------------------------------------------------------------------------------- */
 const put = (id, value) => { const node = $(id); if (node.textContent !== value) node.textContent = value; };
 function hint(g, me) {
-  const shoot = coarse.matches ? say2("Schot", "Shoot") : "E", pass = coarse.matches ? "Pass" : say2("Spatie", "Space"), high = coarse.matches ? say2("Hoog", "High") : "Q", kind = KINDS[g.set.kind];
+  const shoot = coarse.matches ? say2("Schot", "Shoot") : keyName("shoot"), pass = coarse.matches ? "Pass" : keyName("pass"), high = coarse.matches ? say2("Hoog", "High") : keyName("lob"), kind = KINDS[g.set.kind];
   if (penaltyView(g) && g.phase === PHASE.set) {
-    if (g.set.by === me) return say2(`Richt met links en rechts. Houd ${shoot} vast voor hoogte en laat los.`, `Aim with left and right. Hold ${shoot} for height and let go.`);
+    if (g.set.by === me) return say2(`Richt met de muis of links en rechts. Houd ${shoot} vast voor hoogte en laat los.`, `Aim with the mouse or left and right. Hold ${shoot} for height and let go.`);
     if (isKeeper(me)) return say2("Jij staat op doel. Houd links of rechts vast om te duiken.", "You are in goal. Hold left or right to dive.");
   }
   if (!taking(g, me)) return "";
@@ -264,14 +450,36 @@ function hint(g, me) {
 // What the buttons do right now depends on who has the ball.
 let legend = "";
 function paintKeys(g, me) {
-  const holder = owner(g), state = holder === me || g.to === me ? "ball" : holder >= 0 && teamOf(holder) !== teamOf(me) ? "defend" : "support", key = `${state}${english()}`;
+  const holder = owner(g), state = holder === me || g.to === me ? "ball" : holder >= 0 && teamOf(holder) !== teamOf(me) ? "defend" : "support", key = `${state}${english()}${cupboard.gun}${JSON.stringify(settings.keys)}`;
+  mode = state;
   if (key === legend) return;
   legend = key;
-  const words = { ball: [["Pass", "Pass"], ["Schot", "Shoot"], ["Hoge bal", "High ball"]], defend: [null, ["Tackle", "Tackle"], ["Sliding", "Slide"]], support: [["Vraag de bal", "Call for it"], null, null] }[state].map(word => word && say2(...word));
-  const list = [[say2("Spatie", "Space"), words[0]], ["E", words[1]], ["Q", words[2]], ["Shift", "Sprint"]];
-  $("sv-keys").replaceChildren(...list.flatMap(([name, text]) => { if (!text) return []; const row = el("li"); row.append(el("kbd", "", name), el("span", "", text)); return [row]; }));
+  const word = { ball: [["Pass", "Pass"], ["Schieten", "Shoot"], ["Hoge bal", "High ball"]], defend: [null, ["Tackle", "Tackle"], ["Sliding", "Slide"]], support: [["Vraag de bal", "Call for it"], null, null] }[state], words = word.map(text => text && say2(...text));
+  const list = cupboard.gun
+    ? [["fire", say2("Vuren", "Fire")], ["reload", say2("Herladen", "Reload")], ["wheel", say2("Wapenwiel", "Weapon wheel")], ["lock", say2("Doel vasthouden", "Lock on")], ["holster", say2("Wapen weg", "Holster")]]
+    : [["shoot", state === "ball" ? words[1] : ""], ["pass", words[0]], ["lob", state === "ball" ? words[2] : ""], ["tackle", state === "ball" ? "" : say2("Tackle", "Tackle")], ["slide", say2("Sliding", "Slide")], ["sprint", say2("Rennen", "Sprint")]];
+  $("sv-keys").replaceChildren(...list.flatMap(([id, text]) => { if (!text) return []; const row = el("li"); row.append(el("kbd", "", keyName(id)), el("span", "", text)); return [row]; }));
   [["pass", words[0], "Pass"], ["shoot", words[1], say2("Schot", "Shoot")], ["lob", words[2], say2("Hoog", "High")]].forEach(([what, text, rest]) => { pad[what].textContent = text || rest; pad[what].classList.toggle("is-idle", !text); });
 }
+function paintHelp() {
+  const rows = [[[keyName("up"), keyName("left"), keyName("down"), keyName("right")].join(" "), say2("Lopen", "Move")], [keyName("sprint"), say2("Rennen", "Sprint")], [keyName("shoot"), say2("Schieten: vasthouden is harder, loslaten schiet", "Shoot: hold for power, let go to kick")], [keyName("pass"), say2("Pass, of vraag om de bal", "Pass, or call for the ball")], [keyName("lob"), say2("Hoge bal of voorzet", "High ball or cross")], [keyName("tackle"), say2("Tackle", "Tackle")], [keyName("slide"), say2("Sliding", "Slide")]];
+  $("sv-help").replaceChildren(...rows.map(([key, text]) => { const row = el("div"), term = el("dt"); term.append(el("kbd", "", key)); row.append(term, el("dd", "", text)); return row; }));
+}
+// Weapon, shots left and how far the new magazine is.
+function paintGun(m) {
+  const box = $("sv-gun"), gun = GUNS[m?.gun], [name, shots, bar] = box.children;
+  box.classList.toggle("is-on", !!gun);
+  $("sv-health").classList.toggle("is-on", !!m && (!!gun || m.hp < 100));
+  if (m) $("sv-health").firstElementChild.style.scale = `${Math.max(0, m.hp / 100).toFixed(2)} 1`;
+  if (!gun) return;
+  const text = m.load ? say2("Herladen", "Reloading") : gun.clip ? `${m.ammo} / ${gun.clip}` : "∞", title = say(ARMS[m.gun - 1]);
+  if (name.textContent !== title) name.textContent = title;
+  if (shots.textContent !== text) shots.textContent = text;
+  bar.style.scale = `${(m.load ? 1 - m.load / gun.load : gun.clip ? m.ammo / gun.clip : 1).toFixed(2)} 1`;
+  box.classList.toggle("is-loading", m.load > 0);
+}
+// Who stands where, for the names above their heads.
+const tagsOf = g => g.men.map((m, i) => ({ name: nameOf(i, g), tag: seatAt(g, i) >= 0 ? "PLAYER" : levels[i] === 5 && !isKeeper(i) ? "GEM" : "BOT" }));
 const radar = $("sv-radar").getContext("2d");
 function paintRadar(g, me) {
   const c = radar, w = 336, h = 216, x = v => w / 2 + v / PITCH.x * (w / 2 - 12), z = v => h / 2 + v / PITCH.z * (h / 2 - 12);
@@ -294,14 +502,20 @@ function clockOf(g) {
   const part = 1 - g.clock / (g.rules.minutes * 30 * RATE), all = Math.floor(((g.half - 1) + Math.min(1, part)) * 45 * 60);
   return `${String(Math.floor(all / 60)).padStart(2, "0")}:${String(all % 60).padStart(2, "0")}`;
 }
-let slow = 0;
+let slow = 0, tags = [];
 function tick(time) {
-  if (!net || !field || stage.dataset.screen !== "play") return;
+  // With friends the match goes on behind the settings.
+  if (!net || !field || !(playing() || (stage.dataset.screen === "settings" && net.view().status === "live" && net.view().humans > 1))) return;
   const seconds = Math.min(.1, (time - last) / 1000), before = net.game();
   last = time;
-  const frame = net.frame(seconds, read(before)), g = frame.game;
+  const frame = net.frame(seconds, before ? read(before) : undefined), g = frame.game;
   if (!net) return;
-  const now = net.view(), me = g.pick[frame.seat], { again } = field.draw(frame, seconds, people);
+  const now = net.view(), me = g.pick[frame.seat], { again } = field.draw(frame, seconds, people, tags = time - slow > 90 || !tags.length ? tagsOf(g) : tags, aimed);
+  paintGun(g.men[me]); paintCross(g, me, seconds);
+  const step = g.men[me]?.dance ? Math.floor((performance.now() - cupboard.since) / 238) : -1;
+  if (step !== danced) { danced = step; if (step >= 0) noise.play("beat", { step }); }
+  if (g.men[me]) { const { hp } = g.men[me]; if (hp < health) splash(hp ? 3 : 9); health = hp; }
+  stage.classList.toggle("is-armed", cupboard.gun > 0);
   put("sv-score", g.so.on ? `${g.so.a} – ${g.so.b}` : `${g.s1} – ${g.s2}`);
   put("sv-time", clockOf(g));
   put("sv-hint", again ? "" : hint(g, me));
@@ -344,8 +558,8 @@ async function show(view, id) {
   shown = key;
   if (view.status === "lobby") { if (fresh) { cancelAnimationFrame(loop); hushed(); screen("lobby"); } lobby(view); return; }
   if (view.status === "live") {
-    if (view.paused) { if (stage.dataset.screen !== "pause") { cancelAnimationFrame(loop); screen("pause"); } return; }
-    if (fresh) { heardGem = 0; asked = { key: "", at: -1e9 }; legend = ""; roar = 0; hushed(); await play(id, true); } else if (stage.dataset.screen === "pause") await play(id);
+    if (view.paused) { if (!["pause", "settings"].includes(stage.dataset.screen)) { cancelAnimationFrame(loop); screen("pause"); } return; }
+    if (fresh) { heardGem = 0; asked = { key: "", at: -1e9 }; legend = ""; roar = 0; tags = []; Object.assign(cupboard, { open: false, gun: 0, typed: [], kills: 0, lock: -1, dance: 0 }); hushed(); await play(id, true); } else if (stage.dataset.screen === "pause") await play(id);
     return;
   }
   if (fresh) finish(view, id);
@@ -360,7 +574,7 @@ async function play(id, first) {
       if (id !== session) return;
       const canvas = el("canvas", "gs-canvas");
       $("sv-canvas").replaceChildren(canvas);
-      field = createField(canvas, THREE, { calm: calm.matches });
+      field = createField(canvas, THREE, { calm: calm.matches, look: settings.look });
     } catch (error) {
       console.warn("Voetbalveld:", error);
       if (id === session) $("sv-loading").textContent = say2("Dit apparaat kan het 3D-veld niet tonen.", "This device cannot show the 3D pitch.");
@@ -500,6 +714,25 @@ export async function joinPitch(args) {
   return null;
 }
 
+/* Settings ----------------------------------------------------------------------------------------------- */
+let before = "play";
+function openSettings() {
+  if (!net || stage.dataset.screen === "settings" || stage.dataset.screen === "loading") return;
+  if (playing() && net.view().humans === 1) askPause();
+  before = stage.dataset.screen;
+  paintSettings($("sv-panel"), { onLook: look => { field?.setLook(look); if (field && net?.view().paused) field.draw(net.frame(0), 0, people, tags); }, onKeys: () => { legend = ""; } });
+  screen("settings");
+}
+function closeSettings() {
+  const { status, paused } = net?.view() || {};
+  if (status === "live" && !paused) { play(session); return; }
+  screen(before === "play" ? "pause" : before);
+}
+$("sv-gear").addEventListener("click", () => (stage.dataset.screen === "settings" ? closeSettings() : openSettings()));
+$("sv-setup").addEventListener("click", openSettings);
+$("sv-back").addEventListener("click", closeSettings);
+$("sv-full").addEventListener("click", () => fullscreen());
+
 /* Buttons ----------------------------------------------------------------------------------------------- */
 function askPause() {
   if (stage.dataset.screen !== "play" || !net) return;
@@ -515,7 +748,7 @@ async function leave() {
   close();
 }
 $("sv-resume").addEventListener("click", () => net?.pause(false));
-$("sv-close").addEventListener("click", () => (stage.dataset.screen === "play" ? askPause() : leave()));
+$("sv-close").addEventListener("click", () => (stage.dataset.screen === "play" ? askPause() : stage.dataset.screen === "settings" ? closeSettings() : leave()));
 $("sv-again").addEventListener("click", () => { $("sv-again").disabled = true; net?.again().catch(() => { $("sv-again").disabled = false; }); });
 $("sv-change").addEventListener("click", () => run(net?.lobby()));
 stage.querySelectorAll("[data-leave]").forEach(button => button.addEventListener("click", leave));
@@ -534,8 +767,10 @@ $("sv-share").addEventListener("click", async () => {
   } catch (error) { if (error?.name !== "AbortError") tell("Kopiëren lukte niet. Deel de code."); }
 });
 stage.addEventListener("keydown", event => {
-  if (event.key === "Escape" && stage.dataset.screen !== "play") { event.preventDefault(); event.stopPropagation(); if (stage.dataset.screen === "pause") net?.pause(false); else leave(); return; }
-  if (event.key !== "Tab") return;
+  if (isListening()) return;
+  if (event.key === "Escape" && stage.dataset.screen !== "play") { event.preventDefault(); event.stopPropagation(); if (stage.dataset.screen === "settings") closeSettings(); else if (stage.dataset.screen === "pause") net?.pause(false); else leave(); return; }
+  // During the match Tab is a key like any other.
+  if (event.key !== "Tab" || playing()) return;
   const list = [...stage.querySelectorAll("button:not([disabled]), input:not([disabled]), a[href]")].filter(node => node.getClientRects().length);
   if (!list.length) return;
   const edge = event.shiftKey ? list[0] : list[list.length - 1];

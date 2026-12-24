@@ -2,7 +2,7 @@
 // has, so they cannot do anything a person could not. Only the browser that runs the match
 // lets them think (see voetbal-net.js); the others keep pressing what a bot pressed last
 // until they hear more.
-import { PITCH, PHASE, KINDS, HOLD, IDLE, MEN, PLACES, ACT, pack, teamOf, isKeeper, dirOf, line, owner, seatOf, passSpeed } from "./voetbal-engine.js?v=editie-9";
+import { PITCH, PHASE, KINDS, HOLD, IDLE, MEN, PLACES, ACT, pack, teamOf, isKeeper, dirOf, line, owner, seatOf, passSpeed } from "./voetbal-engine.js?v=editie-10";
 
 // pace, ticks between thoughts, aim error, tackles, how well they judge a situation
 const LEVELS = [null,
@@ -13,7 +13,7 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const PRESS = { [ACT.pass]: "pass", [ACT.shoot]: "shoot", [ACT.lob]: "lob" };
 
 export function createMinds(random = Math.random) {
-  const minds = Array.from({ length: MEN }, () => ({ next: 0, x: 0, z: 0, sprint: false, act: null, push: 0, spotAt: 0, spot: null, run: 0 }));
+  const minds = Array.from({ length: MEN }, () => ({ next: 0, x: 0, z: 0, sprint: false, act: null, push: "", spotAt: 0, spot: null, run: 0 }));
   const teams = [null, { chase: -1, cover: -1, times: [] }, { chase: -1, cover: -1, times: [] }];
   let planned = -99, since = 0, celebrate = 0;
   const skillOf = level => LEVELS[level] || LEVELS[2];
@@ -21,7 +21,7 @@ export function createMinds(random = Math.random) {
 
   // The first moment this man could be at the ball, looking ahead in small steps.
   function reach(g, i, pace) {
-    const { ball } = g, m = g.men[i], late = m.down / 60 + (m.slide ? .4 : 0), flat = Math.hypot(ball.vx, ball.vz) || 1;
+    const { ball } = g, m = g.men[i], late = m.down / 60 + (m.slide ? .4 : 0) + (m.reel ? .2 : 0), flat = Math.hypot(ball.vx, ball.vz) || 1;
     for (let t = 0; t < 3.2; t += .14) {
       const rolled = Math.max(0, flat * t - 1.3 * t * t) / flat, x = ball.x + ball.vx * rolled, z = ball.z + ball.vz * rolled, y = ball.y + ball.vy * t - 6 * t * t;
       if (y < 2.1 && Math.hypot(x - m.x, z - m.z) < 7 * pace * Math.max(0, t - late - .1) + .9) return { t, x, z };
@@ -224,10 +224,10 @@ export function createMinds(random = Math.random) {
       if (theirs) {
         // Come from the side of your own goal, and wait for the moment.
         const foe = g.men[holder], goalX = -dir * PITCH.x, back = Math.hypot(goalX - foe.x, foe.z) || 1, off = d < 3.5 ? .5 : 1.8;
-        if (d < 1.9 && !m.rest && random() < skill.tackle * (plan?.counter ? .3 : .2)) { mind.push = ACT.shoot; mind.sprint = false; mind.x = (ball.x + ball.vx * .12 - m.x) / (d || 1); mind.z = (ball.z + ball.vz * .12 - m.z) / (d || 1); return; }
+        if (d < 1.9 && !m.rest && random() < skill.tackle * (plan?.counter ? .3 : .2)) { mind.push = "tackle"; mind.sprint = false; mind.x = (ball.x + ball.vx * .12 - m.x) / (d || 1); mind.z = (ball.z + ball.vz * .12 - m.z) / (d || 1); return; }
         // Sliding is for when he gets away, and not in your own box.
         const lost = (foe.x - m.x) * dir < -.6 && d < 3.4 && d > 1.8, box = Math.abs(goalX - m.x) < PITCH.box + 2;
-        if (lost && !box && !m.rest && random() < skill.tackle * (plan?.counter ? .1 : .05)) { mind.push = ACT.lob; mind.x = (ball.x + ball.vx * .25 - m.x) / (d || 1); mind.z = (ball.z + ball.vz * .25 - m.z) / (d || 1); return; }
+        if (lost && !box && !m.rest && random() < skill.tackle * (plan?.counter ? .1 : .05)) { mind.push = "slide"; mind.x = (ball.x + ball.vx * .25 - m.x) / (d || 1); mind.z = (ball.z + ball.vz * .25 - m.z) / (d || 1); return; }
         go(g, i, ball.x + ball.vx * .25 + (goalX - foe.x) / back * off, ball.z + ball.vz * .25 - foe.z / back * off, 0, d > 4);
         return;
       }
@@ -294,8 +294,8 @@ export function createMinds(random = Math.random) {
         if (mind.act) continue;
       }
       const size = Math.max(1, Math.hypot(mind.x, mind.z));
-      men[i] = pack({ x: mind.x / size * skill.pace, z: mind.z / size * skill.pace, sprint: mind.sprint, [PRESS[mind.push] || "none"]: !!mind.push });
-      mind.push = 0;
+      men[i] = pack({ x: mind.x / size * skill.pace, z: mind.z / size * skill.pace, sprint: mind.sprint, [mind.push || "none"]: !!mind.push });
+      mind.push = "";
     }
     return { men };
   };
