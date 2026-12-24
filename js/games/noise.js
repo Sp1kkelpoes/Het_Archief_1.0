@@ -2,13 +2,13 @@
 // apart from the interface sounds. Everything sits in one file, assets/sounds/tegenslag.mp3:
 // this table says where each piece starts and how long it lasts, in seconds.
 const SHEET = {
-  ready: [0, 1.431], fight: [1.581, 1.548], first: [3.279, 2.058], double: [5.487, 1.963], triple: [7.6, 2.051], quad: [9.801, 2.129], mega: [12.08, 2.047],
-  ultra: [14.278, 2.097], monster: [16.524, 2.6], godlike: [19.275, 2.325], denied: [21.749, 1.783], headshot: [23.682, 1.991], humiliation: [25.823, 2.189],
-  rekt: [28.162, 1.532], easy: [29.844, 1.461], boom: [31.455, 2.968], mama: [34.573, 1.746], cry: [36.469, 2.019], oof: [38.638, 1.294], skill: [40.082, 1.691],
-  grandma: [41.923, 2.39], awake: [44.463, 1.799], embarrassing: [46.412, 2.067], combo: [48.63, 1.619], insane: [50.398, 2.018], room: [52.566, 2.357],
-  match: [55.073, 2.064], levelup: [57.286, 1.72], life: [59.156, 1.936], victory: [61.242, 2.003], flawless: [63.395, 3.975], defeat: [67.52, 2.023],
-  gameover: [69.694, 2.325], record: [72.169, 2.034], fx_horn: [74.353, 1.545], fx_trombone: [76.048, 2.25], fx_boom: [78.448, 1.7], fx_scratch: [80.298, .57],
-  fx_coo: [81.018, 1.03], fx_crit: [82.198, .667], fx_pick: [83.015, .201]
+  ready: [0.0, 1.431], fight: [1.581, 1.548], first: [3.279, 2.058], double: [5.487, 1.963], triple: [7.6, 2.051], quad: [9.801, 2.129], mega: [12.08, 2.047],
+  ultra: [14.278, 2.097], monster: [16.524, 2.6], godlike: [19.275, 2.325], denied: [21.749, 1.783], headshot: [23.682, 1.991], humiliation: [25.823, 2.189], rekt: [28.162, 1.532],
+  easy: [29.844, 1.461], boom: [31.455, 2.968], mama: [34.573, 1.746], cry: [36.469, 2.019], oof: [38.638, 1.294], skill: [40.082, 1.691], grandma: [41.923, 2.39],
+  awake: [44.463, 1.799], embarrassing: [46.412, 2.067], combo: [48.63, 1.619], insane: [50.398, 2.018], room: [52.566, 2.357], match: [55.073, 2.064], levelup: [57.286, 1.72],
+  life: [59.156, 1.936], victory: [61.242, 2.003], flawless: [63.395, 3.975], defeat: [67.52, 2.023], gameover: [69.694, 2.325], record: [72.169, 2.034], sabotage: [74.353, 2.007],
+  mash: [76.51, 2.127], strong: [78.786, 2.106], weak: [81.042, 1.492], drugs: [82.684, 2.22], fx_horn: [85.054, 1.545], fx_trombone: [86.749, 2.25], fx_boom: [89.149, 1.7],
+  fx_scratch: [90.999, 0.57], fx_coo: [91.719, 1.03], fx_warp: [92.899, 2.3], fx_crit: [95.349, 0.667], fx_pick: [96.166, 0.201]
 };
 // "Beneath the Mask", from the site's own library.
 const SONG = "mEpsyvKCV3k";
@@ -32,7 +32,7 @@ function load() {
     gain.gain.value = .6;
     out.connect(gain).connect(context.destination);
   }
-  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-4", import.meta.url))
+  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-5", import.meta.url))
     .then(answer => { if (!answer.ok) throw new Error(`HTTP ${answer.status}`); return answer.arrayBuffer(); })
     .then(data => context.decodeAudioData(data))
     .then(buffer => { sheet = buffer; })
@@ -76,6 +76,9 @@ async function roll() {
   try { await song.play(); } catch { ["pointerdown", "keydown"].forEach(type => document.addEventListener(type, roll, { once: true })); }
   if (!wanted || !musicOn) song.pause();
 }
+
+// Some browsers only let sound begin inside a click or a key press.
+["pointerup", "keydown"].forEach(type => document.addEventListener(type, () => { if (wanted && context?.state === "suspended") context.resume().catch(() => {}); }));
 
 export const noise = {
   // The stage opens: the site goes silent (it keeps running), the game takes over.

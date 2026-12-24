@@ -42,9 +42,9 @@ const RULES = [
   { key: "plate", label: "Plaat", options: [[1, "Klein"], [2, "Normaal"], [3, "Groot"]] },
   { key: "charge", label: "Tegenslag na", options: [[0, "Uit"], [2, "2×"], [4, "4×"], [6, "6×"]] },
   { key: "split", label: "Samen spelen", options: [["turn", "Om de beurt"], ["half", "Elk een helft"]] },
-  { key: "extra", label: "Extra", many: true, options: [["fog", "Mist"], ["shrink", "Krimpende plaat"]] }
+  { key: "extra", label: "Extra", many: true, options: [["cards", "Sabotage"], ["fog", "Mist"], ["shrink", "Krimpende plaat"]] }
 ];
-export const STANDARD = { points: 7, pace: 2, growth: 1, plate: 2, charge: 4, split: "turn", fog: false, shrink: false };
+export const STANDARD = { points: 7, pace: 2, growth: 1, plate: 2, charge: 4, split: "turn", cards: true, fog: false, shrink: false };
 const PRESETS = [
   ["Standaard", {}],
   ["Rustig aan", { points: 5, pace: 1, growth: 0, plate: 3 }],
@@ -87,7 +87,7 @@ export function createRoom({ party, note }) {
   const picked = key => form.querySelector(`[name="rm-${key}"]:checked`)?.value;
   function read() {
     const on = value => !!form.querySelector(`[name="rm-extra"][value="${value}"]`)?.checked;
-    return { points: Number(picked("points")), pace: Number(picked("pace")), growth: Number(picked("growth")), plate: Number(picked("plate")), charge: Number(picked("charge")), split: picked("split"), fog: on("fog"), shrink: on("shrink") };
+    return { points: Number(picked("points")), pace: Number(picked("pace")), growth: Number(picked("growth")), plate: Number(picked("plate")), charge: Number(picked("charge")), split: picked("split"), cards: on("cards"), fog: on("fog"), shrink: on("shrink") };
   }
   function send(rules, open = view.open) {
     const size = Number(picked("size")) || view.size;

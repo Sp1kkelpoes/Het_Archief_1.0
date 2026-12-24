@@ -61,6 +61,11 @@ create table if not exists public.party_results (
 );
 create index if not exists party_results_users on public.party_results using gin (users);
 
+-- Sabotage: the cards everybody still holds, what is going on right now, and the button mash.
+alter table public.party_rooms add column if not exists cards jsonb not null default '[[],[],[],[]]';
+alter table public.party_rooms add column if not exists hex jsonb not null default '[]';
+alter table public.party_rooms add column if not exists mash jsonb;
+
 alter table public.party_rooms enable row level security;
 alter table public.party_results enable row level security;
 revoke all on public.party_rooms, public.party_results from public, anon, authenticated;
@@ -77,6 +82,7 @@ language sql immutable set search_path = '' as $$
     'charge', case when p->>'charge' in ('0', '2', '4', '6') then (p->>'charge')::int else 4 end,
     'split', case when p->>'split' = 'half' then 'half' else 'turn' end,
     'fog', coalesce(p->>'fog' = 'true', false),
+    'cards', coalesce(p->>'cards' <> 'false', true),
     'shrink', coalesce(p->>'shrink' = 'true', false))
 $$;
 
@@ -129,6 +135,7 @@ language sql volatile set search_path = '' as $$
     'rules', r.rules, 'ranked', public.party__ranked(r), 'users', to_jsonb(r.users), 'bots', to_jsonb(r.bots),
     'charge', to_jsonb(r.charge), 'again', to_jsonb(r.again), 'turns', to_jsonb(r.turns),
     'round', r.round, 's1', r.s1, 's2', r.s2, 'leg', r.leg, 'legs', r.legs, 'paused', r.paused,
+    'cards', r.cards, 'hex', r.hex, 'mash', r.mash,
     'rally', r.rally, 'best_rally', r.best_rally, 'winner', r.winner, 'reason', r.reason,
     'away', (select jsonb_agg(r.users[i] is not null and coalesce(r.seen[i], r.created_at) < now() - interval '8 seconds' order by i) from generate_series(1, 4) i),
     'now', public.duel__now())
@@ -172,6 +179,61 @@ begin
   r := public.party__fly(r);
 end $$;
 
+/* Sabotage ---------------------------------------------------------------------- */
+-- Three different cards for everybody who plays.
+create or replace function public.party__deal(r public.party_rooms) returns jsonb
+language sql volatile set search_path = '' as $$
+  select jsonb_agg(case when public.party__rules(r.rules)->'cards' = 'true' and (r.size = 2 or i % 2 = 1) then
+    (select jsonb_agg(c) from (select c from unnest(array['trip', 'flip', 'ink', 'pigeons', 'quake']) c where i > 0 order by random() limit 3) hand)
+    else '[]'::jsonb end order by i) from generate_series(1, 4) i
+$$;
+
+-- Is this team being sabotaged at that moment?
+create or replace function public.party__hexed(r public.party_rooms, p_team integer, p_at double precision) returns boolean
+language sql immutable set search_path = '' as $$
+  select exists (select 1 from jsonb_array_elements(r.hex) h where (h->>'team')::int = p_team and (h->>'from')::float8 <= p_at and (h->>'until')::float8 > p_at)
+$$;
+
+create or replace function public.party__curse(inout r public.party_rooms, p_card text, p_team integer, p_seat integer, p_from double precision)
+language plpgsql volatile set search_path = '' as $$
+begin
+  r.hex := (select coalesce(jsonb_agg(h), '[]') from jsonb_array_elements(r.hex) h where (h->>'until')::float8 > public.duel__now())
+    || jsonb_build_array(jsonb_build_object('card', p_card, 'team', p_team, 'by', p_seat, 'from', p_from, 'until', p_from + 6000));
+end $$;
+
+-- Plays a card if this seat holds it and the other team is not already suffering.
+create or replace function public.party__play(inout r public.party_rooms, p_seat integer, p_card text, p_from double precision, out done boolean)
+language plpgsql volatile set search_path = '' as $$
+declare foe integer := case when p_seat < 3 then 2 else 1 end; hand jsonb := r.cards->(p_seat - 1);
+begin
+  done := false;
+  if p_card is null or not coalesce(hand ? p_card, false) or exists (select 1 from jsonb_array_elements(r.hex) h where (h->>'team')::int = foe and (h->>'until')::float8 > least(p_from, public.duel__now())) then return; end if;
+  r.cards := jsonb_set(r.cards, array[(p_seat - 1)::text], hand - p_card);
+  r := public.party__curse(r, p_card, foe, p_seat, p_from);
+  done := true;
+end $$;
+
+-- The button mash: who hammers hardest in four seconds. The winners get a loaded counter,
+-- the losers a trip. Whoever does not report in time counts as nothing.
+create or replace function public.party__settle(inout r public.party_rooms, p_all boolean)
+language plpgsql volatile set search_path = '' as $$
+declare a double precision; b double precision; won integer;
+begin
+  if r.mash is null or r.mash ? 'won' then return; end if;
+  if not p_all and exists (select 1 from generate_series(1, 4) i where r.users[i] is not null and r.mash->'c'->(i - 1) = 'null'::jsonb) then return; end if;
+  select avg(n) filter (where i < 3), avg(n) filter (where i > 2) into a, b from (
+    select i, case when r.users[i] is null then (r.mash->'b'->>(i - 1))::float8 else coalesce((r.mash->'c'->>(i - 1))::float8, 0) end n
+    from generate_series(1, 4) i where r.size = 2 or i % 2 = 1) q;
+  won := case when a > b then 1 when b > a then 2 else 0 end;
+  r.mash := r.mash || jsonb_build_object('won', won);
+  if won > 0 then
+    for i in won * 2 - 1 .. won * 2 loop
+      if r.size = 2 or i % 2 = 1 then r.charge[i] := (r.rules->>'charge')::int; end if;
+    end loop;
+    r := public.party__curse(r, 'trip', 3 - won, null, (r.mash->>'to')::float8 + 1500);
+  end if;
+end $$;
+
 -- The seat whose turn it is sends the last leg back.
 create or replace function public.party__return(inout r public.party_rooms, p_y double precision, p_counter boolean)
 language plpgsql volatile set search_path = '' as $$
@@ -198,7 +260,7 @@ create or replace function public.party__fly(inout r public.party_rooms)
 language plpgsql volatile set search_path = '' as $$
 declare
   l jsonb; seat integer; level integer; half double precision; reach double precision; low double precision; high double precision;
-  at double precision; ball double precision; y0 double precision; goal double precision; step double precision; y1 double precision; hit boolean;
+  at double precision; ball double precision; y0 double precision; goal double precision; step double precision; y1 double precision; hit boolean; dizzy boolean; played record;
 begin
   for i in 1..40 loop
     l := r.legs->-1;
@@ -209,7 +271,13 @@ begin
     at := public.party__arrival(l); ball := public.party__landing(l);
     select g.low, g.high into low, high from public.party__range(r, seat, half) g;
     y0 := greatest(low, least(high, coalesce(r.y[seat], 280)));
-    goal := greatest(low, least(high, ball + (random() * 2 - 1) * reach * (array[1.5, 1.24, 1.09, 1.02])[level]));
+    -- A sabotaged bot aims worse. Bots play their own cards as well, now and then.
+    dizzy := public.party__hexed(r, case when seat < 3 then 1 else 2 end, at);
+    goal := greatest(low, least(high, ball + (random() * 2 - 1) * reach * (array[1.5, 1.24, 1.09, 1.02])[level] * case when dizzy then 1.4 else 1 end));
+    if r.rally > 1 and jsonb_array_length(coalesce(r.cards->(seat - 1), '[]')) > 0 and random() < 0.12 then
+      select * into played from public.party__play(r, seat, (select c from jsonb_array_elements_text(r.cards->(seat - 1)) c order by random() limit 1), at);
+      r := played.r;
+    end if;
     step := (array[430, 560, 720, 880])[level] * greatest(0, at - (l->>'t0')::float8 - (array[320, 220, 130, 60])[level]) / 1000;
     y1 := y0 + greatest(-step, least(step, goal - y0));
     hit := abs(ball - y1) <= reach and i < 40 and at > public.duel__now() - 50;
@@ -232,6 +300,7 @@ begin
   r.s1 := 0; r.s2 := 0; r.best_rally := 0; r.winner := null; r.reason := null; r.paused := false;
   r.charge := array[0, 0, 0, 0]; r.turns := array[0, 0]; r.again := array[false, false, false, false];
   r.y := array[null, null, null, null]::float8[];
+  r.cards := public.party__deal(r); r.hex := '[]'; r.mash := null;
   r := public.party__serve(r, 1 + floor(random() * 2)::int, case when public.party__humans(r) > 1 then 7000 else 5200 end);
 end $$;
 
@@ -254,9 +323,16 @@ end $$;
 
 create or replace function public.party__point(inout r public.party_rooms, p_scorer integer)
 language plpgsql volatile set search_path = '' as $$
+declare played integer; start double precision := public.duel__now() + 2300;
 begin
   if p_scorer = 1 then r.s1 := r.s1 + 1; else r.s2 := r.s2 + 1; end if;
+  played := r.s1 + r.s2;
   if greatest(r.s1, r.s2) >= (r.rules->>'points')::int then r := public.party__finish(r, p_scorer, 'score');
+  elsif public.party__rules(r.rules)->'cards' = 'true' and played > 1 and played - coalesce((r.mash->>'n')::int, -9) > 3 and random() < 0.35 then
+    -- What a bot (or whoever turns into one) will manage is decided beforehand.
+    r.mash := jsonb_build_object('n', played, 'from', start, 'to', start + 4000, 'c', '[null, null, null, null]'::jsonb,
+      'b', (select jsonb_agg((array[17, 23, 29, 35])[coalesce(r.bots[i], 2)] + floor(random() * 7)::int order by i) from generate_series(1, 4) i));
+    r := public.party__serve(r, 3 - p_scorer, 8300);
   else r := public.party__serve(r, 3 - p_scorer, 1900); end if;
 end $$;
 
@@ -269,6 +345,7 @@ begin
     code = r.code, is_open = r.is_open, status = r.status, host = r.host, size = r.size, rules = r.rules,
     users = r.users, bots = r.bots, seen = r.seen, again = r.again, charge = r.charge, y = r.y, t = r.t, turns = r.turns,
     round = r.round, s1 = r.s1, s2 = r.s2, leg = r.leg, legs = r.legs, toward = r.toward, paused = r.paused,
+    cards = r.cards, hex = r.hex, mash = r.mash,
     rally = r.rally, best_rally = r.best_rally, winner = r.winner, reason = r.reason, started_at = r.started_at, ended_at = r.ended_at
   where d.id = r.id;
 end $$;
@@ -331,6 +408,7 @@ begin
   seat := public.party__seat(r, me);
   if seat is null then raise exception 'not_your_room' using errcode = '42501'; end if;
   r.seen[seat] := now();
+  if public.duel__now() > (r.mash->>'to')::float8 + 1500 then r := public.party__settle(r, true); end if;
   return r;
 end $$;
 
@@ -496,6 +574,38 @@ begin
   return public.party__tell(r);
 end $$;
 
+-- Play one of your own cards against the other team.
+create or replace function public.party_card(p_room uuid, p_card text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare r public.party_rooms; seat integer; played record;
+begin
+  r := public.party__mine(p_room); seat := public.party__seat(r, public.duel__me());
+  if r.status <> 'live' or r.paused or public.duel__now() between (r.mash->>'from')::float8 - 2300 and (r.mash->>'to')::float8 + 1500 then
+    return public.party__answer(r) || jsonb_build_object('error', 'not_now');
+  end if;
+  select * into played from public.party__play(r, seat, p_card, public.duel__now() + 100);
+  if not played.done then return public.party__answer(r) || jsonb_build_object('error', 'not_now'); end if;
+  r := played.r;
+  perform public.party__save(r);
+  return public.party__tell(r);
+end $$;
+
+-- How often somebody hit the button. Once per mash; more than 15 a second is not human.
+create or replace function public.party_mash(p_room uuid, p_n integer, p_count integer) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare r public.party_rooms; seat integer; clock double precision := public.duel__now();
+begin
+  r := public.party__mine(p_room); seat := public.party__seat(r, public.duel__me());
+  if r.status <> 'live' or r.paused or r.mash is null or r.mash ? 'won' or (r.mash->>'n')::int is distinct from p_n
+     or r.mash->'c'->(seat - 1) <> 'null'::jsonb or clock < (r.mash->>'to')::float8 - 300 then
+    return public.party__answer(r);
+  end if;
+  r.mash := jsonb_set(r.mash, array['c', (seat - 1)::text], to_jsonb(least(60, greatest(0, coalesce(p_count, 0)))));
+  r := public.party__settle(r, false);
+  perform public.party__save(r);
+  return public.party__tell(r);
+end $$;
+
 create or replace function public.party_beat(p_room uuid) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare me uuid := public.duel__me(); r public.party_rooms; seat integer; changed boolean := false;
@@ -504,6 +614,7 @@ begin
   seat := public.party__seat(r, me);
   if seat is null then return jsonb_build_object('error', 'not_found'); end if;
   r.seen[seat] := now();
+  if public.duel__now() > (r.mash->>'to')::float8 + 1500 and not r.mash ? 'won' then r := public.party__settle(r, true); changed := true; end if;
   for i in 1..4 loop
     if r.users[i] is not null and r.seen[i] < now() - (case r.status when 'live' then interval '15 seconds' else interval '25 seconds' end) then
       r := public.party__drop(r, i); changed := true;
@@ -561,7 +672,7 @@ begin
   r := public.party__mine(p_room); seat := public.party__seat(r, public.duel__me());
   if r.status = 'live' and r.paused is distinct from p_paused and p_paused is not null and public.party__humans(r) = 1 then
     r.paused := p_paused;
-    if p_paused then r.legs := '[]'; r.rally := 0; else r := public.party__serve(r, r.toward, 2700); end if;
+    if p_paused then r.legs := '[]'; r.rally := 0; r.hex := '[]'; if not r.mash ? 'won' then r.mash := null; end if; else r := public.party__serve(r, r.toward, 2700); end if;
   end if;
   perform public.party__save(r);
   return public.party__answer(r);

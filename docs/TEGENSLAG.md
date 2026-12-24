@@ -30,6 +30,19 @@ Geluid en muziek hebben elk een knop in het spel en staan standaard aan. Dat sta
 
 Alle geluiden zitten in één bestand, `assets/sounds/tegenslag.mp3`; de tabel boven in `noise.js` zegt waar elk stuk begint. De stem komt uit de spraaksynthese eSpeak NG en is daarna bewerkt. Toeter, trombone, klap, kras en duif zijn berekend. De crit en de houweel zijn aangeleverde Minecraft-geluiden (Mojang).
 
+## Sabotage
+
+- **Kaarten:** iedereen krijgt per potje drie van de vijf kaarten: Trip, Omgekeerd (besturing gespiegeld), Inktvlek, Duivenplaag en Aardbeving. Spelen met Q, E, R of een tik. Een kaart raakt het hele andere team, zes seconden lang. Zolang dat team nog last heeft, kan er geen kaart bij. Bots spelen hun kaarten ook en mikken slechter als ze zelf gesaboteerd zijn.
+- **Rammen:** na een punt kan er een ramronde komen: vier seconden zo vaak mogelijk op spatie. Het winnende team krijgt een volle meter, het andere gaat trippen. Kans 35% per punt, nooit na het eerste punt, en minstens vier punten ertussen.
+- **Tegenslag:** zolang een tegenslag onderweg is, tript het veld even mee.
+- **Wie beslist:** de database deelt, controleert en telt (`party_card`, `party_mash`). De browser tekent alleen. Aantallen worden begrensd op 60; een browser die zelf telt kan dus hooguit een snelle duim nadoen.
+- **Eindeloos:** om de drie edities daagt de Drukpers je uit. De spelstappen staan dan stil, dus de server kan de ronde nog steeds precies nabootsen. Verlies je, dan zijn de effecten alleen beeld en besturing.
+- **Uitzetten:** "Sabotage" bij Extra in de kamer zet kaarten en rammen uit; het potje telt dan niet mee voor de ranglijst. Wie in het systeem minder beweging heeft gekozen, ziet stilstaande, zachtere kleuren.
+
+## Iedereen dezelfde versie
+
+Voor elk potje vergelijkt de pagina haar eigen versie (`?v=` achter `games.js`) met die in de nieuwste `index.html`. Loopt ze achter, dan ververst ze zichzelf en onthoudt ze de kamercode. **Verhoog dus bij elke wijziging aan het spel het versienummer overal.** Aanleiding: op 24 december had maar een van de twee spelers in een duel geluid en vragen, waarschijnlijk doordat de ander een oude pagina open had staan.
+
 ## Bestanden
 
 | Bestand | Taak |
@@ -40,6 +53,7 @@ Alle geluiden zitten in één bestand, `assets/sounds/tegenslag.mp3`; de tabel b
 | `js/games/room.js` | Het kamerscherm: plekken, bots en regels. Ook de namen en gezichten van spelers. |
 | `js/games/tegenslag.js` | Speelscherm: aftellen, pauze, wachtrij, intro, uitslag. |
 | `js/games/hype.js` | Welke kreet wanneer. Alleen tellen en kiezen. |
+| `js/games/sabotage.js` | Kaarten, wie waar last van heeft, en het rammen. |
 | `js/games/talk.js` | Gerrit: vragen, antwoorden en het tekstvak. |
 | `js/games/noise.js` | Omroeper, effecten en spelmuziek. |
 | `js/games/games.js` | De pagina: ranglijsten, uitslagen, uitnodigingen, spelcijfers op profielen. |
@@ -95,6 +109,8 @@ Geluid, cut-ins en Gerrit, op dezelfde opstelling:
 - Twee spelers met twee bots en een snel duel, beide tot en met de uitslag: dezelfde vraag op beide schermen, 4 ms na elkaar; antwoorden komen bij de ander aan; muziek 0,02 seconde uit elkaar.
 - Een antwoord aanklikken zet geen tegenslag klaar. De sitemuziek is stil in het spel en weer hoorbaar erna.
 - 69 van 69 controles op reeksen, geluidstabel en vragenlijst.
+- Sabotage: 52 van 52 databasecontroles (delen, valsspelen, rammen, bots, pauze) en opnieuw 102 van 102 op de kamers. Een heel duel tot 7: beide spelers kregen even vaak een vraag, een ramronde en een kaart. Een eindeloze ronde met rammen erin is door de server goedgekeurd.
+- De effecten kosten ongeveer 2 ms per beeld op de testcomputer.
 - De klank zelf is alleen gemeten, niet door een mens beoordeeld.
 
 **Echte database**, in een transactie die daarna is teruggedraaid: kamer maken, meedoen met een code, van plek wisselen, starten met bots, weggaan en pauze werken. Een gast die wil starten, direct lezen, interne functies en een vreemde worden geweigerd.

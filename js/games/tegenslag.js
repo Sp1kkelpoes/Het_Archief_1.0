@@ -1,12 +1,13 @@
 // TEGENSLAG: the full-screen stage. Runs the endless mode and the games in a room.
 // The players of the site keep running, but silently: the game has its own music.
-import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-4";
-import { createArena, createControls } from "./arena.js?v=editie-4";
-import { createParty } from "./party.js?v=editie-4";
-import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-4";
-import { noise } from "./noise.js?v=editie-4";
-import { createHype } from "./hype.js?v=editie-4";
-import { createTalk, chance, TALK_COUNT } from "./talk.js?v=editie-4";
+import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-5";
+import { createArena, createControls } from "./arena.js?v=editie-5";
+import { createParty } from "./party.js?v=editie-5";
+import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-5";
+import { noise } from "./noise.js?v=editie-5";
+import { createHype } from "./hype.js?v=editie-5";
+import { CARDS, WARNING, createHand, createCurses, createMash } from "./sabotage.js?v=editie-5";
+import { createTalk, chance, TALK_COUNT } from "./talk.js?v=editie-5";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;
@@ -30,6 +31,11 @@ const hype = createHype();
 let talked = "", talkAt = 0; // when the pigeon last came by, and when it comes next
 const talk = createTalk({ stage, noise, portrait, onPick: (number, pick) => party?.tell(number, pick) });
 
+const hand = createHand({ stage, onPlay: card => party?.card(card).then(data => { if (data?.error) hand.paint([], false); }, () => {}) });
+const curses = createCurses();
+const mash = createMash({ stage, noise, portrait });
+let trial = null, doom = []; // endless: the running button mash, and what losing it did
+
 export const TWIST_NAMES = { clean: "Schone druk", narrow: "Smalle kolom", double: "Dubbele druk", fog: "Mist", draft: "Tocht" };
 
 /* Stage ------------------------------------------------------------------------ */
@@ -51,13 +57,16 @@ function open(next) {
   hype.reset();
   talk.reset();
   quiet();
+  trial = null; doom = [];
+  hand.deal([]);
+  curses.paint([], 0);
   return session;
 }
 function screen(name) {
   stage.dataset.screen = name;
   stage.querySelectorAll(".gs-screen").forEach(node => node.classList.toggle("hidden", node.dataset.for !== name));
   controls?.enable(name === "play");
-  if (name !== "play") talk.end();
+  if (name !== "play") { talk.end(); mash.end(); curses.paint([], 0); stage.classList.remove("is-trip"); }
   if (name !== "play") requestAnimationFrame(() => stage.querySelector(`.gs-screen[data-for="${name}"] [data-first]`)?.focus({ preventScroll: true }));
 }
 export async function close() {
@@ -215,15 +224,42 @@ function endlessView() {
     incoming: g.wait <= 0 && g.balls.some(ball => ball.vx < 0 && ball.hold <= 0),
     outgoing: g.wait <= 0 && g.balls.every(ball => ball.vx > 0),
     charged: g.charge >= CHARGE, armed: g.armed > 0, fog: g.twists.includes("fog"), draft: g.draft,
-    tension: Math.min(1, g.rally / 20), time: g.step / RATE
+    tension: Math.min(1, g.rally / 20), time: performance.now() / 1000,
+    hex: Object.fromEntries(doom.map(item => [item.card, item.from]))
   };
+}
+// Every third edition the press challenges you. It only touches what you see and how you
+// steer: the score is still worked out from the same steps.
+function challenge() {
+  const begins = performance.now() + WARNING + 900;
+  trial = { begins, ends: begins + 4000, foe: 19 + Math.min(12, run.game.edition) + Math.floor(Math.random() * 6), won: undefined };
+}
+function struggle(time) {
+  if (!mash.isOn()) {
+    if (time < trial.begins - WARNING) return;
+    talk.end(); quiet();
+    mash.start({ ...trial, mine: [endlessFace(true)], foes: [endlessFace(false)] });
+  }
+  const mine = mash.count(), foe = Math.floor(trial.foe * Math.max(0, Math.min(1, (time - trial.begins) / 4000)));
+  if (trial.won === undefined && time > trial.ends + 250) trial.won = Math.sign(mine - trial.foe);
+  mash.frame(time, mine, foe, trial.won);
+  if (time < trial.ends + 1900) return;
+  mash.end();
+  if (trial.won < 0) {
+    const others = Object.keys(CARDS).filter(card => card !== "trip");
+    doom = ["trip", others[Math.floor(Math.random() * others.length)]].map(card => ({ card, ours: true, from: time, until: time + 9000 }));
+    noise.speak("drugs"); sound("warp");
+  }
+  trial = null;
 }
 function tickEndless(time) {
   if (!run || paused) return;
   const seconds = Math.min(.1, (time - last) / 1000);
   last = time;
   backlog += seconds * RATE;
-  while (backlog >= 1 && !run.game.over) {
+  // During a button mash the press stands still, so the run stays exactly replayable.
+  if (trial) { backlog = 0; struggle(time); }
+  while (backlog >= 1 && !run.game.over && !trial) {
     backlog -= 1;
     const input = controls.read(run.game.player.y);
     recorder.add(input.target, input.arm);
@@ -233,9 +269,13 @@ function tickEndless(time) {
   const g = run.game;
   put("gs-me-score", number(g.score));
   meter(g.charge, g.armed > 0);
+  doom = doom.filter(item => item.until > time);
+  curses.paint(doom, time);
+  controls.flip(doom.some(item => item.card === "flip") ? FIELD.h : 0);
   arena.draw(endlessView(), seconds);
+  stage.classList.toggle("is-trip", arena.trip() > .3);
   if (g.over) { endEndless(); return; }
-  if (g.step / RATE > talkAt && g.wait <= 0 && !talk.isBusy()) {
+  if (g.step / RATE > talkAt && g.wait <= 0 && !talk.isBusy() && !trial) {
     talkAt = g.step / RATE + 24 + Math.random() * 16;
     talk.ask(Math.floor(Math.random() * TALK_COUNT), endlessFace(true));
   }
@@ -257,6 +297,13 @@ function react(event) {
     if (event.type === "hit" && rally > 0 && rally % 10 === 0 && !shouting) shout(hype.rally(rally) || { text: `Rally ${rally}` });
   } else if (event.type === "wall") sound("wall");
   else if (event.type === "arm") sound("charge");
+  else if (event.type === "card") {
+    const { name, sound: noises } = CARDS[event.card], looks = event.seat && faceOf(event.seat);
+    sound(...noises);
+    if (event.card === "pigeons") [450, 900, 1500].forEach((ms, i) => setTimeout(() => sound("coo", { rate: 1.1 + i * .15 }), ms));
+    const confused = event.card === "trip" && event.victim && { text: "What is happening?", clip: "drugs" };
+    if (looks) shout({ text: `${name}!`, clip: "sabotage", looks, ours: looks.ours }, confused); else if (confused) noise.speak("drugs");
+  }
   else if (event.type === "takeover") say("Een bot neemt het over");
   else if (event.type === "answer") { const looks = faceOf(event.seat); if (looks) talk.heard(event.talk, event.pick, looks); }
   else if (event.type === "miss" || event.type === "point") {
@@ -278,7 +325,7 @@ function react(event) {
     put("gs-edition", event.number);
     $("gs-twists").replaceChildren(...event.twists.map(name => el("em", "", TWIST_NAMES[name])));
     say("Editie", event.number, ...event.twists.slice(0, 1).map(name => TWIST_NAMES[name]));
-    lines.push({ text: "Level up!", clip: "levelup" });
+    if (event.number % 3 === 0) challenge(); else lines.push({ text: "Level up!", clip: "levelup" });
     sound("stamp");
   }
 }
@@ -335,6 +382,7 @@ async function askPause() {
   if (stage.dataset.screen !== "play") return;
   if (mode === "endless" && run && !run.game.over) {
     paused = true;
+    trial = null;
     cancelAnimationFrame(loop);
     screen("pause");
   } else if (alone()) party.pause(true).catch(() => {});
@@ -477,6 +525,7 @@ async function intro(view, id, fresh) {
   const until = () => party?.view().startsIn ?? 0;
   const still = () => id === session && party?.view().status === "live" && !party.view().paused;
   const start = fresh && view.points === 0;
+  if (fresh) hand.deal(view.cards);
   if (start && until() > 3400) {
     stage.classList.remove("is-won");
     hype.reset();
@@ -510,14 +559,37 @@ function tickParty(time) {
   const now = party.view();
   meter(now.charge, view.armed, now.need);
   if (now.size === 2) paintTurn(view, now);
+  const time4 = party.now();
+  hammer(now, time4);
+  const suffering = now.hexes.some(hex => !hex.ours);
+  hand.paint(now.cards, !suffering && !mash.isOn());
+  curses.paint(now.hexes, time4);
+  controls.flip(view.hex.flip ? view.mirror : 0);
   arena.draw(view, seconds);
+  stage.classList.toggle("is-trip", arena.trip() > .3);
   // Everybody works out the same moment and the same question from the state of the game.
   const key = `${now.id}:${now.round}:${now.points}`;
-  if (now.rally >= 2 && talked !== key) {
+  if (now.rally >= 2 && talked !== key && !mash.isOn()) {
     talked = key;
     if (chance(key) < .5 && !talk.isBusy()) pester(key, now);
   }
   loop = requestAnimationFrame(tickParty);
+}
+// The button mash between two points, on the clock of the server.
+let hammering = { n: 0, at: 0, sent: 0 };
+function hammer(now, time) {
+  const m = now.mash;
+  if (!m || time < m.from - WARNING || time > m.to + 1700) { if (mash.isOn()) mash.end(); return; }
+  if (!mash.isOn()) {
+    talk.end(); quiet();
+    hammering = { n: m.n, at: 0, sent: 0 };
+    const faces = ours => side(ours).map(place => who(place));
+    mash.start({ begins: m.from, ends: m.to, mine: faces(true), foes: faces(false) });
+  }
+  const count = mash.count();
+  if (count !== hammering.sent && time - hammering.at > 150) { hammering.sent = count; hammering.at = time; party.push(m.n, count); }
+  if (time >= m.to) party.hammered(m.n, count);
+  mash.frame(time, ...party.pushes(count), m.won);
 }
 function pester(key, now) {
   const number = Math.floor(chance(`${key}:vraag`) * TALK_COUNT), id = session;
@@ -543,6 +615,7 @@ async function finish(view, id) {
   if (stage.dataset.screen === "play") {
     stage.classList.add("is-frozen");
     talk.end();
+    mash.end();
     const winner = view.seats.find(place => place.ours === view.won && (place.user || place.bot)) || lineup.find(place => place.ours === view.won);
     const line = hype.end(view.won, view.foeScore === 0);
     if (view.reason === "left") quiet(); else shout({ ...line, looks: who(winner), ours: view.won });

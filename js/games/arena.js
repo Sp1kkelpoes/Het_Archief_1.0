@@ -1,7 +1,7 @@
 // Draws the TEGENSLAG field and reads the controls. Knows nothing about rules or
 // scores: it gets positions in field units (1000 x 560) and always puts "me" on the
 // left, or at the bottom when the screen is taller than it is wide.
-import { FIELD } from "./tegenslag-engine.js?v=editie-4";
+import { FIELD } from "./tegenslag-engine.js?v=editie-5";
 
 const INK = "#050505";
 const RED = "#e5000f";
@@ -10,6 +10,12 @@ const GREY = "#8d8980";
 // A critical hit: little crosses of pixels, white and black like every spark on the site.
 const CROSS = ["X.....X", ".XX.XX.", ".XXXXX.", "..XXX..", ".XXXXX.", ".XX.XX.", "X.....X"]
   .flatMap((row, y) => [...row].flatMap((cell, x) => (cell === "X" ? [[x - 3.5, y - 3.5]] : [])));
+
+// The only place on the site with these colours: somebody is not feeling well.
+const WILD = ["#ff2e88", "#ffd500", "#00c8ff", "#7a2bff", "#2fe04f", "#ff7a00"];
+const BIRD = Object.assign(new Image(), { src: new URL("../../assets/art/duif.svg", import.meta.url).href });
+// The same number for the same input, between 0 and 1.
+const fixed = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -30,11 +36,17 @@ export function createArena(canvas) {
   let shake = 0;
   let turn = 0;
   let depths = new Map();
+  const echo = document.createElement("canvas"); // the previous frame, for the trip
+  let ill = { trip: 0, quake: 0, ink: 0, pigeons: 0 };
+  let sway = 0, seeds = {};
+  const ghosts = [{}, {}];
 
   const field = target => {
     if (upright) target.setTransform(0, -scale, scale, 0, left, top + FIELD.w * scale);
     else target.setTransform(scale, 0, 0, scale, left, top);
+    if (sway && target === ctx) lean(target, FIELD.w / 2, FIELD.h / 2);
   };
+  const lean = (target, x, y) => { target.translate(x, y); target.rotate(sway); target.scale(1 - .12 * ill.quake, 1 - .12 * ill.quake); target.translate(-x, -y); };
   const shape = (target, points) => {
     target.beginPath();
     points.forEach(([x, y], i) => (i ? target.lineTo(x, y) : target.moveTo(x, y)));
@@ -59,8 +71,8 @@ export function createArena(canvas) {
 
   // Everything that never moves is printed once.
   function print() {
-    paper.width = canvas.width;
-    paper.height = canvas.height;
+    paper.width = echo.width = canvas.width;
+    paper.height = echo.height = canvas.height;
     const p = paper.getContext("2d");
     field(p);
     shape(p, [[-11, -7], [430, -12], [1012, -6], [1008, 300], [1013, 568], [520, 572], [-9, 566], [-13, 240]]);
@@ -88,15 +100,102 @@ export function createArena(canvas) {
     shape(ctx, at([[-17, -half + 1], [0, -half], [-2, half], [-20, half - 5]])); ctx.fillStyle = face; ctx.fill();
   }
 
+  /* Sabotage: everything here only changes what you see ------------------------------- */
+  // Rings that crawl out of a wandering centre, with the last frame smeared over them.
+  function swirl(clock) {
+    const t = reduced.matches ? 0 : clock, power = ill.trip;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, FIELD.w, FIELD.h); ctx.clip();
+    ctx.globalAlpha = Math.min(1, power * 1.15) * (reduced.matches ? .3 : .92);
+    const cx = FIELD.w / 2 + Math.sin(t * .9) * 170, cy = FIELD.h / 2 + Math.cos(t * 1.3) * 90;
+    const grow = t * 70, step = 44, shift = Math.floor(grow / step);
+    for (let i = 17; i >= 0; i -= 1) {
+      const base = i * step + grow % step, ring = i - shift;
+      ctx.beginPath();
+      for (let k = 0; k < 44; k += 1) {
+        const angle = k / 44 * Math.PI * 2;
+        const r = Math.max(0, base + Math.sin(angle * 5 + t * 1.7 + base * .012) * 24 + Math.sin(angle * 3 - t * 2.3) * 13);
+        const x = cx + Math.cos(angle) * r, y = cy + Math.sin(angle) * r;
+        if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = ring % 2 ? "#0b0b0b" : WILD[((ring / 2 % WILD.length) + WILD.length) % WILD.length];
+      ctx.fill();
+    }
+    ctx.restore();
+    if (reduced.matches) return;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, canvas.width / 2, canvas.height / 2);
+    ctx.rotate(.02 * Math.sin(t * .7)); ctx.scale(1.045, 1.045);
+    ctx.globalAlpha = .45 * power;
+    ctx.drawImage(echo, -canvas.width / 2, -canvas.height / 2);
+    ctx.restore();
+    field(ctx);
+  }
+  // The picture itself starts to wave.
+  function melt(clock) {
+    const e = echo.getContext("2d");
+    e.clearRect(0, 0, echo.width, echo.height);
+    e.drawImage(canvas, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const strips = 80, high = Math.ceil(canvas.height / strips);
+    for (let i = 0; i < strips; i += 1) {
+      const dx = (Math.sin(i * .21 + clock * 3.4) * 9 + Math.sin(i * .085 - clock * 2.1) * 7) * ill.trip * ratio;
+      const y = i * high, tall = Math.min(high, canvas.height - y);
+      if (tall > 0) ctx.drawImage(echo, 0, y, canvas.width, tall, dx, y, canvas.width, tall);
+    }
+  }
+  function blots() {
+    const seed = (seeds.ink || 0) % 9973;
+    ctx.lineJoin = "round";
+    for (let i = 0; i < 6; i += 1) {
+      const x = 170 + (i % 3) * 155 + fixed(seed + i) * 70, y = (i < 3 ? 130 : 400) + (fixed(seed + i * 3.1) - .5) * 150;
+      const size = (62 + fixed(seed + i * 7.7) * 46) * ill.ink;
+      const edge = Array.from({ length: 18 }, (_, k) => { const angle = k / 18 * Math.PI * 2, r = size * (k % 2 ? .72 : .95 + fixed(seed + i * 31 + k) * .5); return [x + Math.cos(angle) * r, y + Math.sin(angle) * r]; });
+      shape(ctx, edge); ctx.lineWidth = 9; ctx.strokeStyle = PAPER; ctx.stroke(); ctx.fillStyle = "#000"; ctx.fill();
+      for (let k = 0; k < 4; k += 1) {
+        const angle = fixed(seed + i * 5 + k) * 7, far = size * (1.5 + fixed(seed + k * 9 + i) * .5), r = 5 + fixed(seed + k + i * 13) * 9;
+        ctx.beginPath(); ctx.arc(x + Math.cos(angle) * far, y + Math.sin(angle) * far, r * ill.ink, 0, 7); ctx.lineWidth = 6; ctx.stroke(); ctx.fill();
+      }
+    }
+  }
+  function flock(clock) {
+    if (!BIRD.complete || !BIRD.naturalWidth) return;
+    const t = reduced.matches ? 4 : clock, long = upright ? FIELD.h : FIELD.w, wide = upright ? FIELD.w : FIELD.h;
+    ctx.save();
+    if (upright) { ctx.translate(FIELD.w, 0); ctx.rotate(Math.PI / 2); }
+    for (let i = 0; i < 11; i += 1) {
+      const size = (105 + fixed(i + 1) * 95) * ill.pigeons;
+      const x = (t * (150 + fixed(i * 3) * 190) + fixed(i * 7 + 2) * 1700) % (long + 400) - 200;
+      const y = wide * (.06 + .84 * ((i * .37) % 1)) + Math.sin(t * 7 + i * 2) * 20;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 7 + i) * .16); ctx.drawImage(BIRD, -size / 2, -size / 2, size, size * 1.045); ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function draw(view, seconds) {
     if (!canvas.width) return;
+    // A counter makes the field trip for a moment, most of all for whoever has to return it.
+    const hot = view.balls.find(ball => ball.hot && !ball.waiting), hex = view.hex || {};
+    const goal = { trip: hex.trip ? 1 : hot ? (hot.vx < 0 ? .8 : .5) : 0, quake: hex.quake ? 1 : 0, ink: hex.ink ? 1 : 0, pigeons: hex.pigeons ? 1 : 0 };
+    for (const name of Object.keys(ill)) {
+      ill[name] += (goal[name] - ill[name]) * Math.min(1, seconds * 6);
+      if (!goal[name] && ill[name] < .015) ill[name] = 0;
+      if (hex[name]) seeds[name] = hex[name];
+    }
+    sway = reduced.matches ? 0 : (Math.sin(view.time * 2.2) * .1 + Math.sin(view.time * 5.9) * .025) * ill.quake;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const jolt = reduced.matches ? 0 : shake;
     shake = Math.max(0, shake - seconds * 60);
     if (jolt) ctx.translate((Math.random() - .5) * jolt * ratio, (Math.random() - .5) * jolt * ratio);
+    ctx.save();
+    if (ill.quake) lean(ctx, canvas.width / 2, canvas.height / 2);
     ctx.drawImage(paper, 0, 0);
+    ctx.restore();
     field(ctx);
+    if (ill.trip) swirl(view.time);
     if (jolt) ctx.translate((Math.random() - .5) * jolt, (Math.random() - .5) * jolt);
 
     // Lamps along both goals carry the state: red is yours to return.
@@ -151,7 +250,10 @@ export function createArena(canvas) {
     }
 
     turn += seconds;
-    for (const ball of view.balls) {
+    // Seeing triple: the real one is the only one in white or red.
+    const seen = ill.trip < .6 || reduced.matches ? view.balls : [...view.balls.filter(ball => !ball.waiting).slice(0, 1).flatMap(ball => ghosts.map((key, i) =>
+      ({ key, x: ball.x + Math.sin(view.time * 2 + i * 2) * 30, y: Math.max(20, Math.min(FIELD.h - 20, ball.y + Math.sin(view.time * 2.6 + i * Math.PI) * 120 * ill.trip)), vx: ball.vx, vy: ball.vy, ghost: WILD[i * 2] }))), ...view.balls];
+    for (const ball of seen) {
       if (ball.waiting) {
         // where the next ball will start, and which way it goes
         const way = Math.sign(ball.vx);
@@ -168,7 +270,7 @@ export function createArena(canvas) {
         const nx = -ball.vy / speed, ny = ball.vx / speed;
         if (trail.length > 2) {
           const [tx, ty] = trail[0];
-          ctx.fillStyle = ball.hot ? RED : "#55524c";
+          ctx.fillStyle = ball.ghost || (ball.hot ? RED : "#55524c");
           shape(ctx, [[tx, ty], [ball.x + nx * FIELD.r, ball.y + ny * FIELD.r], [ball.x - nx * FIELD.r, ball.y - ny * FIELD.r]]); ctx.fill();
         }
       } else trail.length = 0;
@@ -177,8 +279,8 @@ export function createArena(canvas) {
       const size = FIELD.r + (ball.hot ? 5 : 2);
       const body = WAD.map(([x, y]) => [ball.x + (x * cos - y * sin) * size, ball.y + (x * sin + y * cos) * size]);
       shape(ctx, body); ctx.lineWidth = 6; ctx.lineJoin = "round"; ctx.strokeStyle = ball.hot ? PAPER : INK; ctx.stroke();
-      ctx.fillStyle = ball.hot ? RED : PAPER; ctx.fill();
-      ctx.fillStyle = ball.hot ? "#8f0009" : "#c9c6be";
+      ctx.fillStyle = ball.ghost || (ball.hot ? RED : PAPER); ctx.fill();
+      ctx.fillStyle = ball.ghost ? INK : ball.hot ? "#8f0009" : "#c9c6be";
       shape(ctx, [body[0], body[2], [ball.x, ball.y]]); ctx.fill();
       shape(ctx, [body[5], body[7], [ball.x + 2, ball.y]]); ctx.fill();
     }
@@ -193,6 +295,9 @@ export function createArena(canvas) {
         ctx.beginPath(); ctx.arc(x, y, 5.4, 0, 7); ctx.fill();
       }
     }
+
+    if (ill.ink) blots();
+    if (ill.pigeons) flock(view.time);
 
     shards = shards.filter(shard => (shard.life -= seconds) > 0);
     for (const shard of shards) {
@@ -214,6 +319,7 @@ export function createArena(canvas) {
       ctx.fillStyle = cross.dark ? INK : "#fff";
       for (const [cx, cy] of CROSS) ctx.fillRect(x + cx * size, y + cy * size, size, size);
     }
+    if (ill.trip && !reduced.matches) melt(view.time);
   }
 
   // Splinters are white and black, like everywhere on the site.
@@ -251,7 +357,8 @@ export function createArena(canvas) {
   return {
     draw, burst, crit, resize, pointToField,
     isUpright: () => upright,
-    clear() { trails = new WeakMap(); depths = new Map(); shards = []; crosses = []; shake = 0; },
+    trip: () => ill.trip,
+    clear() { trails = new WeakMap(); depths = new Map(); shards = []; crosses = []; shake = 0; ill = { trip: 0, quake: 0, ink: 0, pigeons: 0 }; sway = 0; },
     destroy() { watch.disconnect(); }
   };
 }
@@ -259,7 +366,7 @@ export function createArena(canvas) {
 /* Controls: W/S or the arrow keys, mouse, or a finger anywhere on the field.
    Space, a right-hand button or a click prepares the counter. */
 export function createControls(stage, arena, { armButton, onPause }) {
-  let up = false, down = false, tap = 0, target = FIELD.h / 2, arm = false, enabled = false, finger = null;
+  let up = false, down = false, tap = 0, mirror = 0, target = FIELD.h / 2, arm = false, enabled = false, finger = null;
   const keyOf = event => {
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (key === "w" || key === "ArrowUp" || (arena.isUpright() && (key === "a" || key === "ArrowLeft"))) return "up";
@@ -268,6 +375,8 @@ export function createControls(stage, arena, { armButton, onPause }) {
     if (key === "Escape" || key === "p") return "pause";
     return null;
   };
+  // Mirrored controls: what goes up comes down. The number is top plus bottom of your part.
+  const aim = event => { const y = arena.pointToField(event); return mirror ? Math.max(0, Math.min(FIELD.h, Math.round(mirror - y))) : y; };
   const abort = new AbortController();
   const listen = (node, type, handler, options = {}) => node.addEventListener(type, handler, { signal: abort.signal, ...options });
   listen(document, "keydown", event => {
@@ -292,11 +401,11 @@ export function createControls(stage, arena, { armButton, onPause }) {
   listen(stage, "pointerdown", event => {
     if (!enabled) return;
     if (event.pointerType === "mouse") { arm = true; return; }
-    if (finger === null) { finger = event.pointerId; target = arena.pointToField(event); } else arm = true;
+    if (finger === null) { finger = event.pointerId; target = aim(event); } else arm = true;
   });
   listen(stage, "pointermove", event => {
     if (!enabled) return;
-    if (event.pointerType === "mouse" || event.pointerId === finger) target = arena.pointToField(event);
+    if (event.pointerType === "mouse" || event.pointerId === finger) target = aim(event);
   }, { passive: true });
   const lift = event => { if (event.pointerId === finger) finger = null; };
   listen(stage, "pointerup", lift);
@@ -307,14 +416,15 @@ export function createControls(stage, arena, { armButton, onPause }) {
     // Where the plate should go, given where it is now.
     read(y) {
       // A tap shorter than one frame still nudges the plate.
-      if (up !== down) { target = up ? 0 : FIELD.h; tap = 0; }
-      else if (tap) { target = Math.max(0, Math.min(FIELD.h, Math.round(y) + tap * 24)); tap = 0; }
+      if (up !== down) { target = up === !mirror ? 0 : FIELD.h; tap = 0; }
+      else if (tap) { target = Math.max(0, Math.min(FIELD.h, Math.round(y) + tap * (mirror ? -24 : 24))); tap = 0; }
       else if (target === null || up) target = Math.round(y);
       const armed = arm;
       arm = false;
       return { target, arm: armed };
     },
     reset(y = FIELD.h / 2) { target = y; },
+    flip(value) { mirror = value; },
     destroy() { abort.abort(); }
   };
 }

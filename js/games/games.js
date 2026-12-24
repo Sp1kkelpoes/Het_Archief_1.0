@@ -1,7 +1,7 @@
 // The Games section: scores, starting a mode, invitations and the strip on profiles.
 // A new game gets its own <article class="game-feature" data-game="…"> in index.html,
 // its own module next to tegenslag.js, and a `game` value in the table game_records.
-import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-4";
+import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-5";
 
 const $ = id => document.getElementById(id);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });
@@ -86,11 +86,28 @@ window.addEventListener("archive:view-changed", event => (event.detail.view === 
 window.addEventListener("archive:session-ended", () => { stop(); board = null; });
 setClosed(() => { if (active) load(); });
 
-$("play-endless").addEventListener("click", () => playEndless(board?.record?.best_score || 0));
-$("play-quick").addEventListener("click", findDuel);
+// Two players with different versions of the game do not see and hear the same things.
+// So before every game: is this page still the newest? If not, load it again first.
+const VERSION = new URL(import.meta.url).searchParams.get("v");
+async function outdated(code = "") {
+  try {
+    const answer = await fetch(`./index.html?t=${Date.now()}`, { cache: "no-store", signal: AbortSignal.timeout(2500) });
+    const newest = answer.ok && (await answer.text()).match(/js\/games\/games\.js\?v=([\w-]+)/)?.[1];
+    if (!newest || newest === VERSION || sessionStorage.getItem("ha-renewed") === newest) return false;
+    sessionStorage.setItem("ha-renewed", newest);
+  } catch { return false; }
+  toast("Er is een nieuwe versie van het spel. De pagina wordt ververst.");
+  const url = new URL(location.href);
+  url.searchParams.set("kamer", code || "nieuw");
+  setTimeout(() => location.replace(url), 1300);
+  return true;
+}
+$("play-endless").addEventListener("click", async () => { if (!await outdated()) playEndless(board?.record?.best_score || 0); });
+$("play-quick").addEventListener("click", async () => { if (!await outdated()) findDuel(); });
 $("play-room").addEventListener("click", async event => {
   const button = event.currentTarget;
   button.disabled = true;
+  if (await outdated()) return;
   if (await openRoom()) toast(ERRORS.failed);
   button.disabled = false;
 });
@@ -98,6 +115,7 @@ const ERRORS = { not_found: "Deze kamer bestaat niet of is verlopen.", full: "De
 async function enterRoom(button, args) {
   $("private-error").textContent = "";
   button.disabled = true;
+  if (await outdated(args.p_code)) return false;
   const problem = await joinRoom(args);
   button.disabled = false;
   if (problem) { $("private-error").textContent = ERRORS[problem] || ERRORS.failed; load(); }
@@ -114,11 +132,12 @@ $("private-join").addEventListener("submit", async event => {
 const invited = new URLSearchParams(location.search).get("kamer");
 function openInvite() {
   document.querySelector('.nav-link[data-view="games"]')?.click();
-  $("private-code").value = invited.replace(/[^a-z0-9]/gi, "").slice(0, 6).toUpperCase();
+  const code = invited === "nieuw" ? "" : invited.replace(/[^a-z0-9]/gi, "").slice(0, 6).toUpperCase();
+  $("private-code").value = code;
   const url = new URL(location.href);
   url.searchParams.delete("kamer");
   history.replaceState(null, "", url);
-  setTimeout(() => { $("private-join").scrollIntoView({ block: "center" }); $("private-join").querySelector("button").focus(); }, 700);
+  if (code) setTimeout(() => { $("private-join").scrollIntoView({ block: "center" }); $("private-join").querySelector("button").focus(); }, 700);
 }
 if (invited) {
   if (app()?.getUser()) setTimeout(openInvite, 0);

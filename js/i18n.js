@@ -5,7 +5,7 @@
     "Sla de prop voorbij de ander. Dat is alles.":"Knock the wad past the other side. That is all.",
     "Beweeg":"Move",
     "Tags bewerken":"Edit tags",
-    "Spelgeluid":"Game sound","Spelmuziek":"Game music","Gerrit vindt je":"Gerrit thinks you are","beleefd":"polite","netjes":"decent","dood vanbinnen":"dead inside","onbeleefd":"rude",
+    "Spelgeluid":"Game sound","Sabotage":"Sabotage","Er is een nieuwe versie van het spel. De pagina wordt ververst.":"There is a new version of the game. The page will reload.","Sabotagekaarten":"Sabotage cards","pest de ander met een kaart.":"annoy the others with a card.","Tik op een kaart en pest de ander.":"Tap a card and annoy the others.","Trip":"Trip","Trip!":"Trip!","Omgekeerd":"Reversed","Omgekeerd!":"Reversed!","Inktvlek":"Ink spill","Inktvlek!":"Ink spill!","Duivenplaag":"Pigeon swarm","Duivenplaag!":"Pigeons!","Aardbeving":"Earthquake","Aardbeving!":"Earthquake!","Rammen!":"Mash it!","Ram!":"Mash!","Wie drukt het vaakst?":"Who presses the most?","Te sterk!":"Too strong!","Zwak!":"Weak!","Gelijk!":"Draw!","Niemand krijgt iets.":"Nobody gets anything.","Geen sabotage voor jou.":"No sabotage for you.","Dat wordt trippen.":"You are going to trip.","Jouw meter is vol, zij gaan trippen.":"Your meter is full, they are going to trip.","Hun meter is vol, jij gaat trippen.":"Their meter is full, you are going to trip.","Tik!":"Tap!","Spelmuziek":"Game music","Gerrit vindt je":"Gerrit thinks you are","beleefd":"polite","netjes":"decent","dood vanbinnen":"dead inside","onbeleefd":"rude",
     "of je muis":"or your mouse",
     "Mik":"Aim",
     "Raak met de rand voor een scherpe hoek.":"Hit with the edge for a sharp angle.",
