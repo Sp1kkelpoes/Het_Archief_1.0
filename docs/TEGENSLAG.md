@@ -27,7 +27,7 @@ Besturing: W/S, pijltjes, muis of vinger. Spatie, klikken of de knop zet de tege
 - **Crits:** pixelkruisjes en een crit-geluid bij een tegenslag of harde klap.
 - **Muziek:** "Beneath the Mask" uit de bibliotheek van de site. De plek in het nummer volgt uit de serverklok, dus iedereen hoort hetzelfde moment. Zolang het spel open is, staan radio en eigen speler op stil; ze lopen wel door. Staat het nummer niet meer in de bibliotheek, dan is er geen spelmuziek.
 
-Geluid en muziek hebben elk een knop in het spel en staan standaard aan. Dat staat los van de interfacegeluiden.
+Geluid en muziek hebben elk een knop in het spel en staan standaard aan. Dat staat los van de interfacegeluiden. De geluidsknop rechtsboven op de site gaat overal overheen: radio, eigen speler, Watchroom, spel en interfacegeluiden. Zet je in het spel iets aan, dan gaat die demping eraf.
 
 Alle geluiden zitten in één bestand, `assets/sounds/tegenslag.mp3`; de tabel boven in `noise.js` zegt waar elk stuk begint. De stem komt uit de spraaksynthese eSpeak NG en is daarna bewerkt. Toeter, trombone, klap, kras en duif zijn berekend. De crit en de houweel zijn aangeleverde Minecraft-geluiden (Mojang).
 

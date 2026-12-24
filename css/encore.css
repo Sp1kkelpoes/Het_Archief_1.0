@@ -43,7 +43,9 @@ html[data-cut=left]::view-transition-old(root) { animation-name: en-cut-away-lef
 .sound-toggle { width: 44px; height: 38px; display: grid; place-items: center; background: var(--ink); color: #fff; border: 2px solid var(--paper); transform: skewX(-9deg) rotate(1deg); position: relative; }
 .sound-toggle .ico { width: 19px; height: 19px; transform: skewX(9deg); }
 .sound-toggle::after { content: ""; position: absolute; left: 5px; right: 5px; top: 50%; height: 4px; margin-top: -2px; background: var(--accent); outline: 2px solid var(--ink); rotate: -34deg; transition: scale .12s var(--ease-cut); }
-.sound-toggle[aria-pressed=true]::after { scale: 0 1; }
+.sound-toggle[aria-pressed=false]::after { scale: 0 1; }
+.sound-toggle[aria-pressed=true]:not(:hover) { background: var(--accent); }
+.sound-toggle[aria-pressed=true]::after { background: #fff; }
 .sound-toggle:hover { background: #fff; color: var(--ink); }
 
 /* the weekday never sits on the place name */
@@ -148,7 +150,6 @@ body.is-gaming::before, body.is-gaming :is(.hero-orb, .radio-disc) { animation-p
   .sound-toggle { width: 34px; height: 34px; }
   body::after { opacity: .7; }
 }
-@media (max-width: 430px) { .sound-toggle { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root) { animation: none; opacity: 0; }

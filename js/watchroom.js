@@ -73,11 +73,14 @@ function canPlayWatchroomAudio() {
   catch { return false; }
 }
 
+// Silent here, silent in this tab, or the whole site silenced at the top right.
+const silent = () => muted || !canPlayWatchroomAudio() || !!window.ArchiveSound?.isMuted();
+
 function applyEffectiveMute() {
   const shouldMute = muted || !canPlayWatchroomAudio();
   const video = $w("watchroom-mp4");
-  if (video) video.muted = shouldMute;
-  if (ytPlayer?.mute && ytPlayer?.unMute) { if (shouldMute) ytPlayer.mute(); else ytPlayer.unMute(); }
+  if (video) video.muted = silent();
+  if (ytPlayer?.mute && ytPlayer?.unMute) { if (silent()) ytPlayer.mute(); else ytPlayer.unMute(); }
   const button = $w("watchroom-sound");
   if (button) button.textContent = shouldMute ? "Geluid aan" : "Dempen";
 }
@@ -204,7 +207,7 @@ async function startPlayer(item, offset) {
   if (item.provider === "mp4") {
     stage.innerHTML = '<video id="watchroom-mp4" class="watchroom-media" autoplay playsinline disablepictureinpicture></video>';
     const video = $w("watchroom-mp4");
-    video.muted = muted || !canPlayWatchroomAudio();
+    video.muted = silent();
     video.volume = localVolume;
     video.src = item.url;
     video.addEventListener("loadedmetadata", () => {
@@ -230,13 +233,13 @@ async function startPlayer(item, offset) {
     if (activeItemId !== item.id) return;
     // Create an empty player; load the video exactly once in onReady below.
     ytPlayer = new window.YT.Player("watchroom-player", {
-      playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, mute: !canPlayWatchroomAudio() || muted },
+      playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, mute: silent() },
       events: {
         onReady: event => {
           const iframe = event.target.getIframe?.();
           if (iframe) { iframe.style.pointerEvents = "none"; iframe.setAttribute("tabindex", "-1"); }
           event.target.setVolume(Math.round(localVolume * 100));
-          if (muted || !canPlayWatchroomAudio()) event.target.mute(); else event.target.unMute();
+          if (silent()) event.target.mute(); else event.target.unMute();
           // Start at the shared offset in one operation. Calling seekTo() and
           // playVideo() separately can make YouTube restart the opening seconds.
           if (!watchroomRunning || activeItemId !== item.id) {
@@ -367,10 +370,10 @@ function applyLocalVolume() {
   localVolume = Math.max(0, Math.min(1, value / 100));
   muted = value === 0;
   const video = $w("watchroom-mp4");
-  if (video) { video.volume = localVolume; video.muted = muted || !canPlayWatchroomAudio(); }
+  if (video) { video.volume = localVolume; video.muted = silent(); }
   if (ytPlayer?.setVolume) {
     ytPlayer.setVolume(value);
-    if (muted || !canPlayWatchroomAudio()) ytPlayer.mute(); else ytPlayer.unMute();
+    if (silent()) ytPlayer.mute(); else ytPlayer.unMute();
   }
   applyEffectiveMute();
   const label = $w("watchroom-volume-value");
@@ -383,13 +386,15 @@ function toggleLocalSound() {
   const slider = $w('watchroom-volume');
   if (slider && Number(slider.value) === 0 && !muted) slider.value = String(Math.round(localVolume * 100));
   const video = $w('watchroom-mp4');
-  if (video) { video.volume = localVolume; video.muted = muted; }
+  if (video) { video.volume = localVolume; video.muted = silent(); }
   if (ytPlayer?.setVolume) {
     ytPlayer.setVolume(Math.round(localVolume * 100));
-    if (muted) ytPlayer.mute(); else ytPlayer.unMute();
+    if (silent()) ytPlayer.mute(); else ytPlayer.unMute();
   }
   applyEffectiveMute();
 }
+
+window.addEventListener("archive:mute-changed", applyEffectiveMute);
 
 function startSync() {
   if(syncTimer)clearInterval(syncTimer);if(countdownTimer)clearInterval(countdownTimer);countdownTimer=setInterval(updateRemainingTime,1000);

@@ -18,6 +18,8 @@ const app = () => window.ArchiveApp;
 const read = key => { try { return localStorage.getItem(key) !== "off"; } catch { return true; } };
 const write = (key, value) => { try { localStorage.setItem(key, value ? "on" : "off"); } catch { /* private window */ } };
 let soundOn = read("ha-game-sound"), musicOn = read("ha-game-music");
+// The button at the top right of the site goes over both switches.
+const siteMuted = () => !!window.ArchiveSound?.isMuted();
 let context = null, out = null, sheet = null, loading = null, speaking = null;
 
 function load() {
@@ -32,14 +34,14 @@ function load() {
     gain.gain.value = .6;
     out.connect(gain).connect(context.destination);
   }
-  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-6", import.meta.url))
+  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-7", import.meta.url))
     .then(answer => { if (!answer.ok) throw new Error(`HTTP ${answer.status}`); return answer.arrayBuffer(); })
     .then(data => context.decodeAudioData(data))
     .then(buffer => { sheet = buffer; })
     .catch(error => { loading = null; console.warn("Spelgeluid laden:", error); });
 }
 function start(name, { volume = 1, rate = 1, delay = 0 } = {}) {
-  if (!soundOn || !sheet || document.hidden || !SHEET[name]) return null;
+  if (!soundOn || siteMuted() || !sheet || document.hidden || !SHEET[name]) return null;
   if (context.state === "suspended") context.resume().catch(() => {});
   const [from, length] = SHEET[name];
   const source = context.createBufferSource(), gain = context.createGain();
@@ -68,6 +70,7 @@ async function roll() {
     if (!found) return;
     song = new Audio(found.url);
     song.loop = true;
+    song.muted = siteMuted();
     song.addEventListener("loadedmetadata", align);
     song.addEventListener("playing", align);
   }
@@ -79,6 +82,8 @@ async function roll() {
 
 // Some browsers only let sound begin inside a click or a key press.
 ["pointerup", "keydown"].forEach(type => document.addEventListener(type, () => { if (wanted && context?.state === "suspended") context.resume().catch(() => {}); }));
+
+window.addEventListener("archive:mute-changed", () => { if (siteMuted()) noise.hush(); if (song) song.muted = siteMuted(); });
 
 export const noise = {
   // The stage opens: the site goes silent (it keeps running), the game takes over.
@@ -102,8 +107,9 @@ export const noise = {
     return SHEET[name]?.[1] || 1;
   },
   hush() { speaking?.stop(); speaking = null; if (song) quiet(); },
-  isOn: () => soundOn,
-  setOn(value) { soundOn = value; write("ha-game-sound", value); if (value) load(); else noise.hush(); },
-  isMusicOn: () => musicOn,
-  setMusic(value) { musicOn = value; write("ha-game-music", value); if (value) roll(); else song?.pause(); }
+  // Turning something on in the game while the site is silent lifts that silence.
+  isOn: () => soundOn && !siteMuted(),
+  setOn(value) { if (value) window.ArchiveSound?.setMuted(false); soundOn = value; write("ha-game-sound", value); if (value) load(); else noise.hush(); },
+  isMusicOn: () => musicOn && !siteMuted(),
+  setMusic(value) { if (value) window.ArchiveSound?.setMuted(false); musicOn = value; write("ha-game-music", value); if (value) roll(); else song?.pause(); }
 };

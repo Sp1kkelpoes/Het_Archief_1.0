@@ -37,8 +37,10 @@ function updateRadioVolume() {
   try { ownsWatchroomAudio = watchroomActive && localStorage.getItem(AUDIO_OWNER_KEY) === audioTabId; } catch {}
   const silenceRadio = gameAudio || ownsWatchroomAudio || radioMuted || !personalAudio.paused;
   radioAudio.volume = radioNormalVolume;
-  radioAudio.muted = silenceRadio;
-  personalAudio.muted = gameAudio || ownsWatchroomAudio;
+  // The button at the top right silences everything; the players keep their own state.
+  const siteMuted = !!window.ArchiveSound?.isMuted();
+  radioAudio.muted = siteMuted || silenceRadio;
+  personalAudio.muted = siteMuted || gameAudio || ownsWatchroomAudio;
   setPlaybackButton($("radio-play"), !silenceRadio && !radioAudio.paused);
 }
 
@@ -2057,6 +2059,7 @@ window.ArchiveApp = {
   audioOwnerKey: AUDIO_OWNER_KEY,
   getUser: () => user,
   isAdmin: () => isAdmin(),
+  toast: message => toast(message),
   getSongs: () => songs,
   serverNow: () => Date.now() + radioServerOffsetMs,
   // Silences the players of the site while a game is open; they keep running.
@@ -2108,6 +2111,7 @@ supabase.auth.onAuthStateChange((event,session)=>{
 
 start();
 
+window.addEventListener("archive:mute-changed", updateRadioVolume);
 window.addEventListener("storage", event => {
   if (event.key === AUDIO_OWNER_KEY) {
     updateRadioVolume();

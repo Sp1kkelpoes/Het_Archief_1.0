@@ -1,14 +1,14 @@
 // TEGENSLAG: the full-screen stage. Runs the endless mode and the games in a room.
 // The players of the site keep running, but silently: the game has its own music.
-import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-6";
-import { createArena, createControls } from "./arena.js?v=editie-6";
-import { createParty } from "./party.js?v=editie-6";
-import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-6";
-import { noise } from "./noise.js?v=editie-6";
-import { createHype } from "./hype.js?v=editie-6";
-import { CARDS, WARNING, createHand, createCurses, createMash } from "./sabotage.js?v=editie-6";
-import { GEM, createGem, isGem } from "./gem.js?v=editie-6";
-import { createTalk, chance, TALK_COUNT } from "./talk.js?v=editie-6";
+import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-7";
+import { createArena, createControls } from "./arena.js?v=editie-7";
+import { createParty } from "./party.js?v=editie-7";
+import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-7";
+import { noise } from "./noise.js?v=editie-7";
+import { createHype } from "./hype.js?v=editie-7";
+import { CARDS, WARNING, createHand, createCurses, createMash } from "./sabotage.js?v=editie-7";
+import { GEM, createGem, isGem } from "./gem.js?v=editie-7";
+import { createTalk, chance, TALK_COUNT } from "./talk.js?v=editie-7";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;
@@ -669,6 +669,7 @@ const paintSwitches = () => { $("gs-sound").setAttribute("aria-pressed", String(
 $("gs-sound").addEventListener("click", () => { noise.setOn(!noise.isOn()); paintSwitches(); });
 $("gs-music").addEventListener("click", () => { noise.setMusic(!noise.isMusicOn()); paintSwitches(); });
 paintSwitches();
+window.addEventListener("archive:mute-changed", paintSwitches);
 const invite = () => `${location.origin}${location.pathname}?kamer=${$("gs-code").textContent}`;
 $("gs-share").addEventListener("click", async () => {
   const url = invite();

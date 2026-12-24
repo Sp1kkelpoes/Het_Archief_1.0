@@ -1,10 +1,15 @@
 // Het Archief interface sounds: "a print shop at night".
-// Everything is synthesized here. Off by default, quiet, and on its own audio
-// context, so it never touches the music, radio or watchroom players.
+// Everything is synthesized here. Off by default (switch: profile settings), quiet, and on
+// its own audio context, so it never touches the music, radio or watchroom players.
+// The button at the top right is something else: it silences the whole site. Every player
+// asks isMuted() and listens to "archive:mute-changed"; everything keeps running meanwhile.
 (() => {
   const KEY = "ha-sounds";
   const read = () => { try { return localStorage.getItem(KEY) === "on"; } catch { return false; } };
   let on = read();
+  const MUTE_KEY = "ha-mute";
+  const readMute = () => { try { return localStorage.getItem(MUTE_KEY) === "on"; } catch { return false; } };
+  let muted = readMute();
   let context = null;
   let out = null;
   let soft = null;
@@ -13,7 +18,7 @@
   let last = 0;
 
   function ready(force) {
-    if (!(on || force) || document.hidden) return null;
+    if (muted || !(on || force) || document.hidden) return null;
     if (!context) {
       const Context = window.AudioContext || window.webkitAudioContext;
       if (!Context) return null;
@@ -99,7 +104,7 @@
   const button = document.getElementById("sound-toggle");
   const box = document.getElementById("pref-sounds");
   function show() {
-    button?.setAttribute("aria-pressed", String(on));
+    button?.setAttribute("aria-pressed", String(muted));
     if (box) box.checked = on;
   }
   function set(value) {
@@ -108,7 +113,26 @@
     show();
     if (on) play("pick");
   }
-  button?.addEventListener("click", () => set(!on));
+  function setMuted(value, store = true) {
+    if (muted === value) return;
+    muted = value;
+    if (store) try { localStorage.setItem(MUTE_KEY, muted ? "on" : "off"); } catch { /* private mode */ }
+    // Also cuts off what is still ringing.
+    if (muted) context?.suspend().catch(() => {});
+    show();
+    window.dispatchEvent(new Event("archive:mute-changed"));
+  }
+  button?.addEventListener("click", () => {
+    setMuted(!muted);
+    window.ArchiveApp?.toast(muted ? "De hele site is stil." : "Het geluid staat weer aan.");
+    if (on) play("pick");
+  });
+  // Another tab of the site follows.
+  window.addEventListener("storage", event => { if (event.key === MUTE_KEY || event.key === null) setMuted(readMute(), false); });
+  // Pressing play while everything is silent would look broken.
+  document.addEventListener("click", event => {
+    if (muted && event.target.closest?.("#radio-play, #personal-play, .song-play, #watchroom-sound")) window.ArchiveApp?.toast("De hele site is stil. Rechtsboven zet je het geluid aan.");
+  });
   box?.addEventListener("change", () => set(box.checked));
   show();
 
@@ -129,5 +153,5 @@
   });
   window.addEventListener("archive:view-changed", () => play("tear"));
 
-  window.ArchiveSound = { play, set, isOn: () => on };
+  window.ArchiveSound = { play, set, isOn: () => on, isMuted: () => muted, setMuted };
 })();
