@@ -1,0 +1,126 @@
+// Het Archief interface sounds: "a print shop at night".
+// Everything is synthesized here. Off by default, quiet, and on its own audio
+// context, so it never touches the music, radio or watchroom players.
+(() => {
+  const KEY = "ha-sounds";
+  const read = () => { try { return localStorage.getItem(KEY) === "on"; } catch { return false; } };
+  let on = read();
+  let context = null;
+  let out = null;
+  let hiss = null;
+  let last = 0;
+
+  function ready() {
+    if (!on || document.hidden) return null;
+    if (!context) {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context) return null;
+      context = new Context();
+      out = context.createGain();
+      out.gain.value = .16;
+      out.connect(context.destination);
+      hiss = context.createBuffer(1, context.sampleRate * .5, context.sampleRate);
+      const data = hiss.getChannelData(0);
+      for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+    }
+    if (context.state === "suspended") context.resume().catch(() => {});
+    return context;
+  }
+
+  // Filtered noise: paper, tearing, metal type.
+  function noise(from, to, length, volume = 1, q = 1.2, delay = 0) {
+    const start = context.currentTime + delay;
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const gain = context.createGain();
+    source.buffer = hiss;
+    filter.type = "bandpass";
+    filter.Q.value = q;
+    filter.frequency.setValueAtTime(from, start);
+    filter.frequency.exponentialRampToValueAtTime(to, start + length);
+    gain.gain.setValueAtTime(volume, start);
+    gain.gain.exponentialRampToValueAtTime(.001, start + length);
+    source.connect(filter).connect(gain).connect(out);
+    source.start(start, Math.random() * .2);
+    source.stop(start + length + .02);
+  }
+  // A struck tone: stamps, type bars, wood.
+  function strike(from, to, length, volume = 1, type = "triangle", delay = 0) {
+    const start = context.currentTime + delay;
+    const tone = context.createOscillator();
+    const gain = context.createGain();
+    tone.type = type;
+    tone.frequency.setValueAtTime(from, start);
+    tone.frequency.exponentialRampToValueAtTime(to, start + length);
+    gain.gain.setValueAtTime(volume, start);
+    gain.gain.exponentialRampToValueAtTime(.001, start + length);
+    tone.connect(gain).connect(out);
+    tone.start(start);
+    tone.stop(start + length + .02);
+  }
+
+  const SOUNDS = {
+    move: () => noise(5200, 7000, .045, .35, 2),
+    pick: () => { noise(6200, 5200, .05, .7, 2); strike(120, 70, .11, .9); },
+    back: () => noise(5200, 1800, .09, .5, 1.6),
+    tear: () => { noise(700, 1600, .2, 1.1, .9); noise(3000, 5200, .12, .25, 2, .06); },
+    note: () => { strike(880, 860, .1, .4, "square"); strike(1320, 1300, .14, .3, "square", .08); },
+    stamp: () => { strike(150, 48, .16, 1.4); noise(1800, 600, .06, .8, .8); },
+    pop: () => strike(420, 900, .05, .4),
+    // game
+    hit: ({ power = 0 } = {}) => { strike(300 + power * 420, 180 + power * 240, .06, .9); noise(3200, 2200, .03, .5, 1); },
+    wall: () => strike(190, 150, .045, .5),
+    counter: () => { noise(900, 6400, .22, 1, 1.4); strike(220, 660, .2, .7, "sawtooth"); strike(110, 55, .18, 1.2); },
+    charge: () => { strike(520, 1040, .1, .4, "square"); },
+    point: () => { strike(392, 392, .1, .5, "square"); strike(587, 587, .18, .5, "square", .09); },
+    miss: () => { strike(200, 60, .3, .9, "sawtooth"); noise(1200, 300, .25, .5, .8); },
+    count: () => strike(330, 320, .08, .7, "square"),
+    go: () => { strike(660, 650, .2, .7, "square"); noise(2000, 6000, .15, .5, 1.2); },
+    win: () => [262, 330, 392, 523, 659].forEach((f, i) => strike(f, f, .22, .45, "square", i * .075))
+  };
+
+  function play(name, options) {
+    const sound = SOUNDS[name];
+    if (!sound) return;
+    // Sliding over a menu must not turn into a buzz.
+    const now = performance.now();
+    if (name === "move" && now - last < 45) return;
+    last = now;
+    try { if (ready()) sound(options); } catch (error) { console.warn("Interfacegeluid:", error); }
+  }
+
+  const button = document.getElementById("sound-toggle");
+  const box = document.getElementById("pref-sounds");
+  function show() {
+    button?.setAttribute("aria-pressed", String(on));
+    if (box) box.checked = on;
+  }
+  function set(value) {
+    on = value;
+    try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* private mode */ }
+    show();
+    if (on) play("pick");
+  }
+  button?.addEventListener("click", () => set(!on));
+  box?.addEventListener("change", () => set(box.checked));
+  show();
+
+  const quiet = "#sound-toggle, .game-stage *, [data-silent]";
+  const lively = ".nav-link, .primary, .secondary, .send-button, .song-play, .game-card, .person-card, .playlist-card, .icon-button";
+  document.addEventListener("pointerover", event => {
+    if (!on || event.pointerType === "touch") return;
+    const target = event.target.closest?.(lively);
+    if (!target || target.contains(event.relatedTarget) || target.matches(quiet)) return;
+    play("move");
+  }, { passive: true });
+  document.addEventListener("click", event => {
+    if (!on) return;
+    const target = event.target.closest?.("button, .game-card");
+    if (!target || target.disabled || target.matches(quiet)) return;
+    if (target.matches(".nav-link[data-view]")) return; // the tear answers
+    play(target.matches(".modal-close, .chat-close-button, [id$='-close'], [id$='-hide']") ? "back" : "pick");
+  });
+  window.addEventListener("archive:view-changed", () => play("tear"));
+
+  window.ArchiveSound = { play, set, isOn: () => on };
+})();

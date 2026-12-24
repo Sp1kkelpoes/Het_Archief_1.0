@@ -199,11 +199,11 @@ function setView(view) {
   } catch (error) { console.warn("Audio-tab synchronisatie:", error); }
   updateRadioVolume();
   window.dispatchEvent(new CustomEvent("archive:audio-owner-changed"));
-  ["library", "radio", "watchroom", "people", "playlists", "map", "community-music", "admin"].forEach(name => {
+  ["library", "radio", "watchroom", "games", "people", "playlists", "map", "community-music", "admin"].forEach(name => {
     const section = $(`${name}-view`);
     if (section) section.classList.toggle("hidden", name !== view);
   });
-  $("page-label").textContent = ({library:"MUZIEK",radio:"GEZAMENLIJKE RADIO",watchroom:"WATCHROOM",people:"COMMUNITY",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK",admin:"ADMIN PANEL"})[view] || "HET ARCHIEF";
+  $("page-label").textContent = ({library:"MUZIEK",radio:"GEZAMENLIJKE RADIO",watchroom:"WATCHROOM",games:"GAMES",people:"COMMUNITY",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK",admin:"ADMIN PANEL"})[view] || "HET ARCHIEF";
   document.querySelectorAll(".nav-link[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   if (view === "people") loadPeople();
   if (view === "admin") loadAdminUsers();
@@ -213,7 +213,11 @@ function setView(view) {
   window.dispatchEvent(new CustomEvent("archive:view-changed",{detail:{view}}));
 }
 
-document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => {
+  const open = () => setView(b.dataset.view);
+  // De motionlaag laat het oude scherm wegscheuren; zonder die laag wisselt de pagina direct.
+  if (window.ArchiveMotion?.leave) window.ArchiveMotion.leave(b.dataset.view, open); else open();
+}));
 
 // Het logo brengt bezoekers altijd naar de gezamenlijke radio.
 document.querySelector(".brand")?.addEventListener("click", event => {
@@ -1130,6 +1134,7 @@ async function showPublicProfile(id) {
   await updatePublicFriendButton(id);
   await loadPublicFollowData(id);
   $("public-profile-modal").classList.remove("hidden");
+  window.dispatchEvent(new CustomEvent("archive:profile-opened",{detail:{id}}));
 }
 
 async function loadPublicFollowData(id){

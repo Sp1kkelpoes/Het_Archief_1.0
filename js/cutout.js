@@ -6,7 +6,7 @@
 // app or the language layer changes the text, the layer is rebuilt.
 (() => {
   const RULES = [
-    ["title", ".hero h1, .radio-hero h1, .auth-card h1, .capacity-card h1, .tk-title", 34],
+    ["title", ".hero h1, .radio-hero h1, .auth-card h1, .capacity-card h1, .tk-title, .gs-title, .game-title", 34],
     ["name", "#public-profile-name", 24],
     ["head", ".section-heading h2, .watchroom-side .panel > h2, .community-upload-panel > h2, .modal-card > h2, .klipy-gif-heading h2, .chat-header h2, .cut-me, .playlist-card h3", 30],
     ["nav", ".nav-label", 24],

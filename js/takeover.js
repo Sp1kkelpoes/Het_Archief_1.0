@@ -8,51 +8,10 @@
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const read = (key, fallback) => { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } };
   const write = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode */ } };
-  const prefs = {
-    big: () => read("ha-takeovers", "on") === "on",
-    sound: () => read("ha-sounds", "off") === "on"
-  };
+  const prefs = { big: () => read("ha-takeovers", "on") === "on" };
 
-  /* Sounds: synthesized here, quiet, off by default, never touch the music players. */
-  let audio = null;
-  function sound(level) {
-    if (!prefs.sound() || document.hidden) return;
-    try {
-      audio ||= new (window.AudioContext || window.webkitAudioContext)();
-      audio.resume?.();
-      const now = audio.currentTime;
-      const out = audio.createGain();
-      out.gain.value = .08;
-      out.connect(audio.destination);
-      const noise = audio.createBuffer(1, audio.sampleRate * .22, audio.sampleRate);
-      noise.getChannelData(0).forEach((_, i, data) => { data[i] = (Math.random() * 2 - 1) * (1 - i / data.length); });
-      const slash = audio.createBufferSource();
-      const band = audio.createBiquadFilter();
-      slash.buffer = noise;
-      band.type = "bandpass";
-      band.Q.value = 3;
-      band.frequency.setValueAtTime(500, now);
-      band.frequency.exponentialRampToValueAtTime(4200, now + .2);
-      slash.connect(band).connect(out);
-      slash.start(now);
-      const notes = level > 2 ? [146.8, 220, 293.7, 440] : level > 1 ? [220, 329.6, 440] : [659.3];
-      notes.forEach((frequency, i) => {
-        const tone = audio.createOscillator();
-        const gain = audio.createGain();
-        const start = now + .08 + i * .07;
-        tone.type = i ? "triangle" : "sawtooth";
-        tone.frequency.value = frequency;
-        gain.gain.setValueAtTime(.0001, start);
-        gain.gain.exponentialRampToValueAtTime(.7, start + .012);
-        gain.gain.exponentialRampToValueAtTime(.0001, start + .34);
-        tone.connect(gain).connect(out);
-        tone.start(start);
-        tone.stop(start + .36);
-      });
-    } catch (error) {
-      console.warn("Interfacegeluid:", error);
-    }
-  }
+  // Sounds live in sound.js and are off by default.
+  const sound = level => window.ArchiveSound?.play(level > 2 ? "win" : level > 1 ? "stamp" : "note");
 
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -150,6 +109,7 @@
     // Never cover the screen while someone is typing, or when big effects are off.
     const typing = document.activeElement?.matches?.("input:not([type=checkbox]):not([type=range]), textarea");
     if (level > 2 && typing) level = 2;
+    if (document.body.classList.contains("is-gaming")) level = 1;
     if (level > 1 && (!prefs.big() || reduced.matches)) level = 1;
     const scene = level > 2 ? full(d) : level > 1 ? band(d) : cutIn(d);
     scene.box.setAttribute("role", "status");
@@ -189,13 +149,9 @@
     const box = document.getElementById(id);
     if (!box) return;
     box.checked = read(key, fallback) === "on";
-    box.addEventListener("change", () => {
-      write(key, box.checked ? "on" : "off");
-      if (key === "ha-sounds") sound(1);
-    });
+    box.addEventListener("change", () => write(key, box.checked ? "on" : "off"));
   }
   bind("pref-takeovers", "ha-takeovers", "on");
-  bind("pref-sounds", "ha-sounds", "off");
   document.getElementById("takeover-preview")?.addEventListener("click", () => show({
     level: 3, force: true, kicker: "VOORBEELD", title: "Archive Takeover", sub: "Zo ziet een groot moment eruit",
     avatars: [{ src: document.getElementById("side-avatar")?.src, name: document.getElementById("side-name")?.textContent }, null, null]
