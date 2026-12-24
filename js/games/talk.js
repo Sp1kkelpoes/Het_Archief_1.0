@@ -53,9 +53,11 @@ export function chance(text) {
 
 export function createTalk({ stage, noise, portrait, onPick }) {
   const box = $("gs-talk"), words = $("tk-words"), choices = $("tk-choices"), others = $("tk-others");
+  const face = box.querySelector(".tk-face"), name = box.querySelector(".tk-name"), gerrit = { face: face.src, name: name.innerHTML };
+  let guest = null;           // GEM can take over from Gerrit, with its own words
   let number = -1, open = false, timers = [], picks = [0, 0, 0, 0];
   const later = (work, ms) => timers.push(setTimeout(work, ms));
-  const texts = () => (english() ? [TALKS[number][2], TALKS[number][3]] : [TALKS[number][0], TALKS[number][1]]);
+  const texts = () => guest?.texts || (english() ? [TALKS[number][2], TALKS[number][3]] : [TALKS[number][0], TALKS[number][1]]);
 
   function say(text) {
     words.replaceChildren(...[...text].map((letter, i) => {
@@ -80,17 +82,23 @@ export function createTalk({ stage, noise, portrait, onPick }) {
     open = false;
     timers.forEach(clearTimeout);
     timers = [];
-    picks[pick < 0 ? 3 : pick] += 1;
+    if (!guest) picks[pick < 0 ? 3 : pick] += 1;
     [...choices.children].forEach((node, i) => { node.disabled = true; node.classList.add(i === pick ? "is-picked" : "is-dropped"); });
     if (pick >= 0) { noise.play("stamp"); onPick(number, pick); }
     const silence = SILENCE[number % SILENCE.length];
-    later(() => { box.classList.remove("is-asking"); say(pick < 0 ? silence[english() ? 1 : 0] : texts()[1][pick]); noise.play("coo", { rate: 1.1, volume: .5 }); }, 420);
+    later(() => { box.classList.remove("is-asking"); say(pick < 0 ? silence[english() ? 1 : 0] : texts()[1][pick]); voice(1.1, .5); }, 420);
     later(() => box.classList.add("is-leaving"), 2500);
     later(end, 2700);
   }
-  function ask(which, me) {
+  const voice = (rate, volume) => (guest ? noise.play("note", { rate: rate * .6, volume }) : noise.play("coo", { rate, volume }));
+  // other: { texts, face, name } when somebody else than Gerrit is asking.
+  function ask(which, me, other = null) {
     end();
-    number = which % TALKS.length;
+    guest = other;
+    number = other ? which : which % TALKS.length;
+    face.src = other?.face || gerrit.face;
+    box.classList.toggle("is-guest", !!other);
+    if (other) name.textContent = other.name; else name.innerHTML = gerrit.name;
     const [question, ...answers] = texts()[0];
     $("tk-me").replaceChildren(portrait(me));
     choices.replaceChildren(...answers.map((answer, i) => {
@@ -110,12 +118,12 @@ export function createTalk({ stage, noise, portrait, onPick }) {
     box.classList.add("is-asking");
     open = true;
     say(question);
-    noise.play("coo", { volume: .8 });
+    voice(1, .8);
     later(() => choose(-1), TIME);
   }
   // Somebody else's answer.
   function heard(which, pick, looks) {
-    if (which !== number || others.children.length > 2 || box.classList.contains("hidden") || !TALKS[number][0][pick + 1]) return;
+    if (which !== number || others.children.length > 2 || box.classList.contains("hidden") || !texts()[0][pick + 1]) return;
     const item = document.createElement("li"), text = document.createElement("span");
     text.textContent = texts()[0][pick + 1];
     item.append(portrait(looks), text);

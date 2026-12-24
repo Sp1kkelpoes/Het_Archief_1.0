@@ -1,0 +1,63 @@
+/* ==========================================================================
+   Het Archief — Schizo Voetbal: the order form, the files and the front page
+   ========================================================================== */
+#schizo-view { --art: url("../assets/art/schizo.svg"); --stamp: var(--w-schizo); --ghost: var(--g-schizo); container-type: inline-size; }
+:root { --w-schizo: "BUITENSPEL"; --g-schizo: "DE BAL WEET ALLES"; }
+:root:lang(en) { --w-schizo: "OFFSIDE"; --g-schizo: "THE BALL KNOWS"; }
+body[data-view=schizo] { --slab: polygon(0 12%, 30% 0, 100% 74%, 100% 100%, 0 40%); }
+
+.sv-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 26px 34px; align-items: start; }
+.sv-form { display: grid; gap: 8px; padding: 26px 30px 24px; }
+.sv-form > label, .sv-form legend { padding: 0; font: 400 19px/1.2 var(--f-stamp); font-size-adjust: none; letter-spacing: .03em; }
+.sv-form > input { margin-bottom: 6px; font-size: 19px; font-weight: 700; }
+.sv-form fieldset { min-width: 0; margin: 6px 0 0; padding: 0; border: 0; }
+.sv-picks, .sv-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.sv-pick { padding: 5px 12px 6px; background: #262626; color: #fff; font-weight: 800; font-size: 15px; line-height: 1.2; }
+.sv-pick:is(:hover, :focus-visible) { background: var(--accent); outline: 0; }
+.sv-choices { margin-top: 6px; }
+.sv-choices label { position: relative; cursor: pointer; }
+.sv-choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.sv-choices span { display: grid; place-items: center; min-width: 48px; min-height: 40px; padding: 4px 14px 5px; background: #262626; color: #fff; font-weight: 800; font-size: 16px; }
+.sv-choices label:hover span { background: #4a4844; }
+.sv-choices input:checked + span { background: #fff; color: var(--ink); clip-path: polygon(3% 0, 100% 5%, 97% 100%, 0 94%); }
+.sv-choices input:focus-visible + span { outline: 3px solid var(--pulse); outline-offset: 1px; }
+.sv-actions { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0 0; }
+.sv-form .status { margin: 4px 0 0; min-height: 1.4em; font-size: 17px; font-weight: 700; color: #fff; }
+.is-writing .primary { animation: sv-shake .5s steps(4) infinite; }
+@keyframes sv-shake { 25% { rotate: 1.5deg; } 75% { rotate: -1.5deg; } }
+
+.sv-list { list-style: none; display: grid; gap: 7px; max-height: 470px; margin: 0; padding: 0 6px 0 0; overflow-y: auto; overscroll-behavior: auto; }
+.sv-list button { display: grid; gap: 2px; width: 100%; padding: 9px 26px 11px 18px; background: var(--paper); color: var(--ink); text-align: left; clip-path: polygon(0 5%, 100% 0, 98% 94%, 1% 100%); }
+.sv-list strong { font: 400 20px/1.15 var(--f-stamp); font-size-adjust: none; overflow-wrap: anywhere; }
+.sv-list small { font-size: 14.5px; font-weight: 700; }
+.sv-list button:is(:hover, :focus-visible, [aria-current=true]) { background: var(--accent); color: #fff; outline: 0; }
+
+/* the front page: newsprint, with three clippings that disagree */
+.sv-sheet { position: relative; isolation: isolate; margin: 34px 0 40px; padding: 46px clamp(22px, 5cqw, 64px) 40px; color: var(--ink); --muted: #56524a; scroll-margin-top: 90px; }
+.sv-sheet::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--print, none), var(--paper); clip-path: polygon(0 12px, 23% 2px, 48% 13px, 77% 0, 100% 9px, calc(100% - 8px) 47%, 100% calc(100% - 6px), 71% 100%, 38% calc(100% - 11px), 12px 100%, 5px 58%); }
+.sv-sheet.is-new { animation: sv-land .28s cubic-bezier(.1, .9, .3, 1) backwards; }
+@keyframes sv-land { from { translate: 0 60px; rotate: 3deg; opacity: 0; } }
+.sv-stamp { width: max-content; max-width: 100%; margin: 0 0 14px; padding: 3px 14px 5px; border: 3px solid var(--accent); color: var(--accent-deep); font: 400 18px/1.2 var(--f-stamp); font-size-adjust: none; text-transform: uppercase; rotate: -1.5deg; }
+.sv-title { margin: 0 0 18px; font: 400 clamp(34px, 6.6cqw, 74px)/.98 var(--f-didone); font-size-adjust: none; color: var(--ink); overflow-wrap: break-word; text-wrap: balance; }
+.sv-head { display: flex; flex-wrap: wrap; gap: 0 26px; margin: 0 0 22px; padding: 8px 0 9px; border-top: 5px double var(--ink); border-bottom: 2px solid var(--ink); font-size: 16px; font-weight: 700; }
+.sv-head dt { font: 400 15px/1.6 var(--f-stamp); font-size-adjust: none; text-transform: uppercase; color: var(--accent-deep); }
+.sv-head div { display: flex; gap: 8px; align-items: baseline; }
+.sv-head dd { margin: 0; line-height: 1.5; }
+.sv-part { margin-top: 26px; }
+.sv-part h3 { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; font: 400 27px/1.1 var(--f-stamp); font-size-adjust: none; text-transform: uppercase; color: var(--ink); }
+.sv-part time { padding: 4px 12px 5px; background: var(--ink); color: #fff; font-size: 19px; }
+.sv-part p { max-width: 68ch; margin: 0 0 .7em; font-size: 20px; line-height: 1.45; font-weight: 500; overflow-wrap: break-word; }
+.sv-part .sv-last { font-size: 25px; font-weight: 800; line-height: 1.25; }
+.sv-clips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.sv-clip { display: flex; flex-direction: column; margin: 0; padding: 14px 18px 16px; background: #fff; clip-path: polygon(0 1%, 98% 0, 100% 99%, 3% 100%); rotate: -1deg; }
+.sv-clip:nth-child(2) { background: var(--ink); color: #fff; rotate: 1.2deg; }
+.sv-clip:nth-child(3) { rotate: -.4deg; }
+.sv-clip figcaption { margin-bottom: 7px; font: 400 21px/1.1 var(--f-stamp); font-size-adjust: none; text-transform: uppercase; }
+.sv-clip p { font-size: 17.5px; line-height: 1.38; }
+.sv-clip small { margin-top: auto; font-size: 13.5px; font-weight: 800; }
+.sv-tools { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 0; }
+.sv-tools .secondary { background: var(--ink); color: #fff; }
+
+@container (max-width: 860px) { .sv-grid, .sv-clips { grid-template-columns: minmax(0, 1fr); } .sv-list { max-height: 300px; } }
+@media (max-width: 650px) { .sv-form { padding: 22px 18px; } .sv-part p { font-size: 18.5px; } }
+@media (prefers-reduced-motion: reduce) { .sv-sheet.is-new, .is-writing .primary { animation: none; } }

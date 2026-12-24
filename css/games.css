@@ -14,12 +14,13 @@
 .game-intro p:not(.eyebrow) { margin: 0; font-size: 17px; line-height: 1.45; font-weight: 600; max-width: 44ch; }
 
 /* three plates that fan out, each at its own angle */
-.game-modes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 18px 30px 30px 26px; }
+.game-modes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 18px 30px 30px 26px; }
 .game-mode { position: relative; isolation: isolate; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 14px; align-items: center; padding: 18px 20px 20px; text-align: left; background: none; color: var(--ink); transition: transform .14s var(--ease-punch), color var(--t-micro); }
 .game-mode::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--paper); clip-path: polygon(0 8%, 97% 0, 100% 91%, 3% 100%); transition: background var(--t-micro), clip-path .16s var(--ease-punch); }
 .game-mode:nth-child(1) { transform: rotate(-2deg); }
 .game-mode:nth-child(2) { transform: rotate(1deg) translateY(4px); }
 .game-mode:nth-child(3) { transform: rotate(-1deg) translateY(-2px); }
+.game-mode:nth-child(4) { transform: rotate(1.5deg); }
 .game-mode > b { grid-row: span 2; font: 400 60px/.9 var(--f-didone); font-size-adjust: none; color: var(--accent); transform: scaleX(.7); }
 .game-mode strong { font: 400 25px/1.05 var(--f-stamp); font-size-adjust: none; letter-spacing: .02em; text-transform: uppercase; }
 .game-mode small { font-size: 15px; font-weight: 700; line-height: 1.25; }
@@ -34,6 +35,7 @@
 .view:not(.hidden) .game-mode { animation: gs-fan .24s cubic-bezier(.1, .9, .3, 1) backwards; animation-delay: .36s; }
 .view:not(.hidden) .game-mode:nth-child(2) { animation-delay: .41s; }
 .view:not(.hidden) .game-mode:nth-child(3) { animation-delay: .46s; }
+.view:not(.hidden) .game-mode:nth-child(4) { animation-delay: .51s; }
 @keyframes gs-fan { from { translate: 120px 30px; rotate: 14deg; opacity: 0; } 50% { opacity: 1; } }
 
 /* how to play: three pictures, three words */
@@ -246,6 +248,18 @@
 .gs-hex em { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: currentColor; transform-origin: 0 50%; animation: tk-time linear both; }
 .sb-icon { display: inline-grid; width: 1.3em; height: 1.3em; flex: none; }
 .sb-icon svg { width: 100%; height: 100%; }
+
+/* GEM: a torn strip on the side where it plays */
+.gs-gem { position: absolute; z-index: 1; top: 3%; right: 2%; display: none; align-items: center; gap: 14px; max-width: min(60%, 760px); padding: 12px 18px 15px 34px; background: #fff; color: var(--ink); clip-path: polygon(0 14%, 40% 5%, 100% 0, 98% 92%, 52% 96%, 3% 100%); flex-direction: row-reverse; pointer-events: none; rotate: 1deg; }
+.gs-gem.is-ours { right: auto; left: 2%; flex-direction: row; rotate: -1deg; }
+.gs-gem.is-on { display: flex; animation: gm-in .2s cubic-bezier(.1, .9, .3, 1) backwards; }
+@keyframes gm-in { from { translate: 60% 0; rotate: 8deg; } }
+.gs-gem img { width: 78px; height: 78px; flex: none; }
+.gs-gem p { margin: 0; font-weight: 800; font-size: clamp(19px, 2.3vw, 32px); line-height: 1.12; overflow-wrap: anywhere; }
+.is-guest .tk-face { height: 40cqh; }
+.gs-quote { display: flex; align-items: center; gap: 14px; max-width: 640px; margin: 0; padding: 10px 30px 12px 12px; background: #fff; color: var(--ink); clip-path: polygon(0 5%, 100% 0, 97% 95%, 1% 100%); }
+.gs-quote img { width: 60px; height: 60px; flex: none; }
+.gs-quote p { margin: 0; font-weight: 800; font-size: 22px; line-height: 1.15; }
 
 /* the button mash: two slabs that push each other away */
 .gs-mash { --p: 50%; position: absolute; inset: 0; z-index: 4; container-type: size; overflow: hidden; background: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; animation: ci-open-in .16s linear backwards; }

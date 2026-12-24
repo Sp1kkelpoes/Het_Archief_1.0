@@ -200,11 +200,11 @@ function setView(view) {
   } catch (error) { console.warn("Audio-tab synchronisatie:", error); }
   updateRadioVolume();
   window.dispatchEvent(new CustomEvent("archive:audio-owner-changed"));
-  ["library", "radio", "watchroom", "games", "people", "playlists", "map", "community-music", "admin"].forEach(name => {
+  ["library", "radio", "watchroom", "games", "schizo", "people", "playlists", "map", "community-music", "admin"].forEach(name => {
     const section = $(`${name}-view`);
     if (section) section.classList.toggle("hidden", name !== view);
   });
-  $("page-label").textContent = ({library:"MUZIEK",radio:"GEZAMENLIJKE RADIO",watchroom:"WATCHROOM",games:"GAMES",people:"COMMUNITY",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK",admin:"ADMIN PANEL"})[view] || "HET ARCHIEF";
+  $("page-label").textContent = ({library:"MUZIEK",radio:"GEZAMENLIJKE RADIO",watchroom:"WATCHROOM",games:"GAMES",schizo:"SCHIZO VOETBAL",people:"COMMUNITY",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK",admin:"ADMIN PANEL"})[view] || "HET ARCHIEF";
   document.querySelectorAll(".nav-link[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   if (view === "people") loadPeople();
   if (view === "admin") loadAdminUsers();
@@ -2056,6 +2056,7 @@ window.ArchiveApp = {
   audioTabId,
   audioOwnerKey: AUDIO_OWNER_KEY,
   getUser: () => user,
+  isAdmin: () => isAdmin(),
   getSongs: () => songs,
   serverNow: () => Date.now() + radioServerOffsetMs,
   // Silences the players of the site while a game is open; they keep running.

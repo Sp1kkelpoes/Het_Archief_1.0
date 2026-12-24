@@ -42,6 +42,37 @@
     "Bot: normaal":"Bot: normal",
     "Bot: moeilijk":"Bot: hard",
     "Bot: meester":"Bot: master",
+    "Tegen GEM":"Against GEM",
+    "Schizo Voetbal":"Schizo Football",
+    "SCHIZO VOETBAL":"SCHIZO FOOTBALL",
+    "DE SPORTREDACTIE":"THE SPORTS DESK",
+    "Bestel een wedstrijdverslag dat nooit had mogen bestaan.":"Order a match report that should never have existed. Written in Dutch.",
+    "Wedstrijd":"Match",
+    "Hoofdobsessie":"Main obsession",
+    "Waar gaat het eigenlijk over?":"What is it really about?",
+    "Decennium":"Decade",
+    "Heden":"Now",
+    "Lengte":"Length",
+    "Kort":"Short",
+    "Middel":"Medium",
+    "Lang":"Long",
+    "Aftrappen":"Kick off",
+    "Verras me":"Surprise me",
+    "Dossiers":"Files",
+    "Nog geen dossiers. Bestel het eerste.":"No files yet. Order the first one.",
+    "De chroniqueur zoekt de cornervlag…":"The chronicler is looking for the corner flag…",
+    "Niets hiervan is echt gebeurd":"None of this really happened",
+    "In de chat zetten":"Put in the chat",
+    "Dossier verwijderen":"Delete file",
+    "Dit dossier verwijderen? Dat kan niet ongedaan worden gemaakt.":"Delete this file? This cannot be undone.",
+    "Verwijderen is niet gelukt.":"Deleting failed.",
+    "De dossiers konden niet worden geladen.":"The files could not be loaded.",
+    "Vul een wedstrijd en een obsessie in.":"Fill in a match and an obsession.",
+    "Je bent gemute, dus je kunt nu geen dossier bestellen.":"You are muted, so you cannot order a file now.",
+    "Drie dossiers in vijf minuten is genoeg. Wacht heel even.":"Three files in five minutes is enough. Wait a moment.",
+    "De persen zijn leeg voor vandaag. Morgen weer.":"The presses are empty for today. Try again tomorrow.",
+    "GEM kreeg het niet op papier. Probeer het nog eens.":"GEM could not get it on paper. Try again.",
+    "1v1 of 2v2 tegen Gemini. Hij praat terug.":"1v1 or 2v2 against Gemini. It talks back.",
     "Spelers":"Players",
     "1 tegen 1":"1 against 1",
     "2 tegen 2":"2 against 2",
@@ -335,7 +366,7 @@ Object.assign(translations, {
   "Annuleren": "Cancel",
   "Ja, doorgaan": "Yes, continue"
 });
-  const ignored = '#song-list,.song-title,.song-path,#radio-track-name,#radio-track-sub,#radio-next-name,.track-meta,.personal-player,.community-music-row,#playlist-track-list,#playlist-detail-name,.shuffle-next strong,.now-track,.radio-queue-list,.chat-message,#side-name,#top-name,.person-card,#public-profile-name,#public-profile-tags,#public-profile-bio,#public-follow-list,.notification-item,.playlist-card,.playlist-grid,.gs-player strong,.ci-name,.rm-who .is-name,.game-rooms strong,#gs-versus-result,#gs-code,.game-top,.game-history strong';
+  const ignored = '.sv-pick,.sv-list,.sv-title,.sv-head,.sv-part,#song-list,.song-title,.song-path,#radio-track-name,#radio-track-sub,#radio-next-name,.track-meta,.personal-player,.community-music-row,#playlist-track-list,#playlist-detail-name,.shuffle-next strong,.now-track,.radio-queue-list,.chat-message,#side-name,#top-name,.person-card,#public-profile-name,#public-profile-tags,#public-profile-bio,#public-follow-list,.notification-item,.playlist-card,.playlist-grid,.gs-player strong,.ci-name,.rm-who .is-name,.game-rooms strong,#gs-versus-result,#gs-code,.game-top,.game-history strong';
   const original = new WeakMap(), rendered = new WeakMap();
   const storageKey = 'archive-language-v3';
   let lang = localStorage.getItem(storageKey) === 'en' ? 'en' : 'nl';

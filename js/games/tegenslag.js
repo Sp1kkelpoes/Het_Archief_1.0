@@ -1,13 +1,14 @@
 // TEGENSLAG: the full-screen stage. Runs the endless mode and the games in a room.
 // The players of the site keep running, but silently: the game has its own music.
-import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-5";
-import { createArena, createControls } from "./arena.js?v=editie-5";
-import { createParty } from "./party.js?v=editie-5";
-import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-5";
-import { noise } from "./noise.js?v=editie-5";
-import { createHype } from "./hype.js?v=editie-5";
-import { CARDS, WARNING, createHand, createCurses, createMash } from "./sabotage.js?v=editie-5";
-import { createTalk, chance, TALK_COUNT } from "./talk.js?v=editie-5";
+import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-6";
+import { createArena, createControls } from "./arena.js?v=editie-6";
+import { createParty } from "./party.js?v=editie-6";
+import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-6";
+import { noise } from "./noise.js?v=editie-6";
+import { createHype } from "./hype.js?v=editie-6";
+import { CARDS, WARNING, createHand, createCurses, createMash } from "./sabotage.js?v=editie-6";
+import { GEM, createGem, isGem } from "./gem.js?v=editie-6";
+import { createTalk, chance, TALK_COUNT } from "./talk.js?v=editie-6";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;
@@ -29,7 +30,8 @@ let returnFocus = null;
 let onClosed = () => {};
 const hype = createHype();
 let talked = "", talkAt = 0; // when the pigeon last came by, and when it comes next
-const talk = createTalk({ stage, noise, portrait, onPick: (number, pick) => party?.tell(number, pick) });
+const talk = createTalk({ stage, noise, portrait, onPick: (number, pick) => { if (number > TALK_COUNT) gem.chose(pick); party?.tell(number, pick); } });
+const gem = createGem({ noise, ask: body => app().supabase.functions.invoke("gem-game", { body }).then(({ error }) => { if (error) console.warn("GEM:", error); }, () => {}) });
 
 const hand = createHand({ stage, onPlay: card => party?.card(card).then(data => { if (data?.error) hand.paint([], false); }, () => {}) });
 const curses = createCurses();
@@ -56,6 +58,7 @@ function open(next) {
   noise.open();
   hype.reset();
   talk.reset();
+  gem.reset();
   quiet();
   trial = null; doom = [];
   hand.deal([]);
@@ -66,7 +69,7 @@ function screen(name) {
   stage.dataset.screen = name;
   stage.querySelectorAll(".gs-screen").forEach(node => node.classList.toggle("hidden", node.dataset.for !== name));
   controls?.enable(name === "play");
-  if (name !== "play") { talk.end(); mash.end(); curses.paint([], 0); stage.classList.remove("is-trip"); }
+  if (name !== "play") { talk.end(); mash.end(); gem.hide(); curses.paint([], 0); stage.classList.remove("is-trip"); }
   if (name !== "play") requestAnimationFrame(() => stage.querySelector(`.gs-screen[data-for="${name}"] [data-first]`)?.focus({ preventScroll: true }));
 }
 export async function close() {
@@ -436,11 +439,17 @@ export async function findDuel() {
   };
   ask();
 }
-export async function openRoom() {
+// against: put GEM on the other side at once.
+export async function openRoom(against = false) {
   const { size, rules } = savedRoom();
   const { data, error } = await app().supabase.rpc("party_open", { p_size: size, p_rules: rules, p_open: false });
   if (error || !data?.id) return "failed";
-  enter(data, open("party"));
+  let latest = data;
+  for (const seat of !against ? [] : size === 2 ? [3, 4] : [3]) {
+    const answer = await app().supabase.rpc("party_seat", { p_room: data.id, p_seat: seat, p_bot: GEM });
+    if (answer.data?.id) latest = answer.data;
+  }
+  enter(latest, open("party"));
   return null;
 }
 export async function joinRoom(args) {
@@ -502,6 +511,8 @@ function show(view, id) {
     room.paint(view);
   }
   if (view.status !== "lobby") { put("gs-me-score", view.score); put("gs-foe-score", view.foeScore); }
+  gem.think(view);
+  gem.quote(view);
   if (view.status === "live") {
     if (view.paused) { if (stage.dataset.screen !== "pause") { cancelAnimationFrame(loop); screen("pause"); } }
     else if (fresh || stage.dataset.screen === "pause") intro(view, id, fresh);
@@ -571,8 +582,9 @@ function tickParty(time) {
   const key = `${now.id}:${now.round}:${now.points}`;
   if (now.rally >= 2 && talked !== key && !mash.isOn()) {
     talked = key;
-    if (chance(key) < .5 && !talk.isBusy()) pester(key, now);
+    if (!talk.isBusy()) pester(key, now);
   }
+  gem.frame(now, time4, !shouting && !talk.isBusy() && !mash.isOn());
   loop = requestAnimationFrame(tickParty);
 }
 // The button mash between two points, on the clock of the server.
@@ -592,10 +604,14 @@ function hammer(now, time) {
   mash.frame(time, ...party.pushes(count), m.won);
 }
 function pester(key, now) {
-  const number = Math.floor(chance(`${key}:vraag`) * TALK_COUNT), id = session;
-  talk.ask(number, faceOf(now.seat) || endlessFace(true));
+  // If GEM plays and has something on its mind, the pigeon has to wait.
+  const own = chance(`${key}:gem`) < .75 ? gem.talk(now) : null;
+  if (!own && chance(key) >= .5) return;
+  const number = own ? own.number : Math.floor(chance(`${key}:vraag`) * TALK_COUNT), id = session;
+  gem.hide();
+  talk.ask(number, faceOf(now.seat) || endlessFace(true), own && { texts: own.texts, face: "./assets/art/gem-los.svg", name: "GEM" });
   // Bots have opinions too.
-  for (const place of now.seats) if (place.bot) setTimeout(() => {
+  for (const place of now.seats) if (place.bot && !(own && isGem(place))) setTimeout(() => {
     if (id === session) talk.heard(number, Math.floor(chance(`${key}:${place.seat}`) * 3), who(place));
   }, 1600 + chance(`${key}:${place.seat}:t`) * 2600);
 }

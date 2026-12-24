@@ -66,6 +66,18 @@ alter table public.party_rooms add column if not exists cards jsonb not null def
 alter table public.party_rooms add column if not exists hex jsonb not null default '[]';
 alter table public.party_rooms add column if not exists mash jsonb;
 
+-- GEM is bot number 5: Gemini thinks up the tactics between points (see functions/gem-game).
+-- gem holds the last plan, what GEM said, and how the points of this game went.
+alter table public.party_rooms add column if not exists gem jsonb not null default '{}';
+create table if not exists public.party_gem_calls (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  at timestamptz not null default now()
+);
+create index if not exists party_gem_calls_at on public.party_gem_calls (at);
+create index if not exists party_gem_calls_user on public.party_gem_calls (user_id);
+alter table public.party_gem_calls enable row level security;
+revoke all on public.party_gem_calls from public, anon, authenticated;
+
 alter table public.party_rooms enable row level security;
 alter table public.party_results enable row level security;
 revoke all on public.party_rooms, public.party_results from public, anon, authenticated;
@@ -136,6 +148,8 @@ language sql volatile set search_path = '' as $$
     'charge', to_jsonb(r.charge), 'again', to_jsonb(r.again), 'turns', to_jsonb(r.turns),
     'round', r.round, 's1', r.s1, 's2', r.s2, 'leg', r.leg, 'legs', r.legs, 'paused', r.paused,
     'cards', r.cards, 'hex', r.hex, 'mash', r.mash,
+    -- Only what GEM says; the plan stays secret.
+    'gem', case when 5 = any(r.bots) then jsonb_build_object('n', r.gem->'n', 'nl', r.gem->'nl', 'en', r.gem->'en', 'talk', r.gem->'talk') end,
     'rally', r.rally, 'best_rally', r.best_rally, 'winner', r.winner, 'reason', r.reason,
     'away', (select jsonb_agg(r.users[i] is not null and coalesce(r.seen[i], r.created_at) < now() - interval '8 seconds' order by i) from generate_series(1, 4) i),
     'now', public.duel__now())
@@ -254,6 +268,31 @@ begin
     speed, speed * case when counter then 1.4 else 1 end, slope, at, counter);
 end $$;
 
+-- Which team GEM plays for, if at all.
+create or replace function public.party__gem_team(r public.party_rooms) returns integer
+language sql immutable set search_path = '' as $$
+  select case when 5 in (r.bots[1], r.bots[2]) then 1 when 5 in (r.bots[3], r.bots[4]) then 2 end
+$$;
+
+create or replace function public.party__zone(p_y double precision) returns text
+language sql immutable set search_path = '' as $$ select case when p_y < 187 then 'boven' when p_y < 373 then 'midden' else 'onder' end $$;
+
+-- The slope that brings a ball from this height to a part of the other side. With the
+-- highest risk it goes by way of the wall.
+create or replace function public.party__aim(p_y double precision, p_zone text, p_risk integer) returns double precision
+language plpgsql volatile set search_path = '' as $$
+declare goal double precision; slope double precision; other double precision;
+begin
+  goal := case p_zone when 'boven' then 80 when 'midden' then 280 when 'onder' then 480 else (array[80, 280, 480])[1 + floor(random() * 3)::int] end;
+  slope := (goal - p_y) / 870;
+  if p_risk = 3 then
+    other := (26 - goal - p_y) / 870;
+    if abs((1094 - goal - p_y) / 870) < abs(other) then other := (1094 - goal - p_y) / 870; end if;
+    if abs(other) <= 0.95 then slope := other; end if;
+  end if;
+  return slope;
+end $$;
+
 -- Bots answer straight away, until a person has to or a bot misses. They move like a
 -- person: a reaction time, a top speed, and an error in where they think the ball lands.
 create or replace function public.party__fly(inout r public.party_rooms)
@@ -261,6 +300,7 @@ language plpgsql volatile set search_path = '' as $$
 declare
   l jsonb; seat integer; level integer; half double precision; reach double precision; low double precision; high double precision;
   at double precision; ball double precision; y0 double precision; goal double precision; step double precision; y1 double precision; hit boolean; dizzy boolean; played record;
+  plan jsonb := r.gem->'plan'; risk integer := coalesce((r.gem->'plan'->>'risk')::int, 2); counter boolean; chance double precision; card text;
 begin
   for i in 1..40 loop
     l := r.legs->-1;
@@ -274,16 +314,30 @@ begin
     -- A sabotaged bot aims worse. Bots play their own cards as well, now and then.
     dizzy := public.party__hexed(r, case when seat < 3 then 1 else 2 end, at);
     goal := greatest(low, least(high, ball + (random() * 2 - 1) * reach * (array[1.5, 1.24, 1.09, 1.02])[level] * case when dizzy then 1.4 else 1 end));
-    if r.rally > 1 and jsonb_array_length(coalesce(r.cards->(seat - 1), '[]')) > 0 and random() < 0.12 then
-      select * into played from public.party__play(r, seat, (select c from jsonb_array_elements_text(r.cards->(seat - 1)) c order by random() limit 1), at);
+    counter := random() < (array[0.15, 0.35, 0.6, 0.85, 0.5])[level];
+    card := (select c from jsonb_array_elements_text(r.cards->(seat - 1)) c order by random() limit 1); chance := 0.12;
+    if level = 5 then
+      -- GEM hits where the plan says. More risk means sharper balls and more mistakes.
+      counter := (r.rules->>'charge')::int > 0 and r.charge[seat] >= (r.rules->>'charge')::int
+        and random() < case plan->>'counter' when 'true' then 0.9 when 'false' then 0.1 else 0.5 end;
+      if random() < (array[0.05, 0.1, 0.16])[risk] * (case when dizzy then 2 else 1 end) then
+        goal := ball + reach * 1.3 * case when random() < 0.5 then -1 else 1 end;
+      else
+        goal := ball - reach * greatest(-0.95, least(0.95, public.party__aim(ball, plan->>'zone', risk) / case when counter then -1.15 else 1 end + (random() * 2 - 1) * 0.09));
+      end if;
+      goal := greatest(low, least(high, goal));
+      if plan is not null then card := case when r.cards->(seat - 1) ? (plan->>'card') then plan->>'card' end; chance := 0.6; end if;
+    end if;
+    if r.rally > 1 and card is not null and random() < chance then
+      select * into played from public.party__play(r, seat, card, at);
       r := played.r;
     end if;
-    step := (array[430, 560, 720, 880])[level] * greatest(0, at - (l->>'t0')::float8 - (array[320, 220, 130, 60])[level]) / 1000;
+    step := (array[430, 560, 720, 880, 800])[level] * greatest(0, at - (l->>'t0')::float8 - (array[320, 220, 130, 60, 90])[level]) / 1000;
     y1 := y0 + greatest(-step, least(step, goal - y0));
     hit := abs(ball - y1) <= reach and i < 40 and at > public.duel__now() - 50;
     r.legs := jsonb_set(r.legs, array[(jsonb_array_length(r.legs) - 1)::text], l || jsonb_build_object('y', y1, 'hit', hit));
     if not hit then r.y[seat] := y1; exit; end if;
-    r := public.party__return(r, y1, random() < (array[0.15, 0.35, 0.6, 0.85])[level]);
+    r := public.party__return(r, y1, counter);
   end loop;
 end $$;
 
@@ -301,6 +355,7 @@ begin
   r.charge := array[0, 0, 0, 0]; r.turns := array[0, 0]; r.again := array[false, false, false, false];
   r.y := array[null, null, null, null]::float8[];
   r.cards := public.party__deal(r); r.hex := '[]'; r.mash := null;
+  r.gem := jsonb_strip_nulls(jsonb_build_object('at', r.gem->'at'));
   r := public.party__serve(r, 1 + floor(random() * 2)::int, case when public.party__humans(r) > 1 then 7000 else 5200 end);
 end $$;
 
@@ -323,15 +378,20 @@ end $$;
 
 create or replace function public.party__point(inout r public.party_rooms, p_scorer integer)
 language plpgsql volatile set search_path = '' as $$
-declare played integer; start double precision := public.duel__now() + 2300;
+declare played integer; start double precision := public.duel__now() + 2300; l jsonb := r.legs->-1;
 begin
+  -- What GEM learns from: who missed, and where the ball went.
+  if public.party__gem_team(r) is not null and l is not null then
+    r.gem := jsonb_set(r.gem, '{log}', coalesce(r.gem->'log', '[]') || jsonb_build_array(jsonb_build_object(
+      'won', p_scorer = public.party__gem_team(r), 'zone', public.party__zone(public.party__landing(l)), 'rally', r.rally, 'hot', l->'hot')));
+  end if;
   if p_scorer = 1 then r.s1 := r.s1 + 1; else r.s2 := r.s2 + 1; end if;
   played := r.s1 + r.s2;
   if greatest(r.s1, r.s2) >= (r.rules->>'points')::int then r := public.party__finish(r, p_scorer, 'score');
   elsif public.party__rules(r.rules)->'cards' = 'true' and played > 1 and played - coalesce((r.mash->>'n')::int, -9) > 3 and random() < 0.35 then
     -- What a bot (or whoever turns into one) will manage is decided beforehand.
     r.mash := jsonb_build_object('n', played, 'from', start, 'to', start + 4000, 'c', '[null, null, null, null]'::jsonb,
-      'b', (select jsonb_agg((array[17, 23, 29, 35])[coalesce(r.bots[i], 2)] + floor(random() * 7)::int order by i) from generate_series(1, 4) i));
+      'b', (select jsonb_agg((array[17, 23, 29, 35, 31])[coalesce(r.bots[i], 2)] + floor(random() * 7)::int order by i) from generate_series(1, 4) i));
     r := public.party__serve(r, 3 - p_scorer, 8300);
   else r := public.party__serve(r, 3 - p_scorer, 1900); end if;
 end $$;
@@ -345,7 +405,7 @@ begin
     code = r.code, is_open = r.is_open, status = r.status, host = r.host, size = r.size, rules = r.rules,
     users = r.users, bots = r.bots, seen = r.seen, again = r.again, charge = r.charge, y = r.y, t = r.t, turns = r.turns,
     round = r.round, s1 = r.s1, s2 = r.s2, leg = r.leg, legs = r.legs, toward = r.toward, paused = r.paused,
-    cards = r.cards, hex = r.hex, mash = r.mash,
+    cards = r.cards, hex = r.hex, mash = r.mash, gem = r.gem,
     rally = r.rally, best_rally = r.best_rally, winner = r.winner, reason = r.reason, started_at = r.started_at, ended_at = r.ended_at
   where d.id = r.id;
 end $$;
@@ -474,7 +534,7 @@ begin
   return public.party__tell(r);
 end $$;
 
--- The host decides who may use a seat: 0 is free, 1 to 4 a bot. A person in it has to go.
+-- The host decides who may use a seat: 0 is free, 1 to 4 a bot, 5 is GEM. A person in it has to go.
 create or replace function public.party_seat(p_room uuid, p_seat integer, p_bot integer) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare r public.party_rooms; seat integer;
@@ -483,7 +543,11 @@ begin
   if r.host <> r.users[seat] then raise exception 'not_the_host' using errcode = '42501'; end if;
   if r.status = 'lobby' and p_seat between 1 and 4 and (r.size = 2 or p_seat % 2 = 1) and p_seat <> seat then
     if r.users[p_seat] is not null then r.users[p_seat] := null; r.seen[p_seat] := null; r.code := public.party__code(); end if;
-    r.bots[p_seat] := nullif(greatest(0, least(4, coalesce(p_bot, 0))), 0);
+    r.bots[p_seat] := nullif(greatest(0, least(5, coalesce(p_bot, 0))), 0);
+    -- GEM is one mind, so it never plays against itself.
+    if r.bots[p_seat] = 5 then
+      for i in 1..4 loop if r.bots[i] = 5 and (i < 3) <> (p_seat < 3) then r.bots[i] := 4; end if; end loop;
+    end if;
   end if;
   perform public.party__save(r);
   return public.party__tell(r);
@@ -505,6 +569,12 @@ begin
         r.users[seat] := null; r.seen[seat] := null;
       end if;
       r.bots[seat] := null;
+    end loop;
+  end if;
+  -- Going to two against two, GEM brings its own partner.
+  if p_size = 2 and r.size = 1 then
+    foreach target in array array[1, 3] loop
+      if r.bots[target] = 5 and r.users[target + 1] is null and r.bots[target + 1] is null then r.bots[target + 1] := 5; end if;
     end loop;
   end if;
   r.size := case when p_size = 2 then 2 else 1 end;
@@ -678,6 +748,66 @@ begin
   return public.party__answer(r);
 end $$;
 
+/* GEM ------------------------------------------------------------------------------------ */
+-- Only the server function gem-game calls these two. This one says what GEM may know, or
+-- nothing when it is not the moment. The limits keep enough Gemini left for the chat.
+-- A conversation: a question, three answers and what GEM says to each. All seven or nothing.
+create or replace function public.party__gem_lines(p jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  select case when jsonb_typeof(p) = 'array' then (
+    select case when count(*) = 7 and bool_and(line <> '') then jsonb_agg(line order by o) end
+    from (select btrim(left(regexp_replace(e #>> '{}', '[[:cntrl:][:space:]]+', ' ', 'g'), 90)) line, o from jsonb_array_elements(p) with ordinality q(e, o) where jsonb_typeof(e) = 'string') lines) end
+$$;
+
+-- p_said: which of the three answers the player gave to the last question.
+create or replace function public.party__gem_ask(p_room uuid, p_user uuid, p_said integer default null) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare r public.party_rooms; team integer; key text; clock double precision := public.duel__now(); hand jsonb;
+begin
+  select * into r from public.party_rooms d where d.id = p_room and d.users @> array[p_user] for update;
+  team := public.party__gem_team(r);
+  if team is null or r.status not in ('live', 'done') or r.paused then return null; end if;
+  key := r.round || ':' || (r.s1 + r.s2) || ':' || r.status;
+  if r.gem->>'key' = key or (r.status = 'live' and clock < (r.gem->>'at')::float8 + 8000) then return null; end if;
+  perform pg_advisory_xact_lock(724402);
+  delete from public.party_gem_calls where at < now() - interval '1 day';
+  if (select count(*) from public.party_gem_calls where at > now() - interval '1 minute') >= 10
+    or (select count(*) from public.party_gem_calls) >= 400
+    or (select count(*) from public.party_gem_calls where user_id = p_user) >= 150 then return null; end if;
+  insert into public.party_gem_calls (user_id) values (p_user);
+  update public.party_rooms set gem = r.gem || jsonb_build_object('key', key, 'at', clock) where id = r.id;
+  select coalesce(jsonb_agg(distinct c), '[]') into hand from generate_series(team * 2 - 1, team * 2) i, jsonb_array_elements_text(r.cards->(i - 1)) c where r.bots[i] = 5;
+  return jsonb_build_object('key', key, 'phase', case when r.status = 'done' then 'einde' when r.s1 + r.s2 = 0 then 'begin' else 'spel' end,
+    'size', r.size, 'mine', case team when 1 then r.s1 else r.s2 end, 'theirs', case team when 1 then r.s2 else r.s1 end, 'points', r.rules->'points',
+    'said', case when p_said between 0 and 2 then jsonb_build_array(r.gem->'talk'->'nl'->0, r.gem->'talk'->'nl'->(p_said + 1)) end,
+    'won', r.winner = team, 'left', r.reason = 'left', 'cards', hand, 'log', coalesce(r.gem->'log', '[]'),
+    'charged', exists (select 1 from generate_series(1, 4) i where r.bots[i] = 5 and r.charge[i] >= (r.rules->>'charge')::int and (r.rules->>'charge')::int > 0),
+    'partner', case when r.size = 1 then null when r.users[team * 2 - 1] is not null or r.users[team * 2] is not null then 'mens' else 'bot' end);
+end $$;
+
+-- What Gemini came up with. Anything unknown is left out, whatever it says.
+create or replace function public.party__gem_say(p_room uuid, p_key text, p_plan jsonb) returns boolean
+language plpgsql volatile security definer set search_path = '' as $$
+declare r public.party_rooms; nl text; en text;
+begin
+  select * into r from public.party_rooms d where d.id = p_room for update;
+  -- A new game has started or somebody asked again: too late.
+  if r.id is null or r.gem->>'key' is distinct from p_key or split_part(p_key, ':', 1) <> r.round::text then return false; end if;
+  nl := nullif(btrim(left(regexp_replace(coalesce(p_plan->>'nl', ''), '[[:cntrl:][:space:]]+', ' ', 'g'), 110)), '');
+  en := nullif(btrim(left(regexp_replace(coalesce(p_plan->>'en', ''), '[[:cntrl:][:space:]]+', ' ', 'g'), 110)), '');
+  r.gem := r.gem || jsonb_build_object('n', floor(public.duel__now()),
+    'talk', case when r.status = 'live' and public.party__gem_lines(p_plan->'talk_nl') is not null then jsonb_build_object('nl', public.party__gem_lines(p_plan->'talk_nl'),
+      'en', coalesce(public.party__gem_lines(p_plan->'talk_en'), public.party__gem_lines(p_plan->'talk_nl'))) end,
+    'nl', coalesce(nl, en), 'en', coalesce(en, nl), 'plan', jsonb_build_object(
+    'zone', case when p_plan->>'zone' in ('boven', 'midden', 'onder') then p_plan->>'zone' end,
+    'risk', case when p_plan->>'risk' in ('1', '2', '3') then (p_plan->>'risk')::int else 2 end,
+    'card', case when p_plan->>'card' in ('trip', 'flip', 'ink', 'pigeons', 'quake') then p_plan->>'card' end,
+    'counter', case when p_plan->>'counter' in ('true', 'false') then (p_plan->>'counter')::boolean else true end));
+  perform public.party__save(r);
+  perform public.party__tell(r);
+  return true;
+end $$;
+
 /* Quick match: two people who search at the same time, normal rules ------------------------- */
 create or replace function public.party_quick(p_first boolean) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
@@ -733,7 +863,7 @@ language sql stable security definer set search_path = '' as $$
     'history', coalesce((select jsonb_agg(to_jsonb(x)) from (
       select h.id, h.ended_at, h.reason, h.size, h.winner = mine.team as won,
         case mine.team when 1 then h.s1 else h.s2 end as mine, case mine.team when 1 then h.s2 else h.s1 end as theirs,
-        (select jsonb_agg(case when h.users[i] is null then null else coalesce(p.username, '?') end order by i)
+        (select jsonb_agg(case when h.users[i] is null then case when h.bots[i] = 5 then 'GEM' end else coalesce(p.username, '?') end order by i)
           from generate_series(1, 4) i left join public.profiles p on p.id = h.users[i]
           where (h.size = 2 or i % 2 = 1) and (case when i < 3 then 1 else 2 end) <> mine.team) as foes
       from public.party_results h cross join lateral (select case when array_position(h.users, public.duel__me()) < 3 then 1 else 2 end as team) mine
@@ -767,6 +897,7 @@ begin
     if f.proname not like 'party\_\_%' then execute format('grant execute on function %s to authenticated', f.signature); end if;
   end loop;
 end $$;
+grant execute on function public.party__gem_ask(uuid, uuid, integer), public.party__gem_say(uuid, text, jsonb) to service_role;
 
 -- The first version of the online duels is replaced by rooms. Its functions stay but can no
 -- longer be called. duel_may_join is left alone: the realtime policies still ask it.

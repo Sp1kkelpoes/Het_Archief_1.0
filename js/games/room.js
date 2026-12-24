@@ -1,5 +1,7 @@
 // The room before a game: who sits where, and by which rules. Also knows how players and
 // bots look, so every screen shows them the same way.
+import { GEM } from "./gem.js?v=editie-6";
+
 const $ = id => document.getElementById(id);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });
 const app = () => window.ArchiveApp;
@@ -8,9 +10,10 @@ const app = () => window.ArchiveApp;
 const people = new Map();
 const waiting = new Map();    // who wants to hear when a profile has arrived
 const BOT_NAMES = ["Inkt", "Snipper", "Stempel", "Rol"];
-const BOT_LEVELS = ["", "Bot: makkelijk", "Bot: normaal", "Bot: moeilijk", "Bot: meester"];
+const BOT_LEVELS = ["", "Bot: makkelijk", "Bot: normaal", "Bot: moeilijk", "Bot: meester", "GEM (Gemini)"];
 // Known people at once, unknown ones after "changed" was called.
 export function who(place, changed) {
+  if (place.bot === GEM) return { name: place.seat % 2 ? "GEM" : "GEM II", face: "./assets/art/gem.svg" };
   if (place.bot) return { name: BOT_NAMES[place.seat - 1], face: "./assets/art/bot.svg" };
   if (!place.user) return { name: "", face: "./assets/icons/profiel.svg" };
   if (!people.get(place.user) && changed) waiting.set(place.user, (waiting.get(place.user) || new Set()).add(changed));

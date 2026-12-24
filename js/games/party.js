@@ -5,7 +5,7 @@
 //
 // Seats 1 and 2 are the left team, 3 and 4 the right team; one against one uses 1 and 3.
 // On screen your own team is always on the left.
-import { FIELD, PLATE_SPEED, MAX_SPEED, COUNTER_SPEED, reflect } from "./tegenslag-engine.js?v=editie-5";
+import { FIELD, PLATE_SPEED, MAX_SPEED, COUNTER_SPEED, reflect } from "./tegenslag-engine.js?v=editie-6";
 
 const LEFT = FIELD.plane + FIELD.r;
 const RIGHT = FIELD.w - LEFT;
@@ -34,6 +34,7 @@ export function createParty({ supabase, me, onState, onEvent, onGone }) {
   let told = new Set();       // sabotage that has been announced
   let presses = { n: 0 };     // the button mash: how far the others are
   let reported = 0;
+  let lastPoint = 0;          // server time of the last point, to recognise GEM's last word
 
   const clock = () => performance.now() + performance.timeOrigin;
   const now = () => clock() + (offset || 0);
@@ -109,6 +110,7 @@ export function createParty({ supabase, me, onState, onEvent, onGone }) {
       else cur = legs.find(leg => leg.n === cur.n) || cur;
     }
     if (before?.status === "live" && before.round === next.round && before.s1 + before.s2 !== next.s1 + next.s2) {
+      lastPoint = next.now - 50;
       const mine = teamOf(seat) === 1 ? next.s1 > before.s1 : next.s2 > before.s2;
       const team = mine ? teamOf(seat) : 3 - teamOf(seat);
       const own = team === 1 ? next.s1 : next.s2, other = team === 1 ? next.s2 : next.s1;
@@ -159,6 +161,9 @@ export function createParty({ supabase, me, onState, onEvent, onGone }) {
       charge: state.charge[seat - 1], need: state.rules.charge, turn: cur?.turn || 0, rally: cur?.rally || 0,
       cards: state.cards?.[seat - 1] || [], hexes: hexes(), mash: state.mash ? { n: state.mash.n, from: state.mash.from, to: state.mash.to, won: state.mash.won === undefined ? undefined : !state.mash.won ? 0 : state.mash.won === teamOf(seat) ? 1 : -1 } : null,
       away: seats.some(place => place.away && !place.me),
+      // One browser asks GEM to think: that of the first player who is really there.
+      asker: state.bots.includes(5) && !!seats.find(place => place.user && !place.away)?.me,
+      gem: state.gem && { ...state.gem, last: state.gem.n > lastPoint },
       won: state.winner === teamOf(seat), reason: state.reason, bestRally: state.best_rally,
       startsIn: cur ? cur.t0 - now() : 0
     };

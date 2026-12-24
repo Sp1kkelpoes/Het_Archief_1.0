@@ -6,8 +6,9 @@ Een pingpongspel met drukplaten en een prop papier. Eigen spelregel: na een paar
 
 | Stand | Hoe het werkt |
 |---|---|
-| Eigen spel | Een kamer voor 1 tegen 1 of 2 tegen 2. Elke plek is een mens of een bot (vier niveaus). Wat bij de start leeg is, wordt een bot. |
+| Eigen spel | Een kamer voor 1 tegen 1 of 2 tegen 2. Elke plek is een mens, een bot (vier niveaus) of GEM. Wat bij de start leeg is, wordt een bot. |
 | Snel duel | Wachtrij, automatisch gekoppeld, standaardregels. |
+| Tegen GEM | Een eigen kamer met GEM (Gemini) al aan de overkant. 1 tegen 1 of 2 tegen 2; bij 2 tegen 2 neemt GEM een tweede GEM mee. |
 | Eindeloos | Alleen tegen de drukpers. Elke twee punten een nieuwe editie. Drie levens. |
 
 De maker van een kamer kiest: spelers, punten (3 tot 15), tempo, versnelling per slag, grootte van de plaat, na hoeveel slagen de tegenslag klaar is, samen om de beurt of elk een helft, mist en krimpende platen. Drie knoppen zetten alles in één keer goed: Standaard, Rustig aan en Chaos. De laatste keuze wordt onthouden.
@@ -39,6 +40,17 @@ Alle geluiden zitten in één bestand, `assets/sounds/tegenslag.mp3`; de tabel b
 - **Eindeloos:** om de drie edities daagt de Drukpers je uit. De spelstappen staan dan stil, dus de server kan de ronde nog steeds precies nabootsen. Verlies je, dan zijn de effecten alleen beeld en besturing.
 - **Uitzetten:** "Sabotage" bij Extra in de kamer zet kaarten en rammen uit; het potje telt dan niet mee voor de ranglijst. Wie in het systeem minder beweging heeft gekozen, ziet stilstaande, zachtere kleuren.
 
+## GEM
+
+GEM is bot nummer 5. **Gemini bedenkt, de database speelt.** Gemini antwoordt te traag om een prop terug te slaan, dus dat doet `party__fly`, net als bij de andere bots.
+
+- **Tussen de punten** krijgt Gemini de stand, wie waar miste, GEM's kaarten en het laatste antwoord van de speler. Het geeft terug: waar GEM heen slaat (boven, midden, onder), hoeveel risico, welke kaart, wel of geen tegenslag, een opmerking, en een gesprekje met drie antwoorden.
+- **Praten:** de opmerking komt rechtsboven in beeld. Het gesprekje vervangt een vraag van Gerrit. Alles in het Nederlands en Engels, en voor alle spelers gelijk.
+- **Eén GEM per kamer:** nooit aan beide kanten. De andere kant wordt dan een meester-bot.
+- **Zonder Gemini** (storing of limiet) speelt GEM gewoon door zonder plan en stelt Gerrit de vragen.
+- **Limieten**, zodat de chat genoeg overhoudt: per kamer hoogstens eens per 8 seconden, samen 10 keer per minuut en 400 per dag, per persoon 150 per dag. Ze staan in `party__gem_ask`.
+- **Privacy:** er gaan geen namen of getypte teksten naar Gemini. Het plan zelf wordt nooit naar browsers gestuurd.
+
 ## Iedereen dezelfde versie
 
 Voor elk potje vergelijkt de pagina haar eigen versie (`?v=` achter `games.js`) met die in de nieuwste `index.html`. Loopt ze achter, dan ververst ze zichzelf en onthoudt ze de kamercode. **Verhoog dus bij elke wijziging aan het spel het versienummer overal.** Aanleiding: op 24 december had maar een van de twee spelers in een duel geluid en vragen, waarschijnlijk doordat de ander een oude pagina open had staan.
@@ -54,12 +66,14 @@ Voor elk potje vergelijkt de pagina haar eigen versie (`?v=` achter `games.js`) 
 | `js/games/tegenslag.js` | Speelscherm: aftellen, pauze, wachtrij, intro, uitslag. |
 | `js/games/hype.js` | Welke kreet wanneer. Alleen tellen en kiezen. |
 | `js/games/sabotage.js` | Kaarten, wie waar last van heeft, en het rammen. |
+| `js/games/gem.js` | GEM: wanneer de server gevraagd wordt, en de opmerkingen in beeld. |
 | `js/games/talk.js` | Gerrit: vragen, antwoorden en het tekstvak. |
 | `js/games/noise.js` | Omroeper, effecten en spelmuziek. |
 | `js/games/games.js` | De pagina: ranglijsten, uitslagen, uitnodigingen, spelcijfers op profielen. |
 | `css/games.css` | Vormgeving van pagina en speelscherm. |
 | `supabase/games-tegenslag.sql` | Basis: records, ranglijst, wachtrij, codes. Kan veilig opnieuw worden uitgevoerd. |
 | `supabase/games-kamers.sql` | Kamers, bots en regels. Uitvoeren ná het vorige bestand; kan ook opnieuw. |
+| `supabase/functions/gem-game/` | Vraagt Gemini om tactiek en tekst. `think.js` bevat de opdracht. |
 | `supabase/functions/game-score/` | Speelt een eindeloze ronde na en bewaart de score. |
 
 `supabase/functions/game-score/engine.js` **moet een exacte kopie zijn** van `js/games/tegenslag-engine.js`. Verander je de regels, kopieer het bestand dan en publiceer de functie opnieuw, anders worden scores afgekeurd.
@@ -111,6 +125,7 @@ Geluid, cut-ins en Gerrit, op dezelfde opstelling:
 - 69 van 69 controles op reeksen, geluidstabel en vragenlijst.
 - Sabotage: 52 van 52 databasecontroles (delen, valsspelen, rammen, bots, pauze) en opnieuw 102 van 102 op de kamers. Een heel duel tot 7: beide spelers kregen even vaak een vraag, een ramronde en een kaart. Een eindeloze ronde met rammen erin is door de server goedgekeurd.
 - De effecten kosten ongeveer 2 ms per beeld op de testcomputer.
+- GEM: 60 van 60 databasecontroles (rechten, limieten, vreemde antwoorden, mikken). GEM slaat in 82 tot 93% van de gevallen naar de gekozen plek. In de browser, met een nagemaakte Gemini: 1 tegen 1 tot de uitslag, twee mensen tegen GEM en GEM II met dezelfde vragen op beide schermen, Gemini die halverwege uitvalt, en telefoonformaat.
 - De klank zelf is alleen gemeten, niet door een mens beoordeeld.
 
 **Echte database**, in een transactie die daarna is teruggedraaid: kamer maken, meedoen met een code, van plek wisselen, starten met bots, weggaan en pauze werken. Een gast die wil starten, direct lezen, interne functies en een vreemde worden geweigerd.

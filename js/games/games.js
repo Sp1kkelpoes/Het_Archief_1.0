@@ -1,7 +1,7 @@
 // The Games section: scores, starting a mode, invitations and the strip on profiles.
 // A new game gets its own <article class="game-feature" data-game="…"> in index.html,
 // its own module next to tegenslag.js, and a `game` value in the table game_records.
-import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-5";
+import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-6";
 
 const $ = id => document.getElementById(id);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });
@@ -44,7 +44,7 @@ function paint() {
   $("games-waiting").classList.toggle("hidden", !board.waiting);
   $("games-history").replaceChildren(...board.history.map(match => {
     const row = el("li", match.won ? "is-won" : "is-lost");
-    row.append(el("span", "result", match.won ? "Winst" : "Verlies"), el("strong", "", match.foes.map(name => name || "Bot").join(" & ")), ...(match.reason === "left" ? [el("small", "", "opgegeven")] : []), el("b", "", `${match.mine}–${match.theirs}`));
+    row.append(el("span", "result", match.won ? "Winst" : "Verlies"), el("strong", "", [...new Set(match.foes.map(name => name || "Bot"))].join(" & ")), ...(match.reason === "left" ? [el("small", "", "opgegeven")] : []), el("b", "", `${match.mine}–${match.theirs}`));
     return row;
   }));
   $("games-history-empty").classList.toggle("hidden", !!board.history.length);
@@ -109,6 +109,13 @@ $("play-room").addEventListener("click", async event => {
   button.disabled = true;
   if (await outdated()) return;
   if (await openRoom()) toast(ERRORS.failed);
+  button.disabled = false;
+});
+$("play-gem").addEventListener("click", async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  if (await outdated()) return;
+  if (await openRoom(true)) toast(ERRORS.failed);
   button.disabled = false;
 });
 const ERRORS = { not_found: "Deze kamer bestaat niet of is verlopen.", full: "Deze kamer is al vol.", busy: "Ze zijn al aan het spelen. Probeer het zo nog eens.", too_many: "Te veel pogingen. Wacht een minuut.", failed: "Geen verbinding. Probeer het opnieuw." };
