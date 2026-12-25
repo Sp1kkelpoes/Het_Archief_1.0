@@ -712,11 +712,10 @@ function walk(g, i, raw) {
     // Taking a free kick: you turn on the spot.
     m.vx = m.vz = 0;
     if (m.hp <= 0) return;
-    // Nobody has to pass. At the kick-off you simply walk away with it, at any other dead ball you run off.
-    if (KINDS[g.set.kind] !== "penalty" && !m.hold && !input.act && steer > .3 && (KINDS[g.set.kind] === "kickoff" || input.sprint)) {
-      m.a = Math.atan2(input.z, input.x); ball.y = Math.min(ball.y, .5); ball.x = m.x + Math.cos(m.a) * .7; ball.z = m.z + Math.sin(m.a) * .7;
-      ball.vx = Math.cos(m.a) * 3; ball.vz = Math.sin(m.a) * 3; g.phase = PHASE.play; g.flags = g.aimed = 0; g.to = -1; m.ball = g.tick; happen(g, "off", i, g.set.kind); return;
-    }
+    // Nobody has to pass: whatever the dead ball, you simply walk away with it. Only not straight out again:
+    // whoever still holds the key that brought him over the line stays where he is.
+    const out = Math.abs(g.set.z) > PITCH.z - 1.5 && input.z * Math.sign(g.set.z) > .2 || Math.abs(g.set.x) > PITCH.x - 1.5 && input.x * Math.sign(g.set.x) > .2;
+    if (KINDS[g.set.kind] !== "penalty" && !m.hold && !input.act && steer > .3 && !out) { leave(g, i, Math.atan2(input.z, input.x), 3); return; }
     // With a gun you may also use that. Then he turns back to the ball.
     if (m.gun && trigger(g, i, input)) { m.vx = m.vz = 0; return; }
     if (KINDS[g.set.kind] === "penalty") m.a += clamp(turnTo(m.a, g.set.dir > 0 ? 0 : Math.PI), -.12, .12);
@@ -861,6 +860,12 @@ function crack(g, k, by, luck) {
   m.broke |= limb; m.bleed += 8; m.foe = by; happen(g, "crack", k, limb);
 }
 // The ball is in play without anybody having taken it.
+// He takes the ball along himself.
+function leave(g, i, angle, speed) {
+  const m = g.men[i], { ball } = g, x = PITCH.x - .4, z = PITCH.z - .4;
+  m.a = angle; ball.y = Math.min(ball.y, .5); ball.x = clamp(m.x + Math.cos(angle) * .7, -x, x); ball.z = clamp(m.z + Math.sin(angle) * .7, -z, z);
+  ball.vx = Math.cos(angle) * speed; ball.vz = Math.sin(angle) * speed; g.phase = PHASE.play; g.flags = g.aimed = 0; g.to = -1; m.ball = g.tick; happen(g, "off", i, g.set.kind);
+}
 function free(g) { const { ball } = g; g.phase = PHASE.play; g.flags = g.aimed = 0; g.to = g.prev = -1; ball.y = Math.min(ball.y, 1.1); ball.vx = spread(g); ball.vz = -Math.sign(g.set.z || spread(g)) * 1.2; }
 // The other side may not wait politely: once the ball lies still you can take it off his feet, or out of his hands.
 export const robbable = (g, i) => g.phase === PHASE.set && !g.so.on && KINDS[g.set.kind] !== "penalty" && teamOf(i) !== g.set.team && seatOf(g, i) >= 0 && g.left < 7 * RATE - 40;
@@ -1539,11 +1544,12 @@ export function step(g, seats, men) {
   } else if (g.phase === PHASE.half && --g.left <= 0) {
     if (g.half === 1) { g.half = 2; g.clock = Math.round(g.rules.minutes * 30 * RATE); halt(g, 0, 3 - g.first, 0, 0, .1); } else shootout(g);
   } else if (g.phase === PHASE.set && --g.left <= 0) {
-    // Nobody moves: then it just goes.
+    // Nobody moves: then it just goes. A person keeps it at his feet, nobody passes for him.
     const i = g.set.by, keepers = isKeeper(i);
+    if (seatOf(g, i) >= 0 && KINDS[g.set.kind] !== "penalty") leave(g, i, g.men[i].a, 0); else {
     g.men[i].act = keepers ? ACT.lob : ACT.pass;
     g.men[i].power = KINDS[g.set.kind] === "penalty" ? .4 + chance(g) * .5 : keepers ? .6 : .15;
-    shoot(g, i, { x: 0, z: KINDS[g.set.kind] === "penalty" ? chance(g) * 2 - 1 : 0 });
+    shoot(g, i, { x: 0, z: KINDS[g.set.kind] === "penalty" ? chance(g) * 2 - 1 : 0 }); }
   } else if (g.phase === PHASE.shot && --g.left <= 0) verdict(g, false);
   if (g.phase === PHASE.over) return;
   // Whoever had to take it was shot: somebody else then.

@@ -1,16 +1,16 @@
 // Football: the full-screen stage. The room, the controls, the score bar and the 3D field
 // come together here. Rules live in voetbal-engine.js, the network in voetbal-net.js.
-import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner, robbable, drawn, lodged, TOSS } from "./voetbal-engine.js?v=editie-19";
-import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-19";
-import { createField } from "./voetbal-veld.js?v=editie-19";
-import { loadThree } from "./speler.js?v=editie-19";
-import { loadBodies } from "./lijf.js?v=editie-19";
-import { outfitOf } from "./outfits.js?v=editie-19";
-import { who, portrait } from "./room.js?v=editie-19";
-import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-19";
-import { noise } from "./noise.js?v=editie-19";
-import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-19";
-import { createLedger, writePaper } from "./voetbal-krant.js?v=editie-19";
+import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner, robbable, drawn, lodged, TOSS } from "./voetbal-engine.js?v=editie-20";
+import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-20";
+import { createField } from "./voetbal-veld.js?v=editie-20";
+import { loadThree } from "./speler.js?v=editie-20";
+import { loadBodies } from "./lijf.js?v=editie-20";
+import { outfitOf } from "./outfits.js?v=editie-20";
+import { who, portrait } from "./room.js?v=editie-20";
+import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-20";
+import { noise } from "./noise.js?v=editie-20";
+import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-20";
+import { createLedger, writePaper } from "./voetbal-krant.js?v=editie-20";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
@@ -782,12 +782,11 @@ function hint(g, me) {
   }
   if (robbable(g, me) && Math.hypot(g.men[me].x - g.ball.x, g.men[me].z - g.ball.z) < 15) return coarse.matches ? say2("Steel de bal: loop erheen en tackle.", "Steal the ball: walk up and tackle.") : say2(`Steel de bal met ${keyName("tackle")} of ${keyName("slide")}. Of ruim de nemer op.`, `Steal the ball with ${keyName("tackle")} or ${keyName("slide")}. Or get rid of the taker.`);
   if (!taking(g, me)) return "";
-  const run = coarse.matches ? say2(" Of ren ermee weg.", " Or run off with it.") : say2(` Of ren weg met ${keyName("sprint")}.`, ` Or run off with ${keyName("sprint")}.`);
-  if (kind === "throw") return say2(`Jouw inworp. Richt en druk ${pass}.`, `Your throw. Aim and press ${pass}.`) + run;
-  if (kind === "corner") return say2(`Jouw corner. Houd ${high} vast voor een voorzet.`, `Your corner. Hold ${high} to cross.`) + run;
-  if (kind === "free") return say2(`Jouw vrije trap. ${pass} is kort, ${high} is hoog, ${shoot} is schieten.`, `Your free kick. ${pass} is short, ${high} is high, ${shoot} shoots.`) + run;
-  if (kind === "goalkick") return say2(`Jouw doeltrap. Richt en druk ${pass}.`, `Your goal kick. Aim and press ${pass}.`) + run;
-  return say2(`Jouw aftrap. Loop gewoon weg met de bal, of pass met ${pass}.`, `Your kick-off. Just walk off with the ball, or pass with ${pass}.`);
+  if (kind === "throw") return say2(`Jouw inworp. Loop weg met de bal, of gooi met ${pass}.`, `Your throw-in. Walk off with the ball, or throw with ${pass}.`);
+  if (kind === "corner") return say2(`Jouw corner. Loop weg met de bal, of houd ${high} vast voor een voorzet.`, `Your corner. Walk off with the ball, or hold ${high} to cross.`);
+  if (kind === "free") return say2(`Jouw vrije trap. Loop weg met de bal, of schiet met ${shoot}.`, `Your free kick. Walk off with the ball, or shoot with ${shoot}.`);
+  if (kind === "goalkick") return say2("Jouw doeltrap. Loop weg met de bal, of trap hem weg.", "Your goal kick. Walk off with the ball, or kick it away.");
+  return say2("Jouw aftrap. Loop weg met de bal.", "Your kick-off. Walk off with the ball.");
 }
 // What the buttons do right now depends on who has the ball.
 let legend = "";

@@ -1,10 +1,10 @@
 // The dissecting room: one doll of flesh and everything you can do to him. All alone, nothing is
 // sent anywhere. The body lives in snijzaal-lijf.js and snijzaal-leven.js, the room in snijzaal-zaal.js.
-import { loadBody, createBody } from "./snijzaal-lijf.js?v=editie-19";
-import { createLife } from "./snijzaal-leven.js?v=editie-19";
-import { createRoom, HALF, HIGH, TABLE, BOXES, AIR } from "./snijzaal-zaal.js?v=editie-19";
-import { loadThree } from "./speler.js?v=editie-19";
-import { noise } from "./noise.js?v=editie-19";
+import { loadBody, createBody } from "./snijzaal-lijf.js?v=editie-20";
+import { createLife } from "./snijzaal-leven.js?v=editie-20";
+import { createRoom, HALF, HIGH, TABLE, BOXES, AIR } from "./snijzaal-zaal.js?v=editie-20";
+import { loadThree } from "./speler.js?v=editie-20";
+import { noise } from "./noise.js?v=editie-20";
 
 const T = (nl, en) => (window.ArchiveI18n?.getLanguage() === "en" ? en : nl), coarse = matchMedia("(pointer: coarse)"), calm = matchMedia("(prefers-reduced-motion: reduce)");
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = list => list[Math.floor(Math.random() * list.length)], add = (a, b, f = 1) => [a[0] + b[0] * f, a[1] + b[1] * f, a[2] + b[2] * f], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };

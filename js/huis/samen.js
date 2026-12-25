@@ -1,6 +1,6 @@
 // The two House Games everybody plays at the same time: crash and the wheel. The database holds
 // the round (supabase/huis.sql). Whoever is looking asks for it, and that also moves it on.
-import { el, amount } from "../kist/show.js?v=editie-19";
+import { el, amount } from "../kist/show.js?v=editie-20";
 
 const DUIF = Object.assign(new Image(), { src: new URL("../../assets/art/duif.svg", import.meta.url).href });
 const LAG = 350; // what you see is a third of a second old, so a crash is known before you see past it

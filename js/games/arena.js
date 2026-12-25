@@ -1,8 +1,8 @@
 // Draws the TEGENSLAG field and reads the controls. Knows nothing about rules or
 // scores: it gets positions in field units (1000 x 560) and always puts "me" on the
 // left, or at the bottom when the screen is taller than it is wide.
-import { FIELD } from "./tegenslag-engine.js?v=editie-19";
-import { paintPattern, paintBall } from "./cosmetica.js?v=editie-19";
+import { FIELD } from "./tegenslag-engine.js?v=editie-20";
+import { paintPattern, paintBall } from "./cosmetica.js?v=editie-20";
 
 const INK = "#050505";
 const RED = "#e5000f";
