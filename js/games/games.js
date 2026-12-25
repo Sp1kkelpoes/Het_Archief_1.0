@@ -1,8 +1,9 @@
 // The Games section: scores, starting a mode, invitations and the strip on profiles.
 // A new game gets its own <article class="game-feature" data-game="…"> in index.html,
 // its own module next to tegenslag.js, and a `game` value in the table game_records.
-import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-21";
-import { openPitch, joinPitch, setClosed as setLeft, isOpen as isPlaying } from "./voetbal.js?v=editie-21";
+import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-22";
+import { openPitch, joinPitch, setClosed as setLeft, isOpen as isPlaying, saved as footballSaved, remember as footballKeep } from "./voetbal.js?v=editie-22";
+import { createClubs, crest, clubs } from "./clubs.js?v=editie-22";
 
 const $ = id => document.getElementById(id);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });
@@ -79,7 +80,7 @@ async function load() {
 function start() {
   if (active) return;
   active = true;
-  load();
+  load(); if (app()?.getUser()) league.load();
   timer = setInterval(() => { if (!document.hidden && !isOpen() && !isPlaying()) load(); }, 10000);
 }
 function stop() { active = false; clearInterval(timer); }
@@ -122,7 +123,7 @@ $("play-gem").addEventListener("click", async event => {
   if (await openRoom(true)) toast(ERRORS.failed);
   button.disabled = false;
 });
-const ERRORS = { not_found: "Deze kamer bestaat niet of is verlopen.", full: "Deze kamer is al vol.", busy: "Ze zijn al aan het spelen. Probeer het zo nog eens.", too_many: "Te veel pogingen. Wacht een minuut.", failed: "Geen verbinding. Probeer het opnieuw." };
+const ERRORS = { not_found: "Deze kamer bestaat niet of is verlopen.", full: "Deze kamer is al vol.", busy: "Ze zijn al aan het spelen. Probeer het zo nog eens.", removed: "Je bent uit deze wedstrijd gehaald.", too_many: "Te veel pogingen. Wacht een minuut.", failed: "Geen verbinding. Probeer het opnieuw." };
 async function enterRoom(button, args) {
   $("private-error").textContent = "";
   button.disabled = true;
@@ -141,23 +142,28 @@ $("private-join").addEventListener("submit", async event => {
 
 /* Voetbal ------------------------------------------------------------------------- */
 let resume = null;
+const HOUSE = [{ name: "Archief FC", short: "ARC", pattern: "stripes", c1: "#c8102e", c2: "#a80c25" }, { name: "Sporting Noord", short: "SPN", pattern: "panel", c1: "#f4f4f1", c2: "#1b2a4a" }];
 async function loadPitch() {
   const { data, error } = await app().supabase.rpc("voetbal_board");
   if (error || !data) { console.warn("Voetbal laden:", error); return; }
   resume = data.resume;
   $("football-resume").classList.toggle("hidden", !resume);
-  $("football-rooms").classList.toggle("hidden", !data.rooms.length);
-  $("football-rooms").replaceChildren(...data.rooms.map(room => {
-    const row = el("li"), image = Object.assign(document.createElement("img"), { src: room.avatar_url || "./assets/icons/profiel.svg", alt: "" }), join = Object.assign(el("button", "secondary", "Meedoen"), { type: "button" });
-    image.style.objectPosition = room.avatar_position || "50% 50%";
-    join.addEventListener("click", () => enterPitch(join, { p_room: room.id }));
-    row.append(image, el("strong", "", room.username || "?"), el("span", "", room.status === "live" ? "Al bezig" : "In de kleedkamer"), join);
-    return row;
+  $("football-quiet").classList.toggle("hidden", !!data.rooms.length);
+  $("football-rooms").replaceChildren(...data.rooms.map(match => {
+    const row = el("li"), host = Object.assign(document.createElement("img"), { src: match.avatar_url || "./assets/icons/profiel.svg", alt: "" }), who = el("p", "football-host"), live = match.status === "live";
+    host.style.objectPosition = match.avatar_position || "50% 50%"; who.append(host, el("strong", "k-raw", match.username || "?"), el("span", "", match.for_club ? "Alleen voor je club" : live ? "Al bezig" : "In de kleedkamer"));
+    const side = team => {
+      const club = match[`club${team}`], people = Number(match[`people${team}`]), box = el("div", `football-side${team === 2 ? " is-away" : ""}`), join = Object.assign(el("button", "secondary", people >= 4 ? "Vol" : "Meedoen"), { type: "button", disabled: people >= 4 });
+      join.setAttribute("aria-label", `${join.textContent}: ${club?.name || HOUSE[team - 1].name}`); join.addEventListener("click", () => enterPitch(join, { p_room: match.id, p_team: team }));
+      box.append(crest(club || HOUSE[team - 1]), el("strong", "k-raw", club?.name || HOUSE[team - 1].name), el("small", "", `${people}/4`), join); return box;
+    };
+    const score = el("div", "football-score"); score.append(el("b", "", live ? `${match.s1}–${match.s2}` : "–"), el("small", "", live ? `${match.minute || 1}'` : "")); if (match.plain) score.append(el("em", "", "Gewoon"));
+    row.append(who, side(1), score, side(2)); return row;
   }));
   $("football-history").classList.toggle("hidden", !data.history.length);
   $("football-history").replaceChildren(...data.history.map(match => {
     const mine = match.team === 1, row = el("li", match.winner === match.team ? "is-won" : "is-lost"), pens = match.p1 + match.p2 ? ` (${mine ? match.p1 : match.p2}–${mine ? match.p2 : match.p1})` : "";
-    row.append(el("span", "result", !match.winner ? "Gelijk" : match.winner === match.team ? "Winst" : "Verlies"), el("strong", "", match.foes?.join(" & ") || (match.foe_fill >= 5 ? "GEM" : "Bots")), el("b", "", `${mine ? match.s1 : match.s2}–${mine ? match.s2 : match.s1}${pens}`));
+    row.append(el("span", "result", !match.winner ? "Gelijk" : match.winner === match.team ? "Winst" : "Verlies"), el("strong", "", match.foe_club || match.foes?.join(" & ") || (match.foe_fill >= 5 ? "GEM" : "Bots")), el("b", "", `${mine ? match.s1 : match.s2}–${mine ? match.s2 : match.s1}${pens}`));
     return row;
   }));
 }
@@ -173,17 +179,20 @@ async function enterPitch(button, args) {
 // The dissecting room is heavy: it only comes in when somebody asks for it.
 $("snijzaal-open").addEventListener("click", async event => {
   const button = event.currentTarget; if (button.disabled) return; button.disabled = true;
-  try { const { openRoom: openTheatre } = await import("./snijzaal.js?v=editie-21"); openTheatre(); } catch (error) { console.error(error); toast("De snijzaal laadt niet. Controleer je verbinding en probeer het nog eens."); } finally { button.disabled = false; }
+  try { const { openRoom: openTheatre } = await import("./snijzaal.js?v=editie-22"); openTheatre(); } catch (error) { console.error(error); toast("De snijzaal laadt niet. Controleer je verbinding en probeer het nog eens."); } finally { button.disabled = false; }
 });
 
-const PITCHES = { "football-room": {}, "football-now": { start: true, rules: { mode: "both" }, fill: [2, 2] }, "football-gem": { start: true, rules: { mode: "both" }, fill: [2, 5] }, "football-pens": { start: true, rules: { mode: "pens" }, fill: [2, 2] } };
+const PITCHES = { "football-room": {}, "football-now": { start: true, rules: { mode: "both", plain: false }, fill: [2, 2] }, "football-plain": { start: true, rules: { mode: "both", plain: true, ref: 1 }, fill: [2, 2] }, "football-gem": { start: true, rules: { mode: "both" }, fill: [2, 5] }, "football-pens": { start: true, rules: { mode: "pens" }, fill: [2, 2] } };
+// You play for your own club, and against a club of the site when there is one.
+const league = createClubs($("football-clubs"), { tell: toast, play: async ({ clubs: pair, start }) => { if (await outdated("", "voetbal")) return; if (await openPitch({ start, clubs: pair, rules: { mode: "both" }, fill: [2, 2] })) toast(ERRORS.failed); } });
 Object.entries(PITCHES).forEach(([id, change]) => $(id).addEventListener("click", async event => {
   const button = event.currentTarget;
   button.disabled = true;
   if (await outdated("", "voetbal")) return;
-  if (await openPitch(change)) toast(ERRORS.failed);
+  if (await openPitch({ ...change, clubs: [clubs.mine()?.id || null, league.rival()] })) toast(ERRORS.failed);
   button.disabled = false;
 }));
+document.querySelectorAll('[name="football-see"]').forEach(input => { input.checked = footballSaved().see === input.value; input.addEventListener("change", () => footballKeep({ see: input.value })); });
 $("football-resume").addEventListener("click", event => enterPitch(event.currentTarget, { p_room: resume }));
 $("football-join").addEventListener("submit", async event => {
   event.preventDefault();

@@ -1,13 +1,14 @@
 // Draws the football match in 3D: the stadium, the footballers, the ball and the replay of a
 // goal. Knows nothing about rules; it shows what the engine says.
-import { PITCH, PHASE, KINDS, MEN, MOB, SORT, REF, thugAt, LAWS, HOLD, ACT, GUNS, BARREL, TALL, shotOf, teamOf, isKeeper, taking, preview, drawn, flicked, heft, lodged, EYE, POCKET, skyAt, blowOf, planeX } from "./voetbal-engine.js?v=editie-21";
-import { createTailor } from "./speler.js?v=editie-21";
-import { createBodies } from "./lijf.js?v=editie-21";
-import { createArsenal } from "./wapens.js?v=editie-21";
-import { lookOf } from "./cosmetica.js?v=editie-21";
-import { createBlood } from "./voetbal-bloed.js?v=editie-21";
-import { createGrass } from "./voetbal-gras.js?v=editie-21";
-import { createLens } from "./voetbal-shader.js?v=editie-21";
+import { PITCH, PHASE, KINDS, MEN, MOB, SORT, REF, thugAt, LAWS, HOLD, ACT, GUNS, BARREL, TALL, shotOf, teamOf, isKeeper, taking, preview, drawn, flicked, heft, lodged, EYE, POCKET, skyAt, blowOf, planeX, CART, cartAt, BUILT } from "./voetbal-engine.js?v=editie-22";
+import { createTailor } from "./speler.js?v=editie-22";
+import { createBodies } from "./lijf.js?v=editie-22";
+import { createArsenal } from "./wapens.js?v=editie-22";
+import { lookOf } from "./cosmetica.js?v=editie-22";
+import { createBlood } from "./voetbal-bloed.js?v=editie-22";
+import { createGrass } from "./voetbal-gras.js?v=editie-22";
+import { createLens } from "./voetbal-shader.js?v=editie-22";
+import { createChaos } from "./voetbal-chaos.js?v=editie-22";
 
 const WHITE = "#f7f5ee";
 // Home, away, and what the away team wears when the two look too much alike.
@@ -23,15 +24,19 @@ const rgb = color => { const n = parseInt(color.slice(1).length === 3 ? [...colo
 const light = color => { const [r, g, b] = rgb(color); return r * .3 + g * .59 + b * .11; };
 const apart = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
 
-// The kits of both teams. The captain, the first person of a team, brings his own.
-export function kitsOf(people) {
-  const own = team => { const look = lookOf(people.slice(team * 4, team * 4 + 4).find(Boolean)?.outfit, "shirt"); if (!look) return null; const [a, b = "#ffffff"] = look.colors, trim = apart(a, b) < 90 ? (light(a) > 140 ? "#151515" : "#ffffff") : b; return { shirt: look, shorts: trim, socks: a, ink: light(a) > 140 ? "#151515" : "#ffffff", sleeve: look.pattern === "sleeves" ? b : a }; };
-  const home = own(0) || KITS[0], away = [own(1), KITS[1], KITS[2]].find(kit => kit && apart(kit.shirt.colors[0], home.shirt.colors[0]) > 130) || KITS[1];
+// A shirt of two colours, with whatever goes with it.
+export const kitFrom = (pattern, a, b) => { const trim = apart(a, b) < 90 ? (light(a) > 140 ? "#151515" : "#ffffff") : b; return { shirt: { pattern, colors: [a, b] }, shorts: trim, socks: a, ink: light(a) > 140 ? "#151515" : "#ffffff", sleeve: pattern === "sleeves" ? b : a }; };
+// The kits of both teams. A club plays in its own. Without one the captain, the first person of a team, brings his.
+export function kitsOf(people, clubs = []) {
+  const own = team => { const look = lookOf(people.slice(team * 4, team * 4 + 4).find(Boolean)?.outfit, "shirt"); return look ? { ...kitFrom(look.pattern, look.colors[0], look.colors[1] || "#ffffff"), shirt: look } : null; };
+  const club = (team, turned) => { const c = clubs[team]; return c ? turned ? kitFrom(c.pattern, c.c2, c.c1) : kitFrom(c.pattern, c.c1, c.c2) : null; };
+  // Too much alike: the visitors turn their shirt inside out.
+  const home = club(0) || own(0) || KITS[0], away = [club(1), club(1, true), own(1), KITS[1], KITS[2]].find(kit => kit && apart(kit.shirt.colors[0], home.shirt.colors[0]) > 130) || KITS[1];
   return [null, home, away];
 }
 
-// How many pixels per point, how sharp the shadows are, and whether it may lower that itself.
-const QUALITY = { auto: { ratio: 1.75, shadow: 2048, adapt: true }, low: { ratio: .8, shadow: 1024 }, mid: { ratio: 1.25, shadow: 2048 }, high: { ratio: 2, shadow: 4096 } };
+// How many pixels per point and how sharp the shadows are. fair is what "automatic" picks for an ordinary computer.
+const QUALITY = { auto: { ratio: 1.75, shadow: 2048 }, fair: { ratio: 1.25, share: .85, shadow: 1024 }, weak: { ratio: .6, shadow: 512 }, low: { ratio: .8, shadow: 1024 }, mid: { ratio: 1.25, shadow: 2048 }, high: { ratio: 2, shadow: 4096 } };
 const CROWD = { full: 1, half: .5, none: 0 }, ZOOM = { far: 1.28, mid: .84, near: .6 }, FLOPPY = { off: 0, on: 1, extra: 2 };
 
 // The model for each number in GUNS, and how much bigger than life a loose grenade is.
@@ -42,7 +47,7 @@ const HELD = [null, [.15, -.17, -.34, .27, .0], [.15, -.17, -.34, .33, -.01], [.
 const SWUNG = new Set([6, 7, 9, 10, 11]), TWO = new Set([6, 10, 11]);
 // The others on the pitch: men from the van, people from the stands, medics, the referee and, afterwards, the cleaners.
 const plainKit = (shirt, shorts, socks, sleeve) => ({ shirt: { pattern: "plain", colors: [shirt, shirt] }, shorts, socks, ink: "#111", trim: sleeve || shirt, sleeve: sleeve || shirt });
-const CREW = { [SORT.thug]: plainKit("#16171b", "#101114", "#101114"), [SORT.medic]: plainKit("#dbe41c", "#1d2c4d", "#1d2c4d", "#e2571c"), [SORT.ref]: plainKit("#e9df1f", "#131313", "#131313", "#131313"), [SORT.front]: plainKit("#6a35a8", "#2a1740", "#ffd400", "#ffd400"), [SORT.shade]: plainKit("#07080a", "#07080a", "#07080a", "#1c1f26"), [SORT.para]: plainKit("#0d0d10", "#0d0d10", "#d8a512", "#d8a512"), 5: plainKit("#ff6a13", "#2b2f36", "#2b2f36", "#dfe3e8") };
+const CREW = { [SORT.thug]: plainKit("#16171b", "#101114", "#101114"), [SORT.medic]: plainKit("#dbe41c", "#1d2c4d", "#1d2c4d", "#e2571c"), [SORT.ref]: plainKit("#e9df1f", "#131313", "#131313", "#131313"), [SORT.front]: plainKit("#6a35a8", "#2a1740", "#ffd400", "#ffd400"), [SORT.shade]: plainKit("#07080a", "#07080a", "#07080a", "#1c1f26"), [SORT.para]: plainKit("#0d0d10", "#0d0d10", "#d8a512", "#d8a512"), [SORT.streak]: plainKit("#ff5c9a", "#ff5c9a", "#ffffff"), 5: plainKit("#ff6a13", "#2b2f36", "#2b2f36", "#dfe3e8") };
 
 // Down the sights: how high the line of sight runs over the grip, how far away you hold it, and how
 // much of the pitch is left in the picture. The sniper has glass.
@@ -52,8 +57,9 @@ const SIGHTS = { 1: [.0985, -.2, 40], 2: [.0785, -.17, 48], 3: [.24, -.44, 52], 
 
 // human: the body from loadBodies in lijf.js.
 export function createField(canvas, THREE, human, { calm = false, look = {} } = {}) {
-  const small = window.matchMedia("(pointer: coarse)").matches;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  // weak: a computer that has a hard time. small: that, or a phone; then everything there is a lot of becomes less.
+  let weak = look.quality === "weak"; const handheld = window.matchMedia("(pointer: coarse)").matches, small = handheld || weak || look.quality === "low";
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !weak, powerPreference: "high-performance" });
   renderer.setClearColor("#0a1020");
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -63,7 +69,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   sun.castShadow = !small; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
   Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 30, bottom: -30, near: 10, far: 130 });
   sun.target = aimAt;
-  scene.add(sun, aimAt, new THREE.HemisphereLight("#dbe8ff", "#3f6b3a", 1.75));
+  const hemi = new THREE.HemisphereLight("#dbe8ff", "#3f6b3a", 1.75); scene.add(sun, aimAt, hemi);
   const flat = (color, more) => new THREE.MeshBasicMaterial({ color, ...more }), matte = (color, more) => new THREE.MeshLambertMaterial({ color, ...more });
   const add = (geometry, material, x = 0, y = 0, z = 0, parent = scene) => { const mesh = new THREE.Mesh(geometry, material); mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
 
@@ -121,9 +127,9 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   for (const name of ["position", "normal"]) { const list = parts.flatMap(g => [...g.attributes[name].array]); person.setAttribute(name, new THREE.Float32BufferAttribute(list, 3)); }
   // The heads get the colour of skin, the bodies that of their clothes.
   person.setAttribute("color", new THREE.Float32BufferAttribute(parts.flatMap((g, i) => Array.from({ length: g.attributes.position.count }, () => (i ? [.95, .74, .6] : [1, 1, 1])).flat()), 3));
-  const COATS = ["#c8102e", "#c8102e", "#a51224", "#f4f4f1", "#20304f", "#33363d", "#5c6470", "#17181c", "#8a8f98", "#1b2a4a"], fans = [], tint = new THREE.Color(), place3 = new THREE.Object3D();
+  const COATS = ["#c8102e", "#c8102e", "#a51224", "#f4f4f1", "#20304f", "#33363d", "#5c6470", "#17181c", "#8a8f98", "#1b2a4a"], fans = [], stands = [], tint = new THREE.Color(), place3 = new THREE.Object3D();
   function stand(length, x, z, turn, rows, seed) {
-    const pivot = new THREE.Group(); pivot.position.set(x, 0, z); pivot.rotation.y = turn; scene.add(pivot);
+    const pivot = new THREE.Group(); pivot.position.set(x, 0, z); pivot.rotation.y = turn; scene.add(pivot); stands.push(pivot);
     const step = matte("#596070"), dark = matte("#2b303a");
     for (let r = 0; r < rows; r += 1) { const high = 1.2 + r * .52 + (r > 9 ? 1.7 : 0); add(new THREE.BoxGeometry(length, .52, .95), r % 2 ? step : dark, 0, high - .3, -r * .92, pivot); }
     add(new THREE.BoxGeometry(length, 1.6, .3), matte("#c8102e"), 0, 1.2 + 10 * .52 + .55, -9.3, pivot);
@@ -143,7 +149,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     }
     return pivot;
   }
-  stand(108, 0, -41.5, 0, 19, 1); stand(74, -60.5, 0, Math.PI / 2, 19, 5); stand(74, 60.5, 0, -Math.PI / 2, 19, 9); south.push(stand(108, 0, 41.5, Math.PI, small ? 10 : 19, 13));
+  stand(108, 0, -41.5, 0, 19, 1); stand(74, -60.5, 0, Math.PI / 2, 19, 5); south.push(stand(108, 0, 41.5, Math.PI, small ? 10 : 19, 13));
   const glow = tailor.canvasTexture(128, 128, (c, w) => { const g = c.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.25, "rgba(225,236,255,.55)"); g.addColorStop(1, "rgba(200,220,255,0)"); c.fillStyle = g; c.fillRect(0, 0, w, w); });
   for (const [x, z] of [[-66, -52], [66, -52]]) {
     add(new THREE.CylinderGeometry(.5, .8, 34, 8), matte("#7b8494"), x, 17, z);
@@ -219,7 +225,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   const trail = new THREE.Mesh(trailGeometry, flat("#fff", { side: THREE.DoubleSide, transparent: true, opacity: .32, depthWrite: false }));
   trail.frustumCulled = false; scene.add(trail);
 
-  let kits = kitsOf([]), kitKey = "";
+  let kits = kitsOf([]), kitKey = "", clubs = [];
   const kitOf = i => (isKeeper(i) ? GOALIES[teamOf(i) - 1] : kits[teamOf(i)]);
   const men = Array.from({ length: MEN }, (_, i) => {
     const figure = bodies.figure({ kit: kitOf(i), number: i % 11 + 1, kind: i * 3 + (i > 10 ? 2 : 0), keeper: isKeeper(i) });
@@ -378,6 +384,42 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     if (!calm && pace > 3 && Math.random() < seconds * 40) { burst(bus.x - Math.cos(bus.a) * 2, .1, bus.z + (Math.random() < .5 ? 1 : -1), 3, 2.6, TURF, 13, .6); }
     if (blood && pace > 2) for (const side of [-1, 1]) { const wx = bus.x - Math.sin(bus.a) * side, wz = bus.z + Math.cos(bus.a) * side; if (fluid.wetAt(wx, wz) > .1) fluid.smear(wx, wz, bus.vx * seconds, bus.vz * seconds, .24); }
   }
+  // The keepers get a pole of their own, left and right of the referee's.
+  const heads = [null, null], spikes = [null, null]; let spiked = 0;
+  function spikesAt(bits, seconds) {
+    spiked = bits;
+    for (const n of [0, 1]) {
+      if (!(bits >> n & 1)) { if (spikes[n]) spikes[n].visible = false; heads[n] = null; continue; }
+      const pole = spikes[n] ||= (() => { const node = new THREE.Group(), wood = matte("#5b3a20"); node.position.set(0, 0, n ? 2.4 : -2.4); node.rotation.z = n ? -.06 : .05; add(new THREE.CylinderGeometry(.045, .06, 1.9, 9), wood, 0, .95, 0, node).castShadow = true; add(new THREE.ConeGeometry(.045, .28, 9), wood, 0, 2.03, 0, node); scene.add(node); return node; })();
+      pole.visible = true;
+      if (!heads[n]) { const spare = bodies.figure({ kit: GOALIES[n], number: 1, kind: n * 33 + 1, keeper: true }); spare.cut(0); heads[n] = spare.cut(16)[0] || null; if (!heads[n]) { heads[n] = new THREE.Group(); } }
+      const head = heads[n]; if (head.parent !== pole) { [...pole.children].filter(node => node.userData.limb).forEach(node => node.removeFromParent()); head.userData.limb = 4; pole.add(head); head.position.set(0, 2, 0); head.rotation.set(0, n ? 2.4 : .6, n ? -.14 : .1); head.scale.setScalar(1.15); }
+      if (blood && Math.random() < seconds * 4) gush((Math.random() - .5) * .08, 1.86, n ? 2.4 : -2.4, 1, .3);
+    }
+  }
+  // The golf cart: a roof on four sticks, a man in a cap, and new players on the back.
+  const carts = [null, null];
+  function cartsAt(g, seconds) {
+    for (const n of [0, 1]) {
+      if (g.film || !(g.cart > 0) || n >= Math.abs(g.side)) { if (carts[n]) carts[n].visible = false; continue; }
+      const cart = carts[n] ||= (() => {
+        const node = new THREE.Group(), shell = new THREE.MeshStandardMaterial({ color: "#f7f5ee", roughness: .4, metalness: .1, envMap: arsenal.envMap, envMapIntensity: .5 }), red = matte("#c8102e"), dark = matte("#16181d"), steel = matte("#9aa0a8"), skin = matte("#d9a07a");
+        add(new THREE.BoxGeometry(2.5, .22, 1.3), shell, 0, .5, 0, node).castShadow = true; const nose = add(new THREE.CylinderGeometry(.42, .5, 1.28, 18, 1, false, 0, Math.PI), shell, .98, .56, 0, node); nose.rotation.set(Math.PI / 2, 0, 0); nose.scale.set(1, 1, 1.1);
+        add(new THREE.BoxGeometry(.6, .34, 1.2), red, -.15, .78, 0, node); add(new THREE.BoxGeometry(.14, .6, 1.2), red, -.5, 1.1, 0, node); add(new THREE.BoxGeometry(.6, .1, 1.2), red, -.98, .8, 0, node); add(new THREE.BoxGeometry(2.3, .09, 1.44), shell, -.12, 2.16, 0, node).castShadow = true; add(new THREE.BoxGeometry(2.36, .12, 1.5), red, -.12, 2.08, 0, node);
+        for (const x of [.86, -1.12]) for (const z of [-.62, .62]) { const post = add(new THREE.CylinderGeometry(.028, .028, 1.6, 7), steel, x, 1.32, z, node); post.rotation.z = x > 0 ? .13 : 0; }
+        // He has done this for thirty years and does not look up any more.
+        add(new THREE.CapsuleGeometry(.2, .42, 4, 10), dark, -.18, 1.24, -.3, node); add(new THREE.SphereGeometry(.15, 14, 12), skin, -.14, 1.72, -.3, node); const cap = add(new THREE.SphereGeometry(.165, 14, 8, 0, Math.PI * 2, 0, 1.45), red, -.14, 1.75, -.3, node); cap.rotation.z = -.12; add(new THREE.BoxGeometry(.17, .025, .22), red, .04, 1.77, -.3, node);
+        const arm = add(new THREE.CapsuleGeometry(.05, .4, 3, 8), dark, .08, 1.28, -.3, node); arm.rotation.z = 1.2; const wheel = add(new THREE.TorusGeometry(.17, .02, 6, 20), dark, .34, 1.2, -.3, node); wheel.rotation.set(0, Math.PI / 2, 0);
+        node.userData.wheels = [[-.8, -.6], [-.8, .6], [.8, -.6], [.8, .6]].map(([x, z]) => { const w = new THREE.Group(); w.position.set(x, .26, z); node.add(w); const tyre = add(new THREE.CylinderGeometry(.26, .26, .2, 18), dark, 0, 0, 0, w); tyre.rotation.x = Math.PI / 2; const hub = add(new THREE.BoxGeometry(.3, .06, .22), steel, 0, 0, 0, w); hub.castShadow = false; return w; });
+        const words = tailor.canvasTexture(768, 96, (c, w, h) => { c.fillStyle = "#c8102e"; c.fillRect(0, 0, w, h); c.fillStyle = "#fff"; c.font = "400 74px Anton, Impact, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("VERSE WISSELS", w / 2, h * .55, w - 40); });
+        for (const z of [-.755, .755]) { const text = add(new THREE.PlaneGeometry(1.7, .21), new THREE.MeshBasicMaterial({ map: words }), -.12, 2.1, z, node); if (z < 0) text.rotation.y = Math.PI; }
+        const beacon = add(new THREE.SphereGeometry(.09, 10, 8), flat("#ffb000", { fog: false }), -.9, 2.27, 0, node); node.userData.beacon = beacon; node.scale.setScalar(1.15); scene.add(node); return node;
+      })();
+      const at = cartAt(g.cart, g.dock, g.side, n), was = cartAt(g.cart - 1, g.dock, g.side, n), v = Math.abs(at.z - was.z) * 60;
+      cart.visible = true; cart.position.set(at.x, Math.abs(Math.sin(clock * 19)) * Math.min(.02, v * .003), at.z); cart.rotation.y = -at.a; cart.userData.wheels.forEach(w => { w.rotation.z -= v * seconds / .3 * (at.back ? -1 : 1); }); cart.userData.beacon.material.color.set(Math.sin(clock * 9) > 0 ? "#ffb000" : "#5a3a00");
+      if (!calm && v > 2 && Math.random() < seconds * 14) burst(at.x, .06, at.z, 2, 1.4, TURF);
+    }
+  }
   // t: the count of the engine. From 120 the pole stands there, from 260 it burns.
   function poleAt(t, seconds) {
     if (!t || t < 120) { if (stake) stake.visible = false; return; }
@@ -389,6 +431,8 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     if (t >= 260) { stakeLight.position.set(0, 2.6, 0); stakeLight.intensity = 26 + Math.sin(clock * 23) * 7 + Math.sin(clock * 37) * 5; if (Math.random() < seconds * 70) flame((Math.random() - .5) * .22, 2.05 + Math.random() * .4, (Math.random() - .5) * .22, .55 + Math.random() * .4, .55); if (Math.random() < seconds * 40) flame((Math.random() - .5) * .5, .2, (Math.random() - .5) * .5, .6, .7); }
   }
   const stakeLight = new THREE.PointLight("#ff8a2a", 0, 16, 1.8); scene.add(stakeLight);
+  // The names are drawn in a second round. With other lights in that round, three.js would set up every material again in every frame.
+  [sun, hemi, stakeLight].forEach(light => light.layers.enableAll());
   // The way of a blade: a bright slice that fades.
   const slice = new THREE.RingGeometry(1.1, 2.5, 20, 1, -1.1, 2.2), sweeps = Array.from({ length: 4 }, () => { const mesh = add(slice, flat("#ffffff", { transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })); mesh.visible = false; mesh.rotation.x = -Math.PI / 2; return { mesh, t: 0, start(x, z, angle) { this.t = .16; mesh.visible = true; mesh.position.set(x, 1.2, z); mesh.rotation.set(-Math.PI / 2, 0, -angle); } }; });
   let nextLine = 0, nextFlash = 0, nextSweep = 0;
@@ -517,12 +561,12 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   }
   const TURF = ["#3d8f3f", "#2a6a2e", "#6b5a34"];
 
-  let frost = 0, jolt = 0, cheer = 0, view = { x: 0, y: 20, z: 40, tx: 0, ty: 0, tz: 0, fov: 30 }, cut = -1, clock = 0, slowFrames = 0, ratio = 1, width = 1, height = 1, hero = -1, zoom = 1, floppy = 1, soft = 1, names = "near", adapt = true;
+  let frost = 0, jolt = 0, cheer = 0, view = { x: 0, y: 20, z: 40, tx: 0, ty: 0, tz: 0, fov: 30 }, cut = -1, clock = 0, ratio = 1, width = 1, height = 1, hero = -1, zoom = 1, floppy = 1, soft = 1, names = "near";
   const lensGlass = createLens(renderer, THREE);
   // The last seconds of play, to show a goal again.
   let tape = [], taped = 0, replay = null;
   function resize() {
-    const box = canvas.parentElement.getBoundingClientRect();
+    const box = canvas.parentElement.getBoundingClientRect(); boxed = -1e9;
     width = Math.max(1, box.width); height = Math.max(1, box.height);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
@@ -532,22 +576,26 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   // Quality, crowd, shadows and the shader can change during the match.
   // From the pitch to the screen, in client pixels.
   const flatAt = new THREE.Vector3();
-  function project(x, y, z) { flatAt.set(x, y, z).project(camera); const box = canvas.getBoundingClientRect(); return { x: box.left + (flatAt.x + 1) / 2 * box.width, y: box.top + (1 - flatAt.y) / 2 * box.height, seen: flatAt.z < 1 && Math.abs(flatAt.x) < 1 && Math.abs(flatAt.y) < 1 }; }
+  // Where the canvas is on the page. Asking the browser costs a layout, so once in a while is enough.
+  let boxAt = null, boxed = -1e9;
+  const boxNow = () => { const now = performance.now(); if (!boxAt || now - boxed > 250) { boxed = now; boxAt = canvas.getBoundingClientRect(); } return boxAt; };
+  function project(x, y, z) { flatAt.set(x, y, z).project(camera); const box = boxNow(); return { x: box.left + (flatAt.x + 1) / 2 * box.width, y: box.top + (1 - flatAt.y) / 2 * box.height, seen: flatAt.z < 1 && Math.abs(flatAt.x) < 1 && Math.abs(flatAt.y) < 1 }; }
   function setLook(next = {}) {
-    const wish = QUALITY[next.quality] || QUALITY.auto, shadows = next.shadow !== "off" && next.quality !== "low" && !(small && next.quality !== "high");
-    ratio = Math.min(small ? Math.min(1.5, wish.ratio) : wish.ratio, wish.ratio < 1 ? wish.ratio : window.devicePixelRatio || 1); adapt = !!wish.adapt; slowFrames = 0;
+    const wish = QUALITY[next.quality] || QUALITY.auto, dim = ["low", "weak"].includes(next.quality), shadows = next.shadow !== "off" && !dim && !(handheld && next.quality !== "high"); weak = next.quality === "weak";
+    { const dots = window.devicePixelRatio || 1; ratio = wish.ratio < 1 ? wish.ratio * (handheld ? Math.min(1.5, dots) : 1) : Math.min(handheld ? Math.min(1.5, wish.ratio) : wish.ratio, dots * (wish.share || 1)); }
     if (sun.shadow.mapSize.x !== wish.shadow) { sun.shadow.mapSize.set(wish.shadow, wish.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
     sun.castShadow = shadows; shade.opacity = shadows ? .2 : .42;
-    fans.forEach(crowd => { crowd.count = Math.round(crowd.userData.all * (CROWD[next.crowd] ?? 1) * (next.quality === "low" ? .5 : 1)); });
+    fans.forEach(crowd => { crowd.count = Math.round(crowd.userData.all * (CROWD[next.crowd] ?? 1) * (dim ? .5 : 1)); });
     zoom = ZOOM[next.zoom] || 1; floppy = FLOPPY[next.floppy] ?? 1; soft = calm ? 0 : { off: 0, on: 1, extra: 2 }[next.soft] ?? 1;
     mess = [0, .35, .6, .8, 1, 1.4, 1.9, 2.5, 3.2, 4, 5][next.gore ?? 5] ?? 1; blood = mess > 0; fluid.show(blood); if (!blood) { loose.splice(0).forEach(gone); men.forEach(item => item.figure.wash()); } names = next.names || "near";
-    lensGlass.choose(next.shader || "none", calm); lush = next.quality !== "low";
+    lensGlass.choose(next.shader || "none", calm); lush = !dim;
     resize();
   }
   const watcher = new ResizeObserver(resize);
   watcher.observe(canvas.parentElement);
   setLook(look);
 
+  const chaos = createChaos({ THREE, scene, add, flat, matte, tailor, bodies, arsenal, glow, small, calm, stands, fans, south, sky, hemi, renderer, burst, flame, shine, gush: (...a) => { if (blood) gush(...a); }, smear: (x, z, size) => { if (blood) fluid.splat(x, z, size, mess, 1, 0, 1); } });
   // What just happened, for the eye.
   function react(type, by, value, g) {
     const { x, y, z } = g.ball, m = by >= 0 ? bodyIn(g, by) : null, item = who(by);
@@ -586,6 +634,19 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     else if (type === "gun" && item) { item.aimAt = shotOf(value).tilt; shotLine(by, value); }
     else if (type === "boom" || type === "bang") explode(value, type === "bang");
     else if (type === "pyro") firework(value);
+    else if (type === "nuke") { jolt = Math.max(jolt, 1.4); }
+    else if (type === "ballbomb") { const bx = Math.floor(value / 1e4) / 10 - 60, bz = value % 1e4 / 10 - 60; for (let i = 0; i < 5; i += 1) explode((Math.round((bx + 60 + Math.cos(i * 1.26) * 6) * 10)) * 1e4 + Math.round((bz + 60 + Math.sin(i * 1.26) * 6) * 10)); shine(bx, 3, bz, 46, .9, "#fff2c8"); burst(bx, .4, bz, 160, 16, ["#6b5a34", "#3a2a18", "#2a6a2e", "#8a2a30"], 12, 2.2, 2.2); jolt = Math.max(jolt, 1.1); if (blood) for (let i = 0; i < 9; i += 1) { gush(bx + Math.cos(i) * 4, 1, bz + Math.sin(i) * 4, 34, 7, 0, 1, 0, 1); scraps(bx + Math.cos(i) * 4, 1, bz + Math.sin(i) * 4, 5, 7); } }
+    else if (type === "taken" && item) { burst(item.x, .4, item.z, 26, 5, TURF); jolt = Math.max(jolt, by === viewer.self ? .4 : .06); }
+    else if (type === "organ" || type === "feast") { const o = men[type === "feast" ? value : Math.floor(value / 10)]; if (!o) return; o.figure.hit((Math.random() - .5) * 9, 5, (Math.random() - .5) * 9, .2); if (item) { item.stomp = .8; item.figure.soak(.8 * mess); } if (blood) { gush(o.x, .5, o.z, type === "feast" ? 70 : 34, 4.2, 0, 1, 0, .9); scraps(o.x, .5, o.z, type === "feast" ? 12 : 5, 3.6); for (let i = 0; i < (type === "feast" ? 4 : 1); i += 1) fluid.guts(o.x, .6, o.z, (Math.random() - .5) * 4, (Math.random() - .5) * 4, item?.figure.belly || o.figure.belly); fluid.splat(o.x, o.z, .8, .8 * mess, 1, 0, 1); } if (type === "organ" && value % 10 === 5 || type === "feast") jolt = Math.max(jolt, .08); }
+    else if (type === "sting" && item) { item.figure.hit((Math.random() - .5) * 8, 4, (Math.random() - .5) * 8, .4); }
+    else if (type === "heaven" && item) { shine(item.x, 15, item.z, 16, .7, "#fff2b8"); }
+    else if (type === "crane" || type === "spark") { shine(x, y, z, 7, .3, "#ffe14d"); burst(x, y, z, 40, 6, ["#9fd4ff", "#fff", "#f2b705"], 11, 1.2); jolt = Math.max(jolt, .25); }
+    else if (type === "server") { shine(0, 9, 0, 60, .9, "#7fd4ff"); jolt = Math.max(jolt, .4); }
+    else if ((type === "plop" || type === "splurt") && item) burst(item.x - Math.cos(m.a) * .4, .4, item.z - Math.sin(m.a) * .4, type === "splurt" ? 34 : 9, type === "splurt" ? 3.4 : 1.3, ["#5b3512", "#7a4a1c", "#3f2409"], 12, .7);
+    else if (type === "puke" && item) { item.spew = .7; }
+    else if (type === "smoke" && item) { item.puffing = 2.2; }
+    else if (type === "drink" && item) { item.punch = .9; item.hand = 1; }
+    else if (type === "reset" && item) { shine(m.x, 1, m.z, 5, .4, "#fff"); burst(m.x, 1, m.z, 22, 3, ["#fff", "#111"], 4, .7); if (m) { item.figure.cut(0); item.figure.wash(); Object.assign(item, { pool: 0, bleed: 0, burnt: 0, foam: 0, cutWas: 0, rigid: false, fallen: 0 }); } }
     else if (type === "nitrate") nitrate(value);
     else if (type === "dead" && m && blood) { gush(m.x, 1, m.z, 40, 3.6, 0, .8, 0, .8); item.pool = 7; item.bleed = 7; item.figure.soak(1.2 * mess);
       // The heavier the weapon, the more comes out.
@@ -707,12 +768,15 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
       const at = skyAt(g.skyT), yaw = viewer.sky?.yaw || 0, tilt = viewer.sky?.tilt ?? -.9, cp = Math.cos(tilt); shot = 6; to = { x: at.x, y: at.y, z: at.z, tx: at.x + Math.cos(yaw) * cp * 10, ty: at.y + Math.sin(tilt) * 10, tz: at.z + Math.sin(yaw) * cp * 10, fov: viewer.fov = portrait ? 66 : 48 };
     } else if (penalty && !(viewer.view !== "tv" && g.people[seat] && g.men[g.pick[seat]]?.gun)) {
       const d = g.set.dir; shot = 1; to = { x: g.set.x - d * (portrait ? 13 : 9), y: portrait ? 4.6 : 2.9, z: 1.5, tx: d * PITCH.x, ty: portrait ? .8 : 1.2, tz: 0, fov: portrait ? 52 : 36 };
+    } else if (g.men[g.pick[seat]]?.gone && g.people[seat] && !g.film) {
+      // In the back of the truck, with a bag over your head: this is what the others see.
+      const m = g.men[g.pick[seat]], drives = g.prize - 1 === g.pick[seat] && g.cartel > 0, a = g.ka / 100, px = drives ? g.kx / 100 : m.x, pz = drives ? clamp(g.kz / 100, -52, 52) : 0; shot = 8; to = { x: px - Math.cos(a) * 9 + 4, y: 4.6, z: clamp(pz - Math.sin(a) * 9, -50, 50), tx: px, ty: 1.2, tz: pz, fov: portrait ? 62 : 44 };
     } else if (viewer.view !== "tv" && g.people[seat] && g.men[g.pick[seat]]?.on) {
       shot = 4; to = ownEyes(g, g.pick[seat], seconds);
     } else {
       // The television camera: your own man and the ball always in the picture.
       const self = g.men[g.pick[seat]], busy = !!(self?.gun || self?.dance), own = men[g.pick[seat]] || { x: bx, z: bz }, lead = clamp(g.ball.vx * .25, -4, 4), apartX = Math.abs(own.x - bx), apartZ = Math.abs(own.z - bz);
-      const wide = clamp(Math.max(apartX - 15, (apartZ - 13) * 1.4) / 26, 0, 1), size = (portrait ? 1.3 : 1) * (small ? .86 : 1) * (busy ? self.dance ? Math.min(zoom, .62) : zoom : zoom + wide * .62);
+      const wide = clamp(Math.max(apartX - 15, (apartZ - 13) * 1.4) / 26, 0, 1), size = (portrait ? 1.3 : 1) * (handheld ? .86 : 1) * (busy ? self.dance ? Math.min(zoom, .62) : zoom : zoom + wide * .62);
       const x = clamp(mix(bx + lead, own.x, busy ? .92 : .46), portrait ? -46 : -38, portrait ? 46 : 38), z = clamp(mix(bz, own.z, busy ? .92 : .42), -24, 25);
       to = { x, y: 15.5 * size, z: z * .8 + 31 * size, tx: x, ty: .3, tz: z * .8 - 1.6, fov: portrait ? 42 : 29 };
     }
@@ -729,7 +793,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     camera.position.set(view.x + Math.sin(clock * 61) * wild, view.y + Math.sin(clock * 73) * wild, view.z);
     nearest.length = 0; everyone((item, i) => { if (item.on) nearest.push([Math.hypot(item.x - view.x, view.y - 1, item.z - view.z), i]); }); nearest.sort((a, b) => a[0] - b[0]);
     // The few closest get the fine body with every finger and lock of hair.
-    nearest.forEach(([d, i], n) => who(i).figure.detail(n < (small ? 1 : 5) && d < (small ? 8 : 14)));
+    nearest.forEach(([d, i], n) => who(i).figure.detail(n < (small ? 1 : 5) && d < (small ? 8 : 14) ? 2 : d < (small ? 13 : 34) || camera.fov < 26 ? 1 : 0));
     camera.fov = view.fov;
     camera.lookAt(view.tx, view.ty, view.tz);
     camera.updateProjectionMatrix();
@@ -805,7 +869,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     const danger = keeper && Math.abs(g.ball.x - x) < 26 && g.hands !== i;
     if (keeper && m.slide) item.side = (Math.sign(m.vz) || 1) * (Math.cos(m.a) >= 0 ? 1 : -1);
     // Held by the ankle, over somebody's head, or on his way through the air.
-    const boss = g.men.findIndex(o => o.grip === i + 1), pins = boss >= 0 ? grasp(g, item, boss) : m.flung && y > .05 ? [[0, 0, y / 1.2 + .3, 0, .5]] : null, lifting = m.grip ? Math.min(1, m.heave / 14) : 0;
+    const boss = g.men.findIndex(o => o.grip === i + 1), pins = boss >= 0 ? grasp(g, item, boss) : m.hung ? [[14, 0, 1.98, -.1, .9], [15, 0, 1.98, .1, .9]] : m.rise ? [[1, 0, y / 1.2 + 1.1, 0, .5], [8, 0, y / 1.2 + 1.35, -.62, .22], [9, 0, y / 1.2 + 1.35, .62, .22]] : m.flung && y > .05 ? [[0, 0, y / 1.2 + .3, 0, .5]] : null, lifting = m.grip ? Math.min(1, m.heave / 14) : 0;
     // Knocked over: the body falls by itself until he is about to get up.
     item.fallen = m.down > 0 ? (item.fallen || 0) + seconds : 0;
     // Not dead yet, and nobody helps him: he crawls over the grass on his belly.
@@ -816,7 +880,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     const gun = m.gun || 0; if (gun !== item.armed) { item.armed = gun; figure.hold(gun, gun ? m.tool ? broomOf() : armOf(gun) : null); }
     figureOn[i] = 1;
     const off = figure.cut(blood ? m.cut || 0 : 0);
-    if (off.length) { if (!g.film) off.forEach(piece => { if (i === REF && piece.userData.limb === 4) { trophy = piece; release(piece, m); } else if (piece.userData.limb === 4 && Math.random() < .65) pop(piece.position.x, piece.position.y, piece.position.z, m); else release(piece, m); }); if (blood && !g.film) { gush(x, 1.1, z, 34, 4.4, 0, .7, 0, .9); scraps(x, 1, z, 3 * off.length, 2.6); } }
+    if (off.length) { if (!g.film) off.forEach(piece => { if (i === REF && piece.userData.limb === 4) { trophy = piece; release(piece, m); } else if (one && isKeeper(i) && piece.userData.limb === 4 && spiked >> (i ? 1 : 0) & 1) { heads[i ? 1 : 0] = piece; release(piece, m); } else if (piece.userData.limb === 4 && Math.random() < .65) pop(piece.position.x, piece.position.y, piece.position.z, m); else release(piece, m); }); if (blood && !g.film) { gush(x, 1.1, z, 34, 4.4, 0, .7, 0, .9); scraps(x, 1, z, 3 * off.length, 2.6); } }
     if (!g.film) bleed(item, m, i, x, y, z, moved * seconds, seconds);
     item.stuck = Math.max(0, (item.stuck || 0) - seconds);
     // Fire, foam, and what is left of him after all that.
@@ -830,7 +894,13 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     if (g.men && gone2 > 0 && !m.down) item.dead = 0; item.combo = cocked ? 2 : ((m.ammo || 0) + 2) % 3;
     // Up when he uses it, and otherwise it just hangs there.
     item.raise = gun && (m.load || item.recoil > .02 || cocked || flick || m.tool || i === viewer.self && (viewer.ads || viewer.busy)) ? 1.2 : Math.max(0, (item.raise || 0) - seconds);
-    figure.gore(blood); figure.pose({ eye: item.chat && clock < item.chat.until ? item.chat.to : g.ball, tilt: i === viewer.self && gun ? viewer.tilt : item.aimAt || 0, punch: item.punch, hand: item.hand || 0, kneel: (m.kind === SORT.medic || m.cry) && Math.hypot(m.vx, m.vz) < 1 ? 1 : 0, neck: m.neck && !dead ? 1 : 0, rough: item.rough ? .017 : 0, slack: gun && !item.raise ? 1 : 0, guard: m.box > 0 && !m.down && !m.slide && item.speed < 5 ? 1 : 0, sweep: m.tool && !m.down && Math.hypot(m.vx, m.vz) < 2 ? clock + i * .7 : 0, ninja: m.run > 14 && !m.down && !m.slide && !y ? Math.min(1, (m.run - 14) / 16) : 0, stomp: item.stomp, slap: m.slap || 0, air: !m.down && !m.slide && y > .18 ? 1 : 0, spasm, stiff: item.rigid && (dead || m.fit < 90 || m.fit > 1999 && m.fit < 2090) ? 1 : 0, crawl, broke: m.broke || 0, combo: item.combo, low: item.under || 0, tired: one && m.fuel < 0 && !m.down ? clamp(-m.fuel / 110, 0, 1) : 0, limp: item.limp, floppy: calm ? 0 : floppy, jelly: item.rough ? 0 : soft, dance: m.dance || 0, beat: danceTime(item, m), push: { x: m.vx || 0, y: m.vy || 0, z: m.vz || 0 }, reel: Math.max(m.reel && !(m.neck && !dead) ? Math.min(1, m.reel / 14) : 0, item.stuck * 2.6), phone: gun === EYE && g.skyBy === i ? 1 : 0, weapon: gun === EYE ? 0 : gun === POCKET ? 9 : gun, recoil: flick ? 1 : cocked || item.recoil, toss: flick ? 1 + flick + (flick > .97 ? Math.sin(clock * 55) * .04 : 0) : item.toss || 0, haul: m.grip && lifting < .3 ? 1 : 0, aloft: lifting >= .3 ? .3 + heft(m) : 0, pins, chest: m.fit > 1140 && m.fit <= 1240 ? 1 : 0, reload: m.load && GUNS[gun] ? m.load / GUNS[gun].load : 0, speed: item.speed = mix(item.speed, moved, .25), seconds, time: clock + i, hold: throwing ? 0 : m.hold / HOLD, lift: item.limp ? 0 : y + jump, kick: item.kick, soft: item.soft, head: item.nod, slide: !keeper && m.slide ? 1 : 0, jab: m.jab > 6 ? 1 : 0, down: crawl ? 0 : keeper && m.down && m.down <= 26 && !item.limp && !figure.limp() ? 0 : m.down, dive: keeper && (m.slide || (m.down && m.down <= 26 && !(m.hp <= 0))) ? item.side : 0, joy: scorer ? 1 : 0, throwing: throwing ? 2 : 0, holding: g.hands === i ? 1 : 0, stance: danger && item.speed < 4.5 ? 1 : 0 });
+    // Bees: he rolls over the grass and slaps at everything. Sick: it comes out in an arc.
+    if (m.roll > 0 && !dead && (item.rolled = (item.rolled || 0) - seconds) <= 0) { item.rolled = .34; const q = clock * 1.3 + i; figure.twirl(Math.cos(q) * 3, Math.sin(q) * 3, 5); figure.shove(Math.cos(q) * 1.6, 1.4, Math.sin(q) * 1.6); }
+    if (item.spew > 0) { item.spew -= seconds; figure.face(under); const cx = Math.cos(m.a), cz = Math.sin(m.a); for (let n = 0; n < (calm ? 1 : 3); n += 1) burst(under.x + cx * (.2 + n * .16), Math.max(.2, under.y - n * .14), under.z + cz * (.2 + n * .16), 2, .5, ["#b9c24a", "#8f9a2c", "#d8b04a"], 13, .5); }
+    if ((item.puffing > 0 || m.high > 900) && Math.random() < seconds * 16) { item.puffing = Math.max(0, (item.puffing || 0) - seconds); figure.face(under); burst(under.x + Math.cos(m.a) * .2, under.y, under.z + Math.sin(m.a) * .2, 1, .35, ["#e8ebef", "#cfd5dc"], -.5, 1.6, 1.5); }
+    if (m.wheeze && !g.film && Math.random() < seconds * 5) { figure.face(under); burst(under.x + Math.cos(m.a) * .3, under.y, under.z + Math.sin(m.a) * .3, 1, .5, ["#dfeefa"], .2, .6); }
+    const squat = !dead && !m.down && (m.belly > 0 && m.belly <= 170 || m.mess > 0 && m.mess % 2 === 1) ? 1 : 0, sick = !dead && !m.down && (m.mess < 0 && m.mess > -80 || m.mess > 0 && m.mess % 2 === 0 || m.wheeze > 0) ? 1 : 0;
+    figure.gore(blood); figure.pose({ squat,  eye: item.chat && clock < item.chat.until ? item.chat.to : g.ball, tilt: i === viewer.self && gun ? viewer.tilt : item.aimAt || 0, punch: item.punch, hand: item.hand || 0, kneel: (m.kind === SORT.medic || m.cry) && Math.hypot(m.vx, m.vz) < 1 ? 1 : 0, neck: m.neck && !dead ? 1 : 0, rough: item.rough ? .017 : 0, slack: gun && !item.raise ? 1 : 0, guard: m.box > 0 && !m.down && !m.slide && item.speed < 5 ? 1 : 0, sweep: m.tool && !m.down && Math.hypot(m.vx, m.vz) < 2 ? clock + i * .7 : 0, ninja: m.run > 14 && !m.down && !m.slide && !y ? Math.min(1, (m.run - 14) / 16) : 0, stomp: item.stomp, slap: m.slap || 0, air: !m.down && !m.slide && y > .18 ? 1 : 0, spasm, stiff: item.rigid && (dead || m.fit < 90 || m.fit > 1999 && m.fit < 2090) ? 1 : 0, crawl, broke: m.broke || 0, combo: item.combo, low: item.under || 0, tired: sick || (one && m.fuel < 0 && !m.down ? clamp(-m.fuel / 110, 0, 1) : 0), limp: item.limp, floppy: calm ? 0 : floppy, jelly: item.rough ? 0 : soft, dance: m.dance || 0, beat: danceTime(item, m), push: { x: m.vx || 0, y: m.vy || 0, z: m.vz || 0 }, reel: Math.max(m.reel && !(m.neck && !dead) ? Math.min(1, m.reel / 14) : 0, item.stuck * 2.6), phone: gun === EYE && g.skyBy === i ? 1 : 0, weapon: gun === EYE ? 0 : gun === POCKET ? 9 : gun, recoil: flick ? 1 : cocked || item.recoil, toss: flick ? 1 + flick + (flick > .97 ? Math.sin(clock * 55) * .04 : 0) : item.toss || 0, haul: m.grip && lifting < .3 ? 1 : 0, aloft: lifting >= .3 ? .3 + heft(m) : 0, pins, chest: m.fit > 1140 && m.fit <= 1240 ? 1 : 0, reload: m.load && GUNS[gun] ? m.load / GUNS[gun].load : 0, speed: item.speed = mix(item.speed, moved, .25), seconds, time: clock + i, hold: throwing ? 0 : m.hold / HOLD, lift: item.limp || m.hung || m.rise ? 0 : y + jump, kick: item.kick, soft: item.soft, head: item.nod, slide: !keeper && m.slide ? 1 : 0, jab: m.jab > 6 ? 1 : 0, down: crawl ? 0 : keeper && m.down && m.down <= 26 && !item.limp && !figure.limp() ? 0 : m.down, dive: keeper && (m.slide || (m.down && m.down <= 26 && !(m.hp <= 0))) ? item.side : 0, joy: scorer ? 1 : 0, throwing: throwing ? 2 : 0, holding: g.hands === i ? 1 : 0, stance: danger && item.speed < 4.5 ? 1 : 0 });
     if (!one) return;
     const s = g.pick.findIndex((own, seat) => own === i && g.people[seat]);
     figure.dress(s >= 0 ? people[s]?.outfit : null);
@@ -844,17 +914,26 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     return [[0, mx - rx, high, mz - rz, tight], [2, mx + rx, high, mz + rz, tight]];
   }
   let beatOf = 0;
+  // Whoever is out of the picture, or a dot in the distance on a slow computer, does not have to move in every frame.
+  const inView = new THREE.Frustum(), spun = new THREE.Matrix4(), aroundHim = new THREE.Sphere(new THREE.Vector3(), 3.2);
+  function spare(g, item, m, i, at, seconds) {
+    item.owed = (item.owed || 0) + seconds;
+    if (g.film || !item.on || !item.figure.root.visible || i === viewer.self || m.y || m.grip || m.down || m.slide || item.limp || item.punch > 0 || item.kick > 0 || seconds > .045) return false;
+    aroundHim.center.set(item.x, 1, item.z); const away = Math.hypot(item.x - camera.position.x, item.z - camera.position.z), seen = inView.intersectsSphere(aroundHim);
+    if (!((beatOf + i) % (!seen ? 3 : weak && away > 18 ? 2 : 1))) return false;
+    const [x, , z] = at(m, i + 1); item.figure.root.position.set(x, 0, z); item.shadow.position.set(x, .015, z); return true;
+  }
   // Everybody and the ball at one moment: now, or a picture from the tape.
   function stage(g, at, seconds, people) {
     // Whoever sits in the van is not seen: that is no mistake this time.
     const driver = g.bus?.t ? g.bus.by ?? -1 : -1;
-    g.men.forEach((m, i) => { figureOn[i] = m.on ? 1 : 0; if (m.on && !g.film) { if (men[i].gone && m.hp > 0) { if (m.chute) renew(i); else tidy(); } men[i].gone = m.hp <= 0; } if (m.on) show(g, men[i], m, i, at(m, i + 1), seconds, people), men[i].figure.root.visible = i !== driver, i === driver && (men[i].shadow.visible = false); else leaving(men[i], m, i, seconds); });
+    g.men.forEach((m, i) => { figureOn[i] = m.on ? 1 : 0; if (m.on && !g.film) { if (men[i].gone && m.hp > 0) { if (m.chute || g.rules?.plain) renew(i); else tidy(); } men[i].gone = m.hp <= 0; } if (m.on) { if (!spare(g, men[i], m, i, at, seconds)) { const time = men[i].owed; men[i].owed = 0; show(g, men[i], m, i, at(m, i + 1), time, people); } (i === driver || m.gone) && (men[i].figure.root.visible = men[i].shadow.visible = false); } else leaving(men[i], m, i, seconds); });
     crew.forEach((item, j) => { if (item && !g.mob?.[j]?.on) { item.on = 0; item.figure.root.visible = item.shadow.visible = false; } });
     // In a big crowd whoever is far away moves a little less often. Nobody sees that from there.
     const many = !g.film && (g.mob?.reduce((n, m) => n + m.on, 0) || 0) > 14; beatOf += 1;
     g.mob?.forEach((m, j) => { if (!m.on) return; const item = hire(j, m.kind, g.riot || 1); const away = many ? Math.hypot(m.x - camera.position.x, m.z - camera.position.z) : 0; item.figure.mesh.castShadow = away < 24;
       item.owed = (item.owed || 0) + seconds; if (item.on && !m.y && away > 11 && (beatOf + j) % (away > 26 ? 4 : 2)) { const [x, , z] = at(m, MEN + j + 1); item.figure.root.position.set(x, 0, z); item.shadow.position.set(x, .015, z); item.figure.root.visible = item.shadow.visible = true; return; } const seconds2 = item.owed; item.owed = 0; item.rough = many && away > 5; if (!item.on) { item.figure.cut(0); item.figure.wash(); Object.assign(item, { on: 1, x: m.x, z: m.z, burnt: 0, dead: 0, rigid: false, pool: 0, bleed: 0, limp: false }); } show(g, item, m, MEN + j, at(m, MEN + j + 1), seconds2, people); if (m.chute || domes[MEN + j]?.visible) domeAt(MEN + j, m, item.x, m.y, item.z); });
-    g.men.forEach((m, i) => domeAt(i, m, men[i].x, m.on ? at(m, i + 1)[1] : 0, men[i].z)); planeAt(g.film ? 0 : g.plane, g.lane || 0, seconds); vanAt(g.bus, seconds); shipAt(g, viewer.self >= 0 && g.skyBy === viewer.self); poleAt(g.pole || 0, seconds); if (!g.pole) stakeLight.intensity = 0;
+    g.men.forEach((m, i) => domeAt(i, m, men[i].x, m.on ? at(m, i + 1)[1] : 0, men[i].z)); planeAt(g.film ? 0 : g.plane, g.lane || 0, seconds); vanAt(g.bus, seconds); shipAt(g, viewer.self >= 0 && g.skyBy === viewer.self); poleAt(g.pole || 0, seconds); if (!g.film) spikesAt(g.spikes || 0, seconds); cartsAt(g, seconds); if (!g.pole) stakeLight.intensity = 0;
     const [bx, by, bz] = at(g.ball, 0), r = g.ball.r * 1.25;
     ballBody.position.set(bx, Math.max(r, by), bz);
     dent.v += (-dent.at * 520 - dent.v * 11) * Math.min(.03, seconds); dent.at += dent.v * Math.min(.03, seconds);
@@ -873,7 +952,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     trailGeometry.attributes.position.needsUpdate = true;
   }
   const axis = new THREE.Vector3(), straight = from => [from.x, from.y, from.z];
-  const film = g => ({ phase: PHASE.play, hands: g.hands, last: g.last, pick: g.pick, people: g.people, set: { ...g.set, by: -1 }, so: g.so, ball: { ...g.ball }, men: g.men.map(m => ({ on: m.on, x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz, a: m.a, hold: m.hold, slide: m.slide, jab: m.jab, down: m.down, reel: m.reel, dance: m.dance, gun: m.gun, load: m.load, hp: m.hp, cut: m.cut, broke: m.broke, bare: m.bare, slap: m.slap, run: m.run, bleed: m.bleed, burn: m.burn, fit: m.fit, ammo: m.ammo, fuel: m.fuel, grip: m.grip, heave: m.heave, flung: m.flung })), mob: g.mob.map(m => (m.on ? { ...m } : OFF)), bus: { ...g.bus }, pole: g.pole, riot: g.riot, film: true }), OFF = { on: 0 };
+  const film = g => ({ phase: PHASE.play, hands: g.hands, last: g.last, pick: g.pick, people: g.people, set: { ...g.set, by: -1 }, so: g.so, ball: { ...g.ball }, men: g.men.map(m => ({ on: m.on, x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz, a: m.a, hold: m.hold, slide: m.slide, jab: m.jab, down: m.down, reel: m.reel, dance: m.dance, gun: m.gun, load: m.load, hp: m.hp, cut: m.cut, broke: m.broke, bare: m.bare, slap: m.slap, run: m.run, bleed: m.bleed, burn: m.burn, fit: m.fit, ammo: m.ammo, fuel: m.fuel, grip: m.grip, heave: m.heave, flung: m.flung, gone: m.gone, hung: m.hung, rise: m.rise, roll: m.roll, belly: m.belly, mess: m.mess, wheeze: m.wheeze })), mob: g.mob.map(m => (m.on ? { ...m } : OFF)), bus: { ...g.bus }, pole: g.pole, riot: g.riot, film: true }), OFF = { on: 0 };
 
   // Everything that flies, burns or drips by itself.
   function effects(seconds, g) {
@@ -916,7 +995,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   function cargoAt(g) {
     let c = 0, s = 0;
     for (const item of g.rockets) {
-      const sort = item[8]; if (sort < 10) continue;
+      const sort = item[8]; if (sort < 10 || sort > 14) continue;
       if (sort === 13) { if (!calm || Math.random() < .3) burst(item[0], item[1], item[2], 2, .8, SPARKS[Math.abs(Math.round(item[3] * 7)) % SPARKS.length], 2, .55); flame(item[0], item[1], item[2], .3, .2); continue; }
       if (sort === 14) { if (s >= clouds.length) continue; const cloud = clouds[s] ||= Array.from({ length: small ? 9 : 16 }, (_, n) => { const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: n % 3 ? "#d9dce2" : "#aeb3bd", transparent: true, depthWrite: false, opacity: 0 })); scene.add(sprite); return sprite; }); s += 1;
         const age = item[7] / 60, fat = Math.min(1, age / 1.6), thin = clamp((15 - age) / 3, 0, 1); cloud.forEach((sprite, n) => { const q = n * 2.4 + clock * .12 * (n % 2 ? 1 : -1), r = fat * (1 + n % 5 * 1.3); sprite.visible = true; sprite.position.set(item[0] + Math.cos(q) * r, .7 + (n % 4) * .85 * fat + Math.sin(clock * .6 + n) * .15, item[2] + Math.sin(q) * r); sprite.scale.setScalar((3 + n % 3 * 1.4) * (.35 + fat)); sprite.material.opacity = .62 * thin * fat; }); continue; }
@@ -987,20 +1066,21 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
       // Three pictures: they come in, one of them from close by, and then slowly round it.
       const q = t < 8.1 ? 0 : (t - 8.1) * .16, shot = t < 4.2 ? [x0 - 1 + t * .35, 1.25, z0 + 6.4, x0 - 1.6 + t * .3, .95, z0, 40] : t < 7.4 ? [x0 - 3.1 + (t - 4.2) * .18, 1.3, z0 + 3.7, x0 - .5, .86, z0 - .3, 44] : t < 8.4 ? [killer.x + 1.9, 1.95, killer.z + .9, x0 + 2, 1.15, z0, 40] : [x0 + Math.cos(2.2 + q) * 6.6, 1.15 + q * .9, z0 + Math.sin(2.2 + q) * 6.6, x0, .95, z0, 42];
       const wild = calm ? 0 : jolt; jolt *= Math.exp(-real * 5); camera.near = .12; camera.position.set(clamp(shot[0], -52, 52) + Math.sin(t * 61) * wild, shot[1], clamp(shot[2], -33, 33)); camera.fov = shot[6] * (camera.aspect < 1 ? 1.4 : 1); camera.lookAt(shot[3], shot[4], shot[5]); camera.updateProjectionMatrix(); cut = -1;
-      crew.forEach((item, i) => { if (item?.on) item.figure.detail(i < 5); }); aimAt.position.set(x0, 0, z0); sun.position.set(x0 - 26, 52, z0 + 30);
-      blades?.draw(lush && ratio > .8, camera.position.x * .4 + x0 * .6, camera.position.z * .4 + z0 * .6, clock); lensGlass.render(scene, camera, clock);
+      crew.forEach((item, i) => { if (item?.on) item.figure.detail(i < 5 ? 2 : 1); }); aimAt.position.set(x0, 0, z0); sun.position.set(x0 - 26, 52, z0 + 30);
+      blades?.draw(lush && ratio > .8 && !(e.data >= BUILT), camera.position.x * .4 + x0 * .6, camera.position.z * .4 + z0 * .6, clock); lensGlass.render(scene, camera, clock);
       return { done: t > END, heard, say, slow: slow < 1, dark: clamp((t - END + 1.1) / 1.1, 0, 1) };
     } };
   }
 
   // people: per seat { name, face, outfit } or null.
   // tags: for each of the 22 { name, tag }.
+  let tintNow = "";
   function draw({ game: g, drift, seat }, seconds, people, tags = [], point = null, look = null) {
     clock += seconds;
     const mineNow = g.people[seat] ? g.pick[seat] : -1; if (viewer.self !== mineNow) { men[viewer.self]?.figure.veil(0); viewer.self = mineNow; }
     Object.assign(viewer, look || { view: "tv" });
-    const key = JSON.stringify(people.map(p => p?.outfit?.shirt || null));
-    if (key !== kitKey) { kitKey = key; kits = kitsOf(people); men.forEach((item, i) => item.figure.team(kitOf(i))); crew.forEach(item => { if (item) item.key = ""; }); }
+    const key = JSON.stringify([clubs.map(c => c && [c.pattern, c.c1, c.c2]), people.map(p => p?.outfit?.shirt || null)]);
+    if (key !== kitKey) { kitKey = key; kits = kitsOf(people, clubs); men.forEach((item, i) => item.figure.team(kitOf(i))); crew.forEach(item => { if (item) item.key = ""; }); }
     if (g.phase === PHASE.play && (taped += seconds) >= 1 / 40) { taped = 0; tape.push(film(g)); if (tape.length > 170) tape.shift(); }
     if (g.phase === PHASE.set || g.so.on) { tape = []; replay = null; }
     // Four seconds after the goal it is shown once more, a little slower.
@@ -1026,7 +1106,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     });
     // Who is that? Names of whoever is close to your own man, the closest six.
     const self = g.people[seat] ? g.pick[seat] : -1, middle = men[self] || { x: g.ball.x, z: g.ball.z };
-    const near = cut === 4, close = !plain || (cut && !near) || names === "off" ? [] : men.map((item, i) => [Math.hypot(item.x - middle.x, item.z - middle.z), i]).filter(([d, i]) => i !== self && g.men[i].on && !(g.men[i].hp <= 0) && tags[i] && (names === "all" || d < 13 || (tags[i].tag === "PLAYER" && d < 30))).sort((a, b) => a[0] - b[0]).slice(0, names === "all" ? 22 : 6);
+    const near = cut === 4, close = !plain || (cut && !near) || names === "off" ? [] : men.map((item, i) => [Math.hypot(item.x - middle.x, item.z - middle.z), i]).filter(([d, i]) => i !== self && g.men[i].on && !g.men[i].gone && !(g.men[i].hp <= 0) && tags[i] && (names === "all" || d < 13 || (tags[i].tag === "PLAYER" && d < 30))).sort((a, b) => a[0] - b[0]).slice(0, names === "all" ? 22 : 6);
     const shown = new Map(close.map(([d, i]) => [i, d]));
     men.forEach((item, i) => {
       const d = shown.get(i);
@@ -1063,26 +1143,26 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     fans.forEach((crowd, i) => { crowd.position.y = calm ? 0 : Math.max(0, Math.sin(clock * (cheer ? 8 + i % 3 : 1.6) + i * 1.9)) * (cheer ? .42 : .05); });
 
     lens(again?.g || g, seat, seconds, again);
-    blades?.draw(lush && cut === 4 && ratio > .8, camera.position.x + Math.cos(viewer.yaw) * 7, camera.position.z + Math.sin(viewer.yaw) * 7, clock);
+    if (!again) chaos.draw(g, men, kits, seconds, { camera, tv: cut === 0 });
+    // Too much to drink: the horizon will not lie still. Something else to smoke: nor will the colours.
+    { const own2 = g.people[seat] ? g.men[g.pick[seat]] : null, drunk = own2 && !calm ? Math.min(1, own2.drunk / 1300) * (1 + own2.drunk / 2600) : 0, high = own2 && !calm ? Math.min(1, own2.high / 500) : 0; if (drunk) camera.rotateZ(Math.sin(clock * 1.25) * .075 * drunk); if (high) { camera.fov *= 1 + Math.sin(clock * .8) * .07 * high; camera.updateProjectionMatrix(); } const paint = high && ratio > .7 ? `hue-rotate(${Math.round(Math.sin(clock * .7) * 7) * 10 * high}deg) saturate(1.5)` : ""; if (paint !== tintNow) canvas.style.filter = tintNow = paint; }
+    blades?.draw(lush && cut === 4 && ratio > .8 && !(g.data >= BUILT), camera.position.x + Math.cos(viewer.yaw) * 7, camera.position.z + Math.sin(viewer.yaw) * 7, clock);
     goalcam(g, seconds, !!again || cut === 1);
-    lensGlass.render(scene, camera, clock);
-    // A slow computer gets fewer pixels instead of fewer frames, and then no shadows.
-    if (!document.hidden && seconds > .028) slowFrames += 1; else slowFrames = Math.max(0, slowFrames - .5);
-    if (adapt && slowFrames > 45) { slowFrames = 0; if (ratio > .75) { ratio = Math.max(.75, ratio * .8); resize(); } else if (sun.castShadow) { sun.castShadow = false; shade.opacity = .42; } }
+    lensGlass.render(scene, camera, clock); inView.setFromProjectionMatrix(spun.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     return { again: !!again };
   }
 
   // The spot on the grass (or a bit above it) under the mouse, and on the goal line.
   const ray = new THREE.Raycaster(), spotAt = new THREE.Vector2(), floor = new THREE.Plane(), hitAt = new THREE.Vector3();
   function pick(clientX, clientY, high = .2, goalAt = 0) {
-    const box = canvas.getBoundingClientRect();
+    const box = boxNow();
     camera.updateMatrixWorld();
     ray.setFromCamera(spotAt.set((clientX - box.left) / box.width * 2 - 1, 1 - (clientY - box.top) / box.height * 2), camera);
     if (goalAt) floor.set(axis.set(1, 0, 0), -goalAt); else floor.set(axis.set(0, 1, 0), -high);
     return ray.ray.intersectPlane(floor, hitAt) ? { x: hitAt.x, y: hitAt.y, z: hitAt.z } : null;
   }
   return {
-    draw, react, resize, sight, epilogue, van: () => van, monitor(node) { monitor = node; screenOf = node?.getContext("2d") || null; }, skip() { if (replay && replay.at) replay = null; },
+    draw, react, resize, sight, chaos: () => chaos.names(), setClubs(list) { clubs = list || []; }, epilogue, van: () => van, monitor(node) { monitor = node; screenOf = node?.getContext("2d") || null; }, skip() { if (replay && replay.at) replay = null; },
     // Two people talk: they look at each other instead of at the ball.
     talk(i, j, ms) { const a = who(i), b = who(j); if (!a || !b) return; const until = clock + ms / 1000; a.chat = { to: b.figure.root.position, until }; b.chat = { to: a.figure.root.position, until }; }, pictures: kinds => ({ ...arsenal.portraits(kinds || MODELS.slice(1, EYE), 250, 130), ...(kinds ? {} : { eye: eyeCard() }) }), first: () => viewer.first, scope: () => !!viewer.scope, aiming: () => viewer.aim, lens: () => viewer.fov, setLook, pick, figuresExtra: () => crew, limp: () => men.filter(item => item.figure.limp()).length, shot: () => cut, project, figures: () => men, mended: () => men.reduce((all, item) => all + item.figure.mended(), 0), blood: () => ({ ...fluid.state(), loose: loose.length }), kits: () => kits, info: () => renderer.info.render,
     free() { watcher.disconnect(); lensGlass.free(); fluid.free(); bodies.free(); arsenal.free(); tailor.free(); scene.traverse(node => { node.geometry?.dispose?.(); const list = node.material ? [node.material].flat() : []; list.forEach(item => { item.map?.dispose?.(); item.dispose(); }); }); renderer.dispose(); renderer.forceContextLoss?.(); }

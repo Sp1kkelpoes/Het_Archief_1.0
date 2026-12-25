@@ -1,16 +1,19 @@
 // Football: the full-screen stage. The room, the controls, the score bar and the 3D field
 // come together here. Rules live in voetbal-engine.js, the network in voetbal-net.js.
-import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner, robbable, drawn, lodged, TOSS, flicked, heft, inReach } from "./voetbal-engine.js?v=editie-21";
-import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-21";
-import { createField } from "./voetbal-veld.js?v=editie-21";
-import { loadThree } from "./speler.js?v=editie-21";
-import { loadBodies } from "./lijf.js?v=editie-21";
-import { outfitOf } from "./outfits.js?v=editie-21";
-import { who, portrait } from "./room.js?v=editie-21";
-import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-21";
-import { noise } from "./noise.js?v=editie-21";
-import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-21";
-import { createLedger, writePaper } from "./voetbal-krant.js?v=editie-21";
+import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner, robbable, drawn, lodged, TOSS, flicked, heft, inReach, AWAY, SIREN, BUILT, craneAt } from "./voetbal-engine.js?v=editie-22";
+import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-22";
+import { createField } from "./voetbal-veld.js?v=editie-22";
+import { loadThree } from "./speler.js?v=editie-22";
+import { loadBodies } from "./lijf.js?v=editie-22";
+import { outfitOf } from "./outfits.js?v=editie-22";
+import { who, portrait } from "./room.js?v=editie-22";
+import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-22";
+import { noise } from "./noise.js?v=editie-22";
+import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-22";
+import { createLedger, writePaper } from "./voetbal-krant.js?v=editie-22";
+import { createOddities, ODD, STARS } from "./voetbal-gek.js?v=editie-22";
+import { crest, clubs as allClubs } from "./clubs.js?v=editie-22";
+import { graphics, createPace, keep } from "./voetbal-apparaat.js?v=editie-22";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
@@ -25,25 +28,27 @@ const tell = detail => window.dispatchEvent(new CustomEvent("archive:game-note",
 // When the Moon's Reaching Out Stars, Soviet Connections, L'Amour Toujours on the organ, cachalot, Iwatodai Dorm.
 const SONGS = [["Heartbeat-Heartbreak", 135, 0, -13.8], ["DAgostino---LAmour", 241, 0, -10.4], ["mEpsyvKCV3k", 278, 0, -17.7], ["Rhythm-Is-A-Dancer", 222, 0, -11.1], ["JQl-xfER3RU", 268, 0, -11.7], ["BURN-THIS-SHIT-DOWN-House-Remix", 192, 0, -9.2], ["Hollow-Purple", 232, 0, -10.9], ["Persona-4---Specialist", 139, 0, -14.7], ["Better-Off-Alone", 175, 0, -10.9], ["ночь.mp3", 142, 240, -17.0], ["Xsy9K2pDxNQ", 165, 0, -10.5], ["r2dbCHxKLJ0", 208, 0, -12.0], ["Stereo-love", 184, 0, -11.5], ["FEN-Tavatli-Techno", 209, 0, -8.6], ["Soviet-connections", 171, 0, -12.2], ["Boom-boom-boom-boom", 171, 0, -10.1], ["Organ Version", 310, 0, -16.8], ["You-Could-Be-The-One", 141, 0, -10.2], ["Lamour-Toujours-x-Hardtekk", 145, 0, -6.2], ["cachalot", 120, 0, -7.1], ["Free-Your-Mind", 201, 0, -9.8], ["Rhythm-Of-The-Night", 267, 0, -17.2], ["49I8Q2o5mVs", 150, 0, -11.4], ["Modjo", 221, 0, -10.3], ["FEN-CHASE-B", 276, 0, -10.4], ["Do-To-Me-House", 145, 0, -12.8], ["Pax-Grand-Theft-Auto", 112, 0, -11.9], ["Nightcore---18-English", 175, 0, -8.1], ["DJ Gollum", 207, 0, -11.7]];
 
-const TEAMS = [null, "Archief FC", "Sporting Noord"], SHORT = [null, "ARC", "SPN"];
+// What the two sides are called. A club brings its own name.
+const HOUSE = [null, "Archief FC", "Sporting Noord"], TEAMS = [...HOUSE], SHORT = [null, "ARC", "SPN"];
 const NAMES = ["Van Dalen", "Bakker", "De Wit", "Mulder", "Janssen", "Visser", "Hendriks", "El Amrani", "Vermeer", "Okafor", "Smit",
   "Brouwer", "Kuipers", "Van Leeuwen", "Dekker", "Postma", "Yildiz", "Hoekstra", "Maas", "Silva", "Verhoeven", "Mensah"];
 const ROLES = [["Keeper", "Goalkeeper"], ["Linksback", "Left back"], ["Verdediger", "Centre back"], ["Verdediger", "Centre back"], ["Rechtsback", "Right back"], ["Middenvelder", "Midfielder"], ["Middenvelder", "Midfielder"], ["Middenvelder", "Midfielder"], ["Linksbuiten", "Left winger"], ["Spits", "Striker"], ["Rechtsbuiten", "Right winger"]];
 const RULES = [
+  { key: "plain", label: "Stijl", options: [[0, "Chaos"], [1, "Gewoon"]] },
   { key: "mode", label: "Wedstrijd", options: [["match", "Normaal"], ["pens", "Strafschoppen"], ["both", "Beide"]] },
   { key: "minutes", label: "Speeltijd", options: [[2, "2 min"], [4, "4 min"], [6, "6 min"], [10, "10 min"]] },
   { key: "ref", label: "Overtredingen", options: [[0, "Uit"], [1, "Normaal"], [2, "Streng"]] },
+  { key: "fill1", label: "Niveau thuis", options: [] }, { key: "fill2", label: "Niveau uit", options: [] },
   { key: "extra", label: "Buitenspel", many: true, options: [["offside", "Aan"]] },
-  { key: "chaos", label: "Chaos", many: true, options: [["bus", "Knokploegbus"], ["riot", "Rellen"], ["laws", "Onzinregels"], ["fits", "Instortingen"], ["front", "Terreurgroep"], ["shade", "Schaduwagenten"], ["drop", "Vliegtuig met wissels"]] },
-  { key: "fill1", label: TEAMS[1], options: [] }, { key: "fill2", label: TEAMS[2], options: [] }
+  { key: "chaos", label: "Gekke dingen", many: true, options: ODD }
 ];
 const FILLS = [[1, "Makkelijk"], [2, "Normaal"], [3, "Goed"], [4, "Top"], [5, "GEM"], [6, "Gemengd"]];
 RULES.forEach(rule => { if (rule.key.startsWith("fill")) rule.options = FILLS; });
-const STANDARD = { mode: "both", minutes: 4, ref: 1, offside: true, bus: true, riot: true, laws: true, fits: true, front: true, shade: true, drop: true }, KEEP = Object.keys(STANDARD);
+const STANDARD = { plain: false, mode: "both", minutes: 4, ref: 1, offside: true, ...Object.fromEntries(ODD.map(([key]) => [key, true])) }, KEEP = Object.keys(STANDARD);
 const SAVED = "ha-voetbal";
 const stored = () => { try { return JSON.parse(localStorage.getItem(SAVED)) || {}; } catch { return {}; } };
-const saved = () => { const data = stored(), rules = { ...STANDARD }; KEEP.forEach(key => { if (data.rules?.[key] !== undefined) rules[key] = data.rules[key]; }); if (rules.ref > 2) rules.ref = 1; return { rules, fill: Array.isArray(data.fill) && data.fill.length === 2 ? data.fill : [2, 2], spot: data.spot >= 1 && data.spot <= 10 ? data.spot : 9 }; };
-const remember = change => { try { localStorage.setItem(SAVED, JSON.stringify({ ...saved(), ...change })); } catch { /* private window */ } };
+export const saved = () => { const data = stored(), rules = { ...STANDARD }; KEEP.forEach(key => { if (data.rules?.[key] !== undefined) rules[key] = data.rules[key]; }); if (rules.ref > 2) rules.ref = 1; return { rules, fill: Array.isArray(data.fill) && data.fill.length === 2 ? data.fill : [2, 2], see: ["open", "club", "code"].includes(data.see) ? data.see : "open", spot: data.spot >= 1 && data.spot <= 10 ? data.spot : 9 }; };
+export const remember = change => { try { localStorage.setItem(SAVED, JSON.stringify({ ...saved(), ...change })); } catch { /* private window */ } };
 
 /* The stage ------------------------------------------------------------------------------------ */
 document.body.insertAdjacentHTML("beforeend", `
@@ -53,7 +58,7 @@ document.body.insertAdjacentHTML("beforeend", `
     <div id="sv-says" class="sv-says" aria-hidden="true"></div>
     <div id="sv-glass" class="sv-glass" aria-hidden="true"></div>
     <div id="sv-end" class="sv-end" aria-hidden="true"><p></p><small></small></div>
-    <div class="sv-bug"><span class="sv-side is-home"><i></i><b>${SHORT[1]}</b></span><b id="sv-score">0 – 0</b><span class="sv-side is-away"><b>${SHORT[2]}</b><i></i></span><span id="sv-time">00:00</span></div>
+    <div class="sv-bug"><span class="sv-side is-home"><i></i><b class="k-raw">${SHORT[1]}</b></span><b id="sv-score">0 – 0</b><span class="sv-side is-away"><b class="k-raw">${SHORT[2]}</b><i></i></span><span id="sv-time">00:00</span></div>
     <p id="sv-line" class="sv-line" role="status"></p>
     <p id="sv-law" class="sv-law"></p>
     <figure class="sv-goalcam" aria-hidden="true"><canvas id="sv-goalcam" width="384" height="216"></canvas><figcaption>Doelcamera</figcaption></figure>
@@ -61,6 +66,7 @@ document.body.insertAdjacentHTML("beforeend", `
     <div id="sv-again-tag" class="sv-replay">Herhaling</div>
     <p id="sv-hint" class="sv-hint" role="status"></p>
     <div class="sv-me"><b id="sv-number">9</b><div><strong id="sv-name"></strong><small id="sv-role"></small></div><p id="sv-hp" class="sv-vital is-hp"><em>HP</em><b>100</b><span><s></s><i></i></span></p><p id="sv-fuel" class="sv-vital is-fuel"><em>Stamina</em><b>100</b><span><i></i></span></p></div>
+    <p id="sv-pocket" class="sv-pocket" aria-hidden="true"></p>
     <div id="sv-gun" class="sv-gun" aria-hidden="true"><strong></strong><b></b><i></i></div>
     <figure class="sv-radar" aria-hidden="true"><canvas id="sv-radar" width="336" height="216"></canvas><figcaption id="sv-ball"></figcaption></figure>
     <div id="sv-sky" class="sv-sky hidden" aria-hidden="true">
@@ -77,7 +83,7 @@ document.body.insertAdjacentHTML("beforeend", `
     <div id="sv-cross" class="sv-cross" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
     <ul id="sv-keys" class="sv-keys" aria-hidden="true"></ul>
     <div id="sv-stick" class="sv-stick" aria-hidden="true"><i></i></div>
-    <div id="sv-pad" class="sv-pad"><button type="button" data-act="lob">Hoog</button><button type="button" data-act="shoot">Schot</button><button type="button" data-act="sprint">Sprint</button><button type="button" data-act="pass">Pass</button><button type="button" data-act="jump">Spring</button><button type="button" data-act="slap">Slap</button></div>
+    <div id="sv-pad" class="sv-pad"><button type="button" data-act="lob">Hoog</button><button type="button" data-act="shoot">Schot</button><button type="button" data-act="sprint">Sprint</button><button type="button" data-act="pass">Pass</button><button type="button" data-act="jump">Spring</button><button type="button" data-act="slap">Slap</button><button id="sv-more" type="button" aria-expanded="false">Meer</button><span id="sv-extra" class="sv-extra"><button type="button" data-act="use">Neem</button><button type="button" data-act="poop">Poep</button><button type="button" data-act="puke">Kots</button><button type="button" data-act="reset">Reset</button></span></div>
     <p id="sv-lost" class="gs-warning sv-lost" role="status">Even wachten op de anderen…</p>
   </div>
   <div class="gs-tools sv-tools">
@@ -86,17 +92,21 @@ document.body.insertAdjacentHTML("beforeend", `
     <button id="sv-sound" type="button" aria-label="Spelgeluid" title="Spelgeluid"><i class="ico" data-ico="volume" aria-hidden="true"></i></button>
     <button id="sv-music" type="button" aria-label="Spelmuziek" title="Spelmuziek"><i class="ico" data-ico="muziekbibliotheek" aria-hidden="true"></i></button>
     <button id="sv-next" type="button" aria-label="Volgend nummer" title="Volgend nummer"><i class="ico" data-ico="next" aria-hidden="true"></i></button>
-    <button id="sv-close" type="button" aria-label="Pauze of stoppen" title="Pauze of stoppen"><i class="ico" data-ico="sluiten" aria-hidden="true"></i></button>
+    <button id="sv-close" type="button" aria-label="Menu" title="Menu"><i class="ico" data-ico="sluiten" aria-hidden="true"></i></button>
   </div>
   <div id="sv-dried" class="sv-dried" aria-hidden="true"></div>
   <section class="gs-screen hidden" data-for="loading"><h2 class="gs-title">Voetbal</h2><p id="sv-loading" class="gs-lead" role="status">Het stadion wordt opgebouwd…</p><div class="gs-actions"><button class="secondary" type="button" data-leave data-first>Weggaan</button></div></section>
-  <section class="gs-screen hidden" data-for="pause"><h2 class="gs-title">Pauze</h2>
+  <section class="gs-screen gs-room hidden sv-menu" data-for="pause">
+    <header class="sv-set-head"><h2 id="sv-menu-title">Pauze</h2><button id="sv-resume" class="primary" type="button" data-first>Verder spelen</button></header>
+    <div class="sv-menu-top"><p class="rm-code"><small>Code</small> <b class="sv-code"></b></p><button class="secondary" type="button" data-share>Link kopiëren</button><div class="sv-see"></div><button class="secondary" type="button" data-call>Club oproepen</button></div>
+    <ul id="sv-crowd" class="sv-people"></ul>
+    <div class="sv-menu-do"><button id="sv-reset" class="secondary" type="button">Nieuw lijf</button><button id="sv-switch" class="secondary" type="button">Van ploeg wisselen</button><button id="sv-setup" class="secondary" type="button">Instellingen</button><button class="secondary" type="button" data-leave>Stoppen</button></div>
     <dl id="sv-help" class="sv-help"></dl>
-    <div class="gs-actions"><button id="sv-resume" class="primary" type="button" data-first>Verder spelen</button><button id="sv-setup" class="secondary" type="button">Instellingen</button><button class="secondary" type="button" data-leave>Stoppen</button></div></section>
+  </section>
   <section class="gs-screen gs-room hidden sv-settings" data-for="settings"><header class="sv-set-head"><h2>Instellingen</h2><button id="sv-back" class="primary" type="button" data-first>Terug</button></header><p class="gs-tip">Ctrl met W sluit in de browser een tabblad. Speel op volledig scherm, dan gebeurt dat niet.</p><div id="sv-panel" class="sv-panel"></div></section>
   <section class="gs-screen gs-room hidden" data-for="lobby">
-    <header class="rm-head"><p class="rm-code"><small>Code</small> <b id="sv-code"></b></p><button id="sv-share" class="secondary" type="button">Link kopiëren</button><label class="rm-open"><input id="sv-open" type="checkbox"><span>Iedereen mag binnenlopen</span></label></header>
-    <div class="sv-names"><strong>${TEAMS[1]}</strong><span>Kies je plek</span><strong>${TEAMS[2]}</strong></div>
+    <header class="rm-head"><p class="rm-code"><small>Code</small> <b class="sv-code"></b></p><button class="secondary" type="button" data-share>Link kopiëren</button><div class="sv-see"></div><button class="secondary" type="button" data-call>Club oproepen</button></header>
+    <div class="sv-names"><strong class="k-raw"></strong><span>Kies je plek</span><strong class="k-raw"></strong></div>
     <div id="sv-board" class="sv-board" role="group" aria-label="Opstelling"></div>
     <ul id="sv-people" class="sv-people"></ul>
     <form id="sv-rules" class="rm-rules"></form>
@@ -104,7 +114,7 @@ document.body.insertAdjacentHTML("beforeend", `
   </section>
   <section class="gs-screen gs-result hidden" data-for="result">
     <h2 id="sv-title" class="gs-title">Gewonnen</h2>
-    <div class="sv-final"><strong>${TEAMS[1]}</strong><b id="sv-final">0 – 0</b><strong>${TEAMS[2]}</strong><small id="sv-final-more"></small></div>
+    <div class="sv-final"><strong class="k-raw"></strong><b id="sv-final">0 – 0</b><strong class="k-raw"></strong><small id="sv-final-more"></small></div>
     <div class="sv-report"><ul id="sv-story" class="sv-story"></ul><table id="sv-stats" class="sv-stats"><tbody></tbody></table></div>
     <p id="sv-after" class="gs-tip" role="status"></p>
     <div id="sv-paper"></div>
@@ -186,12 +196,30 @@ function hushed() { banners = []; clearTimeout(bannerTimer); clearTimeout(lineTi
 
 /* Who is who ------------------------------------------------------------------------------------- */
 const seatAt = (g, i) => g.pick.findIndex((man, s) => man === i && g.people[s]);
+// The names a club gave its players go first, then the members who are not here. ranked: who gets a member.
+const RANKED = [9, 8, 10, 6, 5, 7, 2, 3, 1, 4];
+let roster = [...NAMES];
 function nameOf(i, g) {
   if (i < 0) return "";
   const s = g ? seatAt(g, i) : -1;
-  return (s >= 0 && people[s]?.name) || NAMES[i];
+  return (s >= 0 && people[s]?.name) || roster[i];
 }
-const CREW = [null, ["de knokploeg", "the heavies"], ["een hooligan", "a hooligan"], ["de ambulance", "the medics"], ["de scheidsrechter", "the referee"], null, ["het Front voor de Vierkante Bal", "the Front for the Square Ball"], ["een schaduwagent", "a shadow agent"]];
+function teamUp(view) {
+  const here = new Set(people.filter(Boolean).map(person => person.name)); roster = [...NAMES];
+  if (view.rules.stars) for (const i in STARS) roster[i] = STARS[i];
+  [1, 2].forEach(team => {
+    const club = view.clubs?.[team - 1], first = (team - 1) * 11; TEAMS[team] = club?.name || HOUSE[team]; SHORT[team] = club?.short || ["", "ARC", "SPN"][team];
+    if (club) { club.squad?.filter(name => !here.has(name)).forEach((name, k) => { if (RANKED[k]) roster[first + RANKED[k]] = name; }); club.names?.forEach((name, k) => { if (name && k < 11) roster[first + k] = name; }); }
+    stage.querySelectorAll(".sv-names, .sv-final").forEach(box => { box.querySelectorAll("strong")[team - 1].textContent = TEAMS[team]; });
+    stage.querySelectorAll(".sv-side b")[team - 1].textContent = SHORT[team];
+  });
+  field?.setClubs(view.clubs);
+  const [home, away] = view.clubs || []; for (const [side, club, plain] of [["home", home, "#c8102e"], ["away", away, "#f4f4f1"]]) {
+    const color = club?.c1 || plain, n = parseInt(color.slice(1), 16), light = (n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114 > 150;
+    $("sv-board").style.setProperty(`--${side}`, color); $("sv-board").style.setProperty(`--${side}-ink`, light ? "#111725" : "#fff");
+  }
+}
+const CREW = [null, ["de knokploeg", "the heavies"], ["een hooligan", "a hooligan"], ["de ambulance", "the medics"], ["de scheidsrechter", "the referee"], null, ["het Front voor de Vierkante Bal", "the Front for the Square Ball"], ["een schaduwagent", "a shadow agent"], ["de knokploeg", "the heavies"], ["een streaker", "a streaker"]];
 // Anybody on the pitch, also who does not play football.
 const anybody = (i, g) => (i === -2 ? say2("het busje", "the van") : i < 0 ? "" : i < MEN ? nameOf(i, g) : say2(...(CREW[bodyOf(g, i).kind] || ["iemand", "somebody"])));
 const any = list => list[Math.floor(Math.random() * list.length)];
@@ -203,11 +231,17 @@ function gather(view) {
     const again = () => { if (net) { gather(net.view()); if (net.view().status === "lobby") lobby(net.view()); } };
     return { ...who({ user: place.user }, again), outfit: outfitOf(place.user, again) };
   });
+  teamUp(view);
+  // Somebody walked in, or left, while you were playing.
+  const now = view.seats.map(place => place.user || ""), was = company.id === view.id && view.status === "live" ? company.list : now;
+  now.forEach((user, i) => { if (user && user !== view.me && !was.includes(user)) setTimeout(() => { comment(say2(`${people[i]?.name || "?"} doet mee`, `${people[i]?.name || "?"} joins in`), 3200); noise.play("stamp"); }, 600); });
+  company = { id: view.id, list: now };
 }
+let company = { id: "", list: [] };
 
 /* Controls ------------------------------------------------------------------------------------------ */
-const PAD = ["pass", "shoot", "lob", "sprint", "jump", "slap"];
-const down = new Set(), touch = { x: 0, z: 0, pass: false, shoot: false, lob: false, sprint: false, jump: false, slap: false, id: null, ox: 0, oy: 0 };
+const PAD = ["pass", "shoot", "lob", "sprint", "jump", "slap", "use", "poop", "puke", "reset"];
+const down = new Set(), touch = { x: 0, z: 0, pass: false, shoot: false, lob: false, sprint: false, jump: false, slap: false, use: false, poop: false, puke: false, reset: false, id: null, ox: 0, oy: 0 };
 // Where the mouse is, and until when it still decides the direction after letting go.
 const mouse = { x: 0, y: 0, there: false, until: 0, moved: 0, turned: 0 };
 // What you carry. Typing 666 opens the cupboard, and closes it again.
@@ -222,12 +256,14 @@ function draw(gun) {
   cupboard.gun = gun; cupboard.dance = 0; if (gun) cupboard.last = gun; else cupboard.lock = -1;
   noise.play(gun ? "reload" : "studs");
 }
+const unarmed = () => { const rules = net?.view().rules; return !!rules && (rules.plain || !rules.guns && !rules.sky); };
 function secret(code) {
   if (code !== "Digit6" && code !== "Numpad6") { cupboard.typed = []; return false; }
   const now = performance.now();
   cupboard.typed = [...cupboard.typed.filter(at => now - at < 2500), now];
   if (cupboard.typed.length < 3) return false;
   cupboard.typed = [];
+  if (unarmed()) { comment(say2("Geen wapens in deze wedstrijd", "No weapons in this match")); return true; }
   cupboard.open = !cupboard.gun; draw(cupboard.gun ? 0 : cupboard.last);
   if (cupboard.open) banner({ title: "666", more: say2(`${keyName("fire")} vuurt · ${keyName("reload")} herlaadt · ${keyName("wheel")} vasthouden: kies je wapen · ${keyName("holster")} doet weg`, `${keyName("fire")} fires · ${keyName("reload")} reloads · hold ${keyName("wheel")}: pick a weapon · ${keyName("holster")} puts away`), kind: "arms" });
   return true;
@@ -353,7 +389,7 @@ function paintSky(g, always = false) {
   }
   if (!on) return;
   if (!caught() && mouse.there) { const at = field.pick(mouse.x, mouse.y, 0); if (at) mark(at.x, at.z); }
-  const spot = field.project(sky.x, 0, sky.z), frame = $("sv-field").getBoundingClientRect(), aim = box.querySelector(".sk-aim"); aim.style.translate = `${Math.round(spot.x - frame.left)}px ${Math.round(spot.y - frame.top)}px`; aim.classList.toggle("is-ready", !g.skyWait && g.skyLeft > 0);
+  const spot = field.project(sky.x, 0, sky.z), frame = fieldBox(), aim = box.querySelector(".sk-aim"); aim.style.translate = `${Math.round(spot.x - frame.left)}px ${Math.round(spot.y - frame.top)}px`; aim.classList.toggle("is-ready", !g.skyWait && g.skyLeft > 0);
   if (now > drone) { drone = now + 300; noise.play("motorVan", { power: .22 }); }
   if (!always && now - sky.late < 120) return;
   sky.late = now;
@@ -434,12 +470,12 @@ function paintCross(g, me, seconds) {
   // Through the sights of the weapon itself there is no crosshair, only the mark of a hit.
   const down = on && near && field.first() && field.aiming() > .5 && gun.kind !== "blade" && m.gun !== 3 && m.gun !== 8; cross.classList.toggle("is-sights", down); $("sv-scope").classList.toggle("is-on", on && field.scope());
   cross.classList.toggle("is-on", on || dot);
-  if (dot) { const box = $("sv-field").getBoundingClientRect(); cross.dataset.kind = "dot"; cross.classList.remove("is-over", "is-locked", "is-hit"); cross.style.translate = `${Math.round(box.width / 2)}px ${Math.round(box.height / 2)}px`; }
+  if (dot) { const box = fieldBox(); cross.dataset.kind = "dot"; cross.classList.remove("is-over", "is-locked", "is-hit"); cross.style.translate = `${Math.round(box.width / 2)}px ${Math.round(box.height / 2)}px`; }
   const sum = g.men.reduce((all, o, k) => all + (k === me || !o.on ? 0 : o.hp), 0);
   if (sum < wounds && now - shotAt < (gun?.kind === "throw" || gun?.kind === "rocket" ? 2600 : 260)) hitAt = now;
   wounds = sum;
   if (!on) return;
-  const held = heldOn(g, me), box = $("sv-field").getBoundingClientRect(), at = near ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : held ? field.project(held.x, held.down ? .4 : 1.15, held.z) : { x: mouse.x, y: mouse.y };
+  const held = heldOn(g, me), box = fieldBox(), at = near ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : held ? field.project(held.x, held.down ? .4 : 1.15, held.z) : { x: mouse.x, y: mouse.y };
   // As wide as the bullets really go: the spread of the engine, in pixels on this screen.
   const far = near ? box.height / 2 / Math.tan(field.lens() * Math.PI / 360) : 420, wild = gun.kind === "cone" ? .17 : gun.kind === "ray" ? gun.wide * (Math.hypot(m.vx, m.vz) > 6 ? 1.7 : 1) * (eyes.ads ? .28 : 1) : 0;
   const push = Math.max(0, 1 - (now - shotAt) / 160) * (gun.push > 5 ? 14 : 5);
@@ -503,7 +539,7 @@ const stick = $("sv-stick");
 $("sv-field").addEventListener("pointerdown", event => {
   if (event.pointerType === "mouse" || event.target.closest("button, a") || touch.id !== null) return;
   touch.id = event.pointerId; touch.ox = event.clientX; touch.oy = event.clientY;
-  const box = $("sv-field").getBoundingClientRect();
+  const box = fieldBox();
   stick.style.left = `${event.clientX - box.left}px`; stick.style.top = `${event.clientY - box.top}px`;
   stick.classList.add("is-on");
 });
@@ -515,17 +551,20 @@ document.addEventListener("pointermove", event => {
 });
 const lift = event => { if (event.pointerId !== touch.id) return; touch.id = null; touch.x = touch.z = 0; stick.classList.remove("is-on"); stick.firstElementChild.style.translate = "0 0"; };
 document.addEventListener("pointerup", lift); document.addEventListener("pointercancel", lift);
-const pad = Object.fromEntries([...$("sv-pad").children].map(button => [button.dataset.act, button]));
+const pad = Object.fromEntries([...$("sv-pad").querySelectorAll("[data-act]")].map(button => [button.dataset.act, button]));
 Object.entries(pad).forEach(([what, button]) => {
   const off = () => { touch[what] = false; button.classList.remove("is-down"); };
   button.addEventListener("pointerdown", event => { event.preventDefault(); touch[what] = true; button.classList.add("is-down"); try { button.setPointerCapture(event.pointerId); } catch { /* the finger is already gone */ } });
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(type => button.addEventListener(type, off));
   button.addEventListener("contextmenu", event => event.preventDefault());
 });
+$("sv-more").addEventListener("click", event => event.currentTarget.setAttribute("aria-expanded", String($("sv-extra").classList.toggle("is-on"))));
+// A new body, also asked for from the menu: held down for a moment, then the match has seen it.
+let renew = 0;
 // On a phone the same two buttons tackle and slide when the other side has the ball.
 const thumb = { tackle: "shoot", slide: "lob" };
 const penaltyView = g => KINDS[g.set.kind] === "penalty" && (g.phase === PHASE.set || g.phase === PHASE.shot);
-const STOPS = ["up", "down", "left", "right", "hit", "pass", "shoot", "lob", "tackle", "slide", "fire", "reload", "jump", "slap", "grab"];
+const STOPS = ["up", "down", "left", "right", "hit", "pass", "shoot", "lob", "tackle", "slide", "fire", "reload", "jump", "slap", "grab", "use", "poop", "puke", "reset"];
 let struck = "", hauling = false, aimed = null, danced = -1, health = 100;
 function read(g) {
   const spot = penaltyView(g), armed = playing() && cupboard.gun, near = grown() && (!spot || !!armed), live = playing() && !spinning(), borrowed = armed ? [...settings.keys.fire, ...settings.keys.reload, ...((near && GUNS[armed].kind !== "blade") || TOSS[armed] ? settings.keys.ads : [])] : [], me = g.men[g.pick[net.view().seat - 1]];
@@ -588,7 +627,7 @@ function read(g) {
     if (![...down, ...[...lately.keys()].filter(isDown)].some(code => !cupboard.still.has(code) && actionsOf(code).some(what => STOPS.includes(what))) && !touch.x && !touch.z && !PAD.some(what => touch[what])) return pack({ dance: cupboard.dance });
     cupboard.dance = 0;
   }
-  return pack({ x, z, pass: on("pass"), shoot: on("shoot"), lob: on("lob"), sprint: on("sprint"), tackle: on("tackle"), slide: on("slide"), jump: on("jump"), slap: on("slap") && !(seize && touch.slap), grab: key("grab") || seize && touch.slap, bare: key("bare"), van: key("van"), fire: armed && key("fire") && !toss && !hauling, reload: armed && key("reload"), gun: armed || 0, aim: aimed ?? undefined, tilt, ads: toss || eyes.ads && !!armed, semi: !!GUNS[armed]?.modes && !cupboard.auto[armed] });
+  return pack({ x, z, pass: on("pass"), shoot: on("shoot"), lob: on("lob"), sprint: on("sprint"), tackle: on("tackle"), slide: on("slide"), jump: on("jump"), slap: on("slap") && !(seize && touch.slap), grab: key("grab") || seize && touch.slap, bare: key("bare"), van: key("van"), use: key("use") || touch.use, poop: key("poop") || touch.poop, puke: key("puke") || touch.puke, reset: key("reset") || touch.reset || now < renew, fire: armed && key("fire") && !toss && !hauling, reload: armed && key("reload"), gun: armed || 0, aim: aimed ?? undefined, tilt, ads: toss || eyes.ads && !!armed, semi: !!GUNS[armed]?.modes && !cupboard.auto[armed] });
 }
 
 /* What happens in the match ------------------------------------------------------------------------- */
@@ -599,6 +638,7 @@ const voices = createVoices($("sv-says"), { duck: noise.duck, allowed: () => noi
 // Everything that has nothing to do with football: what you hear, who screams, and what the paper writes about it.
 function chaos(type, by, value, g, me) {
   const sound = noise.play, gory = settings.look.gore > 0, m = by >= 0 ? bodyOf(g, by) : null, own = g.men[me], d = m && own ? Math.hypot(m.x - own.x, m.z - own.z) : 25, loud = Math.max(.15, 1 - d / 40), now = Math.max(1, minute(g)), close2 = d < 26;
+  if (type !== "cough" && odd(type, by, value, { d, me, g })) return;
   const other = type === "boot" || type === "stamp" ? blowOf(value).who : value, talk = (i, kind, more) => { const b = i >= 0 ? bodyOf(g, i) : null; return b && own ? voices.speak(i, kind, { d: Math.hypot(b.x - own.x, b.z - own.z), ...more }) : false; };
   if (type === "boot") { const { power, fist } = blowOf(value); ledger.add("boot"); if (close2) { sound(power < .3 || fist ? "punch" : "boot", { power }); if (fist && power > .5) sound("boot", { power }); if (power > .5 && gory) { sound("crack"); if (other === me || by === me) splash(3); } if (Math.random() < .5) talk(other, "pain", { important: power > .5 ? 1 : 0 }); else if (Math.random() < .4) talk(by, "hit"); } }
   else if (type === "stamp") { const { power } = blowOf(value), o = bodyOf(g, other); ledger.add("stamp"); if (close2) { sound("stampOn", { power }); if (gory && (o.hp < -40 || power > .5)) { sound(o.hp < -150 ? "burstOpen" : "rip"); } if (by === me && gory) splash(1.4 + power * 3); if (o.hp > 0) talk(other, "beg", { important: 1, names: { who: anybody(by, g) } }); else if (Math.random() < .3) talk(by, "kill"); } }
@@ -606,7 +646,7 @@ function chaos(type, by, value, g, me) {
   else if (type === "cannon") { if (close2) { sound("boot", { power: 1 }); sound("crack"); talk(by, "pain", { important: 1 }); } comment(say2(`${anybody(by, g)} vangt een kanonskogel op`, `${anybody(by, g)} stops a cannonball`)); }
   else if (type === "beg") { ledger.add("beg"); if (close2) { sound("sob", { power: loud }); sound("groan", { power: loud }); } talk(by, "beg", { important: 1, names: { who: anybody(value, g) || say2("jij daar", "you there") } }); }
   else if (type === "dead") {
-    const killer = value >= 0 ? bodyOf(g, value) : null; if (by < MEN) ledger.add("dead", { victim: nameOf(by, g), by: value >= 0 && value !== by ? upper(anybody(value, g)) : "", gun: killer?.gun || 0, number: by % 11 + 1, minute: now, sort: value === -2 ? "van" : m.fit !== undefined && fits.has(by) ? "fit" : "" });
+    const killer = value >= 0 ? bodyOf(g, value) : null; if (by < MEN) ledger.add("dead", { victim: nameOf(by, g), by: value >= 0 && value !== by ? upper(anybody(value, g)) : "", gun: killer?.gun || 0, number: by % 11 + 1, minute: now, sort: g.nuke >= SIREN && g.nuke < SIREN + 90 ? "nuke" : g.crater > 0 && g.crater < 90 ? "bomb" : value === -2 ? "van" : m.fit !== undefined && fits.has(by) ? "fit" : "" });
     if (close2 && gory) { sound("rip"); sound("spurt"); if (GUNS[killer?.gun]?.push > 5 || Math.random() < .4) sound("burstOpen"); if (Math.random() < .6) sound("scream", { power: loud, high: .75 + by % 6 * .11 }); }
     if (killer && value !== by && value < MEN && seatAt(g, value) < 0 && close2 && Math.random() < .35 && gossip(g, me, ["moord"], value)) sound("laugh", { power: loud });
     else if (killer && value !== by && Math.random() < .75) { if (talk(value, killer.kind === SORT.thug ? "thug" : killer.kind === SORT.fan ? "fan" : killer.kind === SORT.front ? "front" : killer.kind === SORT.shade ? "shade" : killer.pull ? "sad" : "kill", { important: 1 }) && !killer.kind) sound("laugh", { power: loud }); }
@@ -656,6 +696,10 @@ function chaos(type, by, value, g, me) {
   else if ((type === "foul" || type === "yellow" || type === "red") && g.mob.at(-1).on) talk(g.mob.length + MEN - 1, "ref", { important: 1 });
 }
 const fits = new Set();
+const odd = createOddities({
+  play: (name, options) => noise.play(name, options), line: comment, banner, roar: value => { roar = Math.max(roar, value); }, splash: many => splash(many), key: keyName, team: side => TEAMS[side],
+  log: kind => ledger.add(kind), name: i => anybody(i, net.game()), say: (i, kind) => { const g = net.game(), b = i >= 0 && bodyOf(g, i), own = g.men[g.pick[net.view().seat - 1]]; if (b && own) voices.speak(i, kind, { d: Math.hypot(b.x - own.x, b.z - own.z), important: 1 }); }
+});
 /* They talk to each other. Gemini writes the conversations, a handful at a time; who has them depends on
    what happens around you. */
 let written = [], begged = -1e9;
@@ -788,13 +832,30 @@ const seek = $("sv-seek");
 function seekBall(g, me) {
   const m = g.men[me], at = grown() && m && !(owner(g) === me) ? field.project(g.ball.x, g.ball.y, g.ball.z) : null, on = !!at && !at.seen;
   seek.classList.toggle("is-on", on); if (!on) return;
-  const turn = Math.atan2(g.ball.z - m.z, g.ball.x - m.x) - eyes.yaw, box = $("sv-field").getBoundingClientRect(), x = Math.sin(turn), y = -Math.cos(turn);
+  const turn = Math.atan2(g.ball.z - m.z, g.ball.x - m.x) - eyes.yaw, box = fieldBox(), x = Math.sin(turn), y = -Math.cos(turn);
   seek.style.translate = `${Math.round(box.width / 2 + x * box.width * .4)}px ${Math.round(box.height / 2 + y * box.height * .36)}px`; seek.style.rotate = `${turn}rad`;
 }
 
 /* Every frame ----------------------------------------------------------------------------------------- */
 const put = (id, value) => { const node = $(id); if (node.textContent !== value) node.textContent = value; };
+// What is wrong with you, and what you can do about it.
+function trouble(g, me) {
+  const m = g.men[me], mash = coarse.matches ? say2("Spring", "Jump") : keyName("jump"), seconds = ticks => Math.max(1, Math.ceil(ticks / RATE)); if (!m) return "";
+  if (m.gone) return say2("Je bent ontvoerd. Het kartel brengt je zo terug, minus wat onderdelen.", "You have been kidnapped. The cartel will bring you back soon, minus some parts.");
+  if (m.rise) return say2("Je wordt opgehaald.", "You are being collected.");
+  if (m.hp <= 0) return "";
+  if (m.hung) return say2(`Je hangt op je kop aan de lat. Ram op ${mash}!`, `You are hanging upside down from the crossbar. Mash ${mash}!`);
+  if (m.wheeze) return say2(`Astma. Ram op ${mash} voor je puffer!`, `Asthma. Mash ${mash} for your inhaler!`);
+  if (g.nuke > 0 && g.nuke < SIREN) return say2(`Kernbom over ${seconds(SIREN - g.nuke)} s. Ren weg van de rode cirkel!`, `Nuclear bomb in ${seconds(SIREN - g.nuke)} s. Run from the red circle!`);
+  if (g.prize === me + 1) return say2("Het kartel zit achter je aan. Rennen en bochten maken!", "The cartel is after you. Run, and turn a lot!");
+  if (g.meat === me + 1) return say2("De hele ploeg wil jouw hart. Rennen!", "The whole team wants your heart. Run!");
+  if (m.sting) return say2("Je bent allergisch. Dit komt niet goed.", "You are allergic. This will not end well.");
+  if (m.roll) return say2("Je rolt van de pijn", "You are rolling in pain");
+  if (m.belly) return say2("Diarree. Je haalt het niet.", "Diarrhoea. You will not make it.");
+  return "";
+}
 function hint(g, me) {
+  const bad = trouble(g, me); if (bad) return bad;
   const shoot = coarse.matches ? say2("Schot", "Shoot") : keyName("shoot"), pass = coarse.matches ? "Pass" : keyName("hit"), high = coarse.matches ? say2("Hoog", "High") : keyName("lob"), kind = KINDS[g.set.kind];
   if (penaltyView(g) && g.phase === PHASE.set) {
     if (cupboard.gun) { const kick = [...settings.keys.shoot, ...settings.keys.pass, ...settings.keys.lob].find(code => code && ![...settings.keys.fire, ...settings.keys.reload, ...settings.keys.ads].includes(code)); return g.set.by === me ? say2(`${keyName("fire")} vuurt. Trap de bal met ${nameOfKey(kick)}.`, `${keyName("fire")} fires. Kick the ball with ${nameOfKey(kick)}.`) : say2(`${keyName("fire")} vuurt.`, `${keyName("fire")} fires.`); }
@@ -802,6 +863,7 @@ function hint(g, me) {
     if (isKeeper(me)) return say2("Jij staat op doel. Houd links of rechts vast om te duiken.", "You are in goal. Hold left or right to dive.");
   }
   if (robbable(g, me) && Math.hypot(g.men[me].x - g.ball.x, g.men[me].z - g.ball.z) < 15) return coarse.matches ? say2("Steel de bal: loop erheen en tackle.", "Steal the ball: walk up and tackle.") : say2(`Steel de bal met ${keyName("tackle")} of ${keyName("slide")}. Of ruim de nemer op.`, `Steal the ball with ${keyName("tackle")} or ${keyName("slide")}. Or get rid of the taker.`);
+  if (!taking(g, me) && g.data > 240 && g.data < BUILT) return say2(`Over ${Math.ceil((BUILT - g.data) / RATE)} s is dit een datacenter. Schiet de bal hoog in een kraan.`, `In ${Math.ceil((BUILT - g.data) / RATE)} s this is a data centre. Kick the ball high into a crane.`);
   if (!taking(g, me)) return "";
   if (kind === "throw") return say2(`Jouw inschop. Loop weg met de bal, of trap hem hard: ${shoot} of ${pass}.`, `Your kick-in. Walk off with the ball, or kick it hard: ${shoot} or ${pass}.`);
   if (kind === "corner") return say2(`Jouw corner. Loop weg met de bal, of houd ${high} vast voor een voorzet.`, `Your corner. Walk off with the ball, or hold ${high} to cross.`);
@@ -812,10 +874,10 @@ function hint(g, me) {
 // What the buttons do right now depends on who has the ball.
 let legend = "";
 function paintKeys(g, me) {
-  const holder = owner(g), state = holder === me || g.to === me ? "ball" : holder >= 0 && teamOf(holder) !== teamOf(me) ? "defend" : "support", rest = g.rules.bus ? Math.ceil(g.called / RATE) : 0, key = `${state}${g.bus.by === me}${rest}${!!g.bus.t}${english()}${cupboard.gun}${!!g.men[me]?.grip}${coarse.matches && inReach(g, me) >= 0}${settings.look.view}${JSON.stringify(settings.keys)}`;
+  const holder = owner(g), state = holder === me || g.to === me ? "ball" : holder >= 0 && teamOf(holder) !== teamOf(me) ? "defend" : "support", rest = g.rules.bus ? Math.ceil(g.called / RATE) : 0, own = g.men[me], fresh = own ? Math.ceil(own.fresh / RATE / 5) * 5 : 0, pocket = own ? `${own.beer ? `${say2("Bier", "Beer")} ${own.beer}` : ""}${own.beer && own.weed ? " · " : ""}${own.weed ? `${say2("Joint", "Joint")} ${own.weed}` : ""}` : "", key = `${pocket}${fresh}${g.rules.plain}${state}${g.bus.by === me}${rest}${!!g.bus.t}${english()}${cupboard.gun}${!!g.men[me]?.grip}${coarse.matches && inReach(g, me) >= 0}${settings.look.view}${JSON.stringify(settings.keys)}`;
   mode = state;
   if (key === legend) return;
-  legend = key;
+  legend = key; put("sv-pocket", pocket); pad.use.classList.toggle("is-idle", !pocket);
   const word = { ball: [["Pass", "Pass"], ["Schieten", "Shoot"], ["Hoge bal", "High ball"]], defend: [null, ["Tackle", "Tackle"], ["Sliding", "Slide"]], support: [["Vraag de bal", "Call for it"], ["Schoppen", "Kick"], ["Stoten", "Punch"]] }[state], words = word.map(text => text && say2(...text));
   const carrying = !!g.men[me]?.grip, both = keyName("lock") === keyName("grab");
   const list = carrying ? [["shoot", say2("Worp opladen (vasthouden)", "Charge the throw (hold)")], ["hit", say2("Gooien", "Throw")], ["grab", say2("Loslaten", "Let go")], ["sprint", say2("Rennen", "Sprint")]]
@@ -824,7 +886,8 @@ function paintKeys(g, me) {
     : cupboard.gun
     ? [["fire", GUNS[cupboard.gun].kind === "blade" ? cupboard.toss && TOSS[cupboard.gun] ? say2("Gooien, vasthouden is harder", "Throw, hold for power") : say2("Slaan, vasthouden is harder", "Swing, hold for power") : say2("Vuren", "Fire")], ...(TOSS[cupboard.gun] ? [["ads", cupboard.gun === 9 ? say2("Gooien, vasthouden is harder", "Throw, hold for power") : say2("Vasthouden en gooien", "Hold and throw")]] : closeUp() && GUNS[cupboard.gun].kind !== "blade" ? [["ads", say2("Richten", "Aim")]] : []), ["mode", GUNS[cupboard.gun].modes ? say2("Semi of auto", "Semi or auto") : TOSS[cupboard.gun] ? say2("Slaan of gooien", "Slash or throw") : ""], ["reload", GUNS[cupboard.gun].clip ? say2("Herladen", "Reload") : ""], ["wheel", say2("Wapenwiel", "Weapon wheel")], ["grab", both ? say2("Oppakken, of doel vasthouden", "Grab, or lock on") : say2("Oppakken", "Grab")], ["lock", both ? "" : say2("Doel vasthouden", "Lock on")], ["holster", say2("Wapen weg", "Holster")]]
     : g.bus.by === me ? [["up", say2("Rijden", "Drive")], ["sprint", say2("Plankgas", "Floor it")], ["van", say2("Uitstappen", "Get out")]]
-    : [["shoot", state === "ball" ? words[1] : say2("Schoppen", "Kick")], ["hit", state === "ball" ? words[0] : say2("Slaan", "Punch")], ["pass", state === "support" ? words[0] : ""], ["lob", state === "ball" ? words[2] : ""], ["tackle", state === "ball" ? "" : say2("Tackle", "Tackle")], ["slide", state === "ball" ? say2("Sliding met de bal", "Slide with the ball") : say2("Sliding", "Slide")], ["grab", say2("Iemand oppakken", "Grab somebody")], ["sprint", say2("Rennen", "Sprint")], ["jump", say2("Springen", "Jump")], ["slap", say2("Slap", "Go limp")], ["bare", say2("Streaken", "Streak")], ["van", !g.rules.bus ? "" : rest ? say2(`Knokploeg over ${rest} s`, `Heavies in ${rest} s`) : say2("Knokploeg bellen", "Call the heavies"), 1, rest], ["van", g.rules.bus && (!rest || g.bus.t) ? say2("Zelf de bus rijden", "Drive the van") : "", 2]];
+    : [["shoot", state === "ball" ? words[1] : say2("Schoppen", "Kick")], ["hit", state === "ball" ? words[0] : say2("Slaan", "Punch")], ["pass", state === "support" ? words[0] : ""], ["lob", state === "ball" ? words[2] : ""], ["tackle", state === "ball" ? "" : say2("Tackle", "Tackle")], ["slide", state === "ball" ? say2("Sliding met de bal", "Slide with the ball") : say2("Sliding", "Slide")], ["grab", say2("Iemand oppakken", "Grab somebody")], ["sprint", say2("Rennen", "Sprint")], ["jump", say2("Springen", "Jump")], ["slap", say2("Slap", "Go limp")], ["bare", say2("Streaken", "Streak")], ["van", !g.rules.bus ? "" : rest ? say2(`Knokploeg over ${rest} s`, `Heavies in ${rest} s`) : say2("Knokploeg bellen", "Call the heavies"), 1, rest], ["van", g.rules.bus && (!rest || g.bus.t) ? say2("Zelf de bus rijden", "Drive the van") : "", 2],
+      ["use", pocket ? say2(`Nemen: ${pocket}`, `Take: ${pocket}`) : ""], ["poop", say2("Poepen (vasthouden)", "Poo (hold)")], ["puke", say2("Kotsen (vasthouden)", "Throw up (hold)")], ["reset", fresh ? say2(`Nieuw lijf over ${fresh} s`, `New body in ${fresh} s`) : say2("Nieuw lijf", "New body"), 1, fresh]];
   $("sv-keys").replaceChildren(...list.flatMap(([id, text, times = 1, wait = 0]) => { if (!text) return []; const row = el("li", wait ? "is-waiting" : ""); row.append(el("kbd", "", Array(times).fill(keyName(id)).join(" ")), el("span", "", text)); return [row]; }));
   stage.style.setProperty("--sv-keys", `${$("sv-keys").offsetHeight || 180}px`);
   [["pass", words[0], "Pass"], ["shoot", words[1], say2("Schot", "Shoot")], ["lob", words[2], say2("Hoog", "High")]].forEach(([what, text, rest]) => { pad[what].textContent = text || rest; pad[what].classList.toggle("is-idle", !text); });
@@ -832,7 +895,8 @@ function paintKeys(g, me) {
   pad.slap.textContent = carrying ? say2("Los", "Let go") : inReach(g, me) >= 0 ? say2("Pak", "Grab") : say2("Slap", "Limp");
 }
 function paintHelp() {
-  const rows = [[[keyName("up"), keyName("left"), keyName("down"), keyName("right")].join(" "), say2("Lopen", "Move")], [keyName("sprint"), say2("Rennen", "Sprint")], [keyName("shoot"), say2("Schieten en schoppen: vasthouden is harder", "Shoot and kick: hold for power")], [keyName("hit"), say2("Slaan: vasthouden is harder. Met de bal: pass", "Punch: hold for power. With the ball: pass")], [keyName("pass"), say2("Pass, of vraag om de bal", "Pass, or call for the ball")], [keyName("lob"), say2("Hoge bal of voorzet", "High ball or cross")], [keyName("tackle"), say2("Tackle", "Tackle")], [keyName("slide"), say2("Sliding, ook met de bal aan je voet. Vasthouden: doorglijden", "Slide, with the ball at your foot too. Hold to keep sliding")], [keyName("grab"), say2(`Oppakken en slepen, ook doden. ${keyName("shoot")} vasthouden laadt de worp, ${keyName("hit")} gooit. Nog eens is loslaten`, `Grab and drag, the dead too. Hold ${keyName("shoot")} to charge, ${keyName("hit")} throws. Press again to let go`)], [keyName("jump"), say2("Springen. Trap in de lucht voor een vliegende schop", "Jump. Kick in the air for a flying kick")], [keyName("slap"), say2("Slap over het veld (vasthouden)", "Go limp and flop along (hold)")], [keyName("bare"), say2("Streaken: eerst het shirt, dan de broek", "Streak: first the shirt, then the shorts")], [keyName("van"), say2("Knokploeg bellen", "Call the heavies")], [`${keyName("van")} ${keyName("van")}`, say2("Dubbel drukken: zelf de bus het veld op rijden. Nog eens is uitstappen", "Press twice: drive the van onto the pitch yourself. Once more to get out")], [keyName("mode"), say2("Met een wapen: semi of auto. Met mes of katana: slaan of gooien", "With a weapon: semi or auto. With a knife or katana: slash or throw")], [keyName("view"), say2("Camera: schouder, eigen ogen of televisie", "Camera: shoulder, first person or television")]];
+  const rows = [[[keyName("up"), keyName("left"), keyName("down"), keyName("right")].join(" "), say2("Lopen", "Move")], [keyName("sprint"), say2("Rennen", "Sprint")], [keyName("shoot"), say2("Schieten en schoppen: vasthouden is harder", "Shoot and kick: hold for power")], [keyName("hit"), say2("Slaan: vasthouden is harder. Met de bal: pass", "Punch: hold for power. With the ball: pass")], [keyName("pass"), say2("Pass, of vraag om de bal", "Pass, or call for the ball")], [keyName("lob"), say2("Hoge bal of voorzet", "High ball or cross")], [keyName("tackle"), say2("Tackle", "Tackle")], [keyName("slide"), say2("Sliding, ook met de bal aan je voet. Vasthouden: doorglijden", "Slide, with the ball at your foot too. Hold to keep sliding")], [keyName("grab"), say2(`Oppakken en slepen, ook doden. ${keyName("shoot")} vasthouden laadt de worp, ${keyName("hit")} gooit. Nog eens is loslaten`, `Grab and drag, the dead too. Hold ${keyName("shoot")} to charge, ${keyName("hit")} throws. Press again to let go`)], [keyName("jump"), say2("Springen. Trap in de lucht voor een vliegende schop", "Jump. Kick in the air for a flying kick")], [keyName("slap"), say2("Slap over het veld (vasthouden)", "Go limp and flop along (hold)")], [keyName("bare"), say2("Streaken: eerst het shirt, dan de broek", "Streak: first the shirt, then the shorts")], ...(net?.view().rules.bus && !net.view().rules.plain ? [[keyName("van"), say2("Knokploeg bellen", "Call the heavies")], [`${keyName("van")} ${keyName("van")}`, say2("Dubbel drukken: zelf de bus het veld op rijden. Nog eens is uitstappen", "Press twice: drive the van onto the pitch yourself. Once more to get out")]] : []), ...(unarmed() ? [] : [[keyName("mode"), say2("Met een wapen: semi of auto. Met mes of katana: slaan of gooien", "With a weapon: semi or auto. With a knife or katana: slash or throw")]]),
+    [keyName("use"), say2("Drinken of roken wat je van het veld raapt", "Drink or smoke what you pick up from the pitch")], [`${keyName("poop")} ${keyName("puke")}`, say2("Poepen en kotsen (vasthouden). Anderen glijden erin uit", "Poo and throw up (hold). Others slip in it")], [keyName("reset"), say2("Nieuw lijf: alles zit er weer aan", "New body: everything attached again")], [keyName("view"), say2("Camera: schouder, eigen ogen of televisie", "Camera: shoulder, first person or television")]];
   $("sv-help").replaceChildren(...rows.map(([key, text]) => { const row = el("div"), term = el("dt"); term.append(el("kbd", "", key)); row.append(term, el("dd", "", text)); return row; }));
 }
 // Health and breath: a number and a slanted bar. White is what you just lost.
@@ -881,6 +945,10 @@ function paintRadar(g, me) {
   });
   g.mob.forEach(m => { if (!m.on || m.hp <= 0) return; c.fillStyle = m.kind === SORT.ref ? "#ffe14d" : m.kind === SORT.medic ? "#7fd4ff" : m.kind === SORT.front ? "#b06bff" : m.kind === SORT.shade ? "#000" : "#ff3b3b"; c.fillRect(x(m.x) - 4, z(m.z) - 4, 8, 8); });
   if (g.bus.t) { c.fillStyle = "#ff3b3b"; c.fillRect(x(g.bus.x) - 11, z(g.bus.z) - 5, 22, 10); }
+  if (g.cartel > 0 && (g.cartel < AWAY || g.cartel >= 1500)) { c.fillStyle = "#000"; c.strokeStyle = "#ffe14d"; c.lineWidth = 2; c.fillRect(x(g.kx / 100) - 10, z(g.kz / 100) - 6, 20, 12); c.strokeRect(x(g.kx / 100) - 10, z(g.kz / 100) - 6, 20, 12); }
+  if (g.bees > 0) { c.fillStyle = "#ffb800"; for (let k = 0; k < 7; k += 1) c.fillRect(x(g.bx / 100) + Math.cos(k * 2.4) * k * 1.6 - 2, z(g.bz / 100) + Math.sin(k * 2.4) * k * 1.6 - 2, 4, 4); }
+  if (g.nuke > 0 && g.nuke < SIREN) { c.strokeStyle = g.nuke % 30 < 15 ? "#ff2020" : "#fff"; c.lineWidth = 4; c.beginPath(); c.arc(x(g.nukeX / 10), z(g.nukeZ / 10), 24, 0, 7); c.stroke(); }
+  if (g.data > 0 && g.data < BUILT) for (let n = 0; n < 4; n += 1) { const at = craneAt(n); c.fillStyle = "#ffb800"; c.beginPath(); c.moveTo(x(at.x), z(at.z) - 8); c.lineTo(x(at.x) + 7, z(at.z) + 6); c.lineTo(x(at.x) - 7, z(at.z) + 6); c.fill(); }
   c.beginPath(); c.arc(x(g.ball.x), z(g.ball.z), 5, 0, 7); c.fillStyle = "#fff"; c.fill(); c.lineWidth = 2; c.strokeStyle = "#000"; c.stroke();
 }
 function clockOf(g) {
@@ -888,17 +956,26 @@ function clockOf(g) {
   const part = 1 - g.clock / (g.rules.minutes * 30 * RATE), all = Math.floor(((g.half - 1) + Math.min(1, part)) * 45 * 60);
   return `${String(Math.floor(all / 60)).padStart(2, "0")}:${String(all % 60).padStart(2, "0")}`;
 }
+// Where the match is on the page. Asking the browser costs a layout, so not in every frame.
+let boxWas = null, boxSeen = -1e9;
+function fieldBox() { const now = performance.now(); if (!boxWas || now - boxSeen > 250) { boxSeen = now; boxWas = $("sv-field").getBoundingClientRect(); } return boxWas; }
+window.addEventListener("resize", () => { boxSeen = -1e9; });
+// How much this computer can take: see voetbal-apparaat.js.
+let pace = null;
+function relook() { const look = graphics(settings.look); field?.setLook(look); field?.monitor(look.goalcam === "off" ? null : $("sv-goalcam")); }
+function lighter(tier) { relook(); if (tier !== "full") comment(say2("Beeld aangepast aan je apparaat, zodat het soepel blijft.", "Picture adjusted to your device, to keep it smooth."), 3600); }
 let slow = 0, tags = [];
 function tick(time) {
   // With friends the match goes on behind the settings.
-  if (!net || !field || !(playing() || (stage.dataset.screen === "settings" && net.view().status === "live" && net.view().humans > 1))) return;
+  if (!net || !field || !(playing() || (["settings", "pause"].includes(stage.dataset.screen) && net.view().status === "live" && !net.view().paused))) return;
   const seconds = Math.min(.1, (time - last) / 1000), before = net.game();
-  last = time;
+  last = time; if (settings.look.quality === "auto" && !document.hidden && document.hasFocus()) pace?.tick(seconds);
   const frame = net.frame(seconds, before ? read(before) : undefined), g = frame.game;
   if (!net) return;
   const now = net.view(), me = g.pick[frame.seat], { again } = field.draw(frame, seconds, people, tags = time - slow > 90 || !tags.length ? tagsOf(g) : tags, aimed, closeUp() ? { view: settings.look.view, yaw: eyes.yaw, tilt: eyes.pitch, ads: !!eyes.ads, busy: performance.now() - shotAt < 500, sky: aloft() ? skyLook(before || net.game()) : null } : { view: "tv", sky: aloft() ? skyLook(before || net.game()) : null }); paintSky(g);
   voices.update(); ouch(g, me, time); mutter(g, me, time); order(now, g, time);
   if (g.plane > 0 && time > drone) { drone = time + 300; noise.play("motorVan", { power: Math.max(.15, 1 - Math.abs(planeX(g.plane) - (g.men[me]?.x || 0)) / 110) }); }
+  hum(g, me, time);
   if (g.bus.t && time > faint) { faint = time + 330; const own = g.men[me], d = own ? Math.hypot(g.bus.x - own.x, g.bus.z - own.z) : 30; if (d < 45 && Math.hypot(g.bus.vx, g.bus.vz) > .5) noise.play("motorVan", { power: Math.max(.1, 1 - d / 45) }); }
   seekBall(g, me);
   paintGun(g.men[me]); paintCross(g, me, seconds);
@@ -928,6 +1005,17 @@ function tick(time) {
   }
   loop = requestAnimationFrame(tick);
 }
+// What keeps making a noise as long as it is there.
+let humming = 0;
+function hum(g, me, time) {
+  if (time < humming) return; humming = time + 380; const own = g.men[me]; if (!own) return;
+  const near = (x, z, far) => Math.max(0, 1 - Math.hypot(x - own.x, z - own.z) / far), play = (name, power) => { if (power > .06) noise.play(name, { power }); };
+  if (g.bees > 0) play("buzz", near(g.bx / 100, g.bz / 100, 30));
+  if (g.cartel > 0 && (g.cartel < AWAY || g.cartel >= 1500)) play("motorVan", near(g.kx / 100, g.kz / 100, 50));
+  if (g.drones > 0) play("drone", .5);
+  if (g.nuke > 0 && g.nuke < SIREN && g.nuke % 60 < 24) play("monitor", 1);
+  if (g.data > 0 && g.data < BUILT && Math.random() < .3) play("clang", .3);
+}
 // GEM coaches the men it plays: now and then new tactics, and one line from the touchline.
 function coach(now, time, g) {
   if (now.asker) {
@@ -942,6 +1030,7 @@ function think(now) {
 }
 
 /* The state of the room -------------------------------------------------------------------------------- */
+let menu = false;
 async function show(view, id) {
   stage.classList.remove("is-offline");
   gather(view);
@@ -949,8 +1038,12 @@ async function show(view, id) {
   shown = key;
   if (view.status === "lobby") { if (fresh) { cancelAnimationFrame(loop); hushed(); screen("lobby"); } lobby(view); return; }
   if (view.status === "live") {
-    if (view.paused) { if (!["pause", "settings"].includes(stage.dataset.screen)) { cancelAnimationFrame(loop); screen("pause"); } return; }
-    if (fresh) { heardGem = 0; written = []; begged = -1e9; asked = { key: "", at: -1e9 }; legend = ""; roar = 0; tags = []; Object.assign(cupboard, { open: false, gun: 0, typed: [], kills: 0, lock: -1, dance: 0 }); hushed(); ledger.clear(); fits.clear(); dying = -1; dried.replaceChildren(); voices.choose(settings.look.voices); voices.open(true); await play(id, true); } else if (stage.dataset.screen === "pause") await play(id);
+    if (view.paused) { if (!["pause", "settings"].includes(stage.dataset.screen)) { cancelAnimationFrame(loop); screen("pause"); } if (stage.dataset.screen === "pause") paintMenu(view); return; }
+    if (fresh) { heardGem = 0; written = []; begged = -1e9; asked = { key: "", at: -1e9 }; legend = ""; roar = 0; tags = []; Object.assign(cupboard, { open: false, gun: 0, typed: [], kills: 0, lock: -1, dance: 0 }); hushed(); ledger.clear(); fits.clear(); dying = -1; dried.replaceChildren(); voices.choose(settings.look.voices); voices.open(true); await play(id, true); } else if (stage.dataset.screen === "pause") {
+      // With others the menu stays open and the match goes on behind it. When they leave, it waits for you.
+      if (view.humans === 1) { if (menu) { menu = false; net.pause(true); } else await play(id); return; }
+      if (!menu) { menu = true; last = performance.now(); cancelAnimationFrame(loop); loop = requestAnimationFrame(tick); } paintMenu(view);
+    }
     return;
   }
   if (fresh) finish(view, id);
@@ -965,7 +1058,7 @@ async function play(id, first) {
       if (id !== session) return;
       const canvas = el("canvas", "gs-canvas");
       $("sv-canvas").replaceChildren(canvas);
-      field = createField(canvas, THREE, human, { calm: calm.matches, look: settings.look }); field.monitor(settings.look.goalcam === "off" ? null : $("sv-goalcam"));
+      field = createField(canvas, THREE, human, { calm: calm.matches, look: graphics(settings.look) }); field.monitor(graphics(settings.look).goalcam === "off" ? null : $("sv-goalcam")); pace = createPace({ change: tier => { keep(); lighter(tier); } }); field.setClubs(net?.view().clubs);
     } catch (error) {
       console.warn("Voetbalveld:", error);
       if (id === session) $("sv-loading").textContent = say2("Dit apparaat kan het 3D-veld niet tonen.", "This device cannot show the 3D pitch.");
@@ -1020,7 +1113,7 @@ async function finish(view, id) {
   $("sv-final").textContent = `${view.s1} – ${view.s2}`;
   $("sv-final-more").textContent = view.p1 + view.p2 ? `${say2("Strafschoppen", "Penalties")} ${view.p1} – ${view.p2}` : "";
   // Goals and cards, with the names of whoever played there.
-  const person = i => view.seats.find(place => place.user && (place.team - 1) * 11 + place.spot === i), named = i => (person(i) && people[person(i).seat - 1]?.name) || NAMES[i] || "";
+  const person = i => view.seats.find(place => place.user && (place.team - 1) * 11 + place.spot === i), named = i => (person(i) && people[person(i).seat - 1]?.name) || roster[i] || "";
   const words = { goal: say2("Doelpunt", "Goal"), own: say2("Eigen doelpunt", "Own goal"), yellow: say2("Gele kaart", "Yellow card"), red: say2("Rode kaart", "Red card") };
   $("sv-story").replaceChildren(...view.log.filter(([, what]) => words[what]).slice(-12).map(([when, what, by, value]) => {
     const row = el("li", `is-${what}${(what === "goal" || what === "own" ? value : teamOf(by)) === 2 ? " is-away" : ""}`);
@@ -1054,15 +1147,66 @@ form.replaceChildren(...RULES.map(rule => {
   set.append(el("legend", "", rule.label), choices);
   return set;
 }));
-const run = promise => Promise.resolve(promise).then(() => {}, () => tell("Geen verbinding. Probeer het opnieuw."));
-function send(isOpen = $("sv-open").checked) {
-  const picked = key => form.querySelector(`[name="sv-${key}"]:checked`)?.value;
-  const rules = { mode: picked("mode"), minutes: Number(picked("minutes")), ref: Number(picked("ref")), offside: form.querySelector('[name="sv-extra"]').checked, ...Object.fromEntries([...form.querySelectorAll('[name="sv-chaos"]')].map(input => [input.value, input.checked])) }, fill = [Number(picked("fill1")), Number(picked("fill2"))];
-  remember({ rules, fill });
-  run(net?.setup(rules, fill, isOpen));
+// The long list goes by whole at once too.
+{
+  const box = form.querySelector('[data-rule="chaos"]'), all = el("div", "sv-all");
+  [[true, "Alles aan"], [false, "Alles uit"]].forEach(([value, text]) => { const button = Object.assign(el("button", "rm-small", text), { type: "button" }); button.addEventListener("click", () => { box.querySelectorAll("input:not(:disabled)").forEach(input => { input.checked = value; }); send(); }); all.append(button); });
+  box.querySelector(".rm-choices").prepend(all);
 }
-form.addEventListener("change", () => send());
-$("sv-open").addEventListener("change", () => send());
+// Which clubs play. Without one the two teams of the house do.
+const picks = [1, 2].map(team => {
+  const select = el("select", "rm-select k-raw"), set = el("fieldset", "rm-rule"); set.dataset.rule = `club${team}`; select.setAttribute("aria-label", `Club ${team}`);
+  const box = el("div", "rm-choices"); box.append(select); set.append(el("legend", "", team === 1 ? "Club thuis" : "Club uit"), box); form.querySelector(`[data-rule="fill1"]`).before(set); select.addEventListener("change", () => send()); return select;
+});
+function listClubs(view) {
+  const list = allClubs.known(); if (!list) allClubs.load().then(() => { if (net) listClubs(net.view()); }, () => {});
+  picks.forEach((select, i) => {
+    const now = view.clubs?.[i], all = [...(list || [])]; if (now && !all.some(club => club.id === now.id)) all.unshift(now);
+    select.replaceChildren(new Option(HOUSE[i + 1], ""), ...all.filter(club => club.id !== view.clubs?.[1 - i]?.id).map(club => new Option(club.name, club.id))); select.value = now?.id || "";
+  });
+}
+const run = promise => Promise.resolve(promise).then(() => {}, () => tell("Geen verbinding. Probeer het opnieuw."));
+function send(see = net.view().see) {
+  const picked = key => form.querySelector(`[name="sv-${key}"]:checked`)?.value, odds = Object.fromEntries([...form.querySelectorAll('[name="sv-chaos"]')].map(input => [input.value, input.checked]));
+  const rules = { plain: picked("plain") === "1", mode: picked("mode"), minutes: Number(picked("minutes")), ref: Number(picked("ref")), offside: form.querySelector('[name="sv-extra"]').checked, ...odds }, fill = [Number(picked("fill1")), Number(picked("fill2"))];
+  remember({ rules, fill, see });
+  run(net?.setup(rules, fill, picks.map(select => select.value || null), see));
+}
+form.addEventListener("change", event => { if (event.target.name) send(); });
+// Who may come in: everybody, your club, or only whoever has the code. Also while you play.
+const SEE = [["open", "Openbaar"], ["club", "Mijn club"], ["code", "Alleen met code"]];
+stage.querySelectorAll(".sv-see").forEach((box, k) => {
+  const choices = el("div", "rm-choices"); choices.setAttribute("role", "radiogroup"); choices.setAttribute("aria-label", "Wie mag meedoen");
+  SEE.forEach(([value, text]) => { const label = el("label"), input = Object.assign(document.createElement("input"), { type: "radio", name: `sv-see${k}`, value }); input.addEventListener("change", () => { remember({ see: value }); run(net?.see(value)); }); label.append(input, el("span", "", text)); choices.append(label); });
+  box.append(choices);
+});
+function paintDoor(view) {
+  const club = allClubs.mine(); if (club === undefined) allClubs.load().then(() => { if (net) paintDoor(net.view()); }, () => {});
+  stage.querySelectorAll(".sv-code").forEach(node => { node.textContent = view.code || ""; });
+  stage.querySelectorAll(".sv-see input").forEach(input => { input.checked = input.value === view.see; input.disabled = !view.host || input.value === "club" && !club; });
+  stage.querySelectorAll("[data-call]").forEach(node => node.classList.toggle("hidden", !view.host || !club));
+}
+stage.querySelectorAll("[data-call]").forEach(button => button.addEventListener("click", async () => {
+  button.disabled = true;
+  try { const data = await net.call(); tell(data?.error === "wait" ? "Je club is net al opgeroepen. Wacht drie minuten." : data?.error ? "Je zit niet in een club." : "Je clubgenoten krijgen een melding."); } catch { tell("Geen verbinding. Probeer het opnieuw."); } finally { button.disabled = false; }
+}));
+// The people in this match. In the menu and in the dressing room.
+function paintPeople(box, view, more) {
+  box.replaceChildren(...view.seats.filter(place => place.user).map(place => {
+    const item = el("li", place.me ? "is-me" : ""), looks = people[place.seat - 1], text = el("div");
+    text.append(el("strong", "k-raw", looks.name), el("small", "", more(place)));
+    item.append(portrait(looks), text);
+    if (view.host && !place.me) { const button = Object.assign(el("button", "rm-small", say2("Verwijderen", "Remove")), { type: "button" }); button.addEventListener("click", () => run(net.kick(place.seat))); item.append(button); }
+    return item;
+  }));
+}
+function paintMenu(view) {
+  paintDoor(view); paintPeople($("sv-crowd"), view, place => `${say2(...ROLES[place.spot])} · ${TEAMS[place.team]}`);
+  $("sv-menu-title").textContent = view.humans > 1 ? "Menu" : say2("Pauze", "Paused");
+  $("sv-switch").textContent = say2(`Naar ${TEAMS[3 - view.team]}`, `Go to ${TEAMS[3 - view.team]}`); $("sv-switch").disabled = view.seats.filter(place => place.user && place.team !== view.team).length >= 4;
+}
+$("sv-reset").addEventListener("click", () => { renew = performance.now() + 400; resume(); });
+$("sv-switch").addEventListener("click", event => { const button = event.currentTarget; button.disabled = true; run(net?.side(3 - net.view().team).then(() => { eyes.half = ""; resume(); })); });
 $("sv-start").addEventListener("click", event => { const button = event.currentTarget; button.disabled = true; run(net?.begin()).finally(() => { button.disabled = false; }); });
 async function sit(team, spot) {
   remember({ spot });
@@ -1078,25 +1222,18 @@ board.append(...Array.from({ length: 22 }, (_, i) => {
   return button;
 }));
 function lobby(view) {
-  $("sv-code").textContent = view.code || "";
-  $("sv-open").checked = view.open; $("sv-open").disabled = !view.host;
+  paintDoor(view); listClubs(view);
   [...board.children].forEach((button, i) => {
     const team = teamOf(i), place = view.seats.find(item => item.user && item.team === team && item.spot === i % 11), full = view.team !== team && view.seats.filter(item => item.user && item.team === team).length >= 4;
     const looks = place && people[place.seat - 1], role = say2(...ROLES[i % 11]);
     button.classList.toggle("is-taken", !!place); button.classList.toggle("is-me", !!place?.me);
     button.disabled = isKeeper(i) || !!place || full;
-    button.replaceChildren(looks ? portrait(looks) : el("b", "", i % 11 + 1), ...(looks ? [el("span", "", place.me ? say2("Jij", "You") : looks.name)] : []));
+    button.replaceChildren(looks ? portrait(looks) : el("b", "", i % 11 + 1), ...(looks ? [el("span", "k-raw", place.me ? say2("Jij", "You") : looks.name)] : []));
     button.title = `${role}${looks ? `: ${looks.name}` : ""}`; button.setAttribute("aria-label", `${TEAMS[team]}, ${button.title}`);
   });
-  $("sv-people").replaceChildren(...view.seats.filter(place => place.user).map(place => {
-    const item = el("li", place.me ? "is-me" : ""), looks = people[place.seat - 1], text = el("div");
-    text.append(el("strong", "", looks.name), el("small", "", `${say2(...ROLES[place.spot])} · ${TEAMS[place.team]}`));
-    item.append(portrait(looks), text);
-    if (view.host && !place.me) { const button = Object.assign(el("button", "rm-small", say2("Verwijderen", "Remove")), { type: "button" }); button.addEventListener("click", () => run(net.kick(place.seat))); item.append(button); }
-    return item;
-  }));
-  const values = { ...view.rules, fill1: view.fill[0], fill2: view.fill[1] };
-  form.querySelectorAll("input").forEach(input => { const key = input.name.slice(3); input.checked = key === "extra" || key === "chaos" ? !!view.rules[input.value] : String(values[key]) === input.value; });
+  paintPeople($("sv-people"), view, place => `${say2(...ROLES[place.spot])} · ${TEAMS[place.team]}`);
+  const values = { ...view.rules, plain: Number(!!view.rules.plain), fill1: view.fill[0], fill2: view.fill[1] };
+  form.querySelectorAll("input").forEach(input => { const key = input.name.slice(3); if (key === "chaos") input.disabled = !!view.rules.plain && !!ODD.find(([id]) => id === input.value)?.[2]; input.checked = key === "extra" || key === "chaos" ? !!view.rules[input.value] : String(values[key]) === input.value; });
   form.querySelectorAll("fieldset").forEach(set => { set.disabled = !view.host; });
   $("sv-start").classList.toggle("hidden", !view.host);
   $("sv-note").textContent = view.host ? say2("Deel de code: tot acht mensen kunnen meedoen. De computer speelt de rest.", "Share the code: up to eight people can play. The computer plays the others.") : say2("Wachten tot de maker van de kamer aftrapt.", "Waiting for the host to kick off.");
@@ -1109,7 +1246,7 @@ function enter(first, id) {
     onState: view => { if (id === session) show(view, id); },
     onEvent: event => { if (id === session && net) react(event); },
     onTalk: hear,
-    onGone: why => { if (id !== session) return; tell(why === "removed" ? "Je bent uit de kamer gehaald." : "Deze kamer bestaat niet meer."); close(); }
+    onGone: why => { if (id !== session) return; tell(why === "removed" ? "Je bent uit de wedstrijd gehaald." : "Deze kamer bestaat niet meer."); close(); }
   });
   net = mine;
   mine.start(first);
@@ -1118,8 +1255,8 @@ function enter(first, id) {
   return view.status === "lobby" && view.seats[view.seat - 1].spot !== spot ? mine.spot(spot).catch(() => {}) : Promise.resolve();
 }
 export async function openPitch(change = {}) {
-  const { rules, fill } = saved();
-  const { data, error } = await app().supabase.rpc("voetbal_open", { p_rules: { ...rules, ...change.rules }, p_fill: change.fill || fill, p_open: false });
+  const { rules, fill, see } = saved();
+  const { data, error } = await app().supabase.rpc("voetbal_open", { p_rules: { ...rules, ...change.rules }, p_fill: change.fill || fill, p_open: false, p_clubs: change.clubs || null, p_see: change.see || see });
   if (error || !data?.id) return "failed";
   const settled = enter(data, open()), mine = net;
   if (change.start) run(settled.then(() => mine.begin()));
@@ -1139,7 +1276,7 @@ function openSettings() {
   if (!net || stage.dataset.screen === "settings" || stage.dataset.screen === "loading") return;
   if (playing() && net.view().humans === 1) askPause();
   before = stage.dataset.screen;
-  paintSettings($("sv-panel"), { onLook: look => { noise.setLevel(loudness()); voices.choose(look.voices); field?.setLook(look); field?.monitor(look.goalcam === "off" ? null : $("sv-goalcam")); if (field && net?.view().paused) field.draw(net.frame(0), 0, people, tags); }, onKeys: () => { legend = ""; } });
+  paintSettings($("sv-panel"), { onLook: look => { noise.setLevel(loudness()); voices.choose(look.voices); relook(); pace?.fresh(); if (field && net?.view().paused) field.draw(net.frame(0), 0, people, tags); }, onKeys: () => { legend = ""; } });
   screen("settings");
 }
 function closeSettings() {
@@ -1155,7 +1292,8 @@ $("sv-full").addEventListener("click", () => fullscreen());
 /* Buttons ----------------------------------------------------------------------------------------------- */
 function askPause() {
   if (stage.dataset.screen !== "play" || !net) return;
-  if (net.view().humans === 1) net.pause(true); else leave();
+  if (net.view().humans === 1) { menu = false; net.pause(true); return; }
+  menu = true; screen("pause"); paintMenu(net.view());
 }
 async function leave() {
   const view = net?.view();
@@ -1166,8 +1304,9 @@ async function leave() {
   }
   close();
 }
-$("sv-resume").addEventListener("click", () => net?.pause(false));
-$("sv-close").addEventListener("click", () => (stage.dataset.screen === "play" ? askPause() : stage.dataset.screen === "settings" ? closeSettings() : leave()));
+function resume() { if (!net) return; if (net.view().paused) { menu = false; net.pause(false); } else { menu = false; play(session); } }
+$("sv-resume").addEventListener("click", resume);
+$("sv-close").addEventListener("click", () => (stage.dataset.screen === "play" ? askPause() : stage.dataset.screen === "settings" ? closeSettings() : stage.dataset.screen === "pause" ? resume() : leave()));
 $("sv-again").addEventListener("click", () => { $("sv-again").disabled = true; net?.again().catch(() => { $("sv-again").disabled = false; }); });
 $("sv-change").addEventListener("click", () => run(net?.lobby()));
 stage.querySelectorAll("[data-leave]").forEach(button => button.addEventListener("click", leave));
@@ -1178,17 +1317,17 @@ $("sv-music").addEventListener("click", () => { noise.setMusic(!noise.isMusicOn(
 $("sv-next").addEventListener("click", () => { noise.next(); paintSwitches(); });
 window.addEventListener("archive:mute-changed", paintSwitches);
 paintSwitches();
-$("sv-share").addEventListener("click", async () => {
-  const url = `${location.origin}${location.pathname}?voetbal=${$("sv-code").textContent}`;
+stage.querySelectorAll("[data-share]").forEach(button => button.addEventListener("click", async () => {
+  const url = `${location.origin}${location.pathname}?voetbal=${net?.view().code || ""}`;
   try {
     if (navigator.share && coarse.matches) { await navigator.share({ title: say2("Voetbal", "Football"), url }); return; }
     await navigator.clipboard.writeText(url);
     tell("Link gekopieerd. Stuur hem naar je vrienden.");
   } catch (error) { if (error?.name !== "AbortError") tell("Kopiëren lukte niet. Deel de code."); }
-});
+}));
 stage.addEventListener("keydown", event => {
   if (isListening()) return;
-  if (event.key === "Escape" && stage.dataset.screen !== "play") { event.preventDefault(); event.stopPropagation(); if (stage.dataset.screen === "settings") closeSettings(); else if (stage.dataset.screen === "pause") net?.pause(false); else leave(); return; }
+  if (event.key === "Escape" && stage.dataset.screen !== "play") { event.preventDefault(); event.stopPropagation(); if (stage.dataset.screen === "settings") closeSettings(); else if (stage.dataset.screen === "pause") resume(); else leave(); return; }
   // During the match Tab is a key like any other.
   if (event.key !== "Tab" || playing()) return;
   const list = [...stage.querySelectorAll("button:not([disabled]), input:not([disabled]), a[href]")].filter(node => node.getClientRects().length);

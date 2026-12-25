@@ -61,10 +61,10 @@ export function createLens(renderer, THREE) {
       eye.layers.set(0); uniforms.range.value.set(eye.near, eye.far); renderer.setRenderTarget(target); renderer.render(world, eye); renderer.setRenderTarget(null);
       renderer.render(scene, camera);
       // The names (layer 1) go on top of the glass, so that they stay readable.
-      const { background } = world, { shadowMap } = renderer, shadows = shadowMap.autoUpdate;
-      world.background = null; renderer.autoClear = false; shadowMap.autoUpdate = false; eye.layers.set(1);
+      const { background } = world, { shadowMap } = renderer, shadows = shadowMap.autoUpdate, placed = world.matrixWorldAutoUpdate;
+      world.background = null; world.matrixWorldAutoUpdate = false; renderer.autoClear = false; shadowMap.autoUpdate = false; eye.layers.set(1);
       renderer.clearDepth(); renderer.render(world, eye);
-      world.background = background; renderer.autoClear = true; shadowMap.autoUpdate = shadows; eye.layers.enable(0);
+      world.background = background; world.matrixWorldAutoUpdate = placed; renderer.autoClear = true; shadowMap.autoUpdate = shadows; eye.layers.enable(0);
     },
     free() { drop(); quad.geometry.dispose(); }
   };

@@ -263,8 +263,8 @@
 .sv-names strong { font: 400 24px/1.1 var(--f-stamp); font-size-adjust: none; text-transform: uppercase; }
 .sv-names span { font-size: 17px; font-weight: 700; color: var(--grey); }
 .sv-board { position: relative; flex: none; height: clamp(200px, 30vh, 330px); background: linear-gradient(90deg, transparent calc(50% - 1px), rgba(255, 255, 255, .8) 0 calc(50% + 1px), transparent 0), radial-gradient(circle at 50% 50%, transparent 44px, rgba(255, 255, 255, .8) 45px 47px, transparent 48px), repeating-linear-gradient(90deg, #2f7a35 0 5.555%, #37883c 0 11.11%); outline: 2px solid rgba(255, 255, 255, .8); outline-offset: -10px; }
-.sv-shirt { position: absolute; display: grid; place-items: center; width: 40px; height: 40px; margin: -20px; padding: 0; background: #c8102e; color: #fff; border: 2px solid rgba(255, 255, 255, .85); border-radius: 50%; font: 400 18px/1 var(--f-stamp); font-size-adjust: none; cursor: pointer; }
-.sv-shirt.is-away { background: #f4f4f1; color: #1b2a4a; border-color: #1b2a4a; }
+.sv-shirt { position: absolute; display: grid; place-items: center; width: 40px; height: 40px; margin: -20px; padding: 0; background: var(--home, #c8102e); color: var(--home-ink, #fff); border: 2px solid rgba(255, 255, 255, .85); border-radius: 50%; font: 400 18px/1 var(--f-stamp); font-size-adjust: none; cursor: pointer; }
+.sv-shirt.is-away { background: var(--away, #f4f4f1); color: var(--away-ink, #111725); border-color: var(--away-ink, #111725); }
 .sv-shirt:disabled { cursor: default; opacity: .75; }
 .sv-shirt:not(:disabled):is(:hover, :focus-visible) { background: #ffe14d; color: #0c1018; outline: 0; scale: 1.14; }
 .sv-shirt.is-taken { opacity: 1; z-index: 1; width: 46px; height: 46px; margin: -23px; border-color: #fff; }
@@ -363,3 +363,23 @@
 @media (prefers-reduced-motion: reduce) { .sv-banner.is-on, .sv-line { animation: none; transition: none; } }
 /* On a phone held upright the buttons are three rows high: what hangs above them moves up. */
 @media (pointer: coarse) and (max-width: 640px) and (orientation: portrait) { .sv-gun, .sv-hint, .is-spot .sv-hint { bottom: 278px; } .sv-gun { max-width: 180px; } }
+
+/* The menu during a match: the match goes on behind it. */
+.sv-menu-top, .sv-menu-do { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.sv-menu-do { padding-block: 12px; border-block: 3px solid var(--paper); }
+.sv-menu-do .secondary, .sv-menu-top .secondary, .rm-head .secondary { padding: 9px 18px 11px; font-size: 18px; }
+.sv-menu .sv-help { grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 7px 26px; }
+.sv-menu .sv-help div { grid-template-columns: 128px minmax(0, 1fr); gap: 12px; } .sv-menu .sv-help dd { font-size: 17px; line-height: 1.2; }
+.sv-see .rm-choices span { min-height: 40px; font-size: 16px; } .sv-see input:disabled { cursor: default; } .sv-see input:disabled:not(:checked) + span { background: none; color: #77746c; }
+.sv-stage [data-rule=chaos] { grid-column: 1 / -1; } .sv-all { display: flex; gap: 6px; flex-basis: 100%; }
+.sv-stage .rm-choices input:disabled + span { opacity: .35; cursor: default; }
+.sv-stage .rm-select { width: 100%; min-height: 40px; background: #262626; font: 700 16px/1.2 inherit; font-family: inherit; }
+.sv-pocket { position: absolute; left: 50%; top: 74px; translate: -50% 0; margin: 0; padding: 5px 16px 7px; background: #0c1018; color: #ffe14d; font: 400 20px/1.2 var(--f-stamp); font-size-adjust: none; } .sv-pocket:empty { display: none; }
+#sv-more, .sv-extra { display: none; }
+@media (pointer: coarse) {
+  #sv-more { display: block; } .sv-extra { position: absolute; right: calc(100% + 9px); bottom: 0; grid-template-columns: repeat(2, 74px); gap: 9px; } .sv-extra.is-on { display: grid; }
+  @media (orientation: portrait) { .sv-extra { top: 0; bottom: auto; } }
+  #sv-more[aria-expanded=true] { background: #fff; color: #0c1018; }
+}
+.sv-banner.is-on ~ .sv-hint { translate: -50% -118px; }
+.sv-device { display: flex; text-align: left; align-items: center; gap: 8px 14px; margin: 0; } .sv-device span { flex: 1; } .sv-device button { flex: none; }

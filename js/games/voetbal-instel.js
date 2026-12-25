@@ -1,5 +1,6 @@
 // What a player sets up for football: which key does what, and how the match looks. Kept in
 // this browser only. The panel paints itself into whatever element it gets.
+import { device } from "./voetbal-apparaat.js?v=editie-22";
 const SAVED = "ha-voetbal-instellingen";
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
 export const say = ([nl, en]) => (english() ? en ?? nl : nl);
@@ -12,7 +13,7 @@ export const ARMS = [["Kalasjnikov", "Kalashnikov"], ["Shotgun"], ["Minigun"], [
 // In the order of dancing() in lijf.js.
 export const DANCES = [["Floss"], ["Vruchtenpers", "Juice press"], ["Hurken en trappen", "Squat kicks"], ["Robot"], ["Helikopter", "Helicopter"], ["Worm"], ["Dab"], ["Buiging", "Bow"]];
 const ACTIONS = [
-  { title: ["Lopen", "Movement"], list: [["up", ["Omhoog", "Up"], "KeyW", "ArrowUp"], ["down", ["Omlaag", "Down"], "KeyS", "ArrowDown"], ["left", ["Links", "Left"], "KeyA", "ArrowLeft"], ["right", ["Rechts", "Right"], "KeyD", "ArrowRight"], ["sprint", ["Rennen", "Sprint"], "ShiftLeft", ""], ["jump", ["Springen", "Jump"], "Space", ""], ["slap", ["Slap over het veld (vasthouden)", "Go limp (hold)"], "KeyZ", ""], ["bare", ["Streaken", "Streak"], "KeyN", ""], ["van", ["Knokploeg bellen (dubbel: zelf rijden)", "Call the heavies (twice: drive)"], "KeyK", ""]] },
+  { title: ["Lopen", "Movement"], list: [["up", ["Omhoog", "Up"], "KeyW", "ArrowUp"], ["down", ["Omlaag", "Down"], "KeyS", "ArrowDown"], ["left", ["Links", "Left"], "KeyA", "ArrowLeft"], ["right", ["Rechts", "Right"], "KeyD", "ArrowRight"], ["sprint", ["Rennen", "Sprint"], "ShiftLeft", ""], ["jump", ["Springen", "Jump"], "Space", ""], ["slap", ["Slap over het veld (vasthouden)", "Go limp (hold)"], "KeyZ", ""], ["bare", ["Streaken", "Streak"], "KeyN", ""], ["van", ["Knokploeg bellen (dubbel: zelf rijden)", "Call the heavies (twice: drive)"], "KeyK", ""], ["use", ["Drinken of roken", "Drink or smoke"], "KeyI", ""], ["poop", ["Poepen (vasthouden)", "Poo (hold)"], "KeyY", ""], ["puke", ["Kotsen (vasthouden)", "Throw up (hold)"], "KeyU", ""], ["reset", ["Nieuw lijf", "New body"], "KeyL", ""]] },
   { title: ["Voetbal", "Football"], list: [["shoot", ["Schieten of schoppen (vasthouden is harder)", "Shoot or kick (hold for power)"], "Mouse2", "KeyE"], ["hit", ["Slaan (vasthouden is harder), met de bal een pass", "Punch (hold for power), or pass with the ball"], "Mouse0", ""], ["pass", ["Pass, of vraag de bal", "Pass, or call for it"], "KeyT", ""], ["lob", ["Hoge bal of voorzet", "High ball or cross"], "KeyQ", ""], ["tackle", ["Tackle", "Tackle"], "KeyF", ""], ["slide", ["Sliding", "Slide"], "ControlLeft", "KeyC"], ["grab", ["Iemand oppakken en slepen, of loslaten", "Grab and drag somebody, or let go"], "Mouse1", "KeyJ"]] },
   { title: ["Wapens", "Weapons"], list: [["fire", ["Vuren", "Fire"], "Mouse0", ""], ["ads", ["Richten, of mes en katana gooien (vasthouden is harder)", "Aim, or throw a knife or katana (hold for power)"], "Mouse2", ""], ["reload", ["Herladen", "Reload"], "KeyR", ""], ["mode", ["Semi of auto, slaan of gooien", "Semi or auto, slash or throw"], "KeyH", ""], ["holster", ["Wapen weg of pakken", "Holster or draw"], "KeyG", ""], ["wheel", ["Wapenwiel (vasthouden)", "Weapon wheel (hold)"], "KeyB", ""], ["lock", ["Doel vasthouden (als er niemand voor je staat)", "Lock on (when nobody is in front of you)"], "Mouse1", ""], ["next", ["Volgend wapen", "Next weapon"], "KeyX", ""], ...ARMS.map((name, i) => [`gun${i + 1}`, name, i < 9 ? `Digit${i + 1}` : i === 9 ? "Digit0" : i === 10 ? "Minus" : "Equal", ""])] },
   { title: ["Menu", "Menu"], list: [["dance", ["Dansjes (vasthouden)", "Dances (hold)"], "Tab", ""], ["view", ["Camera wisselen", "Change camera"], "KeyV", ""], ["settings", ["Instellingen", "Settings"], "KeyO", ""], ["full", ["Volledig scherm", "Full screen"], "KeyP", ""]] }
@@ -31,7 +32,7 @@ export const nameOfKey = code => (!code ? "–" : NAMES[code] ? say(NAMES[code])
 const GORE = [["Uit", "Off"], ["Schrammetje", "Scratch"], ["Bloedneus", "Nosebleed"], ["Vlekkerig", "Stained"], ["Bloederig", "Bloody"], ["Smerig", "Filthy"], ["Slagerij", "Butcher"], ["Slachthuis", "Slaughterhouse"], ["Bloedbad", "Bloodbath"], ["Nachtmerrie", "Nightmare"], ["Totale slachting", "Total carnage"]];
 const LOUD = [["Uit", "Off"], ...Array.from({ length: 10 }, (_, i) => [`${(i + 1) * 10}%`])];
 const LOOKS = [
-  ["quality", ["Kwaliteit", "Quality"], [["auto", ["Automatisch", "Automatic"]], ["low", ["Laag", "Low"]], ["mid", ["Normaal", "Normal"]], ["high", ["Hoog", "High"]]]],
+  ["quality", ["Kwaliteit", "Quality"], [["auto", ["Automatisch", "Automatic"]], ["weak", ["Zwak apparaat", "Slow device"]], ["low", ["Laag", "Low"]], ["mid", ["Normaal", "Normal"]], ["high", ["Hoog", "High"]]]],
   ["shadow", ["Schaduw", "Shadows"], [["on", ["Aan", "On"]], ["off", ["Uit", "Off"]]]],
   ["crowd", ["Publiek", "Crowd"], [["full", ["Vol", "Full"]], ["half", ["Half", "Half"]], ["none", ["Leeg", "Empty"]]]],
   ["shader", ["Shader", "Shader"], [["cel", ["Cel-shading", "Cel shading"]], ["none", ["Uit", "Off"]], ["film", ["Film", "Film"]], ["strip", ["Strip", "Comic"]], ["retro", ["Retro", "Retro"]], ["night", ["Nacht", "Night"]]]],
@@ -102,6 +103,11 @@ export function paintSettings(box, { onLook = () => {}, onKeys = () => {} } = {}
     set.addEventListener("change", event => { settings.look[id] = event.target.value; store(); onLook(settings.look); });
     return set;
   }));
+  // What "automatic" made of this computer.
+  const found = el("p", "gs-tip sv-device"), again = Object.assign(el("button", "secondary", say(["Opnieuw meten", "Measure again"])), { type: "button" }), told = el("span");
+  const tell = () => { const { tier, card } = device(), words = { weak: ["heel licht", "very light"], low: ["licht", "light"], mid: ["normaal", "normal"], full: ["alles aan", "everything on"] }[tier]; told.textContent = `${say(["Dit apparaat:", "This device:"])} ${say(words)}${card ? ` (${card})` : ""}. ${settings.look.quality === "auto" ? say(["Dat gebruikt Automatisch.", "Automatic uses that."]) : settings.look.quality === "weak" ? say(["Zwak apparaat laat schaduw, shader, publiek, softbody en doelcamera altijd weg.", "Slow device always leaves out shadows, shader, crowd, soft bodies and the goal camera."]) : say(["Kies Automatisch om dat te gebruiken.", "Pick Automatic to use that."])}`; };
+  again.addEventListener("click", () => { device(true); settings.look.quality = "auto"; store(); paintSettings(box, { onLook, onKeys }); onLook(settings.look); });
+  tell(); found.classList.add("k-raw"); found.append(told, again); looks.querySelector("fieldset").after(found); looks.addEventListener("change", tell);
   looks.addEventListener("submit", event => event.preventDefault());
   const buttons = [];
   const repaint = () => buttons.forEach(({ button, id, slot, title }) => { const code = settings.keys[id][slot], name = nameOfKey(code); button.textContent = name; button.classList.toggle("is-empty", !code); button.classList.remove("is-asking"); button.setAttribute("aria-label", `${title}: ${name}`); });

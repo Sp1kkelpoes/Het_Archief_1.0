@@ -2,8 +2,8 @@
 // everybody presses, lets the bots think, and tells the others how things stand a few times
 // a second. The others work ahead with the same engine, so your own man reacts at once, and
 // slide gently to what the runner says. When the runner leaves, the next one simply goes on.
-import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, copy, step, freeze, thaw, valid, pressed, minute, seatTeam } from "./voetbal-engine.js?v=editie-21";
-import { createMinds } from "./voetbal-bots.js?v=editie-21";
+import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, copy, step, freeze, thaw, valid, pressed, minute, seatTeam } from "./voetbal-engine.js?v=editie-22";
+import { createMinds } from "./voetbal-bots.js?v=editie-22";
 
 const TICK = 1000 / RATE;
 // Realtime allows a limited number of messages a second, so more people means fewer each.
@@ -55,6 +55,8 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
     if (!("code" in next)) next.code = before?.code;
     state = next;
     seat = place;
+    // Nobody has to wait for a pause that belonged to one person.
+    if (paused && count() > 1) { paused = false; clock = now(); }
     if (state.status === "live" && round !== state.round) begin();
     if (game) {
       // Somebody came in or left: their place in the match changes along.
@@ -241,7 +243,9 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
     frame, view, game: () => game, log: () => log, copy: () => copy(game),
     side: team => act("voetbal_side", { p_team: team }),
     kick: number => act("voetbal_kick", { p_seat: number }),
-    setup: (nextRules, fill, open) => act("voetbal_setup", { p_rules: nextRules, p_fill: fill, p_open: open }),
+    setup: (nextRules, fill, clubs, see) => act("voetbal_setup", { p_rules: nextRules, p_fill: fill, p_open: see === "open", p_clubs: clubs, p_see: see }),
+    see: who => act("voetbal_see", { p_see: who }),
+    call: () => act("voetbal_call"),
     begin: () => act("voetbal_start"),
     again: () => act("voetbal_again"),
     lobby: () => act("voetbal_lobby"),

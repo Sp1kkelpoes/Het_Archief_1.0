@@ -1,10 +1,10 @@
 // The Rewards page: daily credits, boxes, wardrobe and battles. Credits are play money and
 // live in the database (supabase/kist.sql); this page only asks and shows.
-import { ITEMS, ITEM, RARITY, SLOTS, FOOTBALL, PONG } from "../games/cosmetica.js?v=editie-21";
-import { forget } from "../games/outfits.js?v=editie-21";
-import { looksOf, boxName, boxArt, contents, define } from "./boxen.js?v=editie-21";
-import { image, createDoll, paintPong } from "./plaatjes.js?v=editie-21";
-import { el, card, nameOf, rarityOf, amount, showBox, showBattle, setBoxes, setClosed, setLoan, partOf, isOpen, note, modeNames, formatOf, PROBLEMS } from "./show.js?v=editie-21";
+import { ITEMS, ITEM, RARITY, SLOTS, FOOTBALL, PONG } from "../games/cosmetica.js?v=editie-22";
+import { forget } from "../games/outfits.js?v=editie-22";
+import { looksOf, boxName, boxArt, contents, define } from "./boxen.js?v=editie-22";
+import { image, createDoll, paintPong } from "./plaatjes.js?v=editie-22";
+import { el, card, nameOf, rarityOf, amount, showBox, showBattle, setBoxes, setClosed, setLoan, partOf, isOpen, note, modeNames, formatOf, PROBLEMS } from "./show.js?v=editie-22";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;

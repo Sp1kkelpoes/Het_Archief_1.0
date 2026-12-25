@@ -2,7 +2,7 @@
 // put down on the grass and stay there, muscles pull eighteen points to where they should be, and
 // a knock makes those muscles let go for a moment. Flesh hangs on springs of its own.
 // The body itself (mens.bin) is made from the MakeHuman base model, which is free to use (CC0).
-import { lookOf, paintPattern } from "./cosmetica.js?v=editie-21";
+import { lookOf, paintPattern } from "./cosmetica.js?v=editie-22";
 
 const SKIN = ["#e0ab84", "#bd8156", "#74472d", "#e9bd98", "#4d2e1e", "#9d6540"], HAIR = ["#1a1411", "#3b2416", "#6b4226", "#1a1411", "#0e0b0a", "#a87a3c"];
 // Without a choice everybody still looks like somebody.
@@ -17,7 +17,7 @@ const SOLE = .084, TOES = .2, INSTEP = .06;
 let human = null;
 // Once, before the first createBodies.
 export function loadBodies() {
-  human ||= fetch(new URL("./mens.bin?v=editie-21", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
+  human ||= fetch(new URL("./mens.bin?v=editie-22", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
   return human;
 }
 function unpack(buffer) {
@@ -113,6 +113,8 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
   const ARM = { upper: away(joints.shoulder, joints.elbow), lower: away(joints.elbow, joints.wrist) }, THIGH = away(joints.hip, joints.knee), SHIN = away(joints.knee, joints.ankle);
   const kept = [], keep = thing => { kept.push(thing); return thing; }, shapes = new Map(), prints = new Map(), once = (map, key, make) => { if (!map.has(key)) map.set(key, make()); return map.get(key); };
   function picture(w, h, draw, linear) { const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h }); draw(canvas.getContext("2d"), w, h); const map = keep(new THREE.CanvasTexture(canvas)); if (!linear) map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return map; }
+  // One shadow material for everything with bones. Sharing it with the rest makes three.js look up its program for every body, every frame.
+  const boneDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   const geometry = (lod, face) => once(shapes, `body${lod},${face}`, () => {
     const mesh = lods[lod], g = keep(new THREE.BufferGeometry()), at = mesh.faces[face];
     for (const [name, list, size] of [["position", at, 3], ["rest", mesh.at, 3], ["normal", mesh.way, 3], ["fist", mesh.fist, 3], ["part", mesh.part, 1], ["dark", mesh.dark, 1], ["arm", mesh.arm, 1], ["skinIndex", mesh.bones, 4], ["skinWeight", mesh.weights, 4]]) g.setAttribute(name, new THREE.BufferAttribute(list, size));
@@ -124,20 +126,21 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
     return g;
   });
   // Hair: a cap a little above the scalp, with thousands of locks on it: thin ribbons that lie the way they are combed.
-  const locks = (style, face, close) => once(shapes, `hair${style},${face},${close}`, () => {
+  const locks = (style, face, level) => once(shapes, `hair${style},${face},${level}`, () => {
+    const close = level === 2;
     const { attributes: { position, normal, rest: restAt, part: kind2 }, index: list } = geometry(close ? 0 : 1, face), [count, long, stand, wide, comb, thick] = LOCKS[style], at = [], way = [], tone = [], index = [], own = new Map(), p = new THREE.Vector3(), n = new THREE.Vector3(), f = new THREE.Vector3(), side = new THREE.Vector3(), q = new THREE.Vector3(), v3 = new THREE.Vector3(), roots = [];
     let seed = 77; const any = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; }, grows = i => kind2.getX(i) === 1 && scalp(restAt.getX(i), restAt.getY(i), restAt.getZ(i)) < .002, was = [];
     const put = i => { if (!own.has(i)) { p.fromBufferAttribute(position, i); n.fromBufferAttribute(normal, i); const edge = smooth(.004, -.02, scalp(restAt.getX(i), restAt.getY(i), restAt.getZ(i))); p.addScaledVector(n, thick(p.x, p.y, p.z) * edge - (edge > 0 ? .0006 : .0014)); own.set(i, at.length / 3); at.push(p.x, p.y, p.z); was.push(restAt.getX(i), restAt.getY(i), restAt.getZ(i)); way.push(n.x, n.y, n.z); tone.push(.6); } return own.get(i); };
     for (let i = 0; i < list.count; i += 3) { const k = [0, 1, 2].map(j => list.getX(i + j)); if (!k.some(grows)) continue; index.push(...k.map(put)); }
     const tri = index.length / 3; if (tri) for (let i = 0; i < tri; i += 1) { const [a, b, c] = [0, 1, 2].map(j => index[i * 3 + j] * 3); roots.push((roots.at(-1) || 0) + Math.hypot((at[b + 1] - at[a + 1]) * (at[c + 2] - at[a + 2]) - (at[b + 2] - at[a + 2]) * (at[c + 1] - at[a + 1]), (at[b + 2] - at[a + 2]) * (at[c] - at[a]) - (at[b] - at[a]) * (at[c + 2] - at[a + 2]), (at[b] - at[a]) * (at[c + 1] - at[a + 1]) - (at[b + 1] - at[a + 1]) * (at[c] - at[a]))); }
     const find = v => { let lo = 0, hi = roots.length - 1; while (lo < hi) { const m = lo + hi >> 1; if (roots[m] < v) lo = m + 1; else hi = m; } return lo; };
-    for (let k = 0; k < count * fine * (close ? 1 : .22); k += 1) {
+    for (let k = 0; k < count * fine * [.05, .22, 1][level]; k += 1) {
       const i = find(any() * roots.at(-1)) * 3; let u = any(), v = any(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const [a, b, c] = [0, 1, 2].map(j => index[i + j] * 3); p.set(0, 0, 0); n.set(0, 0, 0); q.set(0, 0, 0);
       for (const [o, w] of [[a, 1 - u - v], [b, u], [c, v]]) { p.x += at[o] * w; p.y += at[o + 1] * w; p.z += at[o + 2] * w; n.x += way[o] * w; n.y += way[o + 1] * w; n.z += way[o + 2] * w; q.x += was[o] * w; q.y += was[o + 1] * w; q.z += was[o + 2] * w; } if (scalp(q.x, q.y, q.z) > 0) continue; n.normalize();
       if (style === "hanenkam" && Math.abs(p.z) > .014) continue;
       f.set(...comb(p.x, p.y, p.z, any)); f.x += (any() - .5) * .5; f.y += (any() - .5) * .4; f.z += (any() - .5) * .5; f.addScaledVector(n, -f.dot(n)).normalize(); side.crossVectors(n, f).normalize();
       // On the sides it is short, on top long.
-      const upper = style === "kuif" || style === "fade" ? smooth(.735, .775, p.y) : style === "kort" ? .2 + .8 * smooth(.71, .775, p.y) : 1, size = long * (.55 + any() * .7) * mix(.22, 1, upper), half = wide * (.6 + any() * .7) * mix(.6, 1, upper) * (close ? 1 : 2), first = at.length / 3, shade = .72 + any() * .5, up = stand * (.6 + any() * .7);
+      const upper = style === "kuif" || style === "fade" ? smooth(.735, .775, p.y) : style === "kort" ? .2 + .8 * smooth(.71, .775, p.y) : 1, size = long * (.55 + any() * .7) * mix(.22, 1, upper), half = wide * (.6 + any() * .7) * mix(.6, 1, upper) * [4, 2, 1][level], first = at.length / 3, shade = .72 + any() * .5, up = stand * (.6 + any() * .7);
       // Long hair follows the head down and then simply hangs.
       if (style === "lang") {
         q.copy(p).addScaledVector(n, .001 + any() * .009); const part = p.z < .012 ? -1 : 1, steps = 8, step = size / steps;
@@ -224,14 +227,14 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
     };
     material.customProgramCacheKey = () => "voetballer";
     const bones = Array.from({ length: BONES.length + FLESH.length }, () => { const bone = new THREE.Bone(); bone.matrixAutoUpdate = false; root.add(bone); return bone; }), still = bones.map(() => new THREE.Matrix4());
-    const mesh = new THREE.SkinnedMesh(geometry(1, face), material); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.bind(new THREE.Skeleton(bones, still), new THREE.Matrix4()); root.add(mesh);
+    const mesh = new THREE.SkinnedMesh(geometry(1, face), material); mesh.castShadow = mesh.receiveShadow = true; mesh.customDepthMaterial = boneDepth; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .8, 0), 2.4); mesh.bind(new THREE.Skeleton(bones, still), new THREE.Matrix4()); root.add(mesh);
     const hairInk = keep(new THREE.MeshStandardMaterial({ color: hairColor, roughness: .46, side: THREE.DoubleSide })); hairInk.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float tone; varying float vTone; varying vec3 vRest;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest=position; vTone=tone;"); shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;").replace("#include <common>", `#include <common>\nvarying float vTone; varying vec3 vRest;${NOISE}`).replace("#include <color_fragment>", "float lock=noise3(vec3(vRest.x*70.,vRest.y*60.,vRest.z*420.))*.6+noise3(vRest*vec3(260.,60.,260.))*.4; diffuseColor.rgb*=vTone*(.7+.6*lock);").replace("#include <normal_fragment_maps>", "{ vec3 sx=dFdx(vViewPosition), sy=dFdy(vViewPosition); vec3 r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1); vec2 dh=clamp(vec2(dFdx(lock),dFdy(lock))*.0028,-.003,.003); normal=normalize(abs(det)*normal+sign(det)*(dh.x*r1+dh.y*r2)); }"); }; hairInk.customProgramCacheKey = () => "voetbalhaar";
-    const top = new THREE.Mesh(locks("kort", face, false), hairInk); top.castShadow = true;
+    const top = new THREE.Mesh(locks("kort", face, 1), hairInk); top.castShadow = false;
     const eyes = [-1, 1].map(s => { const [x, y, z, size] = EYES[face], eye = new THREE.Mesh(eyeball, eyeOf(IRIS[kind % IRIS.length])); eye.position.set(x - .0008, y, -s * z); eye.scale.setScalar(size * 1.0); return eye; });
     const crown = new THREE.Group(); crown.add(top, ...eyes); bones[N.head].add(crown);
     const ring = keep(new THREE.TorusGeometry(.0905, .0046, 8, 36)), headband = new THREE.Mesh(ring, keep(new THREE.MeshStandardMaterial({ roughness: .9 }))); headband.scale.set(1.12, .88, 3); headband.rotation.x = Math.PI / 2; headband.rotation.y = .16; headband.position.set(.043, .742, 0); crown.add(headband);
 
-    let hooded = false, worn = null, close = false, style = "kort", gun = null, armed = 0, lost = 0, hidden = 0;
+    let hooded = false, worn = null, close = 1, style = "kort", gun = null, armed = 0, lost = 0, hidden = 0;
     function team(next) {
       kit = next; const [first, second = kit.ink] = kit.shirt.colors;
       paint.uShirt.value = shirtOf(kit.shirt); paint.uInk.value = inkOf(number, kit.ink); paint.uShorts.value.set(kit.shorts); paint.uSocks.value.set(kit.socks); paint.uSleeve.value.set(kit.sleeve || first); paint.uTrim.value.set(kit.trim || (second === first ? kit.ink : second)); worn = null;
@@ -494,7 +497,7 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
 
     // Every frame. speed in metres a second; the rest is 0 to 1 unless noted.
     // floppy: 0 stiff, 1 loose, 2 jelly. limp: no muscle at all, push is how he is thrown.
-    function pose({ reel = 0, floppy = 1, limp: out = false, push = null, weapon = 0, reload = 0, recoil = 0, jelly = 0, dance = 0, beat = 0, speed: pace0 = 0, seconds = 0, time = 0, hold = 0, lift = 0, kick = 0, soft: gentle = false, head: nod = 0, slide = 0, jab = 0, down = 0, dive = 0, joy = 0, throwing = 0, holding = 0, stance = 0, still: fixed = false, tilt: aimTilt = 0, eye = null, punch = 0, hand = 0, neck = 0, kneel = 0, guard = 0, slack = 0, rough = 0, phone = 0, ninja = 0, sweep = 0, stomp = 0, slap = 0, air = 0, spasm = 0, stiff = 0, crawl = 0, broke = 0, combo = 0, low: under = 0, tired = 0, toss = 0, chest = 0, haul = 0, aloft = 0, pins = null }) {
+    function pose({ reel = 0, floppy = 1, limp: out = false, push = null, weapon = 0, reload = 0, recoil = 0, jelly = 0, dance = 0, beat = 0, speed: pace0 = 0, seconds = 0, time = 0, hold = 0, lift = 0, kick = 0, soft: gentle = false, head: nod = 0, slide = 0, jab = 0, down = 0, dive = 0, joy = 0, throwing = 0, holding = 0, stance = 0, still: fixed = false, tilt: aimTilt = 0, eye = null, punch = 0, hand = 0, neck = 0, kneel = 0, guard = 0, slack = 0, rough = 0, phone = 0, ninja = 0, sweep = 0, stomp = 0, slap = 0, air = 0, spasm = 0, stiff = 0, crawl = 0, broke = 0, combo = 0, low: under = 0, tired = 0, toss = 0, chest = 0, haul = 0, aloft = 0, squat = 0, pins = null }) {
       nailed = pins;
       // Nobody to point it at: it dangles from his hand like a wet fish.
       // A first frame can come from before the clock started; time never runs backwards here.
@@ -535,6 +538,7 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
       if (throwing) { goal[10] = goal[13] = kick ? 1.6 : 2.75; goal[11] = goal[14] = kick ? .1 : 1.1; goal[9] = -.12; goal[12] = .12; goal[1] = kick ? -.2 : .14; }
       // Dragging: one arm straight back, leaning into it. Lifting: both arms up, and the back hollow.
       if (haul) { goal[12] = -.2; goal[13] = -.85; goal[14] = .12; goal[1] -= .24; goal[2] -= .03; twist = -.25; }
+      if (squat) { legs = 1; const push3 = Math.sin(time * 9) * .5 + .5; goal[2] = .56 - push3 * .03; goal[1] = -.5 - push3 * .08; goal[15] = .25; for (const s of [0, 1]) { goal[3 + s * 3] = s ? .34 : -.34; goal[4 + s * 3] = 1.35; goal[5 + s * 3] = -2.05; goal[9 + s * 3] = s ? -.2 : .2; goal[10 + s * 3] = .95; goal[11 + s * 3] = .7; } }
       if (aloft) { goal[1] = .1 + Math.sin(time * 14) * .025 * aloft; goal[2] = .9; low = .35; twist = 0; for (const s of [0, 1]) { goal[9 + s * 3] = (s ? -1 : 1) * .12; goal[10 + s * 3] = 2.95 + Math.sin(time * 17 + s) * .03 * aloft; goal[11 + s * 3] = .22; } }
       // And there he goes.
       if (throwing > 1) { goal[10] = goal[13] = 1.35; goal[11] = goal[14] = .05; goal[9] = -.05; goal[12] = .05; goal[1] = -.5; low = .3; }
@@ -645,7 +649,7 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
       const piece = new THREE.Group(), from = JOINT[i], own2 = bones.map((bone, k) => { const copy = new THREE.Bone(), mine = k < BONES.length ? GONE[i].includes(k) : OWNER[k - BONES.length] === i; copy.matrixAutoUpdate = false; copy.userData.mine = mine; piece.add(copy); return copy; });
       v1.copy(local[from]).applyMatrix4(root.matrixWorld); piece.position.copy(v1); piece.updateMatrixWorld(); const back = new THREE.Matrix4().copy(piece.matrixWorld).invert();
       bones.forEach((bone, k) => { const item = own2[k]; if (item.userData.mine) item.matrix.multiplyMatrices(back, bone.matrixWorld); else item.matrix.compose(v2.copy(rest[from]).multiplyScalar(-1e-4), q1.identity(), NONE); });
-      const copy = new THREE.SkinnedMesh(mesh.geometry, material); copy.castShadow = true; copy.frustumCulled = false; copy.bind(new THREE.Skeleton(own2, still), new THREE.Matrix4()); piece.add(copy);
+      const copy = new THREE.SkinnedMesh(mesh.geometry, material); copy.castShadow = true; copy.frustumCulled = false; copy.customDepthMaterial = boneDepth; copy.bind(new THREE.Skeleton(own2, still), new THREE.Matrix4()); piece.add(copy);
       if (i === 4) { const same = crown.clone(true); same.visible = true; own2[N.head].add(same); }
       const end = stub(i); end.position.copy(rest[from]); if (i < 2) end.rotation.x = i ? -1 : 1; own2[GONE[i][0]].add(end); piece.userData.limb = i; piece.userData.free = () => copy.skeleton.dispose();
       return piece;
@@ -657,7 +661,8 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
     function hold(kind3, model) { if (kind3 === armed) return; armed = kind3; gun?.removeFromParent(); gun = kind3 && model ? new THREE.Group() : null; if (gun) { gun.add(model); root.add(gun); } }
     // What you do not want to see of yourself, as the same bits as cut.
     function veil(mask) { if (mask === hidden) return; hidden = mask; crown.visible = !((lost | hidden) >> 4 & 1); }
-    const detail = yes => { if (close === yes) return; close = yes; mesh.geometry = geometry(yes ? 0 : 1, face); if (style) top.geometry = locks(style, face, yes); };
+    // How much of him there is to see: 2 with every finger and lock of hair, 1, or 0 for far away. A head casts its shadow without the hair.
+    const detail = level => { if (close === level) return; close = level; const body = geometry(level === 2 ? 0 : 1, face); if (mesh.geometry !== body) mesh.geometry = body; if (style) top.geometry = locks(style, face, level); };
     const spotOf = (i, out2 = where) => out2.copy(local[i]).applyMatrix4(root.matrixWorld);
     pose({ still: true });
     return { skin: new THREE.Color(skin).getHexString(), shape: shapeOf, sleeve: () => paint.uSleeve.value.getHexString(), root, team, dress, pose, hold, hit, shove, twirl, wound, cut, wounds, soak, wash, veil, detail, gore: goreOn, mesh, limp: () => limp, mended: () => mended, dirt, points: at, face: out2 => spotOf(FACE, out2), belly: v => spotOf(PELVIS, v).add(v4.set(0, .1, 0)), muzzle: (v, long) => (loose2 ? v.copy(local[SHOULDER + 1]).add(v4.set(.3 + long, -.1, 0)) : v.copy(local[WRIST + 1]).addScaledVector(gunWay, long)).applyMatrix4(root.matrixWorld) };

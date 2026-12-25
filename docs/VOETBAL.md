@@ -17,6 +17,9 @@ Een 3D-voetbalspel op de Games-pagina, elf tegen elf, dat begint met gewone voet
 - **Instellingen:** tandwiel of O. Elke actie heeft twee eigen toetsen. Verder kwaliteit, schaduw, publiek, shader, camera, slappe spelers, softbody, gore (0 tot 10), namen en richten. Alles blijft in de eigen browser staan.
 - **Ctrl + W** sluit in een gewoon venster het tabblad. Op volledig scherm vangt het spel die toets in Chrome en Edge op.
 - **Camera:** V wisselt tussen over de schouder, eerste persoon en televisie. In de eerste twee kijk je rond met de muis; de browser houdt de muis dan vast, Escape laat los. Op een telefoon staat de televisiecamera aan.
+- **Gewone wedstrijd:** Stijl "Gewoon" zet wapens, bendes en onzin uit. De natuurkunde, instortingen en streakers blijven. Doden rijden weg en nieuwe spelers komen met een golfkarretje. Heel soms stormen hooligans het veld op; dan ligt de wedstrijd stil tot het is opgeruimd. Heb je meer dan een kaart, dan is er 20% kans dat je de scheidsrechter ombrengt.
+- **Menu:** Esc of het kruis. Code en link delen, wie mag meedoen, iemand verwijderen, van ploeg wisselen, nieuw lijf (L), instellingen en toetsen. Alleen gespeeld staat het spel dan stil, met anderen gaat het door.
+- **Zwak apparaat:** zie "Snelheid".
 - **Kleren:** iedereen draagt wat in de kleedkamer gekozen is (zie `KIST.md`).
 - **Muziek:** 29 nummers uit de eigen bibliotheek (`SONGS` in `voetbal.js`, het vierde getal is hoe hard het bestand gemiddeld is, zodat alles even luid klinkt), voor iedereen op hetzelfde moment. Eigen schuif in de instellingen; praat er iemand, dan zakt de muziek naar de helft. Eigen knoppen voor uit en voor het volgende nummer; overslaan geldt alleen voor jezelf.
 
@@ -46,6 +49,14 @@ Typ 666 tijdens de wedstrijd en je krijgt een wapen; nog een keer 666 of G doet 
 - **Hooligans met zwaarden:** springen een paar keer per wedstrijd met twee tot vier man over de boarding en gaan voor hoofden.
 - **Hartaanvallen en spasmes:** bots grijpen naar hun borst of liggen te schokken met schuim op hun mond. Sommigen staan weer op.
 - **Schaduwagenten:** met knuppels vanaf de tribune, sneller als er rellen zijn. Ze slaan iedereen, ook hooligans en de knokploeg.
+- **Gekke dingen:** 24 schakelaars in de lobby, met "Alles aan" en "Alles uit". De teksten staan in `voetbal-gek.js`.
+  - Het kartel (verzonnen) ontvoert iemand en brengt hem zonder ledematen terug.
+  - Astma, diarree, bier en joints van de tribune (I), poepen (Y) en kotsen (U). Broeken blijven aan; anderen glijden erin uit.
+  - Luchtalarm en kernbom, een bal die een bom blijkt (krater met organen), drones van onbekende afkomst (de wedstrijd ligt stil).
+  - Een hele ploeg die op een speler jaagt, bijen en hoornaars, en een lichtgedaante die allergische spelers komt halen. Wie dat is zeggen we niet; laat dat zo.
+  - Hooligans hangen spelers aan hun enkels aan de lat. Nooit aan de nek.
+  - Het stadion wordt soms een datacenter. Schiet je de kraanmachinist uit zijn cabine, dan gaat dat niet door.
+  - Lionel Pepsi en Christiano Macdonaldo zijn alleen namen: geen echte gezichten of merken.
 - **Vliegtuig:** zijn er weinig spelers over, dan dropt het nieuwe aan parachutes. De oude lijken blijven liggen. Staat dit aan, dan wordt geen team definitief uitgemoord.
 - **Instorting van een speler:** een bot rouwt soms bij een dode ploeggenoot en trekt daarna huilend een mes of vuurwapen. Met een echt mes van achteren gaat de keel door; dat kunnen mensen ook.
 - **Instorten:** een bot heeft 0,1% kans per seconde om neer te vallen. De ambulance krijgt hem overeind, en daarna gaat het alsnog mis.
@@ -53,6 +64,19 @@ Typ 666 tijdens de wedstrijd en je krijgt een wapen; nog een keer 666 of G doet 
 - **Stemmen:** de browser spreekt zelf (`speechSynthesis`), er gaat niets naar een spraakdienst. De muziek zakt weg zolang iemand praat. Zinnen worden ter plekke gemaakt; wie pijn heeft geeft een complot de schuld. Gesprekken tussen spelers schrijft Gemini via `voetbal-praat`, hooguit eens per 55 seconden per kamer. Gemini krijgt alleen aantallen, nooit namen of tekst van spelers.
 - **Na afloop:** de opruimploeg (te slaan met een klik) en De Archiefbode, een krant uit wat er in jouw browser gebeurde.
 - **Doelcamera:** een klein scherm als de bal bij het doel komt, en de herhaling begint in het doel. Uit te zetten.
+
+## Clubs
+
+- Iedereen kan een club beginnen: naam, afkorting van drie tekens, shirt, kleuren en de namen van elf spelers. Je zit in hooguit een club.
+- Aansluiten kan bij een open club, of met de clubcode. De eigenaar kan wijzigen, mensen verwijderen en de club overdragen. Gaat de laatste weg, dan verdwijnt de club. Een beheerder kan een club opheffen.
+- Elke club is te kiezen als tegenstander; bots dragen dan het shirt en de namen. "Club oproepen" stuurt je clubgenoten een melding, hooguit eens per drie minuten.
+- Een kamer is openbaar, alleen voor je club, of alleen met de code. Besloten kamers staan nooit in de lijst. Meedoen kan ook halverwege. Wie verwijderd is komt niet terug, en de code verandert dan.
+
+## Snelheid
+
+"Automatisch" kijkt naar videokaart, kernen, geheugen en scherm (`voetbal-apparaat.js`) en meet daarna tijdens het spel of het soepel loopt. Te traag: een stap lichter. Helpt zelfs de lichtste stand niet, dan ligt het ergens anders aan en komt het oude beeld terug. De uitkomst blijft vijf dagen in de browser staan; "Opnieuw meten" staat in de instellingen.
+
+"Zwak apparaat" laat schaduw, shader, publiek, softbody en doelcamera weg, en rekent op 60% van de beeldpunten. Gemeten op een RTX 3060 Ti in een venster van 1179 bij 1249: van 1,42 miljoen naar 0,11 miljoen driehoeken per beeld. De volle stand ging van ongeveer 76 naar 114 beelden per seconde met hetzelfde uiterlijk.
 
 ## Hoe het online werkt
 
@@ -73,9 +97,13 @@ De uitslag komt dus uit de browser van een speler. De database weigert onmogelij
 | `tools/mens/` | maakt `mens.bin` uit het basismodel van MakeHuman |
 | `js/games/voetbal-bloed.js` | vloeibaar bloed, druppels en darmen |
 | `js/games/voetbal-shader.js` | de shaders over het beeld |
+| `js/games/voetbal-chaos.js` | wat je ziet van de gekke dingen |
+| `js/games/voetbal-gek.js` | de schakelaars en teksten van de gekke dingen |
+| `js/games/voetbal-apparaat.js` | wat het apparaat aankan |
+| `js/games/clubs.js` | clubs op de Games-pagina |
 | `js/games/voetbal-instel.js` | toetsen, grafische keuzes, namen van wapens en dansjes |
 | `js/games/voetbal.js`, `css/voetbal.css` | schermen en besturing |
-| `supabase/voetbal.sql` | kamers, rechten, uitslagen; na `games-kamers.sql`, kan opnieuw |
+| `supabase/voetbal.sql` | kamers, rechten, uitslagen, clubs; na `games-kamers.sql`, kan opnieuw |
 | `js/games/voetbal-stem.js`, `voetbal-krant.js` | wat ze roepen, en de krant |
 | `supabase/functions/voetbal-praat/` | gesprekken tussen spelers, geschreven door Gemini |
 | `supabase/functions/voetbal-gem/` | wat GEM als trainer zegt en kiest |
@@ -85,6 +113,10 @@ De uitslag komt dus uit de browser van een speler. De database weigert onmogelij
 De lichamen komen van het basismodel van [MakeHuman](https://github.com/makehumancommunity/makehuman), vrijgegeven onder CC0. Verhoudingen, gezichten, kleren, haar en beweging zijn van onszelf. Iedereen draagt altijd kleren.
 
 ## Getest (25 december 2026)
+
+Editie 22: 172 controles op database en rechten (clubs, besloten kamers, instappen, verwijderen, oproepen) en ruim 1.200 op het spel. In de browser: alle gekke dingen, de gewone wedstrijd met golfkar, het menu, de clubpagina, de lobby in het Engels, "Zwak apparaat" en een smal scherm. Met twee spelers op de testserver: halverwege instappen met dezelfde stand en klok, van ploeg wisselen, verwijderen, en elkaar zien poepen. Niet getest: een echt traag apparaat, een echte telefoon, meer dan twee mensen tegelijk, en de clubmelding live in de browser (alleen in de databasetest).
+
+De proef op ophangen vraagt vijf keer in vijf halve wedstrijden; over zestien wedstrijden is het gemiddeld ruim twee keer per 2,5 minuut, dus een keer minder is toeval.
 
 Editie 21: 72 controles op oppakken, slepen, gooien, loskomen, de inschop en het opladen van worpen, plus alle eerdere proeven opnieuw en 12 hele wedstrijden met bots. In de browser met echte knoppen: oppakken, een dode slepen, vol gooien (27,3 meter), iemand omver gooien, katana en mes opladen, de inschop, televisiecamera en de knoppen op een telefoonscherm. Met twee spelers op de testserver: elkaar oppakken, losrammen en gooien, met op beide schermen hetzelfde. Niet getest: over het echte internet, en op een echte telefoon.
 
