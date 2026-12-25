@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: "user", parts: [{ text: question(facts) }] }],
-        generationConfig: { temperature: 0.8, topP: 0.95, maxOutputTokens: 300, responseMimeType: "application/json" },
+        generationConfig: { temperature: 1.25, topP: 0.95, maxOutputTokens: 300, responseMimeType: "application/json" },
       }),
     });
     const result = await response.json().catch(() => ({}));

@@ -94,7 +94,12 @@
     crowd: () => { [[500, 900, 1.900], [900, 1400, 1.600], [1300, 700, 2.100]].forEach(([from, to, length], i) => { for (let k = 0; k < 5; k += 1) noise(from + k * 60, to, .48, 1.1, .7, i * .05 + k * length / 6); }); },
     ball: ({ power = 0 } = {}) => { strike(150 + power * 60, 48, .07 + power * .05, .7 + power * .7, "sine"); noise(1100 + power * 1400, 300, .035 + power * .03, .5 + power * .6, .7); },
     bounce: ({ power = .3 } = {}) => strike(120, 60, .06, .25 + power * .5, "sine"),
-    post: () => { [[1240, .5], [1870, .35], [2630, .18]].forEach(([f, v]) => strike(f, f * .995, .42, v, "sine")); strike(180, 60, .08, .8, "sine"); },
+    post: ({ power = .6 } = {}) => { [[620, .5, 1.1], [1240, .6, .9], [1873, .42, .7], [2630, .26, .5], [3910, .12, .3]].forEach(([f, v, l]) => { strike(f, f * .996, l * (.6 + power * .6), v * (.6 + power * .7), "sine"); strike(f * 1.006, f * .999, l * .5, v * .4, "sine"); }); strike(190, 52, .12, 1 + power, "sine"); noise(3400, 1500, .03, 1.2 + power, .8); },
+    clang: () => { strike(330, 326, .5, .8, "sine"); strike(910, 900, .4, .5, "sine"); strike(1430, 1415, .3, .3, "sine"); strike(150, 44, .16, 1.6, "sine"); noise(700, 200, .08, 1.4, .7); },
+    heart: ({ power = 1 } = {}) => [0, .2, .82, 1.02, 1.5, 1.66].forEach((at, i) => { strike(i % 2 ? 62 : 74, 34, .15, (i % 2 ? 1.3 : 1.9) * power, "sine", at); }),
+    cocked: () => { strike(420, 640, .06, .35, "square"); strike(840, 1280, .07, .2, "square", .05); },
+    smash: ({ power = 1 } = {}) => { noise(380, 2900, .2, 1.6 * power, .8); strike(120, 36, .22, 1.8 * power, "sine", .1); noise(900, 160, .2, 1.8 * power, .6, .11); },
+    thunk: ({ power = 1 } = {}) => { strike(240, 90, .07, 1 * power, "triangle"); noise(1500, 400, .06, 1 * power, .8); strike(730, 700, .22, .16 * power, "triangle", .02); },
     glove: () => { noise(900, 260, .09, 1, .6); strike(110, 55, .09, .7, "sine"); },
     studs: () => noise(2600, 700, .2, .5, .6),
     // the secret cupboard: Kalashnikov, shotgun, bazooka, an explosion, a new magazine
@@ -155,7 +160,7 @@
     lawUp: () => { [330, 415, 330, 494].forEach((f, i) => strike(f, f, .1, .5, "square", i * .09)); },
     dry: () => strike(1900, 1500, .025, .4, "square"),
     ooh: () => { for (let k = 0; k < 6; k += 1) noise(420 + k * 70, 300, .48, .8, 1.1, k * .1); },
-    net: () => { noise(5200, 1400, .28, .9, .8); strike(130, 60, .2, .8); },
+    net: ({ power = .6 } = {}) => { noise(6400, 1500, .2 + power * .24, .8 + power * 1.3, .7); noise(3200, 800, .34 + power * .14, .5 + power * .9, .9, .05); noise(7800, 5200, .16, .3 + power * .4, 2, .16); strike(140, 46, .16 + power * .12, .8 + power * 1.3, "sine"); },
     count: () => strike(330, 320, .08, .7, "square"),
     go: () => { strike(660, 650, .2, .7, "square"); noise(2000, 6000, .15, .5, 1.2); },
     win: () => [262, 330, 392, 523, 659].forEach((f, i) => strike(f, f, .22, .45, "square", i * .075))

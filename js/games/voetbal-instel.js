@@ -14,7 +14,7 @@ export const DANCES = [["Floss"], ["Vruchtenpers", "Juice press"], ["Hurken en t
 const ACTIONS = [
   { title: ["Lopen", "Movement"], list: [["up", ["Omhoog", "Up"], "KeyW", "ArrowUp"], ["down", ["Omlaag", "Down"], "KeyS", "ArrowDown"], ["left", ["Links", "Left"], "KeyA", "ArrowLeft"], ["right", ["Rechts", "Right"], "KeyD", "ArrowRight"], ["sprint", ["Rennen", "Sprint"], "ShiftLeft", ""], ["jump", ["Springen", "Jump"], "Space", ""], ["slap", ["Slap over het veld (vasthouden)", "Go limp (hold)"], "KeyZ", ""], ["bare", ["Streaken", "Streak"], "KeyN", ""], ["van", ["Knokploeg bellen (dubbel: zelf rijden)", "Call the heavies (twice: drive)"], "KeyK", ""]] },
   { title: ["Voetbal", "Football"], list: [["shoot", ["Schieten of schoppen (vasthouden is harder)", "Shoot or kick (hold for power)"], "Mouse2", "KeyE"], ["hit", ["Slaan (vasthouden is harder), met de bal een pass", "Punch (hold for power), or pass with the ball"], "Mouse0", ""], ["pass", ["Pass, of vraag de bal", "Pass, or call for it"], "KeyT", ""], ["lob", ["Hoge bal of voorzet", "High ball or cross"], "KeyQ", ""], ["tackle", ["Tackle", "Tackle"], "KeyF", ""], ["slide", ["Sliding", "Slide"], "ControlLeft", "KeyC"]] },
-  { title: ["Wapens", "Weapons"], list: [["fire", ["Vuren", "Fire"], "Mouse0", ""], ["ads", ["Richten over de korrel", "Aim down sights"], "Mouse2", ""], ["reload", ["Herladen", "Reload"], "KeyR", ""], ["holster", ["Wapen weg of pakken", "Holster or draw"], "KeyG", ""], ["wheel", ["Wapenwiel (vasthouden)", "Weapon wheel (hold)"], "KeyB", ""], ["lock", ["Doel vasthouden", "Lock on"], "Mouse1", ""], ["next", ["Volgend wapen", "Next weapon"], "KeyX", ""], ...ARMS.map((name, i) => [`gun${i + 1}`, name, i < 9 ? `Digit${i + 1}` : i === 9 ? "Digit0" : i === 10 ? "Minus" : "Equal", ""])] },
+  { title: ["Wapens", "Weapons"], list: [["fire", ["Vuren", "Fire"], "Mouse0", ""], ["ads", ["Richten, of mes en katana gooien", "Aim, or throw a knife or katana"], "Mouse2", ""], ["reload", ["Herladen", "Reload"], "KeyR", ""], ["mode", ["Semi of auto, slaan of gooien", "Semi or auto, slash or throw"], "KeyH", ""], ["holster", ["Wapen weg of pakken", "Holster or draw"], "KeyG", ""], ["wheel", ["Wapenwiel (vasthouden)", "Weapon wheel (hold)"], "KeyB", ""], ["lock", ["Doel vasthouden", "Lock on"], "Mouse1", ""], ["next", ["Volgend wapen", "Next weapon"], "KeyX", ""], ...ARMS.map((name, i) => [`gun${i + 1}`, name, i < 9 ? `Digit${i + 1}` : i === 9 ? "Digit0" : i === 10 ? "Minus" : "Equal", ""])] },
   { title: ["Menu", "Menu"], list: [["dance", ["Dansjes (vasthouden)", "Dances (hold)"], "Tab", ""], ["view", ["Camera wisselen", "Change camera"], "KeyV", ""], ["settings", ["Instellingen", "Settings"], "KeyO", ""], ["full", ["Volledig scherm", "Full screen"], "KeyP", ""]] }
 ];
 const EACH = ACTIONS.flatMap(group => group.list), STANDARD_KEYS = Object.fromEntries(EACH.map(([id, , a, b]) => [id, [a, b]]));
@@ -29,6 +29,7 @@ export const nameOfKey = code => (!code ? "–" : NAMES[code] ? say(NAMES[code])
 /* Looks ----------------------------------------------------------------------------------- */
 // A number instead of a list: a slider from 0 up to that.
 const GORE = [["Uit", "Off"], ["Schrammetje", "Scratch"], ["Bloedneus", "Nosebleed"], ["Vlekkerig", "Stained"], ["Bloederig", "Bloody"], ["Smerig", "Filthy"], ["Slagerij", "Butcher"], ["Slachthuis", "Slaughterhouse"], ["Bloedbad", "Bloodbath"], ["Nachtmerrie", "Nightmare"], ["Totale slachting", "Total carnage"]];
+const LOUD = [["Uit", "Off"], ...Array.from({ length: 10 }, (_, i) => [`${(i + 1) * 10}%`])];
 const LOOKS = [
   ["quality", ["Kwaliteit", "Quality"], [["auto", ["Automatisch", "Automatic"]], ["low", ["Laag", "Low"]], ["mid", ["Normaal", "Normal"]], ["high", ["Hoog", "High"]]]],
   ["shadow", ["Schaduw", "Shadows"], [["on", ["Aan", "On"]], ["off", ["Uit", "Off"]]]],
@@ -39,13 +40,14 @@ const LOOKS = [
   ["zoom", ["Televisiecamera", "Television camera"], [["far", ["Ver", "Far"]], ["mid", ["Normaal", "Normal"]], ["near", ["Dichtbij", "Close"]]]],
   ["floppy", ["Slappe spelers", "Floppy players"], [["off", ["Uit", "Off"]], ["on", ["Slap", "Floppy"]], ["extra", ["Pudding", "Jelly"]]]],
   ["soft", ["Softbody", "Soft bodies"], [["off", ["Uit", "Off"]], ["on", ["Zacht", "Soft"]], ["extra", ["Drilpudding", "Wobbly"]]]],
-  ["gore", ["Gore", "Gore"], 10],
+  ["music", ["Muziek", "Music"], 10, LOUD],
+  ["gore", ["Gore", "Gore"], 10, GORE],
   ["goalcam", ["Doelcamera", "Goal camera"], [["on", ["Aan", "On"]], ["off", ["Uit", "Off"]]]],
   ["names", ["Namen", "Names"], [["near", ["Dichtbij", "Nearby"]], ["all", ["Altijd", "Always"]], ["off", ["Uit", "Off"]]]],
   ["voices", ["Stemmen", "Voices"], [["on", ["Aan", "On"]], ["text", ["Alleen tekst", "Text only"]], ["off", ["Uit", "Off"]]]],
   ["aim", ["Richten op televisie", "Aiming on television"], [["mouse", ["Met de muis", "With the mouse"]], ["run", ["Waar je loopt", "Where you run"]]]]
 ];
-const STANDARD_LOOK = { quality: "auto", shadow: "on", crowd: "full", shader: "cel", voices: "on", view: window.matchMedia("(pointer: coarse)").matches ? "tv" : "shoulder", turn: "mid", zoom: "mid", floppy: "on", soft: "on", gore: 5, names: "near", aim: "mouse" };
+const STANDARD_LOOK = { quality: "auto", shadow: "on", crowd: "full", shader: "cel", voices: "on", view: window.matchMedia("(pointer: coarse)").matches ? "tv" : "shoulder", turn: "mid", zoom: "mid", floppy: "on", soft: "on", gore: 5, music: 7, goalcam: "on", names: "near", aim: "mouse" };
 
 function load() {
   let data = {};
@@ -86,11 +88,11 @@ export function paintSettings(box, { onLook = () => {}, onKeys = () => {} } = {}
   stopListening?.();
   const looks = el("form", "sv-looks"), keys = el("div", "sv-binds"), note = el("p", "gs-tip sv-bind-note");
   note.setAttribute("role", "status");
-  looks.append(...LOOKS.map(([id, title, options]) => {
+  looks.append(...LOOKS.map(([id, title, options, words]) => {
     const set = el("fieldset", "rm-rule"), choices = el("div", "rm-choices");
     if (typeof options === "number") {
-      const slider = Object.assign(document.createElement("input"), { type: "range", min: 0, max: options, step: 1, value: settings.look[id], name: `sv-look-${id}` }), word = el("output", "", say(GORE[settings.look[id]]));
-      const show = () => { word.textContent = say(GORE[slider.value]); slider.setAttribute("aria-valuetext", word.textContent); slider.style.setProperty("--part", `${slider.value / options * 100}%`); };
+      const slider = Object.assign(document.createElement("input"), { type: "range", min: 0, max: options, step: 1, value: settings.look[id], name: `sv-look-${id}` }), word = el("output", "", say(words[settings.look[id]]));
+      const show = () => { word.textContent = say(words[slider.value]); slider.setAttribute("aria-valuetext", word.textContent); slider.style.setProperty("--part", `${slider.value / options * 100}%`); };
       slider.setAttribute("aria-label", say(title)); show(); choices.classList.add("sv-slide"); choices.append(slider, word); set.append(el("legend", "", say(title)), choices);
       slider.addEventListener("input", () => { settings.look[id] = Number(slider.value); show(); store(); onLook(settings.look); });
       return set;

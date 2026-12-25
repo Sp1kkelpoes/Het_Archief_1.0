@@ -34,7 +34,7 @@ function load() {
     gain.gain.value = .6;
     out.connect(gain).connect(context.destination);
   }
-  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-18", import.meta.url))
+  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-19", import.meta.url))
     .then(answer => { if (!answer.ok) throw new Error(`HTTP ${answer.status}`); return answer.arrayBuffer(); })
     .then(data => context.decodeAudioData(data))
     .then(buffer => { sheet = buffer; })
@@ -72,17 +72,21 @@ function align() {
   const off = Math.abs(place() - song.currentTime);
   if (off > .4 && song.duration - off > .4) song.currentTime = place();
 }
+// How loud this game wants its music, and how far it sinks for a voice. Songs in a list say how loud they
+// were made (their average, in decibels), so that a quiet one is not drowned by the next.
+let base = SONG_VOLUME, dip = .12;
+const level = () => { const mean = list.find(([name]) => name === playing)?.[3]; return base * (mean ? Math.max(.55, Math.min(1.8, 10 ** ((-11 - mean) / 20))) : 1); };
 // A song that begins halfway comes up slowly.
 let rising = 0;
 // Somebody on the pitch talks: the music goes far down until he is done, quickly but without a jump.
 let under = 1, sink = 1, sinking = 0;
 function duck(yes) {
-  sink = yes ? .12 : 1; if (sinking) return;
+  sink = yes ? dip : 1; if (sinking) return;
   sinking = setInterval(() => { under += (sink - under) * (sink < under ? .4 : .09); if (Math.abs(sink - under) < .02) { under = sink; clearInterval(sinking); sinking = 0; } if (song) quiet(); }, 40);
 }
 function quiet() {
   const { at, from } = due(), part = from ? Math.min(1, .02 + at / 5) : 1;
-  song.volume = SONG_VOLUME * (speaking ? .45 : 1) * under * part * part;
+  song.volume = Math.max(0, Math.min(1, level() * (speaking ? .45 : 1) * under * part * part));
   clearTimeout(rising); if (part < 1) rising = setTimeout(() => { if (song) quiet(); }, 80);
 }
 let missed = 0;
@@ -120,8 +124,9 @@ window.addEventListener("archive:mute-changed", () => { if (siteMuted()) noise.h
 export const noise = {
   // The stage opens: the site goes silent (it keeps running), the game takes over.
   // Football has no announcer and does not need the file with voices.
-  // songs: part of a file name, or a list of [part of a file name, seconds, from which second].
-  open(songs = SONG, voices = true, onSong = () => {}) { list = typeof songs === "string" ? [[songs, 0]] : songs; told = onSong; ahead = 0; if (voices) load(); app()?.setGameAudio?.(true); wanted = true; roll(); clearInterval(drift); drift = setInterval(align, 8000); },
+  // songs: part of a file name, or a list of [part of a file name, seconds, from which second, how loud it was made].
+  open(songs = SONG, voices = true, onSong = () => {}, { volume = SONG_VOLUME, sunk = .12 } = {}) { base = volume; dip = sunk; list = typeof songs === "string" ? [[songs, 0]] : songs; told = onSong; ahead = 0; if (voices) load(); app()?.setGameAudio?.(true); wanted = true; roll(); clearInterval(drift); drift = setInterval(align, 8000); },
+  setLevel(volume) { base = volume; if (song) quiet(); },
   next() { if (list.length < 2) return; ahead += due().left + .01; if (musicOn) roll(); else noise.setMusic(true); },
   close() { wanted = false; duck(false); clearTimeout(turn); playing = ""; noise.stand(0); clearInterval(drift); song?.pause(); noise.hush(); app()?.setGameAudio?.(false); },
   // Sounds from the file; anything else is made on the spot by js/sound.js.

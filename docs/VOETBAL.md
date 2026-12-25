@@ -9,12 +9,15 @@ Een 3D-voetbalspel op de Games-pagina, elf tegen elf, dat begint met gewone voet
 - **Regels:** aftrap, inworpen, corners, doeltrappen, buitenspel (uit te zetten), vrije trappen, strafschoppen, voordeel, geel, twee keer geel en rood. De strengheid van de scheidsrechter is instelbaar.
 - **Samen spelen:** tot acht mensen, vier per team. De rest zijn bots, of GEM (Gemini) als trainer. Meedoen kan met een code, een link (`?voetbal=CODE`) of een open kamer, ook halverwege.
 - **Besturing:** lopen met WASD of de pijlen, Shift is rennen (armen naar achteren). Rechtermuis of E schiet en schopt, linkermuis slaat en passt als je de bal hebt, T vraagt de bal, Q is een hoge bal (langer ingedrukt is harder of verder). F tackelt. Ctrl of C is een sliding: vasthouden glijdt door tot je adem op is (30 seconden), er is geen andere wachttijd. Spatie springt, Z is slap over het veld, N is uitkleden (shirt, dan broek; de onderbroek blijft aan), K belt de knokploeg en dubbel K rijdt de bus zelf het veld op. De muis bepaalt de richting; tijdens het laden laat een lijn met pijltjes zien waar de bal heen gaat. Op een telefoon: links op het scherm slepen, rechts de knoppen.
+- **Dode ballen:** bij de aftrap loop je gewoon weg met de bal. Bij een vrije trap, corner, doeltrap of inworp kan dat met Shift. Neemt de ander hem, dan mag je de bal stelen met een tackle of sliding, of de nemer uitschakelen: dan is de bal van iedereen. Strafschoppen niet.
+- **Sliding met de bal:** de bal blijft aan je voet, ook in een bocht. Schieten of passen haalt je uit de sliding.
+- **Doel:** de bal botst op palen, lat en net. Bij een doelpunt zie je eerst ruim een seconde de bal in het net, dan de maker. De balk noemt de snelheid en hoe hij erin ging.
 - **Dansjes:** Tab vasthouden, aanwijzen, loslaten. Lopen of schieten stopt het dansje. Floss is een bekende dansstap, de andere bewegingen zijn zelf bedacht of algemeen.
 - **Instellingen:** tandwiel of O. Elke actie heeft twee eigen toetsen. Verder kwaliteit, schaduw, publiek, shader, camera, slappe spelers, softbody, gore (0 tot 10), namen en richten. Alles blijft in de eigen browser staan.
 - **Ctrl + W** sluit in een gewoon venster het tabblad. Op volledig scherm vangt het spel die toets in Chrome en Edge op.
 - **Camera:** V wisselt tussen over de schouder, eerste persoon en televisie. In de eerste twee kijk je rond met de muis; de browser houdt de muis dan vast, Escape laat los. Op een telefoon staat de televisiecamera aan.
 - **Kleren:** iedereen draagt wat in de kleedkamer gekozen is (zie `KIST.md`).
-- **Muziek:** elf nummers uit de eigen bibliotheek (`SONGS` in `voetbal.js`), voor iedereen op hetzelfde moment. Eigen knoppen voor uit en voor het volgende nummer; overslaan geldt alleen voor jezelf.
+- **Muziek:** 29 nummers uit de eigen bibliotheek (`SONGS` in `voetbal.js`, het vierde getal is hoe hard het bestand gemiddeld is, zodat alles even luid klinkt), voor iedereen op hetzelfde moment. Eigen schuif in de instellingen; praat er iemand, dan zakt de muziek naar de helft. Eigen knoppen voor uit en voor het volgende nummer; overslaan geldt alleen voor jezelf.
 
 ## 666
 
@@ -23,6 +26,9 @@ Typ 666 tijdens de wedstrijd en je krijgt een wapen; nog een keer 666 of G doet 
 - B vasthouden opent het wapenwiel: kalasjnikov, shotgun, minigun, sniper, Desert Eagle, katana, granaten, bazooka en mes. Cijfers 1 tot en met 9, X en het muiswiel wisselen ook.
 - Linkermuis vuurt, R herlaadt, een leeg magazijn herlaadt vanzelf. De middelste muisknop houdt een doel vast en springt door als dat is uitgeschakeld.
 - De rechtermuisknop richt over de korrel, de sniper heeft een scope. Dan is de spreiding 28% van normaal en loop je op 60% snelheid; dat zit in de spelregels, dus iedereen rekent ermee.
+- H wisselt bij kalasjnikov, shotgun en Desert Eagle tussen semi en auto. Semi is per schot harder en zuiverder.
+- Mes, katana, bijl en knuppel laad je op door te blijven drukken; loslaten slaat. Vol is ruim tweeënhalf keer zo hard.
+- Mes en katana gooi je met de rechtermuisknop, onbeperkt. Met H gooit de linkermuisknop ook. Een katana gaat door mensen heen en blijft in de grond staan.
 - In de eigen camera's telt hoogte mee: hoofd, romp en benen zijn aparte treffers.
 - Iedereen heeft 100 levens. Je eigen leven en adem staan linksonder; boven iedereen dichtbij hangt een levensbalk. Dood blijft dood tot de wedstrijd voorbij is; lijken blijven liggen, bloeden na en zijn te vertrappen. Zonder het vliegtuig is de wedstrijd klaar als een heel team is uitgeschakeld.
 - Wapens werken voor iedereen in de wedstrijd. Schade en verloren ledematen rekent de runner uit; bloed, darmen en resten maakt elke browser zelf. Ook schoppen, slaan en stampen doet schade: een volle uithaal gooit iemand meters weg of doodt hem.
@@ -36,6 +42,8 @@ Typ 666 tijdens de wedstrijd en je krijgt een wapen; nog een keer 666 of G doet 
 - **Illuminati-luchtaanval:** het twaalfde wapen in het wiel, een telefoon. Klikken belt. Je kijkt dan 22 seconden uit een vliegende driehoek en laat acht ladingen vallen: een knokploeg aan parachutes, een nitraatbom, vuurwerk of een rookbom. Daarna neemt niemand 60 seconden op. Je eigen man blijft staan bellen en vangt een derde van de schade; gaat hij dood, dan is het voorbij.
 - **Publiek:** gooit vuurwerk, messen en aanstekers. Staat een team ver achter, dan is er een grote kans op een bestorming. Soms verliest de scheidsrechter zijn hoofd.
 - **Front voor de Vierkante Bal:** een verzonnen terreurgroep met zwaarden. Wie zij doden is zijn hoofd kwijt. Bewust zonder land, geloof of echte organisatie; laat dat zo.
+- **Hooligans met zwaarden:** springen een paar keer per wedstrijd met twee tot vier man over de boarding en gaan voor hoofden.
+- **Hartaanvallen en spasmes:** bots grijpen naar hun borst of liggen te schokken met schuim op hun mond. Sommigen staan weer op.
 - **Schaduwagenten:** met knuppels vanaf de tribune, sneller als er rellen zijn. Ze slaan iedereen, ook hooligans en de knokploeg.
 - **Vliegtuig:** zijn er weinig spelers over, dan dropt het nieuwe aan parachutes. De oude lijken blijven liggen. Staat dit aan, dan wordt geen team definitief uitgemoord.
 - **Instorting van een speler:** een bot rouwt soms bij een dode ploeggenoot en trekt daarna huilend een mes of vuurwapen. Met een echt mes van achteren gaat de keel door; dat kunnen mensen ook.
@@ -76,6 +84,10 @@ De uitslag komt dus uit de browser van een speler. De database weigert onmogelij
 De lichamen komen van het basismodel van [MakeHuman](https://github.com/makehumancommunity/makehuman), vrijgegeven onder CC0. Verhoudingen, gezichten, kleren, haar en beweging zijn van onszelf. Iedereen draagt altijd kleren.
 
 ## Getest (25 december 2026)
+
+Editie 19: 923 controles op stelen, weglopen, semi en auto, opladen, gooien en 900 schoten op doel (geen bal door het net), plus 24 hele wedstrijden met alleen bots, de helft met alle chaos. In de browser: slappe wapens, opladen, gooien, sliding met bal, stelen bij een inworp, doelpunt, schuim, een inval, instellingen in het Engels en een smal scherm.
+
+Eerder:
 
 96 controles op de luchtaanval, 116 op de spelregels, 551 op wapens, dansjes, hoogte en momentopnamen, 401 op richten, 53 op chaos, 18 op bus rijden, slaan en zakmes, 13 op bendes, vliegtuig en keel (in negen hele wedstrijden), 6 op doorglijden, 4 op het lezen van Gemini's antwoord, en 81 op database en rechten.
 

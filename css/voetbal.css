@@ -51,13 +51,16 @@
 .sv-vital.is-low span { animation: sv-low .5s steps(2) infinite; }
 @keyframes sv-low { 50% { outline-color: #ff2434; } }
 /* what is in your hands, and how many shots are left */
-.sv-gun { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: 206px; display: none; justify-items: end; gap: 2px; min-width: 210px; padding: 10px 16px 12px; background: #0c1018; color: #fff; border-right: 10px solid var(--accent); pointer-events: none; }
+.sv-gun { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: calc(var(--sv-keys, 180px) + 24px); display: none; justify-items: end; gap: 2px; min-width: 210px; padding: 10px 16px 12px; background: #0c1018; color: #fff; border-right: 10px solid var(--accent); pointer-events: none; }
 .sv-gun.is-on { display: grid; }
 .sv-gun strong { font-size: 18px; line-height: 1.1; }
 .sv-gun b { font: 400 40px/1 var(--f-stamp); font-size-adjust: none; font-variant-numeric: tabular-nums lining-nums; }
 .sv-gun i { width: 100%; height: 6px; margin-top: 4px; background: #fff; transform-origin: 100% 50%; }
 .sv-gun.is-loading b { font-size: 26px; line-height: 40px; }
 .sv-gun.is-loading i { background: var(--accent); }
+/* A blade that is drawn back: the bar fills up, and turns red when there is no more in it. */
+.sv-gun.is-winding i { height: 12px; }
+.sv-gun.is-full i { background: var(--accent); }
 /* up there: a red window, black bars that slam in, four cards to choose from */
 .sv-sky { --back: #050505; position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; color: #fff; box-shadow: inset 0 0 0 10px #050505, inset 0 0 0 14px #e5000f; }
 .sv-sky.hidden { display: none; }
@@ -154,7 +157,7 @@
 .is-spot .sv-gun, .is-replay .sv-gun { display: none; }
 .sv-radar { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; margin: 0; display: grid; justify-items: center; pointer-events: none; }
 /* On the pitch yourself: the middle of the picture stays free. */
-@media (min-width: 901px) { .is-near .sv-radar { left: max(18px, env(safe-area-inset-left)); bottom: 186px; translate: none; justify-items: start; } .is-near .sv-gun { bottom: 272px; } }
+@media (min-width: 901px) { .is-near .sv-radar { left: max(18px, env(safe-area-inset-left)); bottom: 186px; translate: none; justify-items: start; } }
 .sv-radar canvas { width: 202px; height: 130px; background: rgba(14, 44, 22, .72); }
 .sv-radar figcaption { order: -1; min-height: 25px; padding: 2px 12px 3px; background: rgba(12, 16, 24, .82); font-size: 16px; font-weight: 700; white-space: nowrap; }
 .sv-radar figcaption:empty { visibility: hidden; }
@@ -358,3 +361,5 @@
 @media (max-width: 760px), (pointer: coarse) { .sv-settings > .gs-tip { display: none; } }
 @media (pointer: coarse) and (max-height: 520px) { .sv-hint, .is-spot .sv-hint, .sv-banner { bottom: 70px; } }
 @media (prefers-reduced-motion: reduce) { .sv-banner.is-on, .sv-line { animation: none; transition: none; } }
+/* On a phone held upright the buttons are three rows high: what hangs above them moves up. */
+@media (pointer: coarse) and (max-width: 640px) and (orientation: portrait) { .sv-gun, .sv-hint, .is-spot .sv-hint { bottom: 278px; } .sv-gun { max-width: 180px; } }

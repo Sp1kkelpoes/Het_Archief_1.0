@@ -2,7 +2,7 @@
 // has, so they cannot do anything a person could not. Only the browser that runs the match
 // lets them think (see voetbal-net.js); the others keep pressing what a bot pressed last
 // until they hear more.
-import { PITCH, PHASE, KINDS, HOLD, IDLE, MEN, PLACES, ACT, pack, teamOf, isKeeper, dirOf, line, owner, seatOf, passSpeed, alive } from "./voetbal-engine.js?v=editie-18";
+import { PITCH, PHASE, KINDS, HOLD, IDLE, MEN, PLACES, ACT, pack, teamOf, isKeeper, dirOf, line, owner, seatOf, seatTeam, passSpeed, alive } from "./voetbal-engine.js?v=editie-19";
 
 // pace, ticks between thoughts, aim error, tackles, how well they judge a situation
 const LEVELS = [null,
@@ -281,8 +281,9 @@ export function createMinds(random = Math.random) {
         continue;
       }
       if (mine) {
-        if (g.tick - since > (KINDS[g.set.kind] === "penalty" ? 100 : 55)) restart(g, i, dirOf(g, teamOf(i)), skill, plan);
-        men[i] = IDLE;
+        if (g.tick - since > (KINDS[g.set.kind] === "penalty" ? 100 : g.people.some((yes, s) => yes && seatTeam(s) !== teamOf(i)) ? 165 : 55)) restart(g, i, dirOf(g, teamOf(i)), skill, plan);
+        // Now and then he just walks off with it himself.
+        men[i] = !mind.act && KINDS[g.set.kind] === "kickoff" && g.tick - since > 40 && g.set.x === 0 && (i * 7 + g.s1 * 3 + g.s2 * 5 + g.half) % 3 === 0 ? pack({ x: dirOf(g, teamOf(i)) * .8, z: .35 }) : IDLE;
         continue;
       }
       // Somebody asks for it: look up at once.

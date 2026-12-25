@@ -7,10 +7,10 @@ const LOOKS = {
     vec3 tone = c / max(l, .002); float lit = e * e; c = tone * lit; c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, 1.28);
     c *= mix(vec3(.72, .82, 1.22), vec3(1.07, 1.02, .94), smoothstep(.03, .42, l)); c += vec3(1., .93, .8) * smoothstep(.75, 1.5, l) * .1;
     float d = far_(uv), o = dot_ * clamp(9. / d, .6, 1.7); vec2 s = o / size; float a = far_(uv + vec2(s.x, 0.)) + far_(uv - vec2(s.x, 0.)) + far_(uv + vec2(0., s.y)) + far_(uv - vec2(0., s.y)) - 4. * d;
-    float ink = smoothstep(.035, .09, abs(a) / d) * smoothstep(90., 40., d); c = mix(c, vec3(.012, .008, .014), ink * .92); c *= 1. - .34 * pow(length(at) * 1.25, 3.);`,
+    float ink = smoothstep(.035, .09, max(-a, a * .32) / d) * smoothstep(90., 40., d); c = mix(c, vec3(.012, .008, .014), ink * .92); c *= 1. - .34 * pow(length(at) * 1.25, 3.);`,
   // Warmer light, darker corners, a glow around everything bright and a little grain.
-  film: `vec3 bright = vec3(0.); for (int i = 0; i < 12; i++) { float q = float(i) * 2.4, r = (1. + float(i)) * 1.7; bright += max(texture2D(map, uv + vec2(cos(q), sin(q)) * r / size).rgb - .8, 0.); }
-    c += bright * .11; float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.16); c *= mix(vec3(.92, .98, 1.1), vec3(1.08, 1.01, .9), smoothstep(0., .7, l));
+  film: `vec3 bright = vec3(0.); float spin = dice(uv * size) * 6.2832; for (int i = 0; i < 20; i++) { float q = spin + float(i) * 2.4, r = sqrt(float(i) + .5) * 4.4 * dot_; bright += clamp(texture2D(map, uv + vec2(cos(q), sin(q)) * r / size).rgb - .8, 0., .7) * (1. - float(i) / 24.); }
+    c += bright * .085; float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.16); c *= mix(vec3(.92, .98, 1.1), vec3(1.08, 1.01, .9), smoothstep(0., .7, l));
     c *= 1. - .55 * pow(length(at) * 1.25, 2.6); c += (dice(uv * size + time) - .5) * .035;`,
   // A comic: flat colours, ink around the edges, dots in the shade.
   strip: `float l = lum(uv), x = lum(uv + vec2(1.5, 0.) / size) - lum(uv - vec2(1.5, 0.) / size), y = lum(uv + vec2(0., 1.5) / size) - lum(uv - vec2(0., 1.5) / size), ink = smoothstep(.16, .34, length(vec2(x, y)) / (.25 + l));

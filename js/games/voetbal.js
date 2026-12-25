@@ -1,16 +1,16 @@
 // Football: the full-screen stage. The room, the controls, the score bar and the 3D field
 // come together here. Rules live in voetbal-engine.js, the network in voetbal-net.js.
-import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner } from "./voetbal-engine.js?v=editie-18";
-import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-18";
-import { createField } from "./voetbal-veld.js?v=editie-18";
-import { loadThree } from "./speler.js?v=editie-18";
-import { loadBodies } from "./lijf.js?v=editie-18";
-import { outfitOf } from "./outfits.js?v=editie-18";
-import { who, portrait } from "./room.js?v=editie-18";
-import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-18";
-import { noise } from "./noise.js?v=editie-18";
-import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-18";
-import { createLedger, writePaper } from "./voetbal-krant.js?v=editie-18";
+import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner, robbable, drawn, lodged, TOSS } from "./voetbal-engine.js?v=editie-19";
+import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-19";
+import { createField } from "./voetbal-veld.js?v=editie-19";
+import { loadThree } from "./speler.js?v=editie-19";
+import { loadBodies } from "./lijf.js?v=editie-19";
+import { outfitOf } from "./outfits.js?v=editie-19";
+import { who, portrait } from "./room.js?v=editie-19";
+import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-19";
+import { noise } from "./noise.js?v=editie-19";
+import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-19";
+import { createLedger, writePaper } from "./voetbal-krant.js?v=editie-19";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
@@ -23,7 +23,7 @@ const tell = detail => window.dispatchEvent(new CustomEvent("archive:game-note",
 // file name is enough. Спокойная ночь starts after four minutes, where it gets good.
 // Heartbeat Heartbreak, L'Amour Toujours, Beneath the Mask, Весна, Hollow Purple, Спокойная ночь,
 // When the Moon's Reaching Out Stars, Soviet Connections, L'Amour Toujours on the organ, cachalot, Iwatodai Dorm.
-const SONGS = [["Heartbeat-Heartbreak", 135], ["DAgostino---LAmour", 241], ["mEpsyvKCV3k", 278], ["JQl-xfER3RU", 268], ["Hollow-Purple", 232], ["ночь.mp3", 142, 240], ["r2dbCHxKLJ0", 208], ["Soviet-connections", 171], ["Organ Version", 310], ["cachalot", 120], ["49I8Q2o5mVs", 150]];
+const SONGS = [["Heartbeat-Heartbreak", 135, 0, -13.8], ["DAgostino---LAmour", 241, 0, -10.4], ["mEpsyvKCV3k", 278, 0, -17.7], ["Rhythm-Is-A-Dancer", 222, 0, -11.1], ["JQl-xfER3RU", 268, 0, -11.7], ["BURN-THIS-SHIT-DOWN-House-Remix", 192, 0, -9.2], ["Hollow-Purple", 232, 0, -10.9], ["Persona-4---Specialist", 139, 0, -14.7], ["Better-Off-Alone", 175, 0, -10.9], ["ночь.mp3", 142, 240, -17.0], ["Xsy9K2pDxNQ", 165, 0, -10.5], ["r2dbCHxKLJ0", 208, 0, -12.0], ["Stereo-love", 184, 0, -11.5], ["FEN-Tavatli-Techno", 209, 0, -8.6], ["Soviet-connections", 171, 0, -12.2], ["Boom-boom-boom-boom", 171, 0, -10.1], ["Organ Version", 310, 0, -16.8], ["You-Could-Be-The-One", 141, 0, -10.2], ["Lamour-Toujours-x-Hardtekk", 145, 0, -6.2], ["cachalot", 120, 0, -7.1], ["Free-Your-Mind", 201, 0, -9.8], ["Rhythm-Of-The-Night", 267, 0, -17.2], ["49I8Q2o5mVs", 150, 0, -11.4], ["Modjo", 221, 0, -10.3], ["FEN-CHASE-B", 276, 0, -10.4], ["Do-To-Me-House", 145, 0, -12.8], ["Pax-Grand-Theft-Auto", 112, 0, -11.9], ["Nightcore---18-English", 175, 0, -8.1], ["DJ Gollum", 207, 0, -11.7]];
 
 const TEAMS = [null, "Archief FC", "Sporting Noord"], SHORT = [null, "ARC", "SPN"];
 const NAMES = ["Van Dalen", "Bakker", "De Wit", "Mulder", "Janssen", "Visser", "Hendriks", "El Amrani", "Vermeer", "Okafor", "Smit",
@@ -127,12 +127,14 @@ function screen(name) {
   noise.stand(0);
   requestAnimationFrame(() => stage.querySelector(`.gs-screen[data-for="${name}"] [data-first]`)?.focus({ preventScroll: true }));
 }
+// The voices stay on top, but the music is there all match long.
+const loudness = () => (settings.look.music / 10) ** 1.25 * .95;
 function open() {
   session += 1;
   if (stage.classList.contains("hidden")) returnFocus = document.activeElement;
   stage.classList.remove("hidden");
   document.body.classList.add("is-gaming");
-  noise.open(SONGS, false, title => comment(`♪ ${title}`, 3200));
+  noise.open(SONGS, false, title => comment(`♪ ${title}`, 3200), { volume: loudness(), sunk: .5 });
   shown = "";
   screen("loading");
   return session;
@@ -209,7 +211,8 @@ const down = new Set(), touch = { x: 0, z: 0, pass: false, shoot: false, lob: fa
 // Where the mouse is, and until when it still decides the direction after letting go.
 const mouse = { x: 0, y: 0, there: false, until: 0, moved: 0, turned: 0 };
 // What you carry. Typing 666 opens the cupboard, and closes it again.
-const cupboard = { open: false, gun: 0, last: 1, typed: [], kills: 0, lock: -1, dance: 0, since: 0, still: new Set() };
+const cupboard = { open: false, gun: 0, last: 1, typed: [], kills: 0, lock: -1, dance: 0, since: 0, still: new Set(), auto: { 1: true }, toss: false };
+const modesOf = gun => (GUNS[gun]?.modes ? cupboard.auto[gun] ? "Auto" : "Semi" : TOSS[gun] ? cupboard.toss ? say2("Gooien", "Throw") : say2("Slaan", "Slash") : "");
 let mode = "support";
 // A quick click can be over before the game looks: it counts for a few ticks at least.
 const lately = new Map(), isDown = code => down.has(code) || performance.now() - (lately.get(code) ?? -1e9) < 60;
@@ -237,6 +240,7 @@ function once(action) {
   if (action === "view") { const name = nextLook("view"); if (closeUp()) grab(); else letLoose(); comment(`${say2("Camera", "Camera")}: ${name}`, 1600); return; }
   if (action === "dance") { if (!wheels.wheel.open()) wheels.dance.spin(!wheels.dance.open()); return; }
   if (!cupboard.open) return;
+  if (action === "mode") { const { gun } = cupboard; if (!modesOf(gun)) return; if (TOSS[gun]) cupboard.toss = !cupboard.toss; else cupboard.auto[gun] = !cupboard.auto[gun]; legend = ""; noise.play("dry"); comment(`${say(ARMS[gun - 1])}: ${modesOf(gun)}`, 1300); return; }
   if (action === "lock") lockOn();
   else if (action === "holster") draw(cupboard.gun ? 0 : cupboard.last);
   else if (action === "next") draw(cupboard.gun % ARMS.length + 1);
@@ -523,7 +527,7 @@ const penaltyView = g => KINDS[g.set.kind] === "penalty" && (g.phase === PHASE.s
 const STOPS = ["up", "down", "left", "right", "hit", "pass", "shoot", "lob", "tackle", "slide", "fire", "reload", "jump", "slap"];
 let struck = "", aimed = null, danced = -1, health = 100;
 function read(g) {
-  const spot = penaltyView(g), armed = playing() && cupboard.gun, near = grown() && (!spot || !!armed), live = playing() && !spinning(), borrowed = armed ? [...settings.keys.fire, ...settings.keys.reload, ...(near ? settings.keys.ads : [])] : [], me = g.men[g.pick[net.view().seat - 1]];
+  const spot = penaltyView(g), armed = playing() && cupboard.gun, near = grown() && (!spot || !!armed), live = playing() && !spinning(), borrowed = armed ? [...settings.keys.fire, ...settings.keys.reload, ...((near && GUNS[armed].kind !== "blade") || TOSS[armed] ? settings.keys.ads : [])] : [], me = g.men[g.pick[net.view().seat - 1]];
   // With a gun in your hands the key that fires does not kick as well.
   const key = what => live && settings.keys[what].some(code => code && isDown(code) && (["fire", "reload", "ads"].includes(what) || !borrowed.includes(code)));
   const thumbs = what => { const defend = mode === "defend"; return defend && (what === "shoot" || what === "lob") ? false : thumb[what] ? defend && touch[thumb[what]] : touch[what]; };
@@ -534,7 +538,8 @@ function read(g) {
   let x = (key("right") - key("left")) || touch.x, z = (key("down") - key("up")) || touch.z;
   const size = Math.hypot(x, z), now = performance.now();
   if (size > 1) { x /= size; z /= size; }
-  aimed = null; let tilt; eyes.ads = near && !!armed && armed !== EYE && key("ads");
+  aimed = null; let tilt; eyes.ads = near && !!armed && armed !== EYE && GUNS[armed].kind !== "blade" && key("ads");
+  const toss = armed && !!TOSS[armed] && (key("ads") || cupboard.toss && key("fire"));
   if (near && me) {
     faceUp(g, g.pick[net.view().seat - 1]);
     // Forward is where you look.
@@ -566,14 +571,14 @@ function read(g) {
   // Holding on to somebody: a rocket goes to where he will be.
   const held = armed && me && !spot ? heldOn(g, g.pick[net.view().seat - 1]) : null;
   if (held) { const gun = GUNS[armed], late = gun.kind === "rocket" || gun.kind === "throw" ? Math.hypot(held.x - me.x, held.z - me.z) / (gun.kind === "rocket" ? 27 : 12) : 0; aimed = Math.atan2(held.z + held.vz * late - me.z, held.x + held.vx * late - me.x); if (near) { let turn = aimed - eyes.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); eyes.yaw += turn * .3; eyes.pitch += (-.03 - eyes.pitch) * .2; tilt = Math.atan2((held.down ? .3 : 1.2) + (held.y || 0) - 1.55, Math.hypot(held.x - me.x, held.z - me.z)); } }
-  if (armed && key("fire")) { shotAt = now; field.skip(); }
+  if (armed && (key("fire") || toss)) { shotAt = now; field.skip(); }
   if (cupboard.dance) {
     // Keys you were still holding when you picked it do not stop the dance, a new one does.
     cupboard.still.forEach(code => { if (!down.has(code)) cupboard.still.delete(code); });
     if (![...down, ...[...lately.keys()].filter(isDown)].some(code => !cupboard.still.has(code) && actionsOf(code).some(what => STOPS.includes(what))) && !touch.x && !touch.z && !PAD.some(what => touch[what])) return pack({ dance: cupboard.dance });
     cupboard.dance = 0;
   }
-  return pack({ x, z, pass: on("pass"), shoot: on("shoot"), lob: on("lob"), sprint: on("sprint"), tackle: on("tackle"), slide: on("slide"), jump: on("jump"), slap: on("slap"), bare: key("bare"), van: key("van"), fire: armed && key("fire"), reload: armed && key("reload"), gun: armed || 0, aim: aimed ?? undefined, tilt, ads: eyes.ads && !!armed });
+  return pack({ x, z, pass: on("pass"), shoot: on("shoot"), lob: on("lob"), sprint: on("sprint"), tackle: on("tackle"), slide: on("slide"), jump: on("jump"), slap: on("slap"), bare: key("bare"), van: key("van"), fire: armed && key("fire") && !toss, reload: armed && key("reload"), gun: armed || 0, aim: aimed ?? undefined, tilt, ads: toss || eyes.ads && !!armed, semi: !!GUNS[armed]?.modes && !cupboard.auto[armed] });
 }
 
 /* What happens in the match ------------------------------------------------------------------------- */
@@ -627,10 +632,14 @@ function chaos(type, by, value, g, me) {
   else if (type === "stuck") { sound("knife", { power: loud }); talk(by, "pain", { important: 1 }); if (by === me) splash(4); }
   else if (type === "lit") { sound("fireUp"); talk(by, "burn", { important: 1 }); }
   else if (type === "collapse") { ledger.add("collapse"); sound("thud", { power: 1 }); sound("ooh"); comment(say2(`${anybody(by, g)} zakt zomaar in elkaar. De ambulance komt!`, `${anybody(by, g)} just collapses. The medics are coming!`), 3400); talk(by, "pain"); }
+  else if (type === "heart") { if (d < 30) sound("heart", { power: loud }); comment(say2(`${anybody(by, g)} grijpt naar zijn borst`, `${anybody(by, g)} clutches his chest`), 2200); talk(by, "heart", { important: 2 }); }
+  else if (type === "shake") { fits.add(by); ledger.add("collapse"); if (close2) sound("choke"); sound("ooh"); comment(say2(`${anybody(by, g)} ligt te schokken, met schuim op zijn mond`, `${anybody(by, g)} is jerking on the grass, foaming at the mouth`), 3000); talk(by, "foam", { important: 2 }); }
+  else if (type === "better") { fits.delete(by); comment(say2(`${anybody(by, g)} veegt zijn mond af en speelt door`, `${anybody(by, g)} wipes his mouth and plays on`), 2400); talk(by, "better", { important: 2 }); }
+  else if (type === "raid") { ledger.add("invasion"); sound("riot"); roar = Math.max(roar, .8); comment(say2(`${by} hooligans met zwaarden springen over de boarding!`, `${by} hooligans with swords jump the boards!`), 2800); }
   else if (type === "saved") { sound("crowd"); roar = .8; comment(say2(`${anybody(by, g)} staat weer op! Gered!`, `${anybody(by, g)} is up again! Saved!`), 2600); talk(by, "saved", { important: 2 }); }
   else if (type === "seize") { fits.add(by); if (close2) sound("choke"); comment(say2(`O nee. ${anybody(by, g)} verstijft en schuimbekt.`, `Oh no. ${anybody(by, g)} goes stiff and foams at the mouth.`), 3200); }
   else if (type === "front") { ledger.add("front"); sound("riot"); sound("ooh"); roar = 1; banner({ title: say2("Terreuraanval", "Terror attack"), more: say2("Het Front voor de Vierkante Bal eist hoekige ballen", "The Front for the Square Ball demands corners on every ball"), kind: "arms", long: true }); }
-  else if (type === "behead") { ledger.add("behead"); if (close2) sound("rip", { power: loud }); comment(say2(`${anybody(by, g)} is een kop kleiner`, `${anybody(by, g)} is a head shorter`), 2600); talk(value, "front", { important: 1 }); if (by === me) splash(8); }
+  else if (type === "behead") { ledger.add("behead"); if (close2) sound("rip", { power: loud }); comment(say2(`${anybody(by, g)} is een kop kleiner`, `${anybody(by, g)} is a head shorter`), 2600); if (value >= 0) talk(value, bodyOf(g, value).kind === SORT.fan ? "fan" : "front", { important: 1 }); if (by === me) splash(8); }
   else if (type === "pole") { ledger.add("pole"); sound("fireUp"); sound("crowd"); sound("riot"); roar = 1; banner({ title: say2("De scheids brandt", "The ref is burning"), more: say2("Vanaf nu fluit niemand meer", "Nobody blows a whistle from now on"), kind: "arms", long: true }); }
   else if (type === "law") { if (value) ledger.add("law"); sound("lawUp"); if (value) banner({ title: say2(...LAW[value]), more: say2("Nieuwe spelregel", "New rule"), kind: "arms" }); }
   else if (type === "goal" && by >= 0) { if (seatAt(g, by) >= 0 || !gossip(g, me, ["doelpunt"], by)) talk(by, "goal", { important: 1 }); }
@@ -683,9 +692,9 @@ function ouch(g, me, time) {
 }
 function mutter(g, me, time) {
   if (time < nextTalk || g.phase === PHASE.over) return;
-  nextTalk = time + 1700 + Math.random() * 2600;
+  nextTalk = time + 1300 + Math.random() * 1900;
   const own = g.men[me]; if (!own || voices.talking()) return;
-  if (Math.random() < .68 && gossip(g, me)) { nextTalk = time + 2500; return; }
+  if (Math.random() < .8 && gossip(g, me)) { nextTalk = time + 2500; return; }
   const list = [...g.men, ...g.mob].map((m, i) => [Math.hypot(m.x - own.x, m.z - own.z), m, i]).filter(([d, m]) => m.on && m.hp > 0 && d < 17), hurt = list.filter(([, m]) => m.down && m.bleed && m.hp < 45);
   if (hurt.length && Math.random() < .7) { const [d, m, i] = hurt[Math.floor(Math.random() * hurt.length)]; voices.speak(i, m.burn ? "burn" : "beg", { d, names: { who: nameOf(me, g) } }); noise.play(Math.random() < .5 ? "sob" : "groan", { power: Math.max(.2, 1 - d / 17) }); return; }
   if (Math.random() < .42) { whisper = whisper === 1 ? 2 : 1; voices.speak(me, "head", { inner: whisper }); return; }
@@ -693,6 +702,7 @@ function mutter(g, me, time) {
   const loud = list.filter(([, m, i]) => i !== me && !m.fit), mad = loud.filter(([, , i]) => i < MEN && levels[i] === 5), from = mad.length && Math.random() < .7 ? mad : loud; if (!from.length) return;
   const [d, m, i] = from[Math.floor(Math.random() * from.length)]; voices.speak(i, m.burn ? "burn" : m.kind ? [, "thug", "fan", "medic", "ref", , "front", "shade"][m.kind] : any(["talk", "blurt", "blurt", "dry", "dry", "curse"]), { d });
 }
+let rattled = { tick: -999, part: 0 };
 function react({ type, by, value, game: g }) {
   if (type === "offline") { stage.classList.add("is-offline"); return; }
   if (type === "takeover" && !g) { comment(say2("Jij draait nu de wedstrijd", "You are running the match now")); return; }
@@ -706,7 +716,14 @@ function react({ type, by, value, game: g }) {
   else if (type === "shot" || type === "blast") { sound("ball", { power: .3 + value / 140 }); roar = Math.max(roar, .55); }
   else if (type === "header") sound("ball", { power: .2 });
   else if (type === "bounce") sound("bounce", { power: Math.min(1, value / 14) });
-  else if (type === "post") { sound("post"); sound("ooh"); comment(say2("Op de paal!", "Off the post!")); }
+  else if (type === "post") { if (rattled.tick > g.tick - 9) return; rattled = { tick: g.tick, part: by }; sound("post", { power: Math.min(1, value / 30) }); sound("ooh"); comment(by === 2 ? say2("Op de lat!", "Off the bar!") : say2("Op de paal!", "Off the post!")); }
+  else if (type === "net") sound("net", { power: Math.min(1, value % 1000 / 280) * (value >= 1000 ? .45 : 1) });
+  else if (type === "clang") { sound("clang"); sound("ooh"); comment(say2(`${name} rent vol tegen de paal`, `${name} runs flat into the post`), 1800); }
+  else if (type === "steal") { sound("studs"); sound("ooh"); roar = Math.max(roar, .6); comment(by === me ? say2("Gestolen! Rennen!", "Stolen! Run!") : say2(`${name} steelt de bal bij ${upper(anybody(value, g))}`, `${name} steals the ball from ${upper(anybody(value, g))}`), 2000); }
+  else if (type === "loose") comment(say2("De nemer ligt eruit. De bal is van iedereen!", "The taker is down. The ball is anybody’s!"), 2400);
+  else if (type === "toss") sound("whoosh");
+  else if (type === "lodge") { const at = lodged(value), own = g.men[me]; if (own && Math.hypot(at.x - own.x, at.z - own.z) < 30) sound("thunk", { power: .7 }); }
+  else if (type === "smash") { if (by === me || Math.hypot(g.men[by].x - g.men[me].x, g.men[by].z - g.men[me].z) < 16) sound("smash", { power: value / 100 }); }
   else if (type === "save") { sound("glove"); if (value > 14) { sound("ooh"); comment(say2(`Redding van ${name}`, `Saved by ${name}`)); } }
   else if (type === "catch") sound("glove");
   else if (type === "slide" || type === "tackle") sound("studs");
@@ -733,9 +750,12 @@ function react({ type, by, value, game: g }) {
   else if (type === "yellow" || type === "red") banner({ title: type === "yellow" ? say2("Gele kaart", "Yellow card") : value === 2 ? say2("Tweede geel: rood", "Second yellow: red") : say2("Rode kaart", "Red card"), more: `${name} · ${TEAMS[teamOf(by)]} ${time}`, kind: type, team: teamOf(by) });
   else if (type === "goal") {
     const own = by >= 0 && teamOf(by) !== value;
-    sound("net"); sound("crowd"); roar = 1;
-    banner({ title: own ? say2("Eigen doelpunt", "Own goal") : say2("Doelpunt", "Goal"), more: `${name} ${time} · ${TEAMS[value]}`, kind: "goal", team: value, long: true });
-  } else if (type === "scored" || type === "missed") { sound(type === "scored" ? "net" : "ooh"); if (type === "scored") sound("crowd"); roar = .8; banner({ title: type === "scored" ? say2("Raak", "Scored") : say2("Gemist", "Missed"), more: `${name} · ${TEAMS[value]}`, team: value }); }
+    // How it went in: how fast, and by which way.
+    const fast = Math.round(Math.hypot(g.ball.vx, g.ball.vy, g.ball.vz) * 3.6), wood = g.tick - rattled.tick < 45, high = g.ball.y > 1.7, wide = Math.abs(g.ball.z) > 2.5;
+    const how = wood ? rattled.part === 2 ? say2("Onderkant lat", "In off the bar") : say2("Via de paal", "In off the post") : high && wide ? say2("In de kruising", "Top corner") : high ? say2("Onder de lat", "Under the bar") : fast > 95 ? say2("Snoeihard", "A rocket") : wide ? say2("In de hoek", "In the corner") : "";
+    sound("crowd"); roar = 1;
+    banner({ title: own ? say2("Eigen doelpunt", "Own goal") : say2("Doelpunt", "Goal"), more: `${how ? `${how}, ` : ""}${fast} ${say2("km/u", "km/h")} · ${name} ${time} · ${TEAMS[value]}`, kind: "goal", team: value, long: true });
+  } else if (type === "scored" || type === "missed") { sound(type === "scored" ? "crowd" : "ooh"); roar = .8; banner({ title: type === "scored" ? say2("Raak", "Scored") : say2("Gemist", "Missed"), more: `${name} · ${TEAMS[value]}`, team: value }); }
   else if (type === "half") { sound("whistle", { long: true }); banner({ title: say2("Rust", "Half time"), more: `${TEAMS[1]} ${g.s1} – ${g.s2} ${TEAMS[2]}`, long: true }); }
   else if (type === "draw") { sound("whistle", { long: true }); banner({ title: say2("Gelijkspel", "All square"), more: say2("Strafschoppen beslissen", "Penalties will decide"), long: true }); }
   else if (type === "shootout") banner({ title: say2("Strafschoppen", "Penalty shoot-out"), more: say2("Om de beurt schieten en keepen", "Take turns to shoot and to save") });
@@ -760,11 +780,14 @@ function hint(g, me) {
     if (g.set.by === me) return say2(`Richt met de muis of links en rechts. Houd ${shoot} vast voor hoogte en laat los.`, `Aim with the mouse or left and right. Hold ${shoot} for height and let go.`);
     if (isKeeper(me)) return say2("Jij staat op doel. Houd links of rechts vast om te duiken.", "You are in goal. Hold left or right to dive.");
   }
+  if (robbable(g, me) && Math.hypot(g.men[me].x - g.ball.x, g.men[me].z - g.ball.z) < 15) return coarse.matches ? say2("Steel de bal: loop erheen en tackle.", "Steal the ball: walk up and tackle.") : say2(`Steel de bal met ${keyName("tackle")} of ${keyName("slide")}. Of ruim de nemer op.`, `Steal the ball with ${keyName("tackle")} or ${keyName("slide")}. Or get rid of the taker.`);
   if (!taking(g, me)) return "";
-  if (kind === "throw") return say2(`Jouw inworp. Richt en druk ${pass}.`, `Your throw. Aim and press ${pass}.`);
-  if (kind === "corner") return say2(`Jouw corner. Houd ${high} vast voor een voorzet.`, `Your corner. Hold ${high} to cross.`);
-  if (kind === "free") return say2(`Jouw vrije trap. ${pass} is kort, ${high} is hoog, ${shoot} is schieten.`, `Your free kick. ${pass} is short, ${high} is high, ${shoot} shoots.`);
-  return say2(`Jouw aftrap. Richt en druk ${pass}.`, `Your kick-off. Aim and press ${pass}.`);
+  const run = coarse.matches ? say2(" Of ren ermee weg.", " Or run off with it.") : say2(` Of ren weg met ${keyName("sprint")}.`, ` Or run off with ${keyName("sprint")}.`);
+  if (kind === "throw") return say2(`Jouw inworp. Richt en druk ${pass}.`, `Your throw. Aim and press ${pass}.`) + run;
+  if (kind === "corner") return say2(`Jouw corner. Houd ${high} vast voor een voorzet.`, `Your corner. Hold ${high} to cross.`) + run;
+  if (kind === "free") return say2(`Jouw vrije trap. ${pass} is kort, ${high} is hoog, ${shoot} is schieten.`, `Your free kick. ${pass} is short, ${high} is high, ${shoot} shoots.`) + run;
+  if (kind === "goalkick") return say2(`Jouw doeltrap. Richt en druk ${pass}.`, `Your goal kick. Aim and press ${pass}.`) + run;
+  return say2(`Jouw aftrap. Loop gewoon weg met de bal, of pass met ${pass}.`, `Your kick-off. Just walk off with the ball, or pass with ${pass}.`);
 }
 // What the buttons do right now depends on who has the ball.
 let legend = "";
@@ -777,14 +800,15 @@ function paintKeys(g, me) {
   const list = cupboard.gun === EYE
     ? [["fire", say2("Luchtaanval bellen", "Call the airstrike")], ["wheel", say2("Wapenwiel", "Weapon wheel")], ["holster", say2("Wapen weg", "Holster")]]
     : cupboard.gun
-    ? [["fire", say2("Vuren", "Fire")], ...(closeUp() ? [["ads", say2("Richten", "Aim")]] : []), ["reload", say2("Herladen", "Reload")], ["wheel", say2("Wapenwiel", "Weapon wheel")], ["lock", say2("Doel vasthouden", "Lock on")], ["holster", say2("Wapen weg", "Holster")]]
+    ? [["fire", GUNS[cupboard.gun].kind === "blade" ? cupboard.toss && TOSS[cupboard.gun] ? say2("Gooien", "Throw") : say2("Slaan, vasthouden is harder", "Swing, hold for power") : say2("Vuren", "Fire")], ...(TOSS[cupboard.gun] ? [["ads", say2("Gooien", "Throw")]] : closeUp() && GUNS[cupboard.gun].kind !== "blade" ? [["ads", say2("Richten", "Aim")]] : []), ["mode", GUNS[cupboard.gun].modes ? say2("Semi of auto", "Semi or auto") : TOSS[cupboard.gun] ? say2("Slaan of gooien", "Slash or throw") : ""], ["reload", GUNS[cupboard.gun].clip ? say2("Herladen", "Reload") : ""], ["wheel", say2("Wapenwiel", "Weapon wheel")], ["lock", say2("Doel vasthouden", "Lock on")], ["holster", say2("Wapen weg", "Holster")]]
     : g.bus.by === me ? [["up", say2("Rijden", "Drive")], ["sprint", say2("Plankgas", "Floor it")], ["van", say2("Uitstappen", "Get out")]]
-    : [["shoot", state === "ball" ? words[1] : say2("Schoppen", "Kick")], ["hit", state === "ball" ? words[0] : say2("Slaan", "Punch")], ["pass", state === "support" ? words[0] : ""], ["lob", state === "ball" ? words[2] : ""], ["tackle", state === "ball" ? "" : say2("Tackle", "Tackle")], ["slide", say2("Sliding", "Slide")], ["sprint", say2("Rennen", "Sprint")], ["jump", say2("Springen", "Jump")], ["slap", say2("Slap", "Go limp")], ["bare", say2("Streaken", "Streak")], ["van", !g.rules.bus ? "" : rest ? say2(`Knokploeg over ${rest} s`, `Heavies in ${rest} s`) : say2("Knokploeg bellen", "Call the heavies"), 1, rest], ["van", g.rules.bus && (!rest || g.bus.t) ? say2("Zelf de bus rijden", "Drive the van") : "", 2]];
+    : [["shoot", state === "ball" ? words[1] : say2("Schoppen", "Kick")], ["hit", state === "ball" ? words[0] : say2("Slaan", "Punch")], ["pass", state === "support" ? words[0] : ""], ["lob", state === "ball" ? words[2] : ""], ["tackle", state === "ball" ? "" : say2("Tackle", "Tackle")], ["slide", state === "ball" ? say2("Sliding met de bal", "Slide with the ball") : say2("Sliding", "Slide")], ["sprint", say2("Rennen", "Sprint")], ["jump", say2("Springen", "Jump")], ["slap", say2("Slap", "Go limp")], ["bare", say2("Streaken", "Streak")], ["van", !g.rules.bus ? "" : rest ? say2(`Knokploeg over ${rest} s`, `Heavies in ${rest} s`) : say2("Knokploeg bellen", "Call the heavies"), 1, rest], ["van", g.rules.bus && (!rest || g.bus.t) ? say2("Zelf de bus rijden", "Drive the van") : "", 2]];
   $("sv-keys").replaceChildren(...list.flatMap(([id, text, times = 1, wait = 0]) => { if (!text) return []; const row = el("li", wait ? "is-waiting" : ""); row.append(el("kbd", "", Array(times).fill(keyName(id)).join(" ")), el("span", "", text)); return [row]; }));
+  stage.style.setProperty("--sv-keys", `${$("sv-keys").offsetHeight || 180}px`);
   [["pass", words[0], "Pass"], ["shoot", words[1], say2("Schot", "Shoot")], ["lob", words[2], say2("Hoog", "High")]].forEach(([what, text, rest]) => { pad[what].textContent = text || rest; pad[what].classList.toggle("is-idle", !text); });
 }
 function paintHelp() {
-  const rows = [[[keyName("up"), keyName("left"), keyName("down"), keyName("right")].join(" "), say2("Lopen", "Move")], [keyName("sprint"), say2("Rennen", "Sprint")], [keyName("shoot"), say2("Schieten en schoppen: vasthouden is harder", "Shoot and kick: hold for power")], [keyName("hit"), say2("Slaan: vasthouden is harder. Met de bal: pass", "Punch: hold for power. With the ball: pass")], [keyName("pass"), say2("Pass, of vraag om de bal", "Pass, or call for the ball")], [keyName("lob"), say2("Hoge bal of voorzet", "High ball or cross")], [keyName("tackle"), say2("Tackle", "Tackle")], [keyName("slide"), say2("Sliding. Vasthouden: doorglijden tot je adem op is", "Slide. Hold to keep sliding until you are out of breath")], [keyName("jump"), say2("Springen. Trap in de lucht voor een vliegende schop", "Jump. Kick in the air for a flying kick")], [keyName("slap"), say2("Slap over het veld (vasthouden)", "Go limp and flop along (hold)")], [keyName("bare"), say2("Streaken: eerst het shirt, dan de broek", "Streak: first the shirt, then the shorts")], [keyName("van"), say2("Knokploeg bellen", "Call the heavies")], [`${keyName("van")} ${keyName("van")}`, say2("Dubbel drukken: zelf de bus het veld op rijden. Nog eens is uitstappen", "Press twice: drive the van onto the pitch yourself. Once more to get out")], [keyName("view"), say2("Camera: schouder, eigen ogen of televisie", "Camera: shoulder, first person or television")]];
+  const rows = [[[keyName("up"), keyName("left"), keyName("down"), keyName("right")].join(" "), say2("Lopen", "Move")], [keyName("sprint"), say2("Rennen", "Sprint")], [keyName("shoot"), say2("Schieten en schoppen: vasthouden is harder", "Shoot and kick: hold for power")], [keyName("hit"), say2("Slaan: vasthouden is harder. Met de bal: pass", "Punch: hold for power. With the ball: pass")], [keyName("pass"), say2("Pass, of vraag om de bal", "Pass, or call for the ball")], [keyName("lob"), say2("Hoge bal of voorzet", "High ball or cross")], [keyName("tackle"), say2("Tackle", "Tackle")], [keyName("slide"), say2("Sliding, ook met de bal aan je voet. Vasthouden: doorglijden", "Slide, with the ball at your foot too. Hold to keep sliding")], [keyName("jump"), say2("Springen. Trap in de lucht voor een vliegende schop", "Jump. Kick in the air for a flying kick")], [keyName("slap"), say2("Slap over het veld (vasthouden)", "Go limp and flop along (hold)")], [keyName("bare"), say2("Streaken: eerst het shirt, dan de broek", "Streak: first the shirt, then the shorts")], [keyName("van"), say2("Knokploeg bellen", "Call the heavies")], [`${keyName("van")} ${keyName("van")}`, say2("Dubbel drukken: zelf de bus het veld op rijden. Nog eens is uitstappen", "Press twice: drive the van onto the pitch yourself. Once more to get out")], [keyName("mode"), say2("Met een wapen: semi of auto. Met mes of katana: slaan of gooien", "With a weapon: semi or auto. With a knife or katana: slash or throw")], [keyName("view"), say2("Camera: schouder, eigen ogen of televisie", "Camera: shoulder, first person or television")]];
   $("sv-help").replaceChildren(...rows.map(([key, text]) => { const row = el("div"), term = el("dt"); term.append(el("kbd", "", key)); row.append(term, el("dd", "", text)); return row; }));
 }
 // Health and breath: a number and a slanted bar. White is what you just lost.
@@ -801,10 +825,11 @@ function paintGun(m) {
   if (gun.kind === "call") {
     const g = net.game(), rest = Math.ceil(g.skyCool / RATE), full = 60; name.textContent = say(ARMS[EYE - 1]); shots.textContent = g.skyT ? say2("Bezet", "Engaged") : rest ? `${rest} s` : say2("Klaar", "Ready"); bar.style.scale = `${g.skyT ? 0 : Math.max(0, 1 - rest / full).toFixed(2)} 1`; box.classList.toggle("is-loading", !!g.skyT || rest > 0); return;
   }
-  const text = m.load ? say2("Herladen", "Reloading") : gun.clip ? `${m.ammo} / ${gun.clip}` : "∞", title = say(ARMS[m.gun - 1]);
+  const text = m.load ? say2("Herladen", "Reloading") : gun.clip ? `${m.ammo} / ${gun.clip}` : "∞", way = modesOf(m.gun), title = `${say(ARMS[m.gun - 1])}${way ? ` · ${way}` : ""}`, back = gun.kind === "blade" && m.wind > 5 ? drawn(m) : -1;
+  if (back >= 1 && !box.classList.contains("is-full")) noise.play("cocked"); box.classList.toggle("is-winding", back >= 0); box.classList.toggle("is-full", back >= 1);
   if (name.textContent !== title) name.textContent = title;
   if (shots.textContent !== text) shots.textContent = text;
-  bar.style.scale = `${(m.load ? 1 - m.load / gun.load : gun.clip ? m.ammo / gun.clip : 1).toFixed(2)} 1`;
+  bar.style.scale = `${(back >= 0 ? back : m.load ? 1 - m.load / gun.load : gun.clip ? m.ammo / gun.clip : 1).toFixed(2)} 1`;
   box.classList.toggle("is-loading", m.load > 0);
 }
 // Who stands where, for the names above their heads.
@@ -1086,7 +1111,7 @@ function openSettings() {
   if (!net || stage.dataset.screen === "settings" || stage.dataset.screen === "loading") return;
   if (playing() && net.view().humans === 1) askPause();
   before = stage.dataset.screen;
-  paintSettings($("sv-panel"), { onLook: look => { voices.choose(look.voices); field?.setLook(look); field?.monitor(look.goalcam === "off" ? null : $("sv-goalcam")); if (field && net?.view().paused) field.draw(net.frame(0), 0, people, tags); }, onKeys: () => { legend = ""; } });
+  paintSettings($("sv-panel"), { onLook: look => { noise.setLevel(loudness()); voices.choose(look.voices); field?.setLook(look); field?.monitor(look.goalcam === "off" ? null : $("sv-goalcam")); if (field && net?.view().paused) field.draw(net.frame(0), 0, people, tags); }, onKeys: () => { legend = ""; } });
   screen("settings");
 }
 function closeSettings() {

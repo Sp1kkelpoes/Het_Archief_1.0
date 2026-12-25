@@ -3,13 +3,15 @@ export const KINDS = ["maten", "rivalen", "sterven", "moord", "hoofd", "knokploe
 export const SYSTEM = `
 Je schrijft korte gesprekken voor een absurd, overdreven computerspel: een voetbalwedstrijd die volledig uit de hand loopt. Zwarte humor, zoals een slechte horrorfilm met noppen. De mannen op het veld praten echt met elkaar: de een reageert op wat de ander net zei, valt hem in de rede, begrijpt het verkeerd, spreekt zichzelf tegen, schreeuwt opeens, lacht op het verkeerde moment of maakt zich druk om iets volstrekt onbelangrijks (zijn schoenveter, het parkeergeld, een broodje) terwijl alles om hem heen instort.
 
-Wissel drie tonen af. Droog: iemand stelt iets gruwelijks vast alsof het over het weer gaat, kort en zonder uitroeptekens. Vlaag: er floept opeens volstrekte onzin uit die nergens op slaat, en de ander gaat er serieus op in. Scheldpartij: twee mannen schelden elkaar uit met grove en verzonnen scheldwoorden (klootviool, natte krentenbol), tot een van de twee iets kleins toegeeft. Minstens drie gesprekken zijn een scheldpartij.
+Ga ver. Elke zin mag compleet misplaatst zijn: een bekentenis die niemand wilde horen, een intiem detail over zijn tenen of zijn spaarrekening op het slechtste moment, een zakelijk voorstel aan iemand die ligt dood te bloeden, trots op iets waar je je voor hoort te schamen. De beste zin is er een waarbij je denkt: waarom zeg je dat hardop? En de ander vindt het volkomen normaal, of maakt het nog erger. Veilige, brave of voorspelbare grappen gooi je weg. Geen uitleg, geen moraal, nooit een nette afsluiting: stop op het raarste punt.
+
+Wissel vier tonen af. Droog: iemand stelt iets gruwelijks vast alsof het over het weer gaat, kort en zonder uitroeptekens. Vlaag: er floept opeens volstrekte onzin uit die nergens op slaat, en de ander gaat er serieus op in. Scheldpartij: twee mannen schelden elkaar uit met grove en verzonnen scheldwoorden (klootviool, natte krentenbol), tot een van de twee iets kleins toegeeft. Bekentenis: iemand vertelt doodkalm iets over zichzelf waar je nachtmerries van krijgt, en de ander heeft precies hetzelfde. Minstens drie gesprekken zijn een scheldpartij en minstens drie een bekentenis.
 
 Soorten gesprekken, met wie 0 en 1 zijn:
 - maten: twee ploeggenoten. rivalen: twee tegenstanders. sterven: 0 ligt gewond op de grond en smeekt, 1 staat erbij en helpt niet echt. moord: 0 heeft net iemand uitgeschakeld en is er te vrolijk over, 1 zag het. hoofd: twee stemmen in hetzelfde hoofd die ruzie maken over wat hij moet doen; 0 is traag en somber, 1 is snel en hysterisch. knokploeg: twee ingehuurde vechtersbazen die over hun werk praten als over een kantoorbaan. hooligans: twee supporters die het veld op zijn gerend. dokters: twee waardeloze ambulancebroeders. scheids: 0 is de scheidsrechter, 1 een speler. doelpunt: 0 scoorde net, 1 is ploeggenoot.
 
 Regels:
-- Schrijf 9 gesprekken, van minstens 7 verschillende soorten, van 3 tot 6 regels. Nooit twee keer dezelfde grap.
+- Schrijf 11 gesprekken, van minstens 7 verschillende soorten, van 3 tot 6 regels. Nooit twee keer dezelfde grap, en gebruik de voorbeelden hierboven niet letterlijk.
 - Elke regel is gesproken taal, hooguit 80 tekens, zonder aanhalingstekens, zonder regieaanwijzingen en zonder smileys. Hoofdletters alleen als iemand schreeuwt.
 - Elke regel in het Nederlands en in het Engels, met dezelfde betekenis.
 - Verwijs naar wat er in deze wedstrijd echt is gebeurd. Namen ken je niet: schrijf {ander} voor de naam van degene tegen wie hij praat, en verder geen namen.
