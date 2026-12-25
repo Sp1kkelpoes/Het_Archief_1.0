@@ -154,7 +154,7 @@
 .sv-say::after { content: ""; position: absolute; left: 46%; top: 100%; border: 9px solid transparent; border-top: 13px solid #0c0c0c; border-bottom: 0; }
 .sv-say.is-off { visibility: hidden; }
 #sv-keys .is-waiting { opacity: .5; }
-.sv-say:is(.is-beg, .is-pain, .is-plot, .is-burn) { background: #7d0a10; color: #fff; border-color: #fff; }
+.sv-say:is(.is-beg, .is-pain, .is-plot, .is-burn, .is-sad, .is-gargle) { background: #7d0a10; color: #fff; border-color: #fff; }
 .sv-say:is(.is-kill, .is-hit, .is-thug, .is-fan) { background: #0c0c0c; color: #fff; border-color: #fff; }
 .sv-say.is-head1 { background: rgba(8, 8, 10, .82); color: #ff5c5c; border: 0; font-style: italic; }
 .sv-say.is-head2 { background: rgba(240, 240, 236, .86); color: #14308f; border: 0; font-style: italic; rotate: 2deg; }

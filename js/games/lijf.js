@@ -2,7 +2,7 @@
 // put down on the grass and stay there, muscles pull eighteen points to where they should be, and
 // a knock makes those muscles let go for a moment. Flesh hangs on springs of its own.
 // The body itself (mens.bin) is made from the MakeHuman base model, which is free to use (CC0).
-import { lookOf, paintPattern } from "./cosmetica.js?v=editie-15";
+import { lookOf, paintPattern } from "./cosmetica.js?v=editie-16";
 
 const SKIN = ["#e0ab84", "#bd8156", "#74472d", "#e9bd98", "#4d2e1e", "#9d6540"], HAIR = ["#1a1411", "#3b2416", "#6b4226", "#1a1411", "#0e0b0a", "#a87a3c"];
 // Without a choice everybody still looks like somebody.
@@ -17,7 +17,7 @@ const SOLE = .084, TOES = .2, INSTEP = .06;
 let human = null;
 // Once, before the first createBodies.
 export function loadBodies() {
-  human ||= fetch(new URL("./mens.bin?v=editie-15", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
+  human ||= fetch(new URL("./mens.bin?v=editie-16", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
   return human;
 }
 function unpack(buffer) {
@@ -480,7 +480,7 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
 
     // Every frame. speed in metres a second; the rest is 0 to 1 unless noted.
     // floppy: 0 stiff, 1 loose, 2 jelly. limp: no muscle at all, push is how he is thrown.
-    function pose({ reel = 0, floppy = 1, limp: out = false, push = null, weapon = 0, reload = 0, recoil = 0, jelly = 0, dance = 0, beat = 0, speed: pace0 = 0, seconds = 0, time = 0, hold = 0, lift = 0, kick = 0, soft: gentle = false, head: nod = 0, slide = 0, jab = 0, down = 0, dive = 0, joy = 0, throwing = 0, holding = 0, stance = 0, still: fixed = false, tilt: aimTilt = 0, eye = null, punch = 0, hand = 0, kneel = 0, ninja = 0, sweep = 0, stomp = 0, slap = 0, air = 0, spasm = 0, stiff = 0, crawl = 0, broke = 0, combo = 0, low: under = 0, tired = 0 }) {
+    function pose({ reel = 0, floppy = 1, limp: out = false, push = null, weapon = 0, reload = 0, recoil = 0, jelly = 0, dance = 0, beat = 0, speed: pace0 = 0, seconds = 0, time = 0, hold = 0, lift = 0, kick = 0, soft: gentle = false, head: nod = 0, slide = 0, jab = 0, down = 0, dive = 0, joy = 0, throwing = 0, holding = 0, stance = 0, still: fixed = false, tilt: aimTilt = 0, eye = null, punch = 0, hand = 0, neck = 0, kneel = 0, ninja = 0, sweep = 0, stomp = 0, slap = 0, air = 0, spasm = 0, stiff = 0, crawl = 0, broke = 0, combo = 0, low: under = 0, tired = 0 }) {
       clock = time; rootOf.copy(root.quaternion); turnOf.copy(rootOf).invert();
       // How he moves over the pitch, and what that does to him.
       before.copy(place); place.copy(root.position).divideScalar(SIZE); place.y = 0; v1.subVectors(place, before);
@@ -525,7 +525,9 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
         if (wide && recoil && (combo === 2 || under)) { const fall = smooth(.25, .62, k); goal[1] = .16 - fall * (under ? .95 : .5); goal[2] -= fall * (under ? .2 : .07); } }
       if (sweep) { goal[1] = -.24; goal[15] = -.2; twist = Math.sin(sweep * 4.2) * .16; }
       if (flail > .02) { goal[9] += .9 * flail; goal[12] -= .9 * flail; goal[10] += Math.sin(time * 15) * flail; goal[13] += Math.cos(time * 14) * flail; }
-      const weak = reel || flail > .1, part = fixed ? 1 : 1 - Math.exp(-seconds * (kick || jab || dive || dance || punch || stomp ? 26 : slide ? 18 : 13)); for (let i = 0; i < 16; i += 1) now[i] += (goal[i] - now[i]) * (i > 2 && i < 9 && (legs || legOne) && !dance && !crawl ? Math.max(part, 1 - Math.exp(-seconds * 34)) : part);
+      // Both hands on his throat, and it does not help.
+      if (neck && !down) { goal[1] = -.3 + Math.sin(time * 7) * .1; goal[0] = Math.sin(time * 4.3) * .16; goal[15] = .1; for (const s of [0, 1]) { goal[9 + s * 3] = s ? .12 : -.12; goal[10 + s * 3] = 1.02 + Math.sin(time * 19 + s) * .05; goal[11 + s * 3] = 2.2; } }
+      const weak = (reel && !neck) || flail > .1, part = fixed ? 1 : 1 - Math.exp(-seconds * (kick || jab || dive || dance || punch || stomp ? 26 : slide ? 18 : 13)); for (let i = 0; i < 16; i += 1) now[i] += (goal[i] - now[i]) * (i > 2 && i < 9 && (legs || legOne) && !dance && !crawl ? Math.max(part, 1 - Math.exp(-seconds * 34)) : part);
       crouch = mix(crouch, low, Math.min(1, seconds * 8)); legsNow = fixed ? legs : mix(legsNow, legs, Math.min(1, seconds * 14)); kickLeg = fixed ? 0 : mix(kickLeg, legOne, Math.min(1, seconds * (legOne ? 30 : 10)));
       for (let i = 0; i < POINTS; i += 1) was[i].copy(aim[i]);
       walk(seconds, 0); shape({ sweep, weapon: slide || down || dive || slap ? 0 : weapon, combo, under, reload, recoil, yaw, lift: lift / SIZE, legs: legsNow, aimTilt });

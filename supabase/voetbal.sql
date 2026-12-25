@@ -70,7 +70,8 @@ language sql immutable set search_path = '' as $$
     'offside', coalesce(p->>'offside' <> 'false', true),
     -- The van, the stands, the rules nobody asked for, and people who just drop.
     'bus', coalesce(p->>'bus' <> 'false', true), 'riot', coalesce(p->>'riot' <> 'false', true),
-    'laws', coalesce(p->>'laws' <> 'false', true), 'fits', coalesce(p->>'fits' <> 'false', true))
+    'laws', coalesce(p->>'laws' <> 'false', true), 'fits', coalesce(p->>'fits' <> 'false', true), 'front', coalesce(p->>'front' <> 'false', true),
+    'shade', coalesce(p->>'shade' <> 'false', true), 'drop', coalesce(p->>'drop' <> 'false', true))
 $$;
 
 create or replace function public.voetbal__state(r public.voetbal_rooms) returns jsonb

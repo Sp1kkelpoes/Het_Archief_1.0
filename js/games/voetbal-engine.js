@@ -13,7 +13,7 @@ export const MAN = { r: .4, h: 1.8 };
 export const MEN = 22, SEATS = 8;
 // Everybody on the pitch who is not a footballer has a place of his own: men from the van, people
 // out of the stands, two medics and the referee. They count on after the footballers: 22 and up.
-export const MOB = 16, SORT = { none: 0, thug: 1, fan: 2, medic: 3, ref: 4 }, REF = MEN + MOB - 1;
+export const MOB = 16, SORT = { none: 0, thug: 1, fan: 2, medic: 3, ref: 4, front: 6, shade: 7 }, REF = MEN + MOB - 1;
 export const PHASE = { stop: 0, set: 1, play: 2, goal: 3, half: 4, shot: 5, over: 6 };
 export const KINDS = ["kickoff", "throw", "corner", "goalkick", "free", "penalty"];
 export const HOLD = 48;                    // ticks for full power
@@ -89,7 +89,9 @@ const unpack = raw => { const input = raw % LOW, more = Math.floor(raw / LOW), f
 const man = () => ({ on: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, a: 0, hold: 0, act: 0, ready: 0, power: 0, slide: 0, jab: 0, down: 0, rest: 0, fuel: FUEL, call: 0, reel: 0, dance: 0, hp: HEALTH, cut: 0, gun: 0, ammo: 0, cool: 0, load: 0, card: 0, ball: -999, was: IDLE,
   // bleed: what he still has to lose, foe: whose fault that is, broke: bones (as LIMB), burn and fit:
   // ticks, bare: nothing on, slap: no bones at all for now, run: how long he has been sprinting.
-  bleed: 0, foe: -1, broke: 0, burn: 0, fit: 0, bare: 0, slap: 0, run: 0, pull: 0, dial: 0 });
+  // chute: hanging under a parachute, neck: cut open, cry: ticks at the body of a mate, mate: whose.
+  // mad: what he pulls when it all becomes too much.
+  bleed: 0, foe: -1, broke: 0, burn: 0, fit: 0, bare: 0, slap: 0, run: 0, pull: 0, dial: 0, chute: 0, neck: 0, cry: 0, mate: 0, mad: 0 });
 const nobody = () => ({ ...man(), on: 0, kind: 0, to: -1, t: 0 });
 // One of the 22, or one of the others.
 export const bodyOf = (g, k) => (k < MEN ? g.men[k] : g.mob[k - MEN]);
@@ -97,9 +99,9 @@ export const alive = m => !!m && m.on > 0 && m.hp > 0;
 // mode: "match", "pens" (only penalties) or "both" (penalties when it ends in a draw).
 // people: which of the eight seats is a person, spots: who they are (1-10).
 // ref: 0 never whistles for a foul, 1 normal, 2 strict.
-export function createMatch({ seed = 1, people = [1, 0, 0, 0, 0, 0, 0, 0], spots = [...SPOTS, ...SPOTS], minutes = 4, mode = "both", offside = true, ref = 1, bus = false, riot = false, laws = false, fits = false } = {}) {
+export function createMatch({ seed = 1, people = [1, 0, 0, 0, 0, 0, 0, 0], spots = [...SPOTS, ...SPOTS], minutes = 4, mode = "both", offside = true, ref = 1, bus = false, riot = false, laws = false, fits = false, front = false, shade = false, drop = false } = {}) {
   const g = {
-    rules: { minutes, mode, offside, ref, bus, riot, laws, fits },
+    rules: { minutes, mode, offside, ref, bus, riot, laws, fits, front, shade, drop },
     tick: 0, phase: PHASE.stop, left: 0, clock: Math.round(minutes * 30 * RATE), half: 1, s1: 0, s2: 0,
     rng: seed >>> 0 || 1, last: -1, prev: -1, hands: -1, to: -1, flags: 0, aimed: 0, count: 0, first: 0,
     ball: { x: 0, y: SIZE, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, r: SIZE },
@@ -113,6 +115,8 @@ export function createMatch({ seed = 1, people = [1, 0, 0, 0, 0, 0, 0, 0], spots
     // Until the next van, the next invasion and the next rule; which rule holds; the team the crowd
     // is after; the head on the pole; how long one team has been gone; the ball that is about to blow.
     van: 45 * RATE, called: 0, calm: 30 * RATE, law: 0, lawful: 25 * RATE, riot: 0, pole: 0, wipe: 0, fuse: 0,
+    // The plane with new players: how long it has been flying (below zero: not yet again), and where.
+    plane: 0, lane: 0,
     events: []
   };
   g.first = chance(g) < .5 ? 1 : 2;
@@ -589,8 +593,9 @@ function move(m) {
 }
 function fall(g, m) {
   if (m.y <= 0 && m.vy <= 0) return;
-  m.vy -= gravity(g) * DT; m.y += m.vy * DT;
-  if (m.y <= 0) { m.y = 0; m.vy = 0; }
+  if (m.chute) m.vy = -6; else m.vy -= gravity(g) * DT;
+  m.y += m.vy * DT;
+  if (m.y <= 0) { m.y = 0; m.vy = 0; m.chute = 0; }
 }
 function walk(g, i, raw) {
   const m = g.men[i], { ball } = g, team = teamOf(i), was = unpack(m.was), input = unpack(raw), mine = taking(g, i);
@@ -602,8 +607,9 @@ function walk(g, i, raw) {
   const person = seatOf(g, i) >= 0;
   heal(g, m, i);
   if (!person) temper(g, m, i, input);
-  arm(m, person ? input.gun : m.pull ? POCKET : 0, input.reload && !was.reload);
+  arm(m, person ? input.gun : m.pull ? m.mad : 0, input.reload && !was.reload);
   fall(g, m);
+  if (m.chute) { slow(m, 4); move(m); return; }
   if (m.fit) { fit(g, m, i); if (m.fit || m.hp <= 0) { slow(m, 11); move(m); return; } }
   // Anybody can ring for the van. It comes for the other team, and then it needs a while.
   // Once to call them, twice to drive the van in yourself, and once more to get out.
@@ -672,17 +678,31 @@ function walk(g, i, raw) {
     if (d < far) { m.x = g.set.x + (m.x - g.set.x) / d * far; m.z = g.set.z + (m.z - g.set.z) / d * far; }
   }
 }
-// Somebody has had enough, or was hurt, and pulls a sad little knife out of his sock.
+// What somebody pulls: mostly a sad little knife out of his sock, sometimes a real one, and sometimes worse.
+const rage = (g, worst = 0) => { const dice = worst + chance(g) * (1 - worst); return dice < .5 ? POCKET : dice < .74 ? 9 : dice < .92 ? 5 : 1; };
+// Somebody he played with for years lies there. He sits with him, and now and then something snaps.
+function mourn(g, m, i, input) {
+  const o = g.men[m.mate], d = o ? Math.hypot(o.x - m.x, o.z - m.z) : 0;
+  if (!o || m.down || m.hp <= 0 || m.burn || m.fit || alive(o)) { m.cry = 0; return; }
+  const near = d < 1.2; if (near) m.cry -= 1; else if (g.tick % 3 === 0) m.cry -= 1;
+  Object.assign(input, { x: near ? 0 : (o.x - m.x) / d, z: near ? 0 : (o.z - m.z) / d, sprint: false, act: 0, tackle: false, slide: false, dance: 0 });
+  if (near) m.a += clamp(turnTo(m.a, Math.atan2(o.z - m.z, o.x - m.x)), -.1, .1);
+  if (m.cry <= 0) { m.cry = 0; if (chance(g) < .55 && !g.men.some(other => other.pull)) { m.pull = 480; m.mad = rage(g, .5); happen(g, "pull", i, m.mad); } }
+}
 function temper(g, m, i, input) {
+  if (m.cry > 0) { mourn(g, m, i, input); if (m.cry > 0) return; }
   if (!g.rules.riot || g.phase !== PHASE.play || m.down || m.hp <= 0 || m.fit || m.burn || g.last === i) { m.pull = 0; return; }
-  if (!m.pull) { if (chance(g) < (m.hp < 80 && m.foe >= 0 ? .0022 : .00005) && !g.men.some(o => o.pull)) { m.pull = 420; happen(g, "pull", i); } return; }
+  if (!m.pull) { if (chance(g) < (m.hp < 80 && m.foe >= 0 ? .0022 : .00005) && !g.men.some(o => o.pull)) { m.pull = 420; m.mad = rage(g); happen(g, "pull", i, m.mad); } return; }
   m.pull -= 1;
   let best = -1, least = 12;
   for (let k = 0; k < MEN; k += 1) { const o = g.men[k], d = Math.hypot(o.x - m.x, o.z - m.z) - (k === m.foe ? 5 : 0); if (teamOf(k) !== teamOf(i) && alive(o) && d < least) { least = d; best = k; } }
   if (best < 0) { m.pull = Math.min(m.pull, 60); return; }
-  const o = g.men[best], dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz) || 1, near = d < 1.15;
+  const o = g.men[best], dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz) || 1, shoots = GUNS[m.mad]?.kind === "ray", near = d < (shoots ? 11 : 1.15);
   Object.assign(input, { x: near ? 0 : dx / d, z: near ? 0 : dz / d, sprint: d > 4, act: 0, tackle: false, slide: false, dance: 0 });
-  if (d < 1.4 && m.gun === POCKET && !m.cool) fire(g, i, { aim: Math.atan2(dz, dx), tilt: null, ads: false });
+  if (shoots && near) m.a += clamp(turnTo(m.a, Math.atan2(dz, dx)), -.2, .2);
+  if (m.gun !== m.mad || m.cool || m.load || d > (shoots ? 12 : 1.5)) return;
+  // With tears in his eyes he does not aim well.
+  fire(g, i, { aim: Math.atan2(dz, dx) + (shoots ? spread(g) * .1 : 0), tilt: shoots ? Math.atan2((o.down ? .3 : 1.2) - BARREL, d) : null, ads: false }); if (shoots) m.cool = Math.max(m.cool, m.gun === 1 ? (g.tick >> 5 & 1 ? 40 : 8) : 48);
 }
 // Kicking works everywhere, but only the ball notices.
 function swing(g, i, near, power = 0) { if (near > 1.8 || g.phase !== PHASE.play || g.ball.y > 1.6) { const fist = g.men[i].act === ACT.lob; happen(g, fist ? "fist" : "swing", i, Math.round(power * 100)); boot(g, i, power, fist); } }
@@ -836,7 +856,7 @@ function meet(g) {
 function heal(g, m, i) {
   if (m.hp <= 0) return;
   // Blood runs out, and fire does not go out by itself.
-  if (m.bleed > 0 && g.tick % 24 === 0) { m.bleed -= 1; m.hp -= 1; if (m.hp <= 0) { die(g, i, m.foe); return; } }
+  if (m.bleed > 0 && g.tick % (m.neck ? 10 : 24) === 0) { m.bleed -= 1; m.hp -= 1; if (m.hp <= 0) { die(g, i, m.foe); return; } }
   if (m.burn > 0) { m.burn -= 1; if (g.tick % 8 === 0) { m.hp -= 1; if (m.hp <= 0) { die(g, i, m.foe); return; } } }
   if (!m.cut && !m.bleed && !m.burn && m.hp < HEALTH && g.tick % 9 === 0) m.hp += 1;
 }
@@ -869,7 +889,10 @@ function die(g, k, by) {
   if (g.hands === k) g.hands = -1;
   // Four is enough for one visit: then they go home.
   if (by >= MEN && g.mob[by - MEN].kind === SORT.thug && (g.bus.kills += 1) >= 4) g.bus.t = Math.max(g.bus.t, 981);
+  // The squads have a quota too: every body brings them closer to the way out.
+  if (by >= MEN && [SORT.front, SORT.shade].includes(g.mob[by - MEN].kind)) { const { kind } = g.mob[by - MEN]; g.mob.forEach(o => { if (o.kind === kind) o.t += 6 * RATE; }); }
   happen(g, "dead", k, by);
+  if (k < MEN && g.rules.riot && !g.so.on) { const i = g.men.findIndex((o, n) => alive(o) && n !== k && teamOf(n) === teamOf(k) && !isKeeper(n) && seatOf(g, n) < 0 && !o.down && !o.cry && !o.pull && !o.chute && Math.hypot(o.x - m.x, o.z - m.z) < 11); if (i >= 0 && !g.men.some(o => o.cry) && chance(g) < .34) { g.men[i].cry = 260; g.men[i].mate = k; g.men[i].foe = by; happen(g, "mourn", i, k); } }
 }
 // luck: how likely it is that something comes off.
 function hurt(g, k, by, damage, dx, dz, up, luck = .45, limbs = LIMB) {
@@ -904,6 +927,7 @@ function push(g, i, vx, vy, vz) {
 function fair(g, i, k) {
   const { kind } = bodyOf(g, i);
   if (k >= MEN) return bodyOf(g, k).kind !== kind;
+  if (kind === SORT.front || kind === SORT.shade) return true;
   return kind === SORT.fan ? !g.riot || teamOf(k) === g.riot : seatOf(g, k) < 0;
 }
 function fire(g, i, input) {
@@ -938,7 +962,9 @@ function fire(g, i, input) {
       if (gun.stab) {
         // In, and he hangs on it for a moment: he folds up and staggers along with you.
         const [near] = hits, o = near && bodyOf(g, near[1]);
-        if (o) { hit(near, 1, o.down ? 1.8 : 1, 0); o.vx += (m.vx - o.vx) * .6; o.vz += (m.vz - o.vz) * .6; if (!o.down) o.reel = Math.max(o.reel, m.gun === POCKET ? 9 : 50); }
+        // From behind, with a real knife: across the throat. He walks on for a moment.
+        if (o && m.gun === 9 && !o.down && !o.neck && o.hp > 0 && !o.fit && near[1] !== g.bus.by && Math.abs(turnTo(o.a, m.a)) < .95) { Object.assign(o, { neck: 1, hp: Math.min(o.hp, 17), bleed: 60, foe: i, reel: 240, cry: 0, pull: 0, vx: o.vx * .3, vz: o.vz * .3 }); happen(g, "throat", near[1], i); }
+        else if (o) { hit(near, 1, o.down ? 1.8 : 1, 0); o.vx += (m.vx - o.vx) * .6; o.vz += (m.vz - o.vz) * .6; if (!o.down) o.reel = Math.max(o.reel, m.gun === POCKET ? 9 : 50); }
       } else if (gun.blunt) hits.slice(0, 3).forEach(one => { const low = bodyOf(g, one[1]).down; crack(g, one[1], i, .5); hit(one, 1, low ? .8 : third > 1 ? 4.6 : 1.6, low ? .3 : .06, low ? [16, 1, 2, 4, 8] : [1, 2, 16]); });
       else hits.forEach(one => hit(one, 1, 1.6, 1));
       if (at) push(g, i, cx * 15, 5, cz * 15);
@@ -1003,8 +1029,36 @@ function arrive(g, by) {
 function prey(g, m, i) {
   let best = -1, least = 1e9;
   for (let k = 0; k < MEN; k += 1) { const o = g.men[k], d = Math.hypot(o.x - m.x, o.z - m.z) + (o.down ? 5 : 0) + (k * 7 + i * 5) % 9; if (alive(o) && fair(g, i, k) && d < least && !(m.kind === SORT.thug && g.bus.team === teamOf(k))) { least = d; best = k; } }
+  // The shadows are here for everybody, and for the other troublemakers first.
+  if (m.kind === SORT.shade) g.mob.forEach((o, n) => { const d = Math.hypot(o.x - m.x, o.z - m.z) - 4; if (alive(o) && [SORT.thug, SORT.fan, SORT.front].includes(o.kind) && d < least) { least = d; best = MEN + n; } });
   return best;
 }
+// The plane comes when there are too few left to play with, and drops a new one for every body it passes.
+function flight(g) {
+  if (g.plane < 0) { g.plane += 1; return; }
+  if (!g.plane) {
+    if (g.tick % 30 || g.phase !== PHASE.play || g.so.on || g.wipe) return;
+    const still = team => g.men.reduce((n, m, i) => n + (teamOf(i) === team && alive(m)), 0), a = still(1), b = still(2);
+    if (a + b > 13 && Math.min(a, b) > 4) return;
+    g.plane = 1; g.lane = Math.round((chance(g) - .5) * 30); happen(g, "plane"); return;
+  }
+  g.plane += 1; const x = planeX(g.plane);
+  if (g.plane % 15 === 0 && Math.abs(x) < 42 && g.phase !== PHASE.over && !g.wipe) {
+    const alone = team => g.men.reduce((n, m, i) => n + (teamOf(i) === team && alive(m)), 0), team = alone(1) <= alone(2) ? 1 : 2, gone = i => { const m = g.men[i]; return m.on && m.hp <= 0 && m.down <= 1 && !m.y; };
+    let k = -1; for (const side of [team, 3 - team]) { const list = g.men.map((_, i) => i).filter(i => teamOf(i) === side && gone(i)); if (list.length) { k = list.find(isKeeper) ?? list[Math.floor(chance(g) * list.length)]; break; } }
+    if (k >= 0) { Object.assign(g.men[k], man(), { x, z: clamp(g.lane + spread(g) * 6, -28, 28), y: 23, vy: -6, vx: 6, chute: 1, a: chance(g) * 6 }); happen(g, "drop", k); }
+  }
+  if (x > 130) g.plane = -20 * RATE;
+}
+export const planeX = t => -105 + t * DT * 36;
+// A squad that comes from the side of the pitch, in the places nobody uses.
+function squad(g, kind, least, most, place) {
+  const free = [5, 6, 7, 8, 9, 10, 11, 12, 0, 1, 2, 3, 4].filter(j => !g.mob[j].on && !(g.bus.t && j < 5)).slice(0, most);
+  if (free.length < least) return 0;
+  free.forEach((j, n) => { const [x, z, gun] = place(n); enter(g, j, kind, x, z, gun); });
+  return free.length;
+}
+const about = (g, kind) => g.mob.some(m => m.kind === kind && alive(m));
 function others(g) {
   const { bus, rules } = g, busy = g.phase !== PHASE.over;
   if (!busy) return;
@@ -1039,7 +1093,7 @@ function others(g) {
     }
     if (g.ball.y < 2.4 && under(g.ball, 3.4, 1.6)) { const side = Math.sign(under(g.ball, 3.4, 1.6)); push(g, bus.by, cx * pace * .8 - cz * side * 4, 2, cz * pace * .8 + cx * side * 4); }
     const gang = THUGS[Math.abs(Math.round(bus.stop)) % 3]; if (!wheel && !driving && togo <= 0 && !leave && bus.t % 16 === 0) { const j = gang.findIndex((_, n) => !g.mob[n].on && g.mob[n].t !== bus.stop + 500); if (j >= 0 && bus.t < 420) { enter(g, j, SORT.thug, bus.x - bus.dir * (j - 2), bus.z + (j % 2 ? 1.8 : -1.8), gang[j]); } }
-    if (leave && Math.abs(bus.x) > 80) { bus.t = 0; for (let j = 0; j < gang.length; j += 1) if (g.mob[j].hp > 0) g.mob[j].on = 0; }
+    if (leave && Math.abs(bus.x) > 80) { bus.t = 0; for (let j = 0; j < gang.length; j += 1) if (g.mob[j].hp > 0 && g.mob[j].kind === SORT.thug) g.mob[j].on = 0; }
   }
   // The stands: they throw things, and when it goes badly they come down.
   const behind = g.so.on ? 0 : Math.abs(g.s1 - g.s2), angry = g.s1 < g.s2 ? 1 : 2;
@@ -1051,11 +1105,19 @@ function others(g) {
     if (g.calm > 0) g.calm -= 1;
     else if (!g.riot && !g.so.on && g.phase === PHASE.play && chance(g) < (behind > 2 ? .0022 : behind > 1 ? .0007 : .0001)) {
       g.riot = behind ? angry : chance(g) < .5 ? 1 : 2; g.calm = 1500; const side = chance(g) < .5 ? 1 : -1, hunt = alive(g.mob[MOB - 1]) && chance(g) < .5;
-      for (let n = 0; n < 8; n += 1) { enter(g, 5 + n, SORT.fan, clamp(g.ball.x + (n - 3.5) * 5, -48, 48), side * (PITCH.edgeZ + 1.5), hunt && n < 2 ? 11 : n % 3 === 0 ? 10 : n % 5 === 1 ? 9 : 0, n * 8); if (hunt && n < 2) g.mob[5 + n].to = REF; }
+      for (let n = 0; n < 8; n += 1) { if (alive(g.mob[5 + n])) continue; enter(g, 5 + n, SORT.fan, clamp(g.ball.x + (n - 3.5) * 5, -48, 48), side * (PITCH.edgeZ + 1.5), hunt && n < 2 ? 11 : n % 3 === 0 ? 10 : n % 5 === 1 ? 9 : 0, n * 8); if (hunt && n < 2) g.mob[5 + n].to = REF; }
       happen(g, "invasion", hunt ? 1 : 0, g.riot);
     }
   }
   if (g.riot && g.calm > 0 && !g.mob.some(m => m.kind === SORT.fan && alive(m))) g.riot = 0;
+  // The Front for the Square Ball: four men with swords and a demand. Whatever sticks out comes off.
+  if (g.phase === PHASE.play && g.tick > 20 * RATE) {
+    const sx = chance(g) < .5 ? 1 : -1, sz = chance(g) < .5 ? 1 : -1;
+    if (rules.front && !g.riot && !about(g, SORT.front) && !about(g, SORT.shade) && chance(g) < 1 / (80 * RATE)) { const n = squad(g, SORT.front, 3, 4, k => [sx * (PITCH.x - 2 - k * 1.6), sz * (PITCH.edgeZ - 1), k === 3 ? 11 : 6]); if (n) happen(g, "front", n); }
+    // Men in black, straight out of the stands. When there is a riot they come quickly, and then they hit everybody.
+    else if (rules.shade && !about(g, SORT.shade) && !about(g, SORT.front) && chance(g) < 1 / ((g.riot ? 12 : 95) * RATE)) { const n = squad(g, SORT.shade, 3, 6, k => [clamp(g.ball.x + (k - 2.5) * 4.5, -48, 48), (k % 2 ? 1 : -1) * sz * (PITCH.edgeZ + 1.5), 10]); if (n) happen(g, "shade", n); }
+  }
+  if (rules.drop) flight(g);
   // Every now and then somebody just drops. The medics save him. Nearly.
   if (rules.fits && g.phase === PHASE.play && chance(g) < .001 / RATE * 10) { const k = Math.floor(chance(g) * MEN), m = g.men[k]; if (alive(m) && !m.fit && !isKeeper(k) && seatOf(g, k) < 0 && !m.down && !g.men.some(o => o.fit)) { m.fit = 1140; m.hold = m.ready = 0; happen(g, "collapse", k); for (const n of [0, 1]) enter(g, 13 + n, SORT.medic, clamp(m.x + (n ? 2 : -2), -50, 50), m.z > 0 ? PITCH.edgeZ - 1 : 1 - PITCH.edgeZ, 0, k); } }
   // His head on a pole, on the centre spot, on fire.
@@ -1076,7 +1138,8 @@ function others(g) {
       const who = g.men[m.t], done = !who || !who.fit;
       if (done) { if (run(m, m.x, m.z > 0 ? 42 : -42, 5.4) < 3) m.on = 0; } else run(m, who.x + (j % 2 ? .9 : -.9), who.z + .3, 7.4, .35);
     } else {
-      const thug = m.kind === SORT.thug, away = thug ? g.bus.t > 980 || !g.bus.t : g.calm < 120;
+      const thug = m.kind === SORT.thug, front = m.kind === SORT.front, squads = front || m.kind === SORT.shade; if (squads) m.t += 1;
+      const away = squads ? m.t > 26 * RATE : thug ? g.bus.t > 980 || !g.bus.t : g.calm < 120;
       if (away) { const d = thug ? run(m, g.bus.t ? g.bus.x : m.x, g.bus.t ? g.bus.z : 44, 7.2) : run(m, m.x, m.z > 0 ? 44 : -44, 6.6); if (d < (thug ? 2.4 : 4)) m.on = 0; roam(m); return; }
       if (m.to < 0 || !alive(bodyOf(g, m.to)) || !(g.tick % 90 + j)) m.to = m.to === REF && alive(g.mob[MOB - 1]) ? REF : prey(g, m, i);
       const o = m.to >= 0 ? bodyOf(g, m.to) : null, gun = GUNS[m.gun];
@@ -1085,7 +1148,7 @@ function others(g) {
       if (d > reach) run(m, o.x + o.vx * .2, o.z + o.vz * .2, thug ? 7 : 7.4); else {
         run(m, o.x, o.z, 0); m.a += clamp(turnTo(m.a, Math.atan2(o.z - m.z, o.x - m.x)), -.25, .25);
         if (!m.cool && !m.load && !m.reel) {
-          if (gun) { fire(g, i, { aim: Math.atan2(o.z - m.z, o.x - m.x), tilt: shoots ? Math.atan2((o.down ? .3 : 1.2) - BARREL, d) : null, ads: false }); if (m.to === REF && !alive(o) && !(o.cut & 16)) { o.cut |= 16; g.pole = Math.max(1, g.pole); } m.cool = Math.max(m.cool, shoots ? (g.tick >> 5 & 1 ? 110 : 9) : 78); } else { boot(g, i, .2 + chance(g) * .3); m.cool = 52; }
+          if (gun) { fire(g, i, { aim: Math.atan2(o.z - m.z, o.x - m.x), tilt: shoots ? Math.atan2((o.down ? .3 : 1.2) - BARREL, d) : null, ads: false }); if ((m.to === REF || front) && !alive(o) && !(o.cut & 16)) { o.cut |= 16; if (m.to === REF) g.pole = Math.max(1, g.pole); if (front) happen(g, "behead", m.to, i); } m.cool = Math.max(m.cool, shoots ? (g.tick >> 5 & 1 ? 110 : 9) : 78); } else { boot(g, i, .2 + chance(g) * .3); m.cool = 52; }
         }
       }
     }
@@ -1149,6 +1212,7 @@ function keep(g, i) {
   if (m.rest > 0) m.rest -= 1;
   heal(g, m, i);
   fall(g, m);
+  if (m.chute) { slow(m, 4); move(m); return; }
   { const s = seatOf(g, i), input = s >= 0 ? unpack(g.held[s]) : null; arm(m, input ? input.gun : 0, input?.reload); if (input && m.gun && input.fire && !m.down && alive(m)) { fire(g, i, input); m.vx = m.vz = 0; } }
   if (taking(g, i)) { m.vx = m.vz = 0; if (m.down) lie(m); return; }
   if (m.slide > 0) { m.slide -= 1; slow(m, 7); if (!m.slide) m.down = 26; move(m); return; }
@@ -1287,6 +1351,8 @@ export function step(g, seats, men) {
 // One team is gone. The rest of the match is not played: three goals more for whoever still stands.
 function wiped(g) {
   if (g.wipe) { g.wipe += 1; if (g.wipe < 330) return false; const a = left(g, 1), b = left(g, 2); if (!g.so.on) { if (a && !b) g.s1 = Math.max(g.s1, g.s2 + 3); else if (b && !a) g.s2 = Math.max(g.s2, g.s1 + 3); } else if (a !== b) { if (a) g.so.a = g.so.b + 1; else g.so.b = g.so.a + 1; } finish(g); return true; }
+  // With the plane around nobody is ever really gone: it comes at once.
+  if (g.rules.drop && !g.so.on) { if (g.plane <= 0 && g.phase === PHASE.play && (!left(g, 1) || !left(g, 2))) { g.plane = 1; g.lane = 0; happen(g, "plane"); } return false; }
   if (g.tick % 20 === 0 && (!left(g, 1) || !left(g, 2))) { g.wipe = 1; happen(g, "wiped", -1, left(g, 1) ? 2 : left(g, 2) ? 1 : 0); }
   return false;
 }
@@ -1317,8 +1383,8 @@ function finish(g) {
 // Everything as whole numbers: centimetres, and hundredths of a radian or a metre per second.
 const BALL = ["x", "y", "z", "vx", "vy", "vz", "wx", "wy", "wz", "r"];
 const FINE = ["x", "y", "z", "vx", "vy", "vz", "a", "power"];
-const COUNTS = ["on", "hold", "act", "ready", "slide", "jab", "down", "rest", "fuel", "call", "reel", "dance", "hp", "cut", "gun", "ammo", "cool", "load", "card", "was", "bleed", "foe", "broke", "burn", "fit", "bare", "slap", "run", "pull", "dial"], EXTRA = ["kind", "to", "t"], BUS = ["t", "x", "z", "dir", "stop", "vx", "kills", "vz", "runs", "team", "by", "a", "fuel", "hits"];
-const WHOLE = ["tick", "phase", "left", "clock", "half", "s1", "s2", "rng", "last", "prev", "hands", "to", "flags", "aimed", "count", "first", "van", "calm", "law", "lawful", "riot", "pole", "wipe", "fuse", "called"];
+const COUNTS = ["on", "hold", "act", "ready", "slide", "jab", "down", "rest", "fuel", "call", "reel", "dance", "hp", "cut", "gun", "ammo", "cool", "load", "card", "was", "bleed", "foe", "broke", "burn", "fit", "bare", "slap", "run", "pull", "dial", "chute", "neck", "cry", "mate", "mad"], EXTRA = ["kind", "to", "t"], BUS = ["t", "x", "z", "dir", "stop", "vx", "kills", "vz", "runs", "team", "by", "a", "fuel", "hits"];
+const WHOLE = ["tick", "phase", "left", "clock", "half", "s1", "s2", "rng", "last", "prev", "hands", "to", "flags", "aimed", "count", "first", "van", "calm", "law", "lawful", "riot", "pole", "wipe", "fuse", "called", "plane", "lane"];
 const hundred = value => Math.round(value * 100);
 export const freeze = g => ({
   w: WHOLE.map(key => Math.round(g[key])), b: BALL.map(key => hundred(g.ball[key])),
@@ -1343,7 +1409,7 @@ export function thaw(data, rules) {
   BALL.forEach((key, i) => { g.ball[key] = data.b[i] / 100; });
   g.ball.r = clamp(g.ball.r, .1, .6); g.law = clamp(Math.round(g.law), 0, LAWS.length - 1);
   g.mob.forEach(m => { m.on = 0; });
-  data.j.forEach(([i, ...from]) => { const m = g.mob[i]; FINE.forEach((key, k) => { m[key] = from[k] / 100; }); [...COUNTS, ...EXTRA].forEach((key, k) => { m[key] = from[FINE.length + k]; }); m.on = 1; if (!GUNS[m.gun]) m.gun = 0; m.kind = clamp(Math.round(m.kind), 0, 4); if (!(m.to >= -1 && m.to < MEN + MOB)) m.to = -1; });
+  data.j.forEach(([i, ...from]) => { const m = g.mob[i]; FINE.forEach((key, k) => { m[key] = from[k] / 100; }); [...COUNTS, ...EXTRA].forEach((key, k) => { m[key] = from[FINE.length + k]; }); m.on = 1; if (!GUNS[m.gun]) m.gun = 0; m.kind = clamp(Math.round(m.kind), 0, 7); if (!(m.to >= -1 && m.to < MEN + MOB)) m.to = -1; });
   BUS.forEach((key, i) => { g.bus[key] = data.v[i] / 100; });
   g.men.forEach((m, i) => {
     const from = data.m[i];

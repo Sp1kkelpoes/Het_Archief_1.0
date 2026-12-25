@@ -1,16 +1,16 @@
 // Football: the full-screen stage. The room, the controls, the score bar and the 3D field
 // come together here. Rules live in voetbal-engine.js, the network in voetbal-net.js.
-import { PHASE, KINDS, MEN, POCKET, blowOf, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner } from "./voetbal-engine.js?v=editie-15";
-import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-15";
-import { createField } from "./voetbal-veld.js?v=editie-15";
-import { loadThree } from "./speler.js?v=editie-15";
-import { loadBodies } from "./lijf.js?v=editie-15";
-import { outfitOf } from "./outfits.js?v=editie-15";
-import { who, portrait } from "./room.js?v=editie-15";
-import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-15";
-import { noise } from "./noise.js?v=editie-15";
-import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-15";
-import { createLedger, writePaper } from "./voetbal-krant.js?v=editie-15";
+import { PHASE, KINDS, MEN, POCKET, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner } from "./voetbal-engine.js?v=editie-16";
+import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-16";
+import { createField } from "./voetbal-veld.js?v=editie-16";
+import { loadThree } from "./speler.js?v=editie-16";
+import { loadBodies } from "./lijf.js?v=editie-16";
+import { outfitOf } from "./outfits.js?v=editie-16";
+import { who, portrait } from "./room.js?v=editie-16";
+import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-16";
+import { noise } from "./noise.js?v=editie-16";
+import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-16";
+import { createLedger, writePaper } from "./voetbal-krant.js?v=editie-16";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
@@ -34,12 +34,12 @@ const RULES = [
   { key: "minutes", label: "Speeltijd", options: [[2, "2 min"], [4, "4 min"], [6, "6 min"], [10, "10 min"]] },
   { key: "ref", label: "Overtredingen", options: [[0, "Uit"], [1, "Normaal"], [2, "Streng"]] },
   { key: "extra", label: "Buitenspel", many: true, options: [["offside", "Aan"]] },
-  { key: "chaos", label: "Chaos", many: true, options: [["bus", "Knokploegbus"], ["riot", "Rellen"], ["laws", "Onzinregels"], ["fits", "Instortingen"]] },
+  { key: "chaos", label: "Chaos", many: true, options: [["bus", "Knokploegbus"], ["riot", "Rellen"], ["laws", "Onzinregels"], ["fits", "Instortingen"], ["front", "Terreurgroep"], ["shade", "Schaduwagenten"], ["drop", "Vliegtuig met wissels"]] },
   { key: "fill1", label: TEAMS[1], options: [] }, { key: "fill2", label: TEAMS[2], options: [] }
 ];
 const FILLS = [[1, "Makkelijk"], [2, "Normaal"], [3, "Goed"], [4, "Top"], [5, "GEM"], [6, "Gemengd"]];
 RULES.forEach(rule => { if (rule.key.startsWith("fill")) rule.options = FILLS; });
-const STANDARD = { mode: "both", minutes: 4, ref: 1, offside: true, bus: true, riot: true, laws: true, fits: true }, KEEP = Object.keys(STANDARD);
+const STANDARD = { mode: "both", minutes: 4, ref: 1, offside: true, bus: true, riot: true, laws: true, fits: true, front: true, shade: true, drop: true }, KEEP = Object.keys(STANDARD);
 const SAVED = "ha-voetbal";
 const stored = () => { try { return JSON.parse(localStorage.getItem(SAVED)) || {}; } catch { return {}; } };
 const saved = () => { const data = stored(), rules = { ...STANDARD }; KEEP.forEach(key => { if (data.rules?.[key] !== undefined) rules[key] = data.rules[key]; }); if (rules.ref > 2) rules.ref = 1; return { rules, fill: Array.isArray(data.fill) && data.fill.length === 2 ? data.fill : [2, 2], spot: data.spot >= 1 && data.spot <= 10 ? data.spot : 9 }; };
@@ -182,9 +182,10 @@ function nameOf(i, g) {
   const s = g ? seatAt(g, i) : -1;
   return (s >= 0 && people[s]?.name) || NAMES[i];
 }
-const CREW = [null, ["de knokploeg", "the heavies"], ["een hooligan", "a hooligan"], ["de ambulance", "the medics"], ["de scheidsrechter", "the referee"]];
+const CREW = [null, ["de knokploeg", "the heavies"], ["een hooligan", "a hooligan"], ["de ambulance", "the medics"], ["de scheidsrechter", "the referee"], null, ["het Front voor de Vierkante Bal", "the Front for the Square Ball"], ["een schaduwagent", "a shadow agent"]];
 // Anybody on the pitch, also who does not play football.
 const anybody = (i, g) => (i === -2 ? say2("het busje", "the van") : i < 0 ? "" : i < MEN ? nameOf(i, g) : say2(...(CREW[bodyOf(g, i).kind] || ["iemand", "somebody"])));
+const any = list => list[Math.floor(Math.random() * list.length)];
 const upper = text => text.charAt(0).toUpperCase() + text.slice(1);
 function gather(view) {
   levels = levelsOf(view.fill);
@@ -539,10 +540,18 @@ function chaos(type, by, value, g, me) {
     const killer = value >= 0 ? bodyOf(g, value) : null; if (by < MEN) ledger.add("dead", { victim: nameOf(by, g), by: value >= 0 && value !== by ? upper(anybody(value, g)) : "", gun: killer?.gun || 0, number: by % 11 + 1, minute: now, sort: value === -2 ? "van" : m.fit !== undefined && fits.has(by) ? "fit" : "" });
     if (close2 && gory) { sound("rip"); sound("spurt"); if (GUNS[killer?.gun]?.push > 5 || Math.random() < .4) sound("burstOpen"); if (Math.random() < .6) sound("scream", { power: loud, high: .75 + by % 6 * .11 }); }
     if (killer && value !== by && value < MEN && seatAt(g, value) < 0 && close2 && Math.random() < .35 && gossip(g, me, ["moord"], value)) sound("laugh", { power: loud });
-    else if (killer && value !== by && Math.random() < .75) { if (talk(value, killer.kind === SORT.thug ? "thug" : killer.kind === SORT.fan ? "fan" : "kill", { important: 1 }) && !killer.kind) sound("laugh", { power: loud }); }
+    else if (killer && value !== by && Math.random() < .75) { if (talk(value, killer.kind === SORT.thug ? "thug" : killer.kind === SORT.fan ? "fan" : killer.kind === SORT.front ? "front" : killer.kind === SORT.shade ? "shade" : killer.pull ? "sad" : "kill", { important: 1 }) && !killer.kind) sound("laugh", { power: loud }); }
     if (by === me) { dying = me; splash(12); }
   }
-  else if (type === "pull") { ledger.add("pull"); sound("knife", { power: loud * .5 }); if (d < 30) { talk(by, "pocket", { important: 1 }); comment(say2(`${anybody(by, g)} trekt een zielig zakmesje`, `${anybody(by, g)} pulls a sad little pocket knife`), 1900); } }
+  else if (type === "pull") {
+    ledger.add(value === POCKET ? "pull" : "snap"); sound("knife", { power: loud * .5 }); if (value !== POCKET) sound("sob", { power: loud });
+    if (d < 30) { talk(by, value === POCKET ? "pocket" : "sad", { important: 1 }); const who = anybody(by, g); comment(value === POCKET ? say2(`${who} trekt een zielig zakmesje`, `${who} pulls a sad little pocket knife`) : value === 9 ? say2(`${who} trekt huilend een groot mes`, `${who} pulls a big knife, in tears`) : say2(`${who} trekt huilend een vuurwapen`, `${who} pulls a gun, in tears`), 2400); }
+  }
+  else if (type === "mourn") { if (d < 26) { sound("sob", { power: loud }); talk(by, "mourn", { important: 1, names: { who: anybody(value, g) } }); } }
+  else if (type === "throat") { ledger.add("throat"); sound("knife", { power: loud }); if (close2) { sound("choke", { power: loud }); sound("rip", { power: loud }); } comment(say2(`${anybody(value, g)} snijdt ${anybody(by, g)} de keel door`, `${anybody(value, g)} cuts ${anybody(by, g)}’s throat`), 2800); talk(by, "gargle", { important: 2 }); if (by === me || value === me) splash(7); }
+  else if (type === "shade") { ledger.add("shade"); sound("riot"); sound("ooh"); banner({ title: say2("Schaduwagenten", "Shadow agents"), more: say2("Ze slaan iedereen, dat is wel zo eerlijk", "They hit everybody, which is only fair"), kind: "arms", long: true }); }
+  else if (type === "plane") { ledger.add("plane"); sound("crowd"); roar = .8; banner({ title: say2("Verse wissels", "Fresh subs"), more: say2("Het vliegtuig dropt nieuwe spelers", "The plane drops new players"), kind: "arms", long: true }); }
+  else if (type === "drop") { sound("ball", { power: .4 * loud }); if (Math.random() < .5) talk(by, "drop", { important: 1 }); }
   else if (type === "jump") { if (by === me || d < 8) sound("whoosh"); }
   else if (type === "gasp") { if (by === me) { sound("gasp"); comment(say2("Buiten adem", "Out of breath"), 1200); } }
   else if (type === "drive") { if (value) { sound("horn"); sound("skid"); talk(by, "wheel", { important: 1 }); } if (by === me && value) comment(say2(`Rijden maar! ${keyName("van")} is uitstappen.`, `Drive! ${keyName("van")} gets you out.`), 3200); else if (value) comment(say2(`${anybody(by, g)} zit achter het stuur`, `${anybody(by, g)} is behind the wheel`)); }
@@ -556,6 +565,8 @@ function chaos(type, by, value, g, me) {
   else if (type === "collapse") { ledger.add("collapse"); sound("thud", { power: 1 }); sound("ooh"); comment(say2(`${anybody(by, g)} zakt zomaar in elkaar. De ambulance komt!`, `${anybody(by, g)} just collapses. The medics are coming!`), 3400); talk(by, "pain"); }
   else if (type === "saved") { sound("crowd"); roar = .8; comment(say2(`${anybody(by, g)} staat weer op! Gered!`, `${anybody(by, g)} is up again! Saved!`), 2600); talk(by, "saved", { important: 2 }); }
   else if (type === "seize") { fits.add(by); if (close2) sound("choke"); comment(say2(`O nee. ${anybody(by, g)} verstijft en schuimbekt.`, `Oh no. ${anybody(by, g)} goes stiff and foams at the mouth.`), 3200); }
+  else if (type === "front") { ledger.add("front"); sound("riot"); sound("ooh"); roar = 1; banner({ title: say2("Terreuraanval", "Terror attack"), more: say2("Het Front voor de Vierkante Bal eist hoekige ballen", "The Front for the Square Ball demands corners on every ball"), kind: "arms", long: true }); }
+  else if (type === "behead") { ledger.add("behead"); if (close2) sound("rip", { power: loud }); comment(say2(`${anybody(by, g)} is een kop kleiner`, `${anybody(by, g)} is a head shorter`), 2600); talk(value, "front", { important: 1 }); if (by === me) splash(8); }
   else if (type === "pole") { ledger.add("pole"); sound("fireUp"); sound("crowd"); sound("riot"); roar = 1; banner({ title: say2("De scheids brandt", "The ref is burning"), more: say2("Vanaf nu fluit niemand meer", "Nobody blows a whistle from now on"), kind: "arms", long: true }); }
   else if (type === "law") { if (value) ledger.add("law"); sound("lawUp"); if (value) banner({ title: say2(...LAW[value]), more: say2("Nieuwe spelregel", "New rule"), kind: "arms" }); }
   else if (type === "goal" && by >= 0) { if (seatAt(g, by) >= 0 || !gossip(g, me, ["doelpunt"], by)) talk(by, "goal", { important: 1 }); }
@@ -584,19 +595,19 @@ function gossip(g, me, kinds = null, first = -1) {
   const pairs = [], near = (a, list, most = 11) => list.filter(b => b.i !== a.i && Math.hypot(a.m.x - b.m.x, a.m.z - b.m.z) < most).sort((x, y) => Math.hypot(a.m.x - x.m.x, a.m.z - x.m.z) - Math.hypot(a.m.x - y.m.x, a.m.z - y.m.z))[0], add = (kind, a, b) => { if (a && b && (first < 0 || a.i === first)) pairs.push([kind, a.i, b.i, (a.d + b.d) / 2]); };
   const men = stands.filter(({ i }) => i < MEN), kind = k => stands.filter(({ m }) => m.kind === k && k);
   all.filter(({ m, i, person }) => i < MEN && !person && m.down && m.hp < 50).forEach(a => add("sterven", a, near(a, men)));
-  men.forEach(a => { add("maten", a, near(a, men.filter(b => teamOf(b.i) === teamOf(a.i)), 14)); add("rivalen", a, near(a, men.filter(b => teamOf(b.i) !== teamOf(a.i)), 9)); if (first === a.i) { add("moord", a, near(a, men, 16)); add("doelpunt", a, near(a, men.filter(b => teamOf(b.i) === teamOf(a.i)), 22)); } });
-  [[SORT.thug, "knokploeg"], [SORT.fan, "hooligans"], [SORT.medic, "dokters"]].forEach(([k, name]) => kind(k).forEach(a => add(name, a, near(a, kind(k), 16)))); kind(SORT.ref).forEach(a => add("scheids", a, near(a, men, 14)));
+  men.forEach(a => { add("maten", a, near(a, men.filter(b => teamOf(b.i) === teamOf(a.i)), 14)); add("rivalen", a, near(a, men.filter(b => teamOf(b.i) !== teamOf(a.i)), 9)); add("schelden", a, near(a, men, 9)); if (first === a.i) { add("moord", a, near(a, men, 16)); add("doelpunt", a, near(a, men.filter(b => teamOf(b.i) === teamOf(a.i)), 22)); } });
+  [[SORT.thug, "knokploeg"], [SORT.fan, "hooligans"], [SORT.medic, "dokters"], [SORT.front, "front"]].forEach(([k, name]) => kind(k).forEach(a => add(name, a, near(a, kind(k), 16)))); kind(SORT.ref).forEach(a => add("scheids", a, near(a, men, 14)));
   if (first < 0) pairs.push(["hoofd", me, me, 6]);
   const list = pairs.filter(([k]) => !kinds || kinds.includes(k)); if (!list.length) return false;
   // Something Gemini wrote goes first; the rarer the situation, the better.
-  const rank = ["knokploeg", "hooligans", "dokters", "scheids", "sterven", "moord", "doelpunt"], score = ([k, , , d]) => (written.some(item => item.kind === k) ? 0 : 14) + (rank.includes(k) ? 0 : 7) + d * .5 + Math.random() * 12;
+  const rank = ["front", "schelden", "knokploeg", "hooligans", "dokters", "scheids", "sterven", "moord", "doelpunt"], score = ([k, , , d]) => (written.some(item => item.kind === k) ? 0 : 14) + (rank.includes(k) ? 0 : 7) + d * .5 + Math.random() * 12;
   const [chosen, a, b] = list.map(item => [score(item), item]).sort((x, y) => x[0] - y[0])[0][1], at = written.findIndex(item => item.kind === chosen), talk = at >= 0 ? written.splice(at, 1)[0] : ownScene([chosen]); if (!talk) return false;
   voices.converse(talk, [a, b], { inner: chosen === "hoofd", names: [upper(anybody(a, g)), upper(anybody(b, g))], far, left: i => { const m = net?.game() && bodyOf(net.game(), i); return !!m?.on && m.hp > 0; } });
   if (a !== b) field?.talk(a, b, talk.lines.reduce((sum, [, nl]) => sum + 900 + nl.length * 62, 0));
   return true;
 }
 // Now and then somebody says something, or hears something. You hear your own two voices best.
-let nextTalk = 0, whisper = 0, sore = [], nextOuch = 0;
+let drone = 0, nextTalk = 0, whisper = 0, sore = [], nextOuch = 0;
 // Whoever gets hurt has something to say about it, and it is never his own fault.
 function ouch(g, me, time) {
   const own = g.men[me], all = [...g.men, ...g.mob]; let worst = -1, most = 6;
@@ -604,7 +615,7 @@ function ouch(g, me, time) {
   sore = all.map(m => ({ on: m.on, hp: m.hp, down: m.down }));
   if (worst < 0 || time < nextOuch) return;
   const m = all[worst], d = Math.hypot(m.x - own.x, m.z - own.z);
-  if (voices.speak(worst, Math.random() < .78 ? "plot" : "pain", { d, important: d < 9 ? 2 : 1 })) { nextOuch = time + 2600; nextTalk = Math.max(nextTalk, time + 2600); }
+  if (voices.speak(worst, any(["plot", "plot", "plot", "curse", "blurt", "pain"]), { d, important: d < 9 ? 2 : 1 })) { nextOuch = time + 2600; nextTalk = Math.max(nextTalk, time + 2600); }
 }
 function mutter(g, me, time) {
   if (time < nextTalk || g.phase === PHASE.over) return;
@@ -616,7 +627,7 @@ function mutter(g, me, time) {
   if (Math.random() < .42) { whisper = whisper === 1 ? 2 : 1; voices.speak(me, "head", { inner: whisper }); return; }
   // GEM is the worst of them all.
   const loud = list.filter(([, m, i]) => i !== me && !m.fit), mad = loud.filter(([, , i]) => i < MEN && levels[i] === 5), from = mad.length && Math.random() < .7 ? mad : loud; if (!from.length) return;
-  const [d, m, i] = from[Math.floor(Math.random() * from.length)]; voices.speak(i, m.burn ? "burn" : ["talk", "thug", "fan", "medic", "ref"][m.kind || 0], { d });
+  const [d, m, i] = from[Math.floor(Math.random() * from.length)]; voices.speak(i, m.burn ? "burn" : m.kind ? [, "thug", "fan", "medic", "ref", , "front", "shade"][m.kind] : any(["talk", "blurt", "blurt", "dry", "dry", "curse"]), { d });
 }
 function react({ type, by, value, game: g }) {
   if (type === "offline") { stage.classList.add("is-offline"); return; }
@@ -742,7 +753,7 @@ function paintRadar(g, me) {
     c.beginPath(); c.arc(x(m.x), z(m.z), i === me ? 9 : 7, 0, 7);
     c.fillStyle = colorOf(teamOf(i)); c.fill(); c.lineWidth = i === me ? 4 : 2; c.strokeStyle = i === me ? "#ffe14d" : person ? "#fff" : "rgba(0, 0, 0, .75)"; c.stroke();
   });
-  g.mob.forEach(m => { if (!m.on || m.hp <= 0) return; c.fillStyle = m.kind === SORT.ref ? "#ffe14d" : m.kind === SORT.medic ? "#7fd4ff" : "#ff3b3b"; c.fillRect(x(m.x) - 4, z(m.z) - 4, 8, 8); });
+  g.mob.forEach(m => { if (!m.on || m.hp <= 0) return; c.fillStyle = m.kind === SORT.ref ? "#ffe14d" : m.kind === SORT.medic ? "#7fd4ff" : m.kind === SORT.front ? "#b06bff" : m.kind === SORT.shade ? "#000" : "#ff3b3b"; c.fillRect(x(m.x) - 4, z(m.z) - 4, 8, 8); });
   if (g.bus.t) { c.fillStyle = "#ff3b3b"; c.fillRect(x(g.bus.x) - 11, z(g.bus.z) - 5, 22, 10); }
   c.beginPath(); c.arc(x(g.ball.x), z(g.ball.z), 5, 0, 7); c.fillStyle = "#fff"; c.fill(); c.lineWidth = 2; c.strokeStyle = "#000"; c.stroke();
 }
@@ -761,6 +772,7 @@ function tick(time) {
   if (!net) return;
   const now = net.view(), me = g.pick[frame.seat], { again } = field.draw(frame, seconds, people, tags = time - slow > 90 || !tags.length ? tagsOf(g) : tags, aimed, closeUp() ? { view: settings.look.view, yaw: eyes.yaw, tilt: eyes.pitch, ads: !!eyes.ads } : null);
   voices.update(); ouch(g, me, time); mutter(g, me, time); order(now, g, time);
+  if (g.plane > 0 && time > drone) { drone = time + 300; noise.play("motorVan", { power: Math.max(.15, 1 - Math.abs(planeX(g.plane) - (g.men[me]?.x || 0)) / 110) }); }
   if (g.bus.t && time > faint) { faint = time + 330; const own = g.men[me], d = own ? Math.hypot(g.bus.x - own.x, g.bus.z - own.z) : 30; if (d < 45 && Math.hypot(g.bus.vx, g.bus.vz) > .5) noise.play("motorVan", { power: Math.max(.1, 1 - d / 45) }); }
   seekBall(g, me);
   paintGun(g.men[me]); paintCross(g, me, seconds);

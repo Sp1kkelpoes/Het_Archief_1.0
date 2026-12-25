@@ -24,7 +24,7 @@ Typ 666 tijdens de wedstrijd en je krijgt een wapen; nog een keer 666 of G doet 
 - Linkermuis vuurt, R herlaadt, een leeg magazijn herlaadt vanzelf. De middelste muisknop houdt een doel vast en springt door als dat is uitgeschakeld.
 - De rechtermuisknop richt over de korrel, de sniper heeft een scope. Dan is de spreiding 28% van normaal en loop je op 60% snelheid; dat zit in de spelregels, dus iedereen rekent ermee.
 - In de eigen camera's telt hoogte mee: hoofd, romp en benen zijn aparte treffers.
-- Iedereen heeft 100 levens. Dood blijft dood tot de wedstrijd voorbij is; lijken blijven liggen, bloeden na en zijn te vertrappen. Is een heel team uitgeschakeld, dan is de wedstrijd klaar.
+- Iedereen heeft 100 levens. Dood blijft dood tot de wedstrijd voorbij is; lijken blijven liggen, bloeden na en zijn te vertrappen. Zonder het vliegtuig is de wedstrijd klaar als een heel team is uitgeschakeld.
 - Wapens werken voor iedereen in de wedstrijd. Schade en verloren ledematen rekent de runner uit; bloed, darmen en resten maakt elke browser zelf. Ook schoppen, slaan en stampen doet schade: een volle uithaal gooit iemand meters weg of doodt hem.
 - Bloed op het gras is een laag op de grafische kaart: het vloeit uit, blijft in het gras hangen, droogt op en wordt meegesleept door lichamen, schoenen en de bal. Het kost niets tot de eerste druppel.
 - Bij `prefers-reduced-motion` zijn er geen slappe lichamen, geen darmen, weinig druppels en geen bloed op het scherm.
@@ -33,6 +33,10 @@ Typ 666 tijdens de wedstrijd en je krijgt een wapen; nog een keer 666 of G doet 
 
 - **Knokploeg:** om de paar minuten, of als iemand belt (daarna 50 seconden wachten). De bus rijdt bots omver, laat vijf man met knuppels, bijlen en geweren uit en haalt ze weer op. Uit zichzelf raakt de knokploeg nooit een mens. Zit er een speler achter het stuur, dan is niemand veilig.
 - **Publiek:** gooit vuurwerk, messen en aanstekers. Staat een team ver achter, dan is er een grote kans op een bestorming. Soms verliest de scheidsrechter zijn hoofd.
+- **Front voor de Vierkante Bal:** een verzonnen terreurgroep met zwaarden. Wie zij doden is zijn hoofd kwijt. Bewust zonder land, geloof of echte organisatie; laat dat zo.
+- **Schaduwagenten:** met knuppels vanaf de tribune, sneller als er rellen zijn. Ze slaan iedereen, ook hooligans en de knokploeg.
+- **Vliegtuig:** zijn er weinig spelers over, dan dropt het nieuwe aan parachutes. De oude lijken blijven liggen. Staat dit aan, dan wordt geen team definitief uitgemoord.
+- **Instorting van een speler:** een bot rouwt soms bij een dode ploeggenoot en trekt daarna huilend een mes of vuurwapen. Met een echt mes van achteren gaat de keel door; dat kunnen mensen ook.
 - **Instorten:** een bot heeft 0,1% kans per seconde om neer te vallen. De ambulance krijgt hem overeind, en daarna gaat het alsnog mis.
 - **Onzinregels:** wisselen elke paar minuten (dubbele doelpunten, reuzenbal, maan, ijs, corner is strafschop, bal ontploft).
 - **Stemmen:** de browser spreekt zelf (`speechSynthesis`), er gaat niets naar een spraakdienst. De muziek zakt weg zolang iemand praat. Zinnen worden ter plekke gemaakt; wie pijn heeft geeft een complot de schuld. Gesprekken tussen spelers schrijft Gemini via `voetbal-praat`, hooguit eens per 55 seconden per kamer. Gemini krijgt alleen aantallen, nooit namen of tekst van spelers.
@@ -71,7 +75,7 @@ De lichamen komen van het basismodel van [MakeHuman](https://github.com/makehuma
 
 ## Getest (25 december 2026)
 
-116 controles op de spelregels, 549 op wapens, dansjes, hoogte en momentopnamen, 401 op richten, 53 op chaos, 18 op bus rijden, slaan en zakmes, 6 op doorglijden, 4 op het lezen van Gemini's antwoord, en 81 op database en rechten.
+116 controles op de spelregels, 549 op wapens, dansjes, hoogte en momentopnamen, 401 op richten, 53 op chaos, 18 op bus rijden, slaan en zakmes, 13 op bendes, vliegtuig en keel (in negen hele wedstrijden), 6 op doorglijden, 4 op het lezen van Gemini's antwoord, en 81 op database en rechten.
 
 In de browser met een nagemaakte server: bus bellen en rijden, uitkleden, naruto-run, doorglijden, strafschoppen met wapens, doelcamera en herhaling, instorten, bestorming, de opruimploeg, de krant, en gesprekken met een nagemaakte Gemini.
 

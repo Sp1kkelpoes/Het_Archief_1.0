@@ -1,13 +1,13 @@
 // Draws the football match in 3D: the stadium, the footballers, the ball and the replay of a
 // goal. Knows nothing about rules; it shows what the engine says.
-import { PITCH, PHASE, KINDS, MEN, MOB, SORT, REF, LAWS, HOLD, ACT, GUNS, BARREL, TALL, shotOf, teamOf, isKeeper, taking, preview, POCKET, blowOf } from "./voetbal-engine.js?v=editie-15";
-import { createTailor } from "./speler.js?v=editie-15";
-import { createBodies } from "./lijf.js?v=editie-15";
-import { createArsenal } from "./wapens.js?v=editie-15";
-import { lookOf } from "./cosmetica.js?v=editie-15";
-import { createBlood } from "./voetbal-bloed.js?v=editie-15";
-import { createGrass } from "./voetbal-gras.js?v=editie-15";
-import { createLens } from "./voetbal-shader.js?v=editie-15";
+import { PITCH, PHASE, KINDS, MEN, MOB, SORT, REF, LAWS, HOLD, ACT, GUNS, BARREL, TALL, shotOf, teamOf, isKeeper, taking, preview, POCKET, blowOf, planeX } from "./voetbal-engine.js?v=editie-16";
+import { createTailor } from "./speler.js?v=editie-16";
+import { createBodies } from "./lijf.js?v=editie-16";
+import { createArsenal } from "./wapens.js?v=editie-16";
+import { lookOf } from "./cosmetica.js?v=editie-16";
+import { createBlood } from "./voetbal-bloed.js?v=editie-16";
+import { createGrass } from "./voetbal-gras.js?v=editie-16";
+import { createLens } from "./voetbal-shader.js?v=editie-16";
 
 const WHITE = "#f7f5ee";
 // Home, away, and what the away team wears when the two look too much alike.
@@ -42,7 +42,7 @@ const HELD = [null, [.15, -.17, -.34, .27, .0], [.15, -.17, -.34, .33, -.01], [.
 const SWUNG = new Set([6, 7, 9, 10, 11]), TWO = new Set([6, 10, 11]);
 // The others on the pitch: men from the van, people from the stands, medics, the referee and, afterwards, the cleaners.
 const plainKit = (shirt, shorts, socks, sleeve) => ({ shirt: { pattern: "plain", colors: [shirt, shirt] }, shorts, socks, ink: "#111", trim: sleeve || shirt, sleeve: sleeve || shirt });
-const CREW = { [SORT.thug]: plainKit("#16171b", "#101114", "#101114"), [SORT.medic]: plainKit("#dbe41c", "#1d2c4d", "#1d2c4d", "#e2571c"), [SORT.ref]: plainKit("#e9df1f", "#131313", "#131313", "#131313"), 5: plainKit("#ff6a13", "#2b2f36", "#2b2f36", "#dfe3e8") };
+const CREW = { [SORT.thug]: plainKit("#16171b", "#101114", "#101114"), [SORT.medic]: plainKit("#dbe41c", "#1d2c4d", "#1d2c4d", "#e2571c"), [SORT.ref]: plainKit("#e9df1f", "#131313", "#131313", "#131313"), [SORT.front]: plainKit("#6a35a8", "#2a1740", "#ffd400", "#ffd400"), [SORT.shade]: plainKit("#07080a", "#07080a", "#07080a", "#1c1f26"), 5: plainKit("#ff6a13", "#2b2f36", "#2b2f36", "#dfe3e8") };
 
 // Down the sights: how high the line of sight runs over the grip, how far away you hold it, and how
 // much of the pitch is left in the picture. The sniper has glass.
@@ -302,6 +302,39 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
 
   /* The van, and the pole on the centre spot ------------------------------------------------------- */
   let van = null, stake = null, trophy = null;
+  // Whoever comes down on a parachute gets a body of his own: the old one stays where it lies.
+  const remains = [], domes = [];
+  function renew(i) {
+    const item = men[i], figure = bodies.figure({ kit: kitOf(i), number: i % 11 + 1, kind: i * 3 + 1 + remains.length, keeper: isKeeper(i) });
+    scene.add(figure.root); figure.mesh.material.envMap = arsenal.envMap; figure.mesh.material.envMapIntensity = .42;
+    item.figure.hold(0, null); remains.push({ root: item.figure.root, shadow: item.shadow, i }); if (remains.length > (small ? 4 : 14)) { const old = remains.shift(); scene.remove(old.root, old.shadow); }
+    Object.assign(item, { figure, shadow: shadow(), dead: 0, burnt: 0, rigid: false, foam: 0, pool: 0, bleed: 0, cutWas: 0, pulp: 0, limp: false, fallen: 0, armed: 0, lies: false, px: undefined, pz: undefined });
+  }
+  function tidy() { remains.splice(0).forEach(old => scene.remove(old.root, old.shadow)); }
+  function domeAt(i, m, x, y, z) {
+    let dome = domes[i]; if (!m.chute || y < .3) { if (dome) dome.visible = false; return; }
+    if (!dome) {
+      dome = domes[i] = new THREE.Group(); scene.add(dome); const [one, two] = teamOf(i) === 1 ? ["#c8102e", "#f4f4f1"] : ["#f4f4f1", "#1b2a4a"];
+      for (let n = 0; n < 8; n += 1) { const part = add(new THREE.SphereGeometry(1.75, 4, 6, n / 8 * Math.PI * 2, Math.PI / 4, 0, 1.25), new THREE.MeshStandardMaterial({ color: n % 2 ? one : two, roughness: .8, side: THREE.DoubleSide }), 0, 2.6, 0, dome); part.castShadow = true; }
+      const line = []; for (let n = 0; n < 8; n += 1) line.push(0, 1.35, 0, Math.cos(n / 4 * Math.PI) * 1.66, 3.15, Math.sin(n / 4 * Math.PI) * 1.66); const cords = new THREE.BufferGeometry(); cords.setAttribute("position", new THREE.Float32BufferAttribute(line, 3)); dome.add(new THREE.LineSegments(cords, new THREE.LineBasicMaterial({ color: "#d8dbe2" })));
+    }
+    dome.visible = true; dome.position.set(x, y, z); dome.rotation.set(Math.sin(clock * 1.7 + i) * .1, 0, Math.cos(clock * 1.3 + i) * .1);
+  }
+  // The substitutes' plane: half a city bus, half an aeroplane, held together with rivets and hope.
+  let plane = null;
+  function planeAt(t, lane, seconds) {
+    if (!(t > 0)) { if (plane) plane.visible = false; return; }
+    if (!plane) {
+      plane = new THREE.Group(); scene.add(plane); const paint = new THREE.MeshStandardMaterial({ color: "#c8102e", roughness: .45, metalness: .25, envMap: arsenal.envMap, envMapIntensity: .5 }), white = matte("#f4f4f1"), dark = matte("#11151c"), steel = matte("#8a919c");
+      const hull = new THREE.CapsuleGeometry(1.7, 9, 6, 20); hull.rotateZ(Math.PI / 2); add(hull, paint, 0, 0, 0, plane); add(new THREE.BoxGeometry(10.4, .5, 3.46), white, -.2, -.35, 0, plane); for (let n = 0; n < 7; n += 1) add(new THREE.BoxGeometry(.95, .85, 3.5), dark, -4 + n * 1.35, .62, 0, plane);
+      add(new THREE.BoxGeometry(2.7, .22, 17), white, .6, .95, 0, plane); add(new THREE.BoxGeometry(1.5, .16, 6.2), white, -5.6, .7, 0, plane); const fin = add(new THREE.BoxGeometry(1.7, 2.9, .2), paint, -5.7, 2, 0, plane); fin.rotation.z = .3;
+      plane.userData.props = [-5.2, 5.2].map(z => { const pod = add(new THREE.CylinderGeometry(.42, .5, 2.4, 12), steel, 1.7, .7, z, plane); pod.rotation.z = Math.PI / 2; const prop = new THREE.Group(); prop.position.set(3, .7, z); plane.add(prop); for (let n = 0; n < 3; n += 1) { const blade = add(new THREE.BoxGeometry(.08, 2.9, .24), dark, 0, 0, 0, prop); blade.rotation.x = n / 3 * Math.PI; } return prop; });
+      const words = tailor.canvasTexture(1024, 160, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = "#c8102e"; c.font = "400 120px Anton, Impact, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("WISSELSPELERS", w / 2, h * .55, w - 40); });
+      for (const z of [-1.76, 1.76]) { const text = add(new THREE.PlaneGeometry(6.4, .95), new THREE.MeshBasicMaterial({ map: words, transparent: true }), -.2, -.35, z, plane); if (z < 0) text.rotation.y = Math.PI; }
+      plane.scale.setScalar(1.25);
+    }
+    plane.visible = true; plane.position.set(planeX(t), 25.5 + Math.sin(clock * 1.4) * .4, lane); plane.rotation.set(Math.sin(clock * .9) * .06, 0, .03); plane.userData.props.forEach(prop => { prop.rotation.x += seconds * 34; });
+  }
   function vanAt(bus, seconds) {
     if (!bus?.t) { if (van) van.visible = false; return; }
     if (!van) {
@@ -665,6 +698,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     if (!!item.lies !== lies) { item.lies = lies; item.px = x; item.pz = z; }
     const dx = x - (item.px ?? x), dz = z - (item.pz ?? z), beat = Math.max(0, Math.sin(clock * 8 + i * 2)) ** 2;
     item.px = x; item.pz = z; item.bleed = Math.max(0, (item.bleed || 0) - seconds); item.pool = Math.max(0, (item.pool || 0) - seconds);
+    if (m.neck && m.hp > 0 && !lies && Math.random() < seconds * (40 + 80 * beat)) { const cx = Math.cos(m.a), cz = Math.sin(m.a); gush(x + cx * .1, y + 1.72, z + cz * .1, 3, 1.1 + beat * 2.6, cx, .5, cz, .3); }
     if (m.cut) {
       if (item.cutWas !== m.cut) { item.cutWas = m.cut; item.bleed = 9; }
       if (item.bleed && Math.random() < seconds * 95 * beat) figure.wounds().forEach(p => { const ox = p.x - x, oz = p.z - z, l = Math.hypot(ox, oz) || 1, force = 1.2 + 2.4 * Math.min(1, item.bleed / 5); gush(p.x, p.y, p.z, 3, force, ox / l, 1.1, oz / l, .22); });
@@ -720,12 +754,12 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     if (m.burn) { item.burnt = Math.min(1, (item.burnt || 0) + seconds * .22); if (Math.random() < seconds * 38) { const p = figure.points[Math.floor(Math.random() * 14)]; flame(x + p.x * 1.2, p.y * 1.2, z + p.z * 1.2, .55 + Math.random() * .3, .5); } }
     const pulp = dead ? clamp(-m.hp / 330, 0, 1) : 0, mad = m.fit > 0 && m.fit < 500; if (mad || (dead && item.rigid)) item.foam = 1; else if (!dead) { item.foam = 0; item.rigid = false; }
     if (blood && dead && !g.film && Math.floor(pulp * 5) > (item.pulp || 0)) { item.pulp = Math.floor(pulp * 5); fluid.guts(x, .3, z, (Math.random() - .5) * 3, (Math.random() - .5) * 3, figure.belly); scraps(x, .3, z, 6, 3.4); gush(x, .3, z, 34, 3.6, 0, 1, 0, 1); } if (!dead) item.pulp = 0;
-    figure.shape({ body: blood ? pulp * .95 : 0, skull: blood ? clamp((-m.hp - 110) / 190, 0, 1) : 0, foam: item.foam || 0, bare: m.bare || 0, hood: m.kind === SORT.thug || (m.kind === SORT.fan && i % 3 === 0) ? 1 : 0, long: one || m.kind === SORT.ref ? 0 : 1, burnt: item.burnt || 0 });
+    figure.shape({ body: blood ? pulp * .95 : 0, skull: blood ? clamp((-m.hp - 110) / 190, 0, 1) : 0, foam: item.foam || 0, bare: m.bare || 0, hood: m.kind === SORT.thug || m.kind === SORT.front || m.kind === SORT.shade || (m.kind === SORT.fan && i % 3 === 0) ? 1 : 0, long: one || m.kind === SORT.ref ? 0 : 1, burnt: item.burnt || 0 });
     if (mad && !calm && Math.random() < seconds * 14) { figure.face(under); burst(under.x, Math.max(.12, under.y), under.z, 2, .8, ["#fff", "#eef2ea"], 7, .5); }
     // Every now and then all of it jerks: hard at first, and later only a twitch.
     const beat2 = Math.max(0, Math.sin(clock * 1.9 + i * 1.3) * Math.sin(clock * .83 + i)), spasm = calm ? 0 : mad && m.fit > 60 ? 1.15 : dead && !item.rigid ? beat2 * 1.5 * Math.max(0, 1 - gone2 / 14) : m.down && m.hp < 40 && m.bleed ? beat2 * .7 : m.burn ? .25 : 0;
     if (g.men && gone2 > 0 && !m.down) item.dead = 0; item.combo = ((m.ammo || 0) + 2) % 3;
-    figure.gore(blood); figure.pose({ eye: item.chat && clock < item.chat.until ? item.chat.to : g.ball, tilt: i === viewer.self && gun ? viewer.tilt : item.aimAt || 0, punch: item.punch, hand: item.hand || 0, kneel: m.kind === SORT.medic && Math.hypot(m.vx, m.vz) < 1 ? 1 : 0, sweep: m.tool && !m.down && Math.hypot(m.vx, m.vz) < 2 ? clock + i * .7 : 0, ninja: m.run > 14 && !m.down && !m.slide && !y ? Math.min(1, (m.run - 14) / 16) : 0, stomp: item.stomp, slap: m.slap || 0, air: !m.down && !m.slide && y > .18 ? 1 : 0, spasm, stiff: item.rigid && (dead || m.fit < 90) ? 1 : 0, crawl, broke: m.broke || 0, combo: item.combo, low: item.under || 0, tired: one && m.fuel < 0 && !m.down ? clamp(-m.fuel / 110, 0, 1) : 0, limp: item.limp, floppy: calm ? 0 : floppy, jelly: soft, dance: m.dance || 0, beat: danceTime(item, m), push: { x: m.vx || 0, y: m.vy || 0, z: m.vz || 0 }, reel: Math.max(m.reel ? Math.min(1, m.reel / 14) : 0, item.stuck * 2.6), weapon: gun === POCKET ? 9 : gun, recoil: item.recoil, reload: m.load && GUNS[gun] ? m.load / GUNS[gun].load : 0, speed: item.speed = mix(item.speed, moved, .25), seconds, time: clock + i, hold: throwing ? 0 : m.hold / HOLD, lift: item.limp ? 0 : y + jump, kick: item.kick, soft: item.soft, head: item.nod, slide: !keeper && m.slide ? 1 : 0, jab: m.jab > 6 ? 1 : 0, down: crawl ? 0 : keeper && m.down && m.down <= 26 && !item.limp && !figure.limp() ? 0 : m.down, dive: keeper && (m.slide || (m.down && m.down <= 26 && !(m.hp <= 0))) ? item.side : 0, joy: scorer ? 1 : 0, throwing: throwing ? 1 : 0, holding: g.hands === i ? 1 : 0, stance: danger && item.speed < 4.5 ? 1 : 0 });
+    figure.gore(blood); figure.pose({ eye: item.chat && clock < item.chat.until ? item.chat.to : g.ball, tilt: i === viewer.self && gun ? viewer.tilt : item.aimAt || 0, punch: item.punch, hand: item.hand || 0, kneel: (m.kind === SORT.medic || m.cry) && Math.hypot(m.vx, m.vz) < 1 ? 1 : 0, neck: m.neck && !dead ? 1 : 0, sweep: m.tool && !m.down && Math.hypot(m.vx, m.vz) < 2 ? clock + i * .7 : 0, ninja: m.run > 14 && !m.down && !m.slide && !y ? Math.min(1, (m.run - 14) / 16) : 0, stomp: item.stomp, slap: m.slap || 0, air: !m.down && !m.slide && y > .18 ? 1 : 0, spasm, stiff: item.rigid && (dead || m.fit < 90) ? 1 : 0, crawl, broke: m.broke || 0, combo: item.combo, low: item.under || 0, tired: one && m.fuel < 0 && !m.down ? clamp(-m.fuel / 110, 0, 1) : 0, limp: item.limp, floppy: calm ? 0 : floppy, jelly: soft, dance: m.dance || 0, beat: danceTime(item, m), push: { x: m.vx || 0, y: m.vy || 0, z: m.vz || 0 }, reel: Math.max(m.reel && !(m.neck && !dead) ? Math.min(1, m.reel / 14) : 0, item.stuck * 2.6), weapon: gun === POCKET ? 9 : gun, recoil: item.recoil, reload: m.load && GUNS[gun] ? m.load / GUNS[gun].load : 0, speed: item.speed = mix(item.speed, moved, .25), seconds, time: clock + i, hold: throwing ? 0 : m.hold / HOLD, lift: item.limp ? 0 : y + jump, kick: item.kick, soft: item.soft, head: item.nod, slide: !keeper && m.slide ? 1 : 0, jab: m.jab > 6 ? 1 : 0, down: crawl ? 0 : keeper && m.down && m.down <= 26 && !item.limp && !figure.limp() ? 0 : m.down, dive: keeper && (m.slide || (m.down && m.down <= 26 && !(m.hp <= 0))) ? item.side : 0, joy: scorer ? 1 : 0, throwing: throwing ? 1 : 0, holding: g.hands === i ? 1 : 0, stance: danger && item.speed < 4.5 ? 1 : 0 });
     if (!one) return;
     const s = g.pick.findIndex((own, seat) => own === i && g.people[seat]);
     figure.dress(s >= 0 ? people[s]?.outfit : null);
@@ -735,10 +769,10 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   function stage(g, at, seconds, people) {
     // Whoever sits in the van is not seen: that is no mistake this time.
     const driver = g.bus?.t ? g.bus.by ?? -1 : -1;
-    g.men.forEach((m, i) => { figureOn[i] = m.on ? 1 : 0; if (m.on) show(g, men[i], m, i, at(m, i + 1), seconds, people), men[i].figure.root.visible = i !== driver, i === driver && (men[i].shadow.visible = false); else leaving(men[i], m, i, seconds); });
+    g.men.forEach((m, i) => { figureOn[i] = m.on ? 1 : 0; if (m.on && !g.film) { if (men[i].gone && m.hp > 0) { if (m.chute) renew(i); else tidy(); } men[i].gone = m.hp <= 0; } if (m.on) show(g, men[i], m, i, at(m, i + 1), seconds, people), men[i].figure.root.visible = i !== driver, i === driver && (men[i].shadow.visible = false); else leaving(men[i], m, i, seconds); });
     crew.forEach((item, j) => { if (item && !g.mob?.[j]?.on) { item.on = 0; item.figure.root.visible = item.shadow.visible = false; } });
     g.mob?.forEach((m, j) => { if (!m.on) return; const item = hire(j, m.kind, g.riot || 1); if (!item.on) { item.figure.cut(0); item.figure.wash(); Object.assign(item, { on: 1, x: m.x, z: m.z, burnt: 0, dead: 0, rigid: false, pool: 0, bleed: 0, limp: false }); } show(g, item, m, MEN + j, at(m, MEN + j + 1), seconds, people); });
-    vanAt(g.bus, seconds); poleAt(g.pole || 0, seconds); if (!g.pole) stakeLight.intensity = 0;
+    g.men.forEach((m, i) => domeAt(i, m, men[i].x, m.on ? at(m, i + 1)[1] : 0, men[i].z)); planeAt(g.film ? 0 : g.plane, g.lane || 0, seconds); vanAt(g.bus, seconds); poleAt(g.pole || 0, seconds); if (!g.pole) stakeLight.intensity = 0;
     const [bx, by, bz] = at(g.ball, 0), r = g.ball.r * 1.25;
     ballBody.position.set(bx, Math.max(r, by), bz);
     dent.v += (-dent.at * 520 - dent.v * 11) * Math.min(.03, seconds); dent.at += dent.v * Math.min(.03, seconds);

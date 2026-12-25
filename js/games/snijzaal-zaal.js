@@ -1,8 +1,8 @@
 // The room: tiles, steel, one big lamp, and everything that flies through the air in it.
 // Who lies there and what happens to them is up to snijzaal.js.
-import { createArsenal } from "./wapens.js?v=editie-15";
-import { createBlood } from "./voetbal-bloed.js?v=editie-15";
-import { createFlesh } from "./snijzaal-vlees.js?v=editie-15";
+import { createArsenal } from "./wapens.js?v=editie-16";
+import { createBlood } from "./voetbal-bloed.js?v=editie-16";
+import { createFlesh } from "./snijzaal-vlees.js?v=editie-16";
 
 export const HALF = 3.6, HIGH = 3.3, TABLE = { x: 0, z: -1.15, wide: 1.12, deep: .46, y: .88 };
 export const BOXES = [[-TABLE.wide, TABLE.y - .07, TABLE.z - TABLE.deep, TABLE.wide, TABLE.y, TABLE.z + TABLE.deep], [-.16, 0, TABLE.z - .16, .16, TABLE.y - .07, TABLE.z + .16]];
