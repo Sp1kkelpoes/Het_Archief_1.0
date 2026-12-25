@@ -34,7 +34,7 @@ function load() {
     gain.gain.value = .6;
     out.connect(gain).connect(context.destination);
   }
-  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-12", import.meta.url))
+  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-13", import.meta.url))
     .then(answer => { if (!answer.ok) throw new Error(`HTTP ${answer.status}`); return answer.arrayBuffer(); })
     .then(data => context.decodeAudioData(data))
     .then(buffer => { sheet = buffer; })
@@ -79,6 +79,7 @@ function quiet() {
   song.volume = SONG_VOLUME * (speaking ? .45 : 1) * part * part;
   clearTimeout(rising); if (part < 1) rising = setTimeout(() => { if (song) quiet(); }, 80);
 }
+let missed = 0;
 async function roll() {
   if (!wanted || !musicOn) return;
   const { name, left } = due();
@@ -90,7 +91,8 @@ async function roll() {
     song = null;
     playing = name;
     // Somebody took it out of the library: on to the next one.
-    if (!found) { if (list.length > 1 && before !== name) { ahead += left + .01; roll(); } return; }
+    if (!found) { if (list.length > 1 && before !== name && (missed += 1) < list.length) { ahead += left + .01; roll(); } else missed = 0; return; }
+    missed = 0;
     song = new Audio(found.url);
     song.loop = list.length === 1;
     song.muted = siteMuted();

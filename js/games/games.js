@@ -1,8 +1,8 @@
 // The Games section: scores, starting a mode, invitations and the strip on profiles.
 // A new game gets its own <article class="game-feature" data-game="…"> in index.html,
 // its own module next to tegenslag.js, and a `game` value in the table game_records.
-import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-12";
-import { openPitch, joinPitch, setClosed as setLeft, isOpen as isPlaying } from "./voetbal.js?v=editie-12";
+import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-13";
+import { openPitch, joinPitch, setClosed as setLeft, isOpen as isPlaying } from "./voetbal.js?v=editie-13";
 
 const $ = id => document.getElementById(id);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });
@@ -170,6 +170,12 @@ async function enterPitch(button, args) {
   if (problem) { $("football-error").textContent = ERRORS[problem] || ERRORS.failed; load(); }
   return !problem;
 }
+// The dissecting room is heavy: it only comes in when somebody asks for it.
+$("snijzaal-open").addEventListener("click", async event => {
+  const button = event.currentTarget; if (button.disabled) return; button.disabled = true;
+  try { const { openRoom: openTheatre } = await import("./snijzaal.js?v=editie-13"); openTheatre(); } catch (error) { console.error(error); toast("De snijzaal laadt niet. Controleer je verbinding en probeer het nog eens."); } finally { button.disabled = false; }
+});
+
 const PITCHES = { "football-room": {}, "football-now": { start: true, rules: { mode: "both" }, fill: [2, 2] }, "football-gem": { start: true, rules: { mode: "both" }, fill: [2, 5] }, "football-pens": { start: true, rules: { mode: "pens" }, fill: [2, 2] } };
 Object.entries(PITCHES).forEach(([id, change]) => $(id).addEventListener("click", async event => {
   const button = event.currentTarget;

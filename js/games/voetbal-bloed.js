@@ -2,12 +2,14 @@
 // layer on a grid over the whole pitch, worked out on the graphics card thirty times a second:
 // it runs from thick to thin, the grass holds some of it back, it dries, and whatever slides
 // through it drags it along. Costs nothing until the first drop falls.
-const WIDE = 114, DEEP = 76, STEP = 1 / 30, SPLATS = 260, STROKES = 48;
+const STEP = 1 / 30, SPLATS = 260, STROKES = 48;
 const NOISE = `float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   float grit(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(dice(i), dice(i + vec2(1., 0.)), f.x), mix(dice(i + vec2(0., 1.)), dice(i + 1.), f.x), f.y); }`;
 
-export function createBlood(renderer, THREE, scene, { small = false, calm = false } = {}) {
-  const fine = small ? 8 : 16, wide = WIDE * fine, high = DEEP * fine, texel = new THREE.Vector2(1 / wide, 1 / high), DROPS = calm ? 60 : small ? 240 : 2200;
+// wide and deep: metres it covers. fine: squares a metre. level: how high the layer lies. ledges:
+// other layers drops can land on first, each { x0, z0, x1, z1, y, splat }.
+export function createBlood(renderer, THREE, scene, { small = false, calm = false, wide: WIDE = 114, deep: DEEP = 76, fine = small ? 8 : 16, level = .012, ledges = [], middle = [0, 0], links: LINKS = 15, link = .095, thick: fat2 = .021, tone = "#4d0206", bead = 1, glow = "#0d0001" } = {}) {
+  const wide = WIDE * fine, high = DEEP * fine, texel = new THREE.Vector2(1 / wide, 1 / high), DROPS = calm ? 60 : small ? 240 : 2200;
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), map = { value: null }, keep = { value: 1 };
   let now = null, next = null, awake = 0, rest = 0, shown = true;
 
@@ -27,7 +29,7 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
     const shape = new THREE.InstancedBufferGeometry(), plane = new THREE.PlaneGeometry(2, 2), a = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4), b = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4);
     shape.index = plane.index; shape.setAttribute("position", plane.attributes.position); shape.setAttribute("one", a); shape.setAttribute("two", b); shape.instanceCount = 0;
     const mesh = new THREE.Mesh(shape, pass(fragment, { ...more, vertexShader: `attribute vec4 one; attribute vec4 two; varying vec2 at; varying vec2 q; varying vec4 a; varying vec4 b;
-      void main() { q = position.xy; a = one; b = two; vec2 d = length(two.xy) > .0001 ? normalize(two.xy) : vec2(1., 0.); vec2 p = one.xy + d * q.x * one.z + vec2(-d.y, d.x) * q.y * one.w; at = p / vec2(${WIDE}., ${DEEP}.) + .5; gl_Position = vec4(at * 2. - 1., 0., 1.); }` }));
+      void main() { q = position.xy; a = one; b = two; vec2 d = length(two.xy) > .0001 ? normalize(two.xy) : vec2(1., 0.); vec2 p = one.xy + d * q.x * one.z + vec2(-d.y, d.x) * q.y * one.w; at = p / vec2(${WIDE.toFixed(3)}, ${DEEP.toFixed(3)}) + .5; gl_Position = vec4(at * 2. - 1., 0., 1.); }` }));
     mesh.frustumCulled = false; const world = new THREE.Scene(); world.add(mesh);
     let used = 0;
     return {
@@ -39,16 +41,16 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
   const splats = swarm(SPLATS, `void main() { float turn = atan(q.y, q.x), edge = .72 + .28 * grit(vec2(turn * 1.9 + b.w * 9., b.w * 31.)); gl_FragColor = vec4(b.z * smoothstep(edge, edge * .25, length(q)), 0., 0., 0.); }`, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
   // A stroke takes what lies behind it along, in streaks, and leaves a film.
   const strokes = swarm(STROKES, `void main() {
-      float hair = .3 + .7 * grit(vec2(q.y * 6. + b.w * 3., b.w)), f = smoothstep(1., .3, length(q)) * hair; vec4 here = texture2D(map, at), from = texture2D(map, at - b.xy * f / vec2(${WIDE}., ${DEEP}.));
+      float hair = .3 + .7 * grit(vec2(q.y * 6. + b.w * 3., b.w)), f = smoothstep(1., .3, length(q)) * hair; vec4 here = texture2D(map, at), from = texture2D(map, at - b.xy * f / vec2(${WIDE.toFixed(3)}, ${DEEP.toFixed(3)}));
       gl_FragColor = vec4(mix(from.r, here.r, .22), max(from.g, here.g), 0., min(1., f * b.z));
     }`, { transparent: true });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(WIDE, DEEP).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
     uniforms: { map, texel: { value: texel } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1,
-    vertexShader: `varying vec2 at; varying vec3 spot; void main() { spot = position; at = position.xz / vec2(${WIDE}., ${DEEP}.) + .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    vertexShader: `varying vec2 at; varying vec3 spot; void main() { spot = (modelMatrix * vec4(position, 1.)).xyz; at = position.xz / vec2(${WIDE.toFixed(3)}, ${DEEP.toFixed(3)}) + .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     fragmentShader: `uniform sampler2D map; uniform vec2 texel; varying vec2 at; varying vec3 spot; ${NOISE}
       float thick(vec2 p) { return min(texture2D(map, p).r, 1.6); }
       void main() {
-        float near = 1. - smoothstep(4., 16., length(cameraPosition - spot)); vec2 edge = (vec2(grit(spot.xz * 19.), grit(spot.zx * 23. + 5.)) - .5) * .11 + (vec2(grit(spot.xz * 71.), grit(spot.zx * 83.)) - .5) * .03; vec4 c = texture2D(map, at + edge * near / vec2(${WIDE}., ${DEEP}.)); float blade = grit(spot.xz * vec2(46., 17.)), wet = smoothstep(.03, .15, c.r), old = smoothstep(.05, .6, c.g + (blade - .5) * .3), alpha = max(old * .74, wet * .97);
+        float near = 1. - smoothstep(4., 16., length(cameraPosition - spot)); vec2 edge = (vec2(grit(spot.xz * 19.), grit(spot.zx * 23. + 5.)) - .5) * .11 + (vec2(grit(spot.xz * 71.), grit(spot.zx * 83.)) - .5) * .03; vec4 c = texture2D(map, at + edge * near / vec2(${WIDE.toFixed(3)}, ${DEEP.toFixed(3)})); float blade = grit(spot.xz * vec2(46., 17.)), wet = smoothstep(.03, .15, c.r), old = smoothstep(.05, .6, c.g + (blade - .5) * .3), alpha = max(old * .74, wet * .97);
         if (alpha < .01) discard;
         float x = thick(at + vec2(texel.x, 0.)) - thick(at - vec2(texel.x, 0.)), y = thick(at + vec2(0., texel.y)) - thick(at - vec2(0., texel.y));
         vec3 n = normalize(vec3(-x * 2.6 + (blade - .5) * .22, 1., -y * 2.6 + (grit(spot.zx * 31.) - .5) * .22)), v = normalize(cameraPosition - spot), l = normalize(vec3(-.4, .8, .46)), m = normalize(v + l);
@@ -59,7 +61,7 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
         #include <colorspace_fragment>
       }`
   }));
-  ground.position.y = .012; ground.renderOrder = 1; ground.visible = false; ground.frustumCulled = false; scene.add(ground);
+  ground.position.set(middle[0], level, middle[1]); ground.renderOrder = 1; ground.visible = false; ground.frustumCulled = false; scene.add(ground);
 
   function pour(from, to) { map.value = from.texture; renderer.setRenderTarget(to); renderer.render(runs, camera); }
   function wake() {
@@ -76,7 +78,7 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
   }
 
   /* Roughly where it is wet, for shoes and the ball: half a metre a square ------------------------------ */
-  const rows = DEEP * 2, cols = WIDE * 2, rough = new Float32Array(rows * cols), cell = (x, z) => { const c = Math.floor((x + WIDE / 2) * 2), r = Math.floor((z + DEEP / 2) * 2); return c < 0 || r < 0 || c >= cols || r >= rows ? -1 : r * cols + c; };
+  const rows = Math.ceil(DEEP * 2), cols = Math.ceil(WIDE * 2), rough = new Float32Array(rows * cols), cell = (x, z) => { const c = Math.floor((x + WIDE / 2) * 2), r = Math.floor((z + DEEP / 2) * 2); return c < 0 || r < 0 || c >= cols || r >= rows ? -1 : r * cols + c; };
   const wetAt = (x, z) => rough[cell(x, z)] || 0;
   // size in metres; dx, dz and long: the way it was flying.
   function splat(x, z, size, much = .5, dx = 0, dz = 0, long = 1) {
@@ -93,7 +95,7 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
   }
 
   /* Drops ------------------------------------------------------------------------------------------- */
-  const round = new THREE.IcosahedronGeometry(1, 1), gloss = new THREE.MeshPhongMaterial({ color: "#4d0206", specular: "#8a5a55", shininess: 60, emissive: "#0d0001" });
+  const round = new THREE.IcosahedronGeometry(1, 1), gloss = new THREE.MeshPhongMaterial({ color: tone, specular: "#8a5a55", shininess: 60, emissive: glow });
   const mesh = new THREE.InstancedMesh(round, gloss, DROPS); mesh.frustumCulled = false; mesh.count = 0; scene.add(mesh);
   let drops = [];
   const up = new THREE.Vector3(0, 1, 0), way = new THREE.Vector3(), spot = new THREE.Vector3(), size = new THREE.Vector3(), turn = new THREE.Quaternion(), matrix = new THREE.Matrix4();
@@ -113,6 +115,8 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
       drops = drops.filter(d => {
         d[4] -= 12.5 * dt; const slow = 1 - .5 * dt; d[3] *= slow; d[5] *= slow;
         d[0] += d[3] * dt; d[1] += d[4] * dt; d[2] += d[5] * dt;
+        const ledge = ledges.find(l => d[1] <= l.y + .01 && d[1] - d[4] * dt >= l.y - .01 && d[0] > l.x0 && d[0] < l.x1 && d[2] > l.z0 && d[2] < l.z1);
+        if (ledge) { const r = d[6], flat = Math.hypot(d[3], d[5]); ledge.splat(d[0], d[2], Math.max(1.1 / fine, r * (3 - d[4] * .4)), .14 + r * 8, d[3], d[5], 1 + Math.min(2.6, flat * .34)); return false; }
         if (d[1] > .02) return true;
         const flat = Math.hypot(d[3], d[5]), fall = -d[4], r = d[6];
         splat(d[0], d[2], Math.max(1.1 / fine, r * (3 + fall * .4)), .14 + r * 8, d[3], d[5], 1 + Math.min(2.6, flat * .34));
@@ -122,7 +126,7 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
       });
       if (late.length) drops.push(...late.splice(0));
       drops.length = Math.min(drops.length, DROPS);
-      drops.forEach((d, i) => { const v = Math.hypot(d[3], d[4], d[5]), long = 1 + Math.min(5, v * .42); way.set(d[3], d[4], d[5]).divideScalar(v || 1); turn.setFromUnitVectors(up, way); spot.set(d[0], d[1], d[2]); size.set(d[6] / Math.sqrt(long), d[6] * long, d[6] / Math.sqrt(long)); mesh.setMatrixAt(i, matrix.compose(spot, turn, size)); });
+      drops.forEach((d, i) => { const v = Math.hypot(d[3], d[4], d[5]), long = 1 + Math.min(5, v * .42); way.set(d[3], d[4], d[5]).divideScalar(v || 1); turn.setFromUnitVectors(up, way); spot.set(d[0], d[1], d[2]); { const r = d[6] * bead; size.set(r / Math.sqrt(long), r * long, r / Math.sqrt(long)); } mesh.setMatrixAt(i, matrix.compose(spot, turn, size)); });
       mesh.instanceMatrix.needsUpdate = true;
     }
     mesh.count = drops.length;
@@ -135,7 +139,7 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
   let fade = 0;
 
   /* Guts: ropes of points that hang together, drag over the grass and paint it ----------------------- */
-  const LINKS = 15, ROPES = calm ? 0 : small ? 4 : 12, tube = new THREE.CapsuleGeometry(.021, .085, 4, 9), slime = new THREE.MeshPhongMaterial({ color: "#8d3a3c", specular: "#c9a39a", shininess: 70, emissive: "#1a0304" });
+  const ROPES = calm ? 0 : small ? 4 : 12, tube = new THREE.CapsuleGeometry(fat2, link * .9, 4, 9), slime = new THREE.MeshPhongMaterial({ color: "#8d3a3c", specular: LINKS > 15 ? "#5c4642" : "#c9a39a", shininess: 70, emissive: "#1a0304" });
   const rope = new THREE.InstancedMesh(tube, slime, Math.max(1, ROPES * LINKS)); rope.frustumCulled = false; rope.count = 0; scene.add(rope);
   let ropes = [];
   const hook = new THREE.Vector3();
@@ -143,7 +147,7 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
   function guts(x, y, z, vx, vz, hold = null) {
     if (!shown || !ROPES) return;
     if (ropes.length >= ROPES) ropes.shift();
-    const points = Array.from({ length: LINKS }, (_, i) => { const q = i * 1.9, px = x + Math.cos(q) * .07, pz = z + Math.sin(q) * .07, py = y + (i % 3) * .03, fast = i / LINKS; return [px, py, pz, px - (vx * fast + Math.sin(i * 9.1) * .9) / 60, py - (1.4 + fast * 2.2) / 60, pz - (vz * fast + Math.cos(i * 7.3) * .9) / 60]; });
+    const points = Array.from({ length: LINKS }, (_, i) => { const q = i * (LINKS > 15 ? 1.1 : 1.9), px = x + Math.cos(q) * .07, pz = z + Math.sin(q) * .07, py = y + (i % 3) * .03, fast = i / LINKS; return [px, py, pz, px - (vx * fast + Math.sin(i * 9.1) * .9) / 60, py - (1.4 + fast * 2.2) / 60, pz - (vz * fast + Math.cos(i * 7.3) * .9) / 60]; });
     ropes.push({ points, hold, t: 0, mark: 0 });
   }
   function swing(seconds) {
@@ -154,16 +158,16 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
       const { points } = item, turns = Math.min(3, Math.max(1, Math.round(seconds * 60)));
       item.t += seconds;
       for (let k = 0; k < turns; k += 1) {
-        for (const p of points) { const low = p[1] < .045, slow = low ? .8 : .992, vx = (p[0] - p[3]) * slow, vy = (p[1] - p[4]) * .992, vz = (p[2] - p[5]) * slow; p[3] = p[0]; p[4] = p[1]; p[5] = p[2]; p[0] += vx; p[1] += vy - 12 / 3600; p[2] += vz; }
+        for (const p of points) { const low = p[1] < fat2 * 2.1 || ledges.some(l => p[0] > l.x0 && p[0] < l.x1 && p[2] > l.z0 && p[2] < l.z1 && Math.abs(p[1] - l.y) < fat2 * 2.1), slow = low ? .8 : .992, vx = (p[0] - p[3]) * slow, vy = (p[1] - p[4]) * .992, vz = (p[2] - p[5]) * slow; p[3] = p[0]; p[4] = p[1]; p[5] = p[2]; p[0] += vx; p[1] += vy - 12 / 3600; p[2] += vz; }
         for (let n = 0; n < 6; n += 1) {
-          if (item.hold) { item.hold(hook); if (Math.hypot(hook.x - points[0][0], hook.z - points[0][2]) > 4) item.hold = null; else [points[0][0], points[0][1], points[0][2]] = [hook.x, hook.y, hook.z]; }
-          for (let i = 1; i < LINKS; i += 1) { const a = points[i - 1], b = points[i], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], d = Math.hypot(dx, dy, dz) || 1e-4, part = (d - .095) / d * .5; a[0] += dx * part; a[1] += dy * part; a[2] += dz * part; b[0] -= dx * part; b[1] -= dy * part; b[2] -= dz * part; }
-          for (const p of points) if (p[1] < .021) p[1] = .021;
+          if (item.hold) { item.hold(hook); if (Math.hypot(hook.x - points[0][0], hook.z - points[0][2]) > 4 || (LINKS > 15 && Math.hypot(hook.x - points[20][0], hook.y - points[20][1], hook.z - points[20][2]) > link * 17)) item.hold = null; else [points[0][0], points[0][1], points[0][2]] = [hook.x, hook.y, hook.z]; }
+          for (let i = 1; i < LINKS; i += 1) { const a = points[i - 1], b = points[i], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], d = Math.hypot(dx, dy, dz) || 1e-4, part = (d - link) / d * .5; a[0] += dx * part; a[1] += dy * part; a[2] += dz * part; b[0] -= dx * part; b[1] -= dy * part; b[2] -= dz * part; }
+          for (const p of points) { const low = Math.max(fat2, ...ledges.map(l => (p[0] > l.x0 && p[0] < l.x1 && p[2] > l.z0 && p[2] < l.z1 && p[1] > l.y - .08 ? l.y + fat2 : 0))); if (p[1] < low) p[1] = low; }
         }
       }
       item.mark += seconds;
       if (item.mark > .1) { item.mark = 0; for (let i = 2; i < LINKS; i += 3) { const p = points[i], dx = (p[0] - p[3]) * 6, dz = (p[2] - p[5]) * 6; if (p[1] < .05 && (item.t < 6 || Math.hypot(dx, dz) > .02)) { splat(p[0], p[2], .07, item.t < 6 ? .16 : .05, dx, dz, 1.3); smear(p[0], p[2], dx, dz, .1); } } }
-      for (let i = 0; i < LINKS - 1; i += 1) { const a = points[i], b = points[i + 1]; way.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const d = way.length() || 1; turn.setFromUnitVectors(up, way.divideScalar(d)); spot.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); const fat = 1 + Math.sin(i * 2.3) * .22; size.set(fat, 1, fat); rope.setMatrixAt(used, matrix.compose(spot, turn, size)); used += 1; }
+      for (let i = 0; i < LINKS - 1; i += 1) { const a = points[i], b = points[i + 1]; way.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const d = way.length() || 1; turn.setFromUnitVectors(up, way.divideScalar(d)); spot.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); const fat = 1 + Math.sin(i * 2.3 * link / .095) * .2; size.set(fat, 1, fat); rope.setMatrixAt(used, matrix.compose(spot, turn, size)); used += 1; }
     }
     rope.count = used; rope.instanceMatrix.needsUpdate = true;
   }
