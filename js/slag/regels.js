@@ -1,4 +1,5 @@
 // The rules, without a page: what a press is worth, the run, the crowd, gold and the stars.
+// Gold: hit a whole golden stretch and everything counts twice for eight beats, by itself.
 // Points: 30 a note, 36 when perfect, 12 a beat for holding on; times 2, 3, 4 after 10, 20, 30 in a row.
 export const PERFECT = .04, POINT = 30, BEST = 36, HOLD = 12, BAR = 8;
 export const STARS = [.08, .18, .32, .5, .7, .95];     // share of a faultless run without extra edition; the last one is gold
@@ -11,17 +12,17 @@ export function most(notes, beatLong) {
   for (const [, note] of all) { run += 1; sum += BEST * times(run); if (note?.long) sum += HOLD * note.long / beatLong(note.t) * times(run); }
   return Math.round(sum) || 1;
 }
-// say(kind, details): perfect, good, miss, empty, held, dropped, lift, gold, bar, extra, extra-end, times, lost.
+// say(kind, details): perfect, good, miss, empty, held, dropped, lift, extra, extra-end, times, lost.
 export function createRun({ notes, golds, lanes }, { level, beatLong, say = () => {} }) {
   const wide = GOOD[level], rows = Array.from({ length: lanes }, () => []), at = Array(lanes).fill(0), held = Array(lanes).fill(null), left = [...golds], spoiled = golds.map(() => false);
   notes.forEach(note => { note.done = 0; note.off = 0; note.paid = 0; rows[note.lane].push(note); });
-  const run = { score: 0, streak: 0, best: 0, perfect: 0, good: 0, miss: 0, total: notes.length + notes.filter(note => note.lift).length, crowd: .55, bars: 0, extra: 0, offs: [], held, most: most(notes, beatLong), get times() { return times(run.streak); }, get share() { return run.score / run.most; }, get stars() { return starsOf(run.share); }, get exact() { return run.total ? (run.perfect + run.good * .6) / run.total : 0; } };
+  const run = { score: 0, streak: 0, best: 0, perfect: 0, good: 0, miss: 0, total: notes.length + notes.filter(note => note.lift).length, crowd: .55, extra: 0, offs: [], held, most: most(notes, beatLong), get times() { return times(run.streak); }, get share() { return run.score / run.most; }, get stars() { return starsOf(run.share); }, get exact() { return run.total ? (run.perfect + run.good * .6) / run.total : 0; } };
   const pay = points => { run.score += points * times(run.streak) * (run.extra > 0 ? 2 : 1); };
   function hit(note, off, t, kind) {
     const was = times(run.streak), perfect = Math.abs(off) <= PERFECT; run.streak += 1; run.best = Math.max(run.best, run.streak); run[perfect ? "perfect" : "good"] += 1; run.offs.push(off);
     run.crowd = Math.min(1, run.crowd + (perfect ? .014 : .008)); pay(perfect ? BEST : POINT); say(kind === "lift" ? "lift" : perfect ? "perfect" : "good", { lane: note.lane, off, note, perfect });
     if (times(run.streak) > was) say("times", { times: times(run.streak) }); else if (run.streak % 50 === 0) say("streak", { streak: run.streak });
-    if (kind !== "lift" && note.gold !== undefined && !spoiled[note.gold] && (left[note.gold] -= 1) === 0) { if (run.extra > 0) { run.extra += BAR * beatLong(t); say("bar", { bars: run.bars, longer: true }); } else if (run.bars < 4) { run.bars += 1; say("bar", { bars: run.bars }); } }
+    if (kind !== "lift" && note.gold !== undefined && !spoiled[note.gold] && (left[note.gold] -= 1) === 0) { const longer = run.extra > 0; run.extra = Math.min(run.extra + BAR * beatLong(t), 4 * BAR * beatLong(t)); say("extra", { longer }); }
   }
   function lose(note, kind = "miss") {
     const was = run.streak; run.miss += 1; run.streak = 0; run.crowd = Math.max(0, run.crowd - .045); if (note.gold !== undefined && !spoiled[note.gold]) { spoiled[note.gold] = true; say("spoiled", { gold: note.gold }); }
@@ -57,6 +58,5 @@ export function createRun({ notes, golds, lanes }, { level, beatLong, say = () =
       if (!note.lift && t >= note.end) { say("held", { lane, note }); over(note, t); } else if (note.lift && t > note.end + wide) { lose(note, "late"); over(note, t); }
     }
   }
-  function extra(t) { if (!run.bars || run.extra > 0) return false; run.extra = run.bars * BAR * beatLong(t); run.bars = 0; say("extra", { long: run.extra }); return true; }
-  return Object.assign(run, { press, release, update, activate: extra, points: () => Math.round(run.score) });
+  return Object.assign(run, { press, release, update, points: () => Math.round(run.score) });
 }

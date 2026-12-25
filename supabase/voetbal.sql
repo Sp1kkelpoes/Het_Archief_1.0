@@ -96,7 +96,8 @@ create index if not exists voetbal_rooms_club2 on public.voetbal_rooms (club2);
 -- The names stay, also when a club is gone. real1 and real2: did somebody of that club play?
 alter table public.voetbal_results add column if not exists club1 uuid, add column if not exists club2 uuid,
   add column if not exists name1 text, add column if not exists name2 text,
-  add column if not exists real1 boolean not null default false, add column if not exists real2 boolean not null default false;
+  add column if not exists real1 boolean not null default false, add column if not exists real2 boolean not null default false,
+  add column if not exists spots smallint[];
 create index if not exists voetbal_results_club1 on public.voetbal_results (club1) where club1 is not null;
 create index if not exists voetbal_results_club2 on public.voetbal_results (club2) where club2 is not null;
 
@@ -462,8 +463,8 @@ begin
   if p->'over' = 'true' and since > (case when r.rules->>'mode' = 'pens' then 12 when p->'wiped' = 'true' then 45 else (r.rules->>'minutes')::int * 60 end) then
     r.status := 'done'; r.ended_at := now();
     r.winner := case when a + c * .01 > b + d * .01 then 1 when b + d * .01 > a + c * .01 then 2 else 0 end;
-    insert into public.voetbal_results (room, round, users, fill, mode, s1, s2, p1, p2, winner, log, club1, club2, name1, name2, real1, real2)
-      values (r.id, r.round, r.users, r.fill, r.rules->>'mode', a, b, c, d, r.winner, moments, r.club1, r.club2,
+    insert into public.voetbal_results (room, round, users, fill, mode, s1, s2, p1, p2, winner, log, spots, club1, club2, name1, name2, real1, real2)
+      values (r.id, r.round, r.users, r.fill, r.rules->>'mode', a, b, c, d, r.winner, moments, r.spots, r.club1, r.club2,
         (select name from public.voetbal_clubs where id = r.club1), (select name from public.voetbal_clubs where id = r.club2),
         exists (select 1 from public.voetbal_club_members m where m.club_id = r.club1 and m.user_id = any(r.users[1:4])),
         exists (select 1 from public.voetbal_club_members m where m.club_id = r.club2 and m.user_id = any(r.users[5:8]))) on conflict (room, round) do nothing;

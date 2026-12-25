@@ -1,15 +1,15 @@
 // The Games section: scores, starting a mode, invitations and the strip on profiles.
 // A new game gets its own <article class="game-feature" data-game="…"> in index.html,
 // its own module next to tegenslag.js, and a `game` value in the table game_records.
-import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-25";
-import { openPitch, joinPitch, setClosed as setLeft, isOpen as isPlaying, saved as footballSaved, remember as footballKeep } from "./voetbal.js?v=editie-25";
-import { createClubs, crest, clubs } from "./clubs.js?v=editie-25";
+import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-26";
+import { openPitch, joinPitch, setClosed as setLeft, isOpen as isPlaying, saved as footballSaved, remember as footballKeep } from "./voetbal.js?v=editie-26";
+import { createClubs, crest, clubs } from "./clubs.js?v=editie-26";
 
 const $ = id => document.getElementById(id);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });
 const number = value => Number(value || 0).toLocaleString(window.ArchiveI18n?.getLanguage() === "en" ? "en-GB" : "nl-NL");
 const app = () => window.ArchiveApp;
-let board = null;
+let board = null, boards = null, shownBoard = "voetbal";
 let active = false;
 let timer = 0;
 
@@ -41,8 +41,7 @@ function paint() {
   $("games-wins").textContent = stats?.wins || 0;
   $("games-losses").textContent = stats?.losses || 0;
   $("games-streak").textContent = stats?.best_streak || 0;
-  ranking(board.endless, $("games-top-endless"), entry => number(entry.best_score), entry => `#${entry.best_edition}`);
-  ranking(board.duels, $("games-top-duels"), entry => entry.wins, entry => `${entry.wins}–${entry.losses}`);
+  paintBoards();
   $("games-waiting").classList.toggle("hidden", !board.waiting);
   $("games-history").replaceChildren(...board.history.map(match => {
     const row = el("li", match.won ? "is-won" : "is-lost");
@@ -62,6 +61,25 @@ function paint() {
     return row;
   }));
 }
+// One leaderboard per game: what counts, and what is told next to it.
+const english = () => window.ArchiveI18n?.getLanguage() === "en", many = (n, one, more) => `${number(n)} ${n === 1 ? one : more}`;
+const BOARDS = {
+  voetbal: { how: ["Winst op mensen is 3 punten, op de computer 1. Gelijk tegen mensen 1.", "Beating people is 3 points, the computer 1. A draw against people 1."], rows: () => boards?.voetbal, value: e => many(e.points, english() ? "point" : "punt", english() ? "points" : "punten"), detail: e => (english() ? `${many(e.goals || 0, "goal", "goals")} · won ${e.won} of ${e.played}${e.reds ? ` · ${e.reds}× red` : ""}` : `${many(e.goals || 0, "goal", "goals")} · ${e.won} van ${e.played} gewonnen${e.reds ? ` · ${e.reds}× rood` : ""}`) },
+  slagwerk: { how: ["Alle sterren bij elkaar. Elk nummer heeft in het spel ook een eigen lijst.", "All stars together. Every song also has a list of its own in the game."], rows: () => boards?.slagwerk, value: e => `★ ${number(e.stars)}`, detail: e => many(e.songs, english() ? "chart" : "partij", english() ? "charts" : "partijen") },
+  endless: { how: ["De hoogste score in TEGENSLAG.", "The highest score in TEGENSLAG."], rows: () => board?.endless, value: e => number(e.best_score), detail: e => `#${e.best_edition}` },
+  duels: { how: ["Gewonnen duels in TEGENSLAG.", "Duels won in TEGENSLAG."], rows: () => board?.duels, value: e => e.wins, detail: e => `${e.wins}–${e.losses}` },
+  huis: { how: ["De grootste winst in een keer.", "The biggest single win."], rows: () => boards?.huis, value: e => `+${number(e.won)}`, detail: () => "" }
+};
+function paintBoards() {
+  const kind = BOARDS[shownBoard], rows = kind.rows(); $("games-board-how").textContent = kind.how[english() ? 1 : 0];
+  document.querySelectorAll("#games-boards [data-board]").forEach(tab => { const on = tab.dataset.board === shownBoard; tab.setAttribute("aria-selected", String(on)); tab.tabIndex = on ? 0 : -1; });
+  ranking(rows || [], $("games-top"), kind.value, kind.detail); if (!rows) $("games-top-empty").classList.add("hidden");
+}
+async function loadBoards() { const { data, error } = await app().supabase.rpc("site_boards"); if (error) { console.warn("Ranglijsten:", error); return; } boards = data; paintBoards(); }
+document.querySelectorAll("#games-boards [data-board]").forEach(tab => tab.addEventListener("click", () => { shownBoard = tab.dataset.board; paintBoards(); }));
+document.querySelector("#games-boards .game-tabs").addEventListener("keydown", event => { const way = { ArrowRight: 1, ArrowLeft: -1 }[event.key]; if (!way) return; const tabs = [...event.currentTarget.children], next = tabs[(tabs.indexOf(document.activeElement) + way + tabs.length) % tabs.length]; next.focus(); next.click(); });
+$("games-boards-go").addEventListener("click", () => $("games-boards").scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+window.addEventListener("archive:language-changed", () => { if (active) paintBoards(); });
 async function load() {
   if (!app()?.getUser()) return;
   loadPitch();
@@ -80,14 +98,14 @@ async function load() {
 function start() {
   if (active) return;
   active = true;
-  load(); if (app()?.getUser()) league.load();
+  load(); if (app()?.getUser()) { league.load(); loadBoards(); }
   timer = setInterval(() => { if (!document.hidden && !isOpen() && !isPlaying()) load(); }, 10000);
 }
 function stop() { active = false; clearInterval(timer); }
 
 window.addEventListener("archive:view-changed", event => (event.detail.view === "games" ? start() : stop()));
 window.addEventListener("archive:session-ended", () => { stop(); board = null; });
-const left = () => { if (active) load(); window.dispatchEvent(new Event("archive:game-closed")); };
+const left = () => { if (active) { load(); loadBoards(); } window.dispatchEvent(new Event("archive:game-closed")); };
 setClosed(left);
 setLeft(left);
 
@@ -179,11 +197,11 @@ async function enterPitch(button, args) {
 // The dissecting room is heavy: it only comes in when somebody asks for it.
 $("slagwerk-open").addEventListener("click", async event => {
   const button = event.currentTarget; if (button.disabled) return; button.disabled = true;
-  try { const { openStage } = await import("../slag/slag.js?v=editie-25"); openStage(); } catch (error) { console.error(error); toast("Slagwerk laadt niet. Controleer je verbinding en probeer het nog eens."); } finally { button.disabled = false; }
+  try { const { openStage, whenClosed } = await import("../slag/slag.js?v=editie-26"); whenClosed(() => { if (active) loadBoards(); }); openStage(); } catch (error) { console.error(error); toast("Slagwerk laadt niet. Controleer je verbinding en probeer het nog eens."); } finally { button.disabled = false; }
 });
 $("snijzaal-open").addEventListener("click", async event => {
   const button = event.currentTarget; if (button.disabled) return; button.disabled = true;
-  try { const { openRoom: openTheatre } = await import("./snijzaal.js?v=editie-25"); openTheatre(); } catch (error) { console.error(error); toast("De snijzaal laadt niet. Controleer je verbinding en probeer het nog eens."); } finally { button.disabled = false; }
+  try { const { openRoom: openTheatre } = await import("./snijzaal.js?v=editie-26"); openTheatre(); } catch (error) { console.error(error); toast("De snijzaal laadt niet. Controleer je verbinding en probeer het nog eens."); } finally { button.disabled = false; }
 });
 
 const PITCHES = { "football-room": {}, "football-now": { start: true, rules: { mode: "both", plain: false }, fill: [2, 2] }, "football-plain": { start: true, rules: { mode: "both", plain: true, ref: 1 }, fill: [2, 2] }, "football-gem": { start: true, rules: { mode: "both" }, fill: [2, 5] }, "football-pens": { start: true, rules: { mode: "pens" }, fill: [2, 2] } };

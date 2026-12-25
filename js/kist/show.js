@@ -1,9 +1,9 @@
 // The stage on which boxes are opened and battles are shown. What comes out was decided by
 // the database before anything here starts to turn; this only makes a spectacle of it.
-import { ITEMS, ITEM, RARITY } from "../games/cosmetica.js?v=editie-25";
-import { image, picture } from "./plaatjes.js?v=editie-25";
-import { looksOf, boxName, boxArt, contents, define, defs } from "./boxen.js?v=editie-25";
-import * as fair from "../huis/eerlijk.js?v=editie-25";
+import { ITEMS, ITEM, RARITY } from "../games/cosmetica.js?v=editie-26";
+import { image, picture } from "./plaatjes.js?v=editie-26";
+import { looksOf, boxName, boxArt, contents, define, defs } from "./boxen.js?v=editie-26";
+import * as fair from "../huis/eerlijk.js?v=editie-26";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";

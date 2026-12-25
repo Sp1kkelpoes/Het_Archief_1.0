@@ -550,3 +550,13 @@
   .gs-call.is-on { translate: -50% 0; }
   @keyframes gs-show { 0% { opacity: 1; } 100% { opacity: 0; } }
 }
+/* Leaderboards: one panel, a tab per game */
+.game-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.game-tabs button { padding: 8px 20px 10px; background: var(--ink); color: #fff; clip-path: polygon(0 10%, 98% 0, 100% 90%, 3% 100%); font: 400 20px/1.1 var(--f-stamp); font-size-adjust: none; text-transform: uppercase; }
+.game-tabs button:hover { transform: rotate(-2deg) scale(1.05); }
+.game-tabs button[aria-selected=true] { background: var(--accent); }
+.game-tabs button:focus-visible { outline: 3px solid var(--pulse); outline-offset: 3px; }
+.games-boards-go { justify-self: start; margin: 0 0 16px; }
+#games-boards { scroll-margin-top: 90px; }
+@media (max-width: 640px) { #games-top li { grid-template-columns: 28px 32px minmax(0, 1fr) auto; } #games-top small { grid-column: 3 / -1; grid-row: 2; } #games-top b { font-size: 22px; } #games-top li:first-child b { font-size: 28px; } }
+@media (prefers-reduced-motion: reduce) { .game-tabs button:hover { transform: none; } }

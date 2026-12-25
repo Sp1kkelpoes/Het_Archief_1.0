@@ -2082,6 +2082,7 @@ window.ArchiveApp = {
   audioTabId,
   audioOwnerKey: AUDIO_OWNER_KEY,
   getUser: () => user,
+  getProfile: () => profile,
   isAdmin: () => isAdmin(),
   nobody: fallbackAvatar,
   toast: message => toast(message),

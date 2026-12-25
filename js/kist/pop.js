@@ -1,11 +1,11 @@
 // The doll in the wardrobe. It is your own footballer: it dances, laughs when you tickle it, comes apart
 // when you saw at it, and now and then a few hooligans drop by. It always grows back.
-import { open, shoot, PLAIN } from "./plaatjes.js?v=editie-25";
-import { kitsOf } from "../games/voetbal-veld.js?v=editie-25";
-import { createBlood } from "../games/voetbal-bloed.js?v=editie-25";
-import { createArsenal } from "../games/wapens.js?v=editie-25";
-import { DANCE } from "../games/lijf.js?v=editie-25";
-import { settings } from "../games/voetbal-instel.js?v=editie-25";
+import { open, shoot, PLAIN } from "./plaatjes.js?v=editie-26";
+import { kitsOf } from "../games/voetbal-veld.js?v=editie-26";
+import { createBlood } from "../games/voetbal-bloed.js?v=editie-26";
+import { createArsenal } from "../games/wapens.js?v=editie-26";
+import { DANCE } from "../games/lijf.js?v=editie-26";
+import { settings } from "../games/voetbal-instel.js?v=editie-26";
 
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
 const sound = (name, options) => window.ArchiveSound?.play(name, { force: true, ...options });
@@ -25,7 +25,7 @@ export async function createDoll(canvas, balloon, { safe = false } = {}) {
   const set = await open(), { THREE, bodies, renderer } = set, c = canvas.getContext("2d"), calm = window.matchMedia("(prefers-reduced-motion: reduce)"), touch = window.matchMedia("(pointer: coarse)").matches;
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), doll = bodies.figure({ number: 10, kit: PLAIN, kind: 0 }), act = new THREE.Group(); doll.detail(true); doll.gore(true); act.add(doll.root);
   const box = new THREE.Box3(), litter = [], flecks = [], v1 = V(), v2 = V(), belly = out => doll.belly(out);
-  let kit = "", angle = -.35, drag = null, loop = 0, joy = 0, last = 0, lead = () => null, froth = 0, front = false, dancing = false, wide = 0, clock = 0, beatWas = -1;
+  let head = null, place = [.5, .5]; let kit = "", angle = -.35, drag = null, loop = 0, joy = 0, last = 0, lead = () => null, froth = 0, front = false, dancing = false, wide = 0, clock = 0, beatWas = -1;
   let blood = null, arsenal = null, butter = null, held = null, holds = "", mask = 0, says = 0, sounded = 0;
   const gory = () => settings.look.gore > 0;
   const fluid = () => (blood ||= createBlood(renderer, THREE, act, { small: touch, wide: 3.4, deep: 3.4, fine: 96, level: .003, links: 40, link: .04, thick: .016, bead: .75, tone: "#7a0309", glow: "#200003" }));
@@ -188,6 +188,14 @@ export async function createDoll(canvas, balloon, { safe = false } = {}) {
     if ((dice += seconds) < 1) return; dice = 0; if (Math.random() < RAID.chance) startRaid();
   }
 
+  // His own picture as his face: a round cut-out that turns with the head.
+  function portrait(w, h) {
+    const top = doll.at(3, V()), neck = doll.at(2, V()), one = doll.at(4, V()), two = doll.at(5, V()), turned = (two.z - one.z) / (Math.hypot(two.z - one.z, two.x - one.x) || 1); if (turned < .15) return;
+    const [x, y] = spot(top, w, h), [x2, y2] = spot(neck, w, h), size = Math.max(h * .045, Math.hypot(x - x2, y - y2) * .95), lean = Math.atan2(x - x2, y2 - y), edge = Math.min(head.naturalWidth, head.naturalHeight);
+    c.save(); c.translate(x, y); c.rotate(lean); c.scale(.35 + .65 * turned, 1); c.beginPath(); c.arc(0, 0, size, 0, 7); c.fillStyle = "#fff"; c.fill(); c.lineWidth = size * .09; c.strokeStyle = "#050505"; c.stroke(); c.beginPath(); c.arc(0, 0, size * .93, 0, 7); c.clip();
+    c.drawImage(head, (head.naturalWidth - edge) * place[0], (head.naturalHeight - edge) * place[1], edge, edge, -size, -size, size * 2, size * 2); c.restore();
+  }
+
   /* Every frame ---------------------------------------------------------------------------------------- */
   function frame(time) {
     loop = requestAnimationFrame(frame);
@@ -227,7 +235,7 @@ export async function createDoll(canvas, balloon, { safe = false } = {}) {
     else pose.joy = joy && !calm.matches ? 1 : 0;
     doll.pose(pose);
     shoot(set, act, w, h, box, [8, mix(1.6, 3.1, wide), 0]);
-    c.clearRect(0, 0, w, h); c.drawImage(renderer.domElement, 0, 0); froths(seconds, step?.foam, w, h);
+    c.clearRect(0, 0, w, h); c.drawImage(renderer.domElement, 0, 0); if (head && !(mask & 16)) portrait(w, h); froths(seconds, step?.foam, w, h);
     if (clock > says - .5 || (mask & 16 && !raid && says)) balloon.classList.add("hidden"); else if (!balloon.classList.contains("hidden")) { const [x, y] = spot(doll.face(v1), w, h); balloon.style.left = `${clamp(x / w * 100, 26, 74)}%`; balloon.style.top = `${clamp(y / h * 100 - 13, 4, 80)}%`; }
   }
 
@@ -237,6 +245,8 @@ export async function createDoll(canvas, balloon, { safe = false } = {}) {
   canvas.addEventListener("pointerleave", () => { if (!pointer.down) pointer.on = false; });
   return {
     dress(outfit, cheer) { if (kit !== (outfit?.shirt || "")) { kit = outfit?.shirt || ""; doll.team(kitsOf([{ outfit }])[1]); } doll.dress(outfit); if (cheer) joy = 1.1; },
+    // The profile picture on his shoulders, or nothing.
+    portrait(url, at = "50% 50%") { head = null; place = at.split(" ").map(v => clamp((parseFloat(v) || 0) / 100)); if (!url) return; const picture = new Image(); picture.onload = () => { if (picture.naturalWidth) head = picture; }; picture.src = url; },
     turn: way => { front = false; angle += way * .6; },
     // ask: every frame, what he should be dancing: { dance, beat, foam, cut, knife } or nothing.
     follow: ask => { lead = ask; },

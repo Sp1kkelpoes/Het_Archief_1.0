@@ -1,7 +1,7 @@
 // Turns any song into something to play. Nothing is written down by hand: hear() listens to the sound
 // itself (beat, hits, pitch, how long a tone lasts) and chart() lays notes on lanes for one level.
 // The same sound and level always give the same chart. No page needed: runs in a worker and in Node.
-import { analyse, onsets, sharpen, RATE, SIZE, HOP, FRAMES } from "../kist/maat.js?v=editie-25";
+import { analyse, onsets, sharpen, RATE, SIZE, HOP, FRAMES } from "../kist/maat.js?v=editie-26";
 
 // rate: notes a second in a loud part. gap: the least time between two notes, jack: on the same lane.
 // off: what a note between the beats costs, on [half a beat, a quarter]. pair: how many are two at once.
@@ -34,10 +34,14 @@ export function secondOf(marks, beat) {
   const [a, from] = marks[i - 1], [b, to] = marks[i]; return from + (beat - a) * (to - from) / (b - a);
 }
 // samples: one channel, 11025 a second. Everything chart() needs, for all levels together.
-export function hear(samples) {
+// song: what hear() said about the whole song, when samples is one part of it (delen.js): the beat is the same,
+// the notes are its own. Nothing comes back when the part is hardly there.
+export function hear(samples, song = null) {
   const parts = onsets(samples), env = sharpen(parts.all), bass = sharpen(parts.low), high = sharpen(parts.high), n = env.length, long = samples.length / RATE;
   const frame = t => ((t - EARLY) * RATE - SIZE / 2) / HOP, time = i => (i * HOP + SIZE / 2) / RATE + EARLY;
-  let found = analyse(samples, parts); const loose = !found;
+  let found = song ? { marks: song.marks, mood: song.mood, steady: true } : analyse(samples, parts); const loose = song ? song.loose : !found;
+  // How loud it is around every moment, against its own loud parts: a part that is silent has no notes.
+  let loud = null; if (song) { const cells = Math.ceil(long * 10) + 1, sum = new Float32Array(cells); for (let i = 0; i < samples.length; i += 1) sum[Math.floor(i / RATE * 10)] += samples[i] * samples[i]; const strong = [...sum].sort((a, b) => b - a)[Math.floor(cells * .08)] || 0; if (Math.sqrt(strong / (RATE / 10)) < Math.max(.0025, (song.loud || 0) * .045)) return null; loud = t => { const i = Math.floor(t * 10); return Math.sqrt(Math.max(sum[i] || 0, sum[i + 1] || 0) / strong); }; }
   // No beat to be found in it (speech, bells, a siren): a steady count of its own, and the hits decide.
   if (!found) { if (long < 8) return null; found = { marks: [[0, 0], [Math.floor(long * 2), Math.floor(long * 2) / 2]], mood: "", steady: false }; }
   const { marks } = found, first = Math.ceil(-marks[0][1] * (marks[1][0] - marks[0][0]) / (marks[1][1] - marks[0][1]) + marks[0][0]);
@@ -45,7 +49,7 @@ export function hear(samples) {
   let end = first; while (secondOf(marks, end + 1) < long - .35) end += 1;
   // Three to a beat or four? Whatever has more in it.
   let three = 0, four = 0; for (let b = first; b < end; b += 1) { const a = secondOf(marks, b), d = secondOf(marks, b + 1) - a, at = q => top(env, frame(a + d * q), 1)[0]; three += (at(1 / 3) + at(2 / 3)) / 2; four += (at(.25) + at(.5) * 1.5 + at(.75)) / 3.5; }
-  const per = three > four * 1.22 ? 3 : 4, slots = [];
+  const per = song ? song.per : three > four * 1.22 ? 3 : 4, slots = [];
   for (let b = first; b < end; b += 1) for (let q = 0; q < per; q += 1) {
     const t = secondOf(marks, b + q / per); if (t < .1) continue;
     const [hit, where] = top(env, frame(t));
@@ -53,10 +57,10 @@ export function hear(samples) {
   }
   if (slots.length < 16) return null;
   // The ear is a little off everywhere in the same way: take the middle of what the clear hits say.
-  const clear = slots.filter(s => s.hit > 1.6).map(s => s.late).sort((a, b) => a - b), shift = clear.length > 20 ? clamp(clear[clear.length >> 1], -.03, .03) : 0;
+  const clear = slots.filter(s => s.hit > 1.6).map(s => s.late).sort((a, b) => a - b), shift = song ? 0 : clear.length > 20 ? clamp(clear[clear.length >> 1], -.03, .03) : 0;
   const sound = slots.map(() => new Float32Array(BINS)), before = new Float32Array(BINS);
   slots.forEach((s, i) => {
-    s.t = Math.max(.05, found.steady ? s.t + shift : s.t + (s.hit > 1.2 ? s.late * (loose ? 1 : .75) : shift));
+    s.t = song ? Math.max(.05, s.t) : Math.max(.05, found.steady ? s.t + shift : s.t + (s.hit > 1.2 ? s.late * (loose ? 1 : .75) : shift));
     const at = Math.round(s.t * RATE); tones(samples, at + 40, sound[i]); tones(samples, at - LONG, before);
     // The tone that begins here: loudest together with its overtones, minus what was already sounding.
     let best = 0, bin = 0, sum = 0; for (let k = 28; k < BINS / 2; k += 1) { const fresh = j => Math.max(0, sound[i][j] - before[j] * .6), v = fresh(k) + fresh(k * 2) * .6 + (k * 3 < BINS ? fresh(k * 3) * .35 : 0); sum += v; if (v > best) { best = v; bin = k; } }
@@ -67,8 +71,11 @@ export function hear(samples) {
   slots.forEach((s, i) => { const want = level(i, s.bin) * .34; let j = i + 1; while (j < slots.length && j - i < per * 8 && level(j, s.bin) > want) j += 1; s.last = s.tonal > .18 ? j - i - 1 : 0; });
   // Loudness of hits against their own surroundings, 0 to 1.
   const size = per * 16; slots.forEach((s, i) => { const v = s.hit + s.bass * .55 + s.high * .4; s.raw = v; });
-  slots.forEach((s, i) => { let most = 1.6; for (let j = Math.max(0, i - size); j < Math.min(slots.length, i + size); j += 2) most = Math.max(most, slots[j].raw); s.size = Math.min(1, s.raw / most); });
-  return { long, per, steady: found.steady, loose, bpm: 60 * (marks.at(-1)[0] - marks[0][0]) / (marks.at(-1)[1] - marks[0][1]), marks: marks.map(([b, t]) => [b, +(t + (found.steady ? shift : EARLY)).toFixed(4)]), mood: found.mood, slots: slots.map(({ b, q, t, size: s, bass: lo, high: hi, pitch, tonal, last }) => ({ b, q, t, size: s, lo: Math.min(1, lo / 3), hi: Math.min(1, hi / 3), pitch, tonal, last })) };
+  slots.forEach((s, i) => { let most = 1.6; for (let j = Math.max(0, i - size); j < Math.min(slots.length, i + size); j += 2) most = Math.max(most, slots[j].raw); s.size = Math.min(1, s.raw / most) * (loud ? clamp(loud(s.t + .02) * 4 - .35, 0, 1) : 1); });
+  // Too little to play: a part needs more than a few notes.
+  if (song && slots.filter(s => s.size > .4).length < Math.max(12, long / 6)) return null;
+  let power = 0; if (!song) { for (let i = 0; i < samples.length; i += 1) power += samples[i] * samples[i]; power = Math.sqrt(power / samples.length); }
+  return { long, per, loud: song ? song.loud : +power.toFixed(4), steady: song ? song.steady : found.steady, loose, bpm: 60 * (marks.at(-1)[0] - marks[0][0]) / (marks.at(-1)[1] - marks[0][1]), marks: song ? marks : marks.map(([b, t]) => [b, +(t + (found.steady ? shift : EARLY)).toFixed(4)]), mood: found.mood, slots: slots.map(({ b, q, t, size: s, bass: lo, high: hi, pitch, tonal, last }) => ({ b, q, t, size: s, lo: Math.min(1, lo / 3), hi: Math.min(1, hi / 3), pitch, tonal, last })) };
 }
 
 /* Laying notes ---------------------------------------------------------------------------------------------- */
@@ -132,6 +139,12 @@ export function chart(heard, level) {
   for (const [, g] of groups) { const [two, many] = [...g].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]; if (many >= 4) { const id = golds.length, mine = notes.filter(note => Math.floor(note.b / 8 + 1e-6) === two); mine.forEach(note => { note.gold = id; }); golds.push(mine.length); } }
   notes.forEach(note => { note.t = +note.t.toFixed(4); if (note.end) note.end = +note.end.toFixed(4); delete note.b; });
   return { notes, golds, lanes, rating: rate(notes) };
+}
+// The same notes slower or faster. Twice on one lane within a tenth of a second is for nobody.
+export function atSpeed(made, speed) {
+  if (Math.abs(speed - 1) < .001) return made; const ends = [], notes = [];
+  for (const note of made.notes) { const t = note.t / speed, was = ends[note.lane]; if (speed > 1 && was !== undefined && t - was < .1) continue; const next = { ...note, t: +t.toFixed(4), long: note.long / speed }; if (note.end) next.end = +(note.end / speed).toFixed(4); ends[note.lane] = next.end || t; notes.push(next); }
+  return { ...made, notes, golds: made.golds.map((_, id) => notes.filter(note => note.gold === id).length), rating: rate(notes) };
 }
 // How hard it is, 1 to 10, the same yardstick for every song and level: the busiest seconds count most.
 export function rate(notes) {
