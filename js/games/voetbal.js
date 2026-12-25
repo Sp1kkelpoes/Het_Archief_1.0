@@ -1,16 +1,16 @@
 // Football: the full-screen stage. The room, the controls, the score bar and the 3D field
 // come together here. Rules live in voetbal-engine.js, the network in voetbal-net.js.
-import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner, robbable, drawn, lodged, TOSS } from "./voetbal-engine.js?v=editie-20";
-import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-20";
-import { createField } from "./voetbal-veld.js?v=editie-20";
-import { loadThree } from "./speler.js?v=editie-20";
-import { loadBodies } from "./lijf.js?v=editie-20";
-import { outfitOf } from "./outfits.js?v=editie-20";
-import { who, portrait } from "./room.js?v=editie-20";
-import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-20";
-import { noise } from "./noise.js?v=editie-20";
-import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-20";
-import { createLedger, writePaper } from "./voetbal-krant.js?v=editie-20";
+import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner, robbable, drawn, lodged, TOSS, flicked, heft, inReach } from "./voetbal-engine.js?v=editie-21";
+import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-21";
+import { createField } from "./voetbal-veld.js?v=editie-21";
+import { loadThree } from "./speler.js?v=editie-21";
+import { loadBodies } from "./lijf.js?v=editie-21";
+import { outfitOf } from "./outfits.js?v=editie-21";
+import { who, portrait } from "./room.js?v=editie-21";
+import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-21";
+import { noise } from "./noise.js?v=editie-21";
+import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-21";
+import { createLedger, writePaper } from "./voetbal-krant.js?v=editie-21";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
@@ -241,7 +241,8 @@ function once(action) {
   if (action === "dance") { if (!wheels.wheel.open()) wheels.dance.spin(!wheels.dance.open()); return; }
   if (!cupboard.open) return;
   if (action === "mode") { const { gun } = cupboard; if (!modesOf(gun)) return; if (TOSS[gun]) cupboard.toss = !cupboard.toss; else cupboard.auto[gun] = !cupboard.auto[gun]; legend = ""; noise.play("dry"); comment(`${say(ARMS[gun - 1])}: ${modesOf(gun)}`, 1300); return; }
-  if (action === "lock") lockOn();
+  // The wheel takes hold of whoever stands there. Only when nobody does, it is for aiming.
+  if (action === "lock") { const g = net?.game(), me = g?.pick[net.view().seat - 1]; if (g && !(g.men[me]?.grip || inReach(g, me, grown() ? eyes.yaw : null) >= 0)) lockOn(); }
   else if (action === "holster") draw(cupboard.gun ? 0 : cupboard.last);
   else if (action === "next") draw(cupboard.gun % ARMS.length + 1);
   else if (action === "wheel") { if (!wheels.dance.open()) wheels.wheel.spin(!wheels.wheel.open()); }
@@ -524,27 +525,36 @@ Object.entries(pad).forEach(([what, button]) => {
 // On a phone the same two buttons tackle and slide when the other side has the ball.
 const thumb = { tackle: "shoot", slide: "lob" };
 const penaltyView = g => KINDS[g.set.kind] === "penalty" && (g.phase === PHASE.set || g.phase === PHASE.shot);
-const STOPS = ["up", "down", "left", "right", "hit", "pass", "shoot", "lob", "tackle", "slide", "fire", "reload", "jump", "slap"];
-let struck = "", aimed = null, danced = -1, health = 100;
+const STOPS = ["up", "down", "left", "right", "hit", "pass", "shoot", "lob", "tackle", "slide", "fire", "reload", "jump", "slap", "grab"];
+let struck = "", hauling = false, aimed = null, danced = -1, health = 100;
 function read(g) {
   const spot = penaltyView(g), armed = playing() && cupboard.gun, near = grown() && (!spot || !!armed), live = playing() && !spinning(), borrowed = armed ? [...settings.keys.fire, ...settings.keys.reload, ...((near && GUNS[armed].kind !== "blade") || TOSS[armed] ? settings.keys.ads : [])] : [], me = g.men[g.pick[net.view().seat - 1]];
   // With a gun in your hands the key that fires does not kick as well.
   const key = what => live && settings.keys[what].some(code => code && isDown(code) && (["fire", "reload", "ads"].includes(what) || !borrowed.includes(code)));
   const thumbs = what => { const defend = mode === "defend"; return defend && (what === "shoot" || what === "lob") ? false : thumb[what] ? defend && touch[thumb[what]] : touch[what]; };
   if (me && aloft()) { const { yaw, tilt } = lineTo(g, sky.x, sky.z); aimed = null; eyes.ads = false; return pack({ gun: sky.load, fire: key("fire"), reload: key("reload"), aim: yaw, tilt }); }
+  // With somebody in your hands the left button throws and the right one charges. What you still hold afterwards does nothing.
+  if (me?.grip) {
+    hauling = true; struck = "-"; const c = Math.cos(eyes.yaw), s = Math.sin(eyes.yaw); let x = (key("right") - key("left")) || touch.x, z = (key("down") - key("up")) || touch.z; const size = Math.hypot(x, z); if (size > 1) { x /= size; z /= size; }
+    aimed = null; eyes.ads = false; let tilt;
+    if (near) { faceUp(g, g.pick[net.view().seat - 1]); [x, z] = [-c * z - s * x, -s * z + c * x]; aimed = eyes.yaw; tilt = eyes.pitch + .12; mouse.until = performance.now() + 380; }
+    else if (live && mouse.there && !coarse.matches && field && settings.look.aim === "mouse") { const at = field.pick(mouse.x, mouse.y, .2); if (at) aimed = Math.atan2(at.z - me.z, at.x - me.x); }
+    return pack({ x, z, sprint: key("sprint") || touch.sprint, jump: key("jump") || touch.jump, grab: key("grab") || touch.slap, fire: key("hit") || key("fire") || touch.pass, ads: key("shoot") || key("ads") || touch.shoot, gun: armed || 0, aim: aimed ?? undefined, tilt });
+  }
+  if (hauling && !["hit", "fire", "shoot", "ads"].some(key) && !touch.pass && !touch.shoot && !touch.slap) hauling = false;
   // The left button hits. With the ball at your feet it passes, and at a penalty it shoots. It stays what it was while you hold it.
-  if (!key("hit")) struck = ""; else if (!struck) struck = spot ? "shoot" : mode === "ball" || (me && taking(g, g.pick[net.view().seat - 1])) ? "pass" : "lob";
-  const on = what => key(what) || struck === what || !!thumbs(what);
+  if (hauling) struck = "-"; else if (!key("hit") || struck === "-") struck = ""; else if (!struck) struck = spot ? "shoot" : mode === "ball" || (me && taking(g, g.pick[net.view().seat - 1])) ? "pass" : "lob";
+  const on = what => (hauling && ["shoot", "pass", "slap"].includes(what) ? false : key(what) || !!thumbs(what)) || struck === what, seize = coarse.matches && !!me && inReach(g, g.pick[net.view().seat - 1]) >= 0;
   let x = (key("right") - key("left")) || touch.x, z = (key("down") - key("up")) || touch.z;
   const size = Math.hypot(x, z), now = performance.now();
   if (size > 1) { x /= size; z /= size; }
-  aimed = null; let tilt; eyes.ads = near && !!armed && armed !== EYE && GUNS[armed].kind !== "blade" && key("ads");
-  const toss = armed && !!TOSS[armed] && (key("ads") || cupboard.toss && key("fire"));
+  aimed = null; let tilt; eyes.ads = !hauling && near && !!armed && armed !== EYE && GUNS[armed].kind !== "blade" && key("ads");
+  const toss = !hauling && armed && !!TOSS[armed] && (key("ads") || cupboard.toss && key("fire"));
   if (near && me) {
     faceUp(g, g.pick[net.view().seat - 1]);
     // Forward is where you look.
     const c = Math.cos(eyes.yaw), s = Math.sin(eyes.yaw); [x, z] = [-c * z - s * x, -s * z + c * x];
-    if (["pass", "shoot", "lob", "tackle", "slide"].some(on)) mouse.until = now + 380;
+    if (["pass", "shoot", "lob", "tackle", "slide", "grab"].some(on)) mouse.until = now + 380;
   }
   const pointing = live && settings.look.aim === "mouse" && mouse.there && !coarse.matches && field;
   // From behind the ball, left and right are the two corners of the goal.
@@ -571,14 +581,14 @@ function read(g) {
   // Holding on to somebody: a rocket goes to where he will be.
   const held = armed && me && !spot ? heldOn(g, g.pick[net.view().seat - 1]) : null;
   if (held) { const gun = GUNS[armed], late = gun.kind === "rocket" || gun.kind === "throw" ? Math.hypot(held.x - me.x, held.z - me.z) / (gun.kind === "rocket" ? 27 : 12) : 0; aimed = Math.atan2(held.z + held.vz * late - me.z, held.x + held.vx * late - me.x); if (near) { let turn = aimed - eyes.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); eyes.yaw += turn * .3; eyes.pitch += (-.03 - eyes.pitch) * .2; tilt = Math.atan2((held.down ? .3 : 1.2) + (held.y || 0) - 1.55, Math.hypot(held.x - me.x, held.z - me.z)); } }
-  if (armed && (key("fire") || toss)) { shotAt = now; field.skip(); }
+  if (armed && !hauling && (key("fire") || toss)) { shotAt = now; field.skip(); }
   if (cupboard.dance) {
     // Keys you were still holding when you picked it do not stop the dance, a new one does.
     cupboard.still.forEach(code => { if (!down.has(code)) cupboard.still.delete(code); });
     if (![...down, ...[...lately.keys()].filter(isDown)].some(code => !cupboard.still.has(code) && actionsOf(code).some(what => STOPS.includes(what))) && !touch.x && !touch.z && !PAD.some(what => touch[what])) return pack({ dance: cupboard.dance });
     cupboard.dance = 0;
   }
-  return pack({ x, z, pass: on("pass"), shoot: on("shoot"), lob: on("lob"), sprint: on("sprint"), tackle: on("tackle"), slide: on("slide"), jump: on("jump"), slap: on("slap"), bare: key("bare"), van: key("van"), fire: armed && key("fire") && !toss, reload: armed && key("reload"), gun: armed || 0, aim: aimed ?? undefined, tilt, ads: toss || eyes.ads && !!armed, semi: !!GUNS[armed]?.modes && !cupboard.auto[armed] });
+  return pack({ x, z, pass: on("pass"), shoot: on("shoot"), lob: on("lob"), sprint: on("sprint"), tackle: on("tackle"), slide: on("slide"), jump: on("jump"), slap: on("slap") && !(seize && touch.slap), grab: key("grab") || seize && touch.slap, bare: key("bare"), van: key("van"), fire: armed && key("fire") && !toss && !hauling, reload: armed && key("reload"), gun: armed || 0, aim: aimed ?? undefined, tilt, ads: toss || eyes.ads && !!armed, semi: !!GUNS[armed]?.modes && !cupboard.auto[armed] });
 }
 
 /* What happens in the match ------------------------------------------------------------------------- */
@@ -722,6 +732,15 @@ function react({ type, by, value, game: g }) {
   else if (type === "steal") { sound("studs"); sound("ooh"); roar = Math.max(roar, .6); comment(by === me ? say2("Gestolen! Rennen!", "Stolen! Run!") : say2(`${name} steelt de bal bij ${upper(anybody(value, g))}`, `${name} steals the ball from ${upper(anybody(value, g))}`), 2000); }
   else if (type === "loose") comment(say2("De nemer ligt eruit. De bal is van iedereen!", "The taker is down. The ball is anybody’s!"), 2400);
   else if (type === "toss") sound("whoosh");
+  else if (type === "grab" || type === "letgo" || type === "wriggle") {
+    const own = g.men[me], m = g.men[by], close = own && Math.hypot(m.x - own.x, m.z - own.z) < 24; if (!close) return;
+    sound("studs"); if (type === "grab") { sound("punch"); flights.delete(value); if (bodyOf(g, value).hp > 0) voices.speak(value, "held", { d: Math.hypot(m.x - own.x, m.z - own.z), important: 1 }); }
+    if (value === me && type === "grab") comment(say2(`${name} sleept je mee. Ram op ${keyName("jump")}!`, `${name} is dragging you off. Mash ${keyName("jump")}!`), 2600);
+    else if (type === "wriggle") comment(value === me ? say2("Los!", "Free!") : say2(`${upper(anybody(value, g))} rukt zich los`, `${upper(anybody(value, g))} breaks free`), 1500);
+  }
+  else if (type === "hurled") { const k = Math.floor(value / 1000), power = value % 1000 / 100, o = bodyOf(g, k), own = g.men[me], d = own ? Math.hypot(o.x - own.x, o.z - own.z) : 30; if (d < 34) { sound("whoosh"); if (power > .5) sound("boot", { power }); } if (power > .6) sound("ooh"); flights.set(k, { by, x: o.x, z: o.z }); if (o.hp > 0 && d < 34) voices.speak(k, "flung", { d, important: 1 }); }
+  else if (type === "splat") { const o = bodyOf(g, by), own = g.men[me], d = own ? Math.hypot(o.x - own.x, o.z - own.z) : 30, from = flights.get(by); if (d < 40) { sound("thud", { power: 1 }); sound("smash", { power: Math.min(1, value / 260) }); if (value > 110 && settings.look.gore) sound("crack"); } if (from) { flights.delete(by); const far = Math.hypot(o.x - from.x, o.z - from.z); if (from.by === me && far > 3) comment(say2(`${upper(anybody(by, g))}: ${far.toFixed(1).replace(".", ",")} meter ver`, `${upper(anybody(by, g))}: ${far.toFixed(1)} metres`), 2200); } }
+  else if (type === "bowl") { sound("punch"); sound("ooh"); }
   else if (type === "lodge") { const at = lodged(value), own = g.men[me]; if (own && Math.hypot(at.x - own.x, at.z - own.z) < 30) sound("thunk", { power: .7 }); }
   else if (type === "smash") { if (by === me || Math.hypot(g.men[by].x - g.men[me].x, g.men[by].z - g.men[me].z) < 16) sound("smash", { power: value / 100 }); }
   else if (type === "save") { sound("glove"); if (value > 14) { sound("ooh"); comment(say2(`Redding van ${name}`, `Saved by ${name}`)); } }
@@ -741,7 +760,7 @@ function react({ type, by, value, game: g }) {
   else if (type === "become") { if (value === dying || by === me) { dying = -1; eyes.half = ""; banner({ title: say2(`Je bent nu ${name}`, `You are now ${name}`), more: say2("Dood is dood. Je speelt verder in een ander lijf.", "Dead is dead. You go on in another body."), kind: "arms" }); } }
   else if (type === "wiped") { roar = 1; if (value) banner({ title: say2("Uitgemoord", "Wiped out"), more: TEAMS[value], team: value, kind: "arms", long: true }); else banner({ title: say2("Iedereen is dood", "Everybody is dead"), more: "", kind: "arms", long: true }); }
   else if (type === "call") { if (by === me) comment(say2("Je vraagt om de bal", "You call for the ball"), 900); }
-  else if (type === "throw") comment(say2("Inworp ", "Throw-in ") + to(value));
+  else if (type === "throw") comment(say2("Uit. Inschop ", "Out. Kick-in ") + to(value));
   else if (type === "corner") { sound("whistle", { short: true }); comment(say2("Corner ", "Corner ") + to(value)); }
   else if (type === "goalkick") comment(say2("Doeltrap ", "Goal kick ") + to(value));
   else if (type === "offside") { sound("whistle"); comment(say2(`Buitenspel: ${name}`, `Offside: ${name}`), 2800); }
@@ -762,6 +781,8 @@ function react({ type, by, value, game: g }) {
   else if (type === "over") { sound("whistle", { long: true }); roar = .8; banner({ title: say2("Einde wedstrijd", "Full time"), more: `${TEAMS[1]} ${g.s1} – ${g.s2} ${TEAMS[2]}`, long: true }); }
 }
 
+// Who is in the air, and where he left the ground.
+const flights = new Map();
 // Where the ball is when it is not in the picture.
 const seek = $("sv-seek");
 function seekBall(g, me) {
@@ -782,7 +803,7 @@ function hint(g, me) {
   }
   if (robbable(g, me) && Math.hypot(g.men[me].x - g.ball.x, g.men[me].z - g.ball.z) < 15) return coarse.matches ? say2("Steel de bal: loop erheen en tackle.", "Steal the ball: walk up and tackle.") : say2(`Steel de bal met ${keyName("tackle")} of ${keyName("slide")}. Of ruim de nemer op.`, `Steal the ball with ${keyName("tackle")} or ${keyName("slide")}. Or get rid of the taker.`);
   if (!taking(g, me)) return "";
-  if (kind === "throw") return say2(`Jouw inworp. Loop weg met de bal, of gooi met ${pass}.`, `Your throw-in. Walk off with the ball, or throw with ${pass}.`);
+  if (kind === "throw") return say2(`Jouw inschop. Loop weg met de bal, of trap hem hard: ${shoot} of ${pass}.`, `Your kick-in. Walk off with the ball, or kick it hard: ${shoot} or ${pass}.`);
   if (kind === "corner") return say2(`Jouw corner. Loop weg met de bal, of houd ${high} vast voor een voorzet.`, `Your corner. Walk off with the ball, or hold ${high} to cross.`);
   if (kind === "free") return say2(`Jouw vrije trap. Loop weg met de bal, of schiet met ${shoot}.`, `Your free kick. Walk off with the ball, or shoot with ${shoot}.`);
   if (kind === "goalkick") return say2("Jouw doeltrap. Loop weg met de bal, of trap hem weg.", "Your goal kick. Walk off with the ball, or kick it away.");
@@ -791,23 +812,27 @@ function hint(g, me) {
 // What the buttons do right now depends on who has the ball.
 let legend = "";
 function paintKeys(g, me) {
-  const holder = owner(g), state = holder === me || g.to === me ? "ball" : holder >= 0 && teamOf(holder) !== teamOf(me) ? "defend" : "support", rest = g.rules.bus ? Math.ceil(g.called / RATE) : 0, key = `${state}${g.bus.by === me}${rest}${!!g.bus.t}${english()}${cupboard.gun}${settings.look.view}${JSON.stringify(settings.keys)}`;
+  const holder = owner(g), state = holder === me || g.to === me ? "ball" : holder >= 0 && teamOf(holder) !== teamOf(me) ? "defend" : "support", rest = g.rules.bus ? Math.ceil(g.called / RATE) : 0, key = `${state}${g.bus.by === me}${rest}${!!g.bus.t}${english()}${cupboard.gun}${!!g.men[me]?.grip}${coarse.matches && inReach(g, me) >= 0}${settings.look.view}${JSON.stringify(settings.keys)}`;
   mode = state;
   if (key === legend) return;
   legend = key;
   const word = { ball: [["Pass", "Pass"], ["Schieten", "Shoot"], ["Hoge bal", "High ball"]], defend: [null, ["Tackle", "Tackle"], ["Sliding", "Slide"]], support: [["Vraag de bal", "Call for it"], ["Schoppen", "Kick"], ["Stoten", "Punch"]] }[state], words = word.map(text => text && say2(...text));
-  const list = cupboard.gun === EYE
+  const carrying = !!g.men[me]?.grip, both = keyName("lock") === keyName("grab");
+  const list = carrying ? [["shoot", say2("Worp opladen (vasthouden)", "Charge the throw (hold)")], ["hit", say2("Gooien", "Throw")], ["grab", say2("Loslaten", "Let go")], ["sprint", say2("Rennen", "Sprint")]]
+    : cupboard.gun === EYE
     ? [["fire", say2("Luchtaanval bellen", "Call the airstrike")], ["wheel", say2("Wapenwiel", "Weapon wheel")], ["holster", say2("Wapen weg", "Holster")]]
     : cupboard.gun
-    ? [["fire", GUNS[cupboard.gun].kind === "blade" ? cupboard.toss && TOSS[cupboard.gun] ? say2("Gooien", "Throw") : say2("Slaan, vasthouden is harder", "Swing, hold for power") : say2("Vuren", "Fire")], ...(TOSS[cupboard.gun] ? [["ads", say2("Gooien", "Throw")]] : closeUp() && GUNS[cupboard.gun].kind !== "blade" ? [["ads", say2("Richten", "Aim")]] : []), ["mode", GUNS[cupboard.gun].modes ? say2("Semi of auto", "Semi or auto") : TOSS[cupboard.gun] ? say2("Slaan of gooien", "Slash or throw") : ""], ["reload", GUNS[cupboard.gun].clip ? say2("Herladen", "Reload") : ""], ["wheel", say2("Wapenwiel", "Weapon wheel")], ["lock", say2("Doel vasthouden", "Lock on")], ["holster", say2("Wapen weg", "Holster")]]
+    ? [["fire", GUNS[cupboard.gun].kind === "blade" ? cupboard.toss && TOSS[cupboard.gun] ? say2("Gooien, vasthouden is harder", "Throw, hold for power") : say2("Slaan, vasthouden is harder", "Swing, hold for power") : say2("Vuren", "Fire")], ...(TOSS[cupboard.gun] ? [["ads", cupboard.gun === 9 ? say2("Gooien, vasthouden is harder", "Throw, hold for power") : say2("Vasthouden en gooien", "Hold and throw")]] : closeUp() && GUNS[cupboard.gun].kind !== "blade" ? [["ads", say2("Richten", "Aim")]] : []), ["mode", GUNS[cupboard.gun].modes ? say2("Semi of auto", "Semi or auto") : TOSS[cupboard.gun] ? say2("Slaan of gooien", "Slash or throw") : ""], ["reload", GUNS[cupboard.gun].clip ? say2("Herladen", "Reload") : ""], ["wheel", say2("Wapenwiel", "Weapon wheel")], ["grab", both ? say2("Oppakken, of doel vasthouden", "Grab, or lock on") : say2("Oppakken", "Grab")], ["lock", both ? "" : say2("Doel vasthouden", "Lock on")], ["holster", say2("Wapen weg", "Holster")]]
     : g.bus.by === me ? [["up", say2("Rijden", "Drive")], ["sprint", say2("Plankgas", "Floor it")], ["van", say2("Uitstappen", "Get out")]]
-    : [["shoot", state === "ball" ? words[1] : say2("Schoppen", "Kick")], ["hit", state === "ball" ? words[0] : say2("Slaan", "Punch")], ["pass", state === "support" ? words[0] : ""], ["lob", state === "ball" ? words[2] : ""], ["tackle", state === "ball" ? "" : say2("Tackle", "Tackle")], ["slide", state === "ball" ? say2("Sliding met de bal", "Slide with the ball") : say2("Sliding", "Slide")], ["sprint", say2("Rennen", "Sprint")], ["jump", say2("Springen", "Jump")], ["slap", say2("Slap", "Go limp")], ["bare", say2("Streaken", "Streak")], ["van", !g.rules.bus ? "" : rest ? say2(`Knokploeg over ${rest} s`, `Heavies in ${rest} s`) : say2("Knokploeg bellen", "Call the heavies"), 1, rest], ["van", g.rules.bus && (!rest || g.bus.t) ? say2("Zelf de bus rijden", "Drive the van") : "", 2]];
+    : [["shoot", state === "ball" ? words[1] : say2("Schoppen", "Kick")], ["hit", state === "ball" ? words[0] : say2("Slaan", "Punch")], ["pass", state === "support" ? words[0] : ""], ["lob", state === "ball" ? words[2] : ""], ["tackle", state === "ball" ? "" : say2("Tackle", "Tackle")], ["slide", state === "ball" ? say2("Sliding met de bal", "Slide with the ball") : say2("Sliding", "Slide")], ["grab", say2("Iemand oppakken", "Grab somebody")], ["sprint", say2("Rennen", "Sprint")], ["jump", say2("Springen", "Jump")], ["slap", say2("Slap", "Go limp")], ["bare", say2("Streaken", "Streak")], ["van", !g.rules.bus ? "" : rest ? say2(`Knokploeg over ${rest} s`, `Heavies in ${rest} s`) : say2("Knokploeg bellen", "Call the heavies"), 1, rest], ["van", g.rules.bus && (!rest || g.bus.t) ? say2("Zelf de bus rijden", "Drive the van") : "", 2]];
   $("sv-keys").replaceChildren(...list.flatMap(([id, text, times = 1, wait = 0]) => { if (!text) return []; const row = el("li", wait ? "is-waiting" : ""); row.append(el("kbd", "", Array(times).fill(keyName(id)).join(" ")), el("span", "", text)); return [row]; }));
   stage.style.setProperty("--sv-keys", `${$("sv-keys").offsetHeight || 180}px`);
   [["pass", words[0], "Pass"], ["shoot", words[1], say2("Schot", "Shoot")], ["lob", words[2], say2("Hoog", "High")]].forEach(([what, text, rest]) => { pad[what].textContent = text || rest; pad[what].classList.toggle("is-idle", !text); });
+  if (carrying) { pad.pass.textContent = say2("Gooi", "Throw"); pad.shoot.textContent = say2("Laden", "Charge"); pad.pass.classList.remove("is-idle"); pad.shoot.classList.remove("is-idle"); pad.lob.classList.add("is-idle"); }
+  pad.slap.textContent = carrying ? say2("Los", "Let go") : inReach(g, me) >= 0 ? say2("Pak", "Grab") : say2("Slap", "Limp");
 }
 function paintHelp() {
-  const rows = [[[keyName("up"), keyName("left"), keyName("down"), keyName("right")].join(" "), say2("Lopen", "Move")], [keyName("sprint"), say2("Rennen", "Sprint")], [keyName("shoot"), say2("Schieten en schoppen: vasthouden is harder", "Shoot and kick: hold for power")], [keyName("hit"), say2("Slaan: vasthouden is harder. Met de bal: pass", "Punch: hold for power. With the ball: pass")], [keyName("pass"), say2("Pass, of vraag om de bal", "Pass, or call for the ball")], [keyName("lob"), say2("Hoge bal of voorzet", "High ball or cross")], [keyName("tackle"), say2("Tackle", "Tackle")], [keyName("slide"), say2("Sliding, ook met de bal aan je voet. Vasthouden: doorglijden", "Slide, with the ball at your foot too. Hold to keep sliding")], [keyName("jump"), say2("Springen. Trap in de lucht voor een vliegende schop", "Jump. Kick in the air for a flying kick")], [keyName("slap"), say2("Slap over het veld (vasthouden)", "Go limp and flop along (hold)")], [keyName("bare"), say2("Streaken: eerst het shirt, dan de broek", "Streak: first the shirt, then the shorts")], [keyName("van"), say2("Knokploeg bellen", "Call the heavies")], [`${keyName("van")} ${keyName("van")}`, say2("Dubbel drukken: zelf de bus het veld op rijden. Nog eens is uitstappen", "Press twice: drive the van onto the pitch yourself. Once more to get out")], [keyName("mode"), say2("Met een wapen: semi of auto. Met mes of katana: slaan of gooien", "With a weapon: semi or auto. With a knife or katana: slash or throw")], [keyName("view"), say2("Camera: schouder, eigen ogen of televisie", "Camera: shoulder, first person or television")]];
+  const rows = [[[keyName("up"), keyName("left"), keyName("down"), keyName("right")].join(" "), say2("Lopen", "Move")], [keyName("sprint"), say2("Rennen", "Sprint")], [keyName("shoot"), say2("Schieten en schoppen: vasthouden is harder", "Shoot and kick: hold for power")], [keyName("hit"), say2("Slaan: vasthouden is harder. Met de bal: pass", "Punch: hold for power. With the ball: pass")], [keyName("pass"), say2("Pass, of vraag om de bal", "Pass, or call for the ball")], [keyName("lob"), say2("Hoge bal of voorzet", "High ball or cross")], [keyName("tackle"), say2("Tackle", "Tackle")], [keyName("slide"), say2("Sliding, ook met de bal aan je voet. Vasthouden: doorglijden", "Slide, with the ball at your foot too. Hold to keep sliding")], [keyName("grab"), say2(`Oppakken en slepen, ook doden. ${keyName("shoot")} vasthouden laadt de worp, ${keyName("hit")} gooit. Nog eens is loslaten`, `Grab and drag, the dead too. Hold ${keyName("shoot")} to charge, ${keyName("hit")} throws. Press again to let go`)], [keyName("jump"), say2("Springen. Trap in de lucht voor een vliegende schop", "Jump. Kick in the air for a flying kick")], [keyName("slap"), say2("Slap over het veld (vasthouden)", "Go limp and flop along (hold)")], [keyName("bare"), say2("Streaken: eerst het shirt, dan de broek", "Streak: first the shirt, then the shorts")], [keyName("van"), say2("Knokploeg bellen", "Call the heavies")], [`${keyName("van")} ${keyName("van")}`, say2("Dubbel drukken: zelf de bus het veld op rijden. Nog eens is uitstappen", "Press twice: drive the van onto the pitch yourself. Once more to get out")], [keyName("mode"), say2("Met een wapen: semi of auto. Met mes of katana: slaan of gooien", "With a weapon: semi or auto. With a knife or katana: slash or throw")], [keyName("view"), say2("Camera: schouder, eigen ogen of televisie", "Camera: shoulder, first person or television")]];
   $("sv-help").replaceChildren(...rows.map(([key, text]) => { const row = el("div"), term = el("dt"); term.append(el("kbd", "", key)); row.append(term, el("dd", "", text)); return row; }));
 }
 // Health and breath: a number and a slanted bar. White is what you just lost.
@@ -818,13 +843,17 @@ function vital(id, part, out = false) {
 // Weapon, shots left and how far the new magazine is.
 function paintGun(m) {
   const box = $("sv-gun"), gun = GUNS[m?.gun], [name, shots, bar] = box.children;
-  box.classList.toggle("is-on", !!gun);
+  box.classList.toggle("is-on", !!gun || !!m?.grip);
   if (m) { vital("sv-hp", m.hp / 100); vital("sv-fuel", m.fuel / FUEL, m.fuel < 0); }
+  if (m?.grip) {
+    const power = heft(m), full = power >= 1; if (full && !box.classList.contains("is-full")) noise.play("cocked"); box.classList.add("is-winding"); box.classList.toggle("is-full", full); box.classList.remove("is-loading");
+    const title = upper(anybody(m.grip - 1, net.game())), text = `${Math.round(power * 100)}%`; if (name.textContent !== title) name.textContent = title; if (shots.textContent !== text) shots.textContent = text; bar.style.scale = `${power.toFixed(2)} 1`; return;
+  }
   if (!gun) return;
   if (gun.kind === "call") {
     const g = net.game(), rest = Math.ceil(g.skyCool / RATE), full = 60; name.textContent = say(ARMS[EYE - 1]); shots.textContent = g.skyT ? say2("Bezet", "Engaged") : rest ? `${rest} s` : say2("Klaar", "Ready"); bar.style.scale = `${g.skyT ? 0 : Math.max(0, 1 - rest / full).toFixed(2)} 1`; box.classList.toggle("is-loading", !!g.skyT || rest > 0); return;
   }
-  const text = m.load ? say2("Herladen", "Reloading") : gun.clip ? `${m.ammo} / ${gun.clip}` : "∞", way = modesOf(m.gun), title = `${say(ARMS[m.gun - 1])}${way ? ` · ${way}` : ""}`, back = gun.kind === "blade" && m.wind > 5 ? drawn(m) : -1;
+  const text = m.load ? say2("Herladen", "Reloading") : gun.clip ? `${m.ammo} / ${gun.clip}` : "∞", way = modesOf(m.gun), title = `${say(ARMS[m.gun - 1])}${way ? ` · ${way}` : ""}`, back = gun.kind === "blade" && m.wind > 5 ? drawn(m) : m.wind < -4 ? flicked(m) : -1;
   if (back >= 1 && !box.classList.contains("is-full")) noise.play("cocked"); box.classList.toggle("is-winding", back >= 0); box.classList.toggle("is-full", back >= 1);
   if (name.textContent !== title) name.textContent = title;
   if (shots.textContent !== text) shots.textContent = text;

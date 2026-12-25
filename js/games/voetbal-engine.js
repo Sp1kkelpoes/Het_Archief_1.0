@@ -44,7 +44,14 @@ export const EYE = 12, POCKET = 13;
 // How long somebody can draw back a blade or a bat before it has all he has in it, in ticks.
 export const WIND = 54;
 // Blades you can throw, and there is always another one: which thing flies, how fast, and how long until the next.
-export const TOSS = { 6: { sort: 7, fast: 25, cool: 27 }, 9: { sort: 6, fast: 31, cool: 14 } };
+// slow and fast: a flick of the wrist, or all he has. pull: how quickly he draws back. A small knife also
+// goes with a tap, a sword has to be drawn back first (least).
+export const TOSS = { 6: { sort: 7, slow: 15, fast: 34, cool: 52, pull: 1, least: .3 }, 9: { sort: 6, slow: 21, fast: 39, cool: 24, pull: 2, least: 0 } };
+// Below zero he is drawing back to throw.
+export const flicked = m => clamp((-m.wind - 5) / (WIND - 5), 0, 1);
+// Somebody over your head: how many ticks until there is nothing more to gain.
+export const HEAVE = 66;
+export const heft = m => clamp(m.heave / HEAVE, 0, 1);
 export const drawn = m => clamp((m.wind - 9) / (WIND - 9), 0, 1);
 // What comes out of the sky, in the order of the keys. LOADS: how many in one visit.
 export const PAYLOAD = ["", "gang", "nitrate", "pyro", "smoke"], LOADS = 8, OVERHEAD = 22 * RATE, SKYHIGH = 42;
@@ -76,7 +83,7 @@ export const SPOTS = [9, 6, 8, 10];
 // From the right: 5 bits x, 5 bits z, eight buttons, 4 bits for the gun, 8 bits for where the
 // mouse points (0 is nowhere). Above those 30 bits: 4 that make the aim sixteen times as fine and
 // 8 for how far up or down (0: not said, then height does not count). One more: looking down the sights.
-const MORE = ["jump", "slap", "bare", "van", "semi"];
+const MORE = ["jump", "slap", "bare", "van", "semi", "grab"];
 const BUTTONS = ["pass", "shoot", "lob", "sprint", "tackle", "slide", "fire", "reload"], ROUND = Math.PI * 2, LOW = 2 ** 30, STEEP = 1.3;
 export const pack = input => {
   if (input.dance) return 15 | 15 << 5 | DANCE << 18 | input.dance << 22;
@@ -89,11 +96,11 @@ export const pack = input => {
   return extra + (Number.isFinite(input.tilt) ? all + (Math.round((turn - whole + .5) * 15) + 16 * (128 + Math.round(clamp(input.tilt / STEEP, -1, 1) * 127))) * LOW : all);
 };
 export const IDLE = pack({});
-export const valid = input => Number.isInteger(input) && input >= 0 && input < 2 ** 48;
+export const valid = input => Number.isInteger(input) && input >= 0 && input < 2 ** 49;
 // Only what is pressed, without the directions: that has to arrive at once.
-export const pressed = input => (input >> 10 & 4095) + (Math.floor(input / LOW) >> 13 & 15) * 4096;
+export const pressed = input => (input >> 10 & 4095) + ((Math.floor(input / LOW) >> 13 & 15) + (Math.floor(input / LOW) >> 18 & 1) * 16) * 4096;
 const unpack = raw => { const input = raw % LOW, more = Math.floor(raw / LOW), fine = more >> 4 & 255; return (input >> 18 & 15) === DANCE ? { ...unpack(input & 0x3ffff), dance: Math.min(DANCES, input >>> 22) } : {
-  dance: 0, ads: !!(more & 4096), jump: !!(more & 8192), slap: !!(more & 16384), bare: !!(more & 32768), van: !!(more & 65536), semi: !!(more & 131072), tilt: fine ? (fine - 128) / 127 * STEEP : null,
+  dance: 0, ads: !!(more & 4096), jump: !!(more & 8192), slap: !!(more & 16384), bare: !!(more & 32768), van: !!(more & 65536), semi: !!(more & 131072), grab: !!(more & 262144), tilt: fine ? (fine - 128) / 127 * STEEP : null,
   x: ((input & 31) - 15) / 15, z: ((input >> 5 & 31) - 15) / 15, act: input & 2048 ? ACT.shoot : input & 4096 ? ACT.lob : input & 1024 ? ACT.pass : 0, sprint: !!(input & 8192),
   tackle: !!(input & 16384), slide: !!(input & 32768), fire: !!(input & 65536), reload: !!(input & 131072), gun: input >> 18 & 15, aim: input >> 22 ? ((input >> 22) - 1 + (fine ? (more & 15) / 15 - .5 : 0)) / 254 * ROUND : null
 }; };
@@ -105,7 +112,9 @@ const man = () => ({ on: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, a: 0, hold: 0
   // chute: hanging under a parachute, neck: cut open, cry: ticks at the body of a mate, mate: whose.
   // mad: what he pulls when it all becomes too much. box: ticks he still wants to fight, rival: with whom.
   // wind: how far a blade is drawn back, or a gun that waits until you let go of the trigger.
-  wind: 0, box: 0, rival: -1, bleed: 0, foe: -1, broke: 0, burn: 0, fit: 0, bare: 0, slap: 0, run: 0, pull: 0, dial: 0, chute: 0, neck: 0, cry: 0, mate: 0, mad: 0 });
+  // grip: whom he is dragging along (one more than the number), haul: for how long, heave: how far that
+  // throw is charged. flung: who threw him (one more than the number), as long as he is in the air.
+  grip: 0, haul: 0, heave: 0, flung: 0, wind: 0, box: 0, rival: -1, bleed: 0, foe: -1, broke: 0, burn: 0, fit: 0, bare: 0, slap: 0, run: 0, pull: 0, dial: 0, chute: 0, neck: 0, cry: 0, mate: 0, mad: 0 });
 const nobody = () => ({ ...man(), on: 0, kind: 0, to: -1, t: 0 });
 // One of the 22, or one of the others.
 export const bodyOf = (g, k) => (k < MEN ? g.men[k] : g.mob[k - MEN]);
@@ -221,7 +230,7 @@ function halt(g, kind, team, x, z, seconds) {
   g.to = -1;
 }
 // Back on his feet for the next start. What is broken stays broken, and the dead stay where they are.
-function calm(m) { if (m.hp <= 0 || m.fit) return; Object.assign(m, { vx: 0, vy: 0, vz: 0, y: 0, hold: 0, act: 0, ready: 0, slide: 0, jab: 0, down: 0, rest: 0, call: 0, reel: 0, dance: 0, burn: 0, slap: 0, run: 0 }); if (m.hp < 35 && !m.bleed) m.hp = 35; }
+function calm(m) { if (m.hp <= 0 || m.fit) return; Object.assign(m, { vx: 0, vy: 0, vz: 0, y: 0, hold: 0, act: 0, ready: 0, slide: 0, jab: 0, down: 0, rest: 0, call: 0, reel: 0, dance: 0, burn: 0, slap: 0, run: 0, grip: 0, haul: 0, heave: 0, flung: 0 }); if (m.hp < 35 && !m.bleed) m.hp = 35; }
 function still(g, x, y, z) { Object.assign(g.ball, { x, y, z, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0 }); }
 // Everybody on their own half.
 function lineup(g) {
@@ -267,12 +276,12 @@ function ready(g) {
   if (g.bus.by >= 0 && set.by === g.bus.by) { set.by = nearest(g, set.team, set.x, set.z, i => i === g.bus.by); if (set.by < 0) { set.by = g.bus.by; bail(g); } }
   if (set.by < 0) set.by = g.men.findIndex((m, i) => alive(m) && teamOf(i) === set.team);
   if (set.by < 0) { finish(g); return; }
-  still(g, set.x, kind === "throw" ? 2.05 : r, set.z);
+  still(g, set.x, r, set.z);
   const m = g.men[set.by];
   calm(m);
-  // Stand behind the ball, looking at the other goal; a thrower looks into the field.
+  // Stand behind the ball, looking at the other goal; from the side he looks into the field.
   const look = kind === "throw" || kind === "corner" ? Math.atan2(-set.z, dir * PITCH.x * (kind === "corner" ? .72 : .3) - set.x) : dir > 0 ? 0 : Math.PI;
-  const back = kind === "throw" ? .1 : kind === "penalty" ? 2.4 : .75 + r;
+  const back = kind === "penalty" ? 2.4 : .75 + r;
   m.a = look; m.x = set.x - Math.cos(look) * back; m.z = set.z - Math.sin(look) * back;
   // The others keep their distance.
   const far = kind === "throw" ? 2.5 : PITCH.ring;
@@ -534,7 +543,7 @@ export function line(g, team) {
 function send(g, i, angle, lift, speed) {
   const { ball } = g, m = g.men[i], flat = Math.cos(lift) * speed;
   // Turn away with it first, or it hits your own legs.
-  if (g.phase === PHASE.play && ball.y < 1.2 && !isKeeper(i) && Math.cos(turnTo(angle, Math.atan2(ball.z - m.z, ball.x - m.x))) < .8) { ball.x = m.x + Math.cos(angle) * .64; ball.z = m.z + Math.sin(angle) * .64; }
+  if (g.phase === PHASE.play && ball.y < 1.2 && !isKeeper(i) && Math.cos(turnTo(angle, Math.atan2(ball.z - m.z, ball.x - m.x))) < .8) { ball.x = clamp(m.x + Math.cos(angle) * .64, -PITCH.x, PITCH.x); ball.z = clamp(m.z + Math.sin(angle) * .64, -PITCH.z, PITCH.z); }
   m.a = angle;
   ball.vx = Math.cos(angle) * flat; ball.vz = Math.sin(angle) * flat; ball.vy = Math.sin(lift) * speed;
   // A ball along the ground rolls from the start.
@@ -567,19 +576,13 @@ function shoot(g, i, input) {
   const points = Number.isFinite(input.aim);
   let angle = points ? input.aim : steer > .25 ? Math.atan2(input.z, input.x) : m.a;
   if (!["throw", "corner", "goalkick"].includes(kind)) flag(g, i);
-  if (kind === "throw") {
-    const want = 8 + power * 18, to = mate(g, i, angle, 1.5, want, 27), m2 = g.men[to];
-    ball.y = 2.05;
-    if (m2) lob(g, i, m2.x + m2.vx * .5, m2.z + m2.vz * .5, .5); else send(g, i, angle, .4, 11);
-    meant(g, i, to);
-    happen(g, "thrown", i);
-    return;
-  }
+  // From the side it is a kick as well, and a hard one: nobody throws the ball in here.
+  const hard = kind === "throw" ? human ? 1.3 : 1.12 : 1;
   const range = Math.hypot(dir * PITCH.x - ball.x, ball.z), at = Math.atan2(-ball.z, dir * (PITCH.x + 1) - ball.x);
   if (act === ACT.shoot && kind !== "goalkick" && kind !== "corner") {
     // Where a pointed shot would cross the goal line. Far beside the goal means: not at the goal.
     const cross = points && Math.cos(turnTo(angle, dir > 0 ? 0 : Math.PI)) > .1 ? ball.z + Math.tan(angle) * (dir * PITCH.x - ball.x) : points ? 99 : 0;
-    const goal = range < 40 && (points ? Math.abs(cross) < PITCH.goal + 3 + range * .06 : Math.abs(turnTo(angle, at)) < 1.35), speed = (high ? .66 : 1) * (18 + 13.5 * power), wild = nerves(g, i, at) * (1 + Math.max(0, power - .8) * 2.5);
+    const goal = range < 40 && (points ? Math.abs(cross) < PITCH.goal + 3 + range * .06 : Math.abs(turnTo(angle, at)) < 1.35), speed = (high ? .66 : 1) * (18 + 13.5 * power) * Math.min(hard, 1.18), wild = nerves(g, i, at) * (1 + Math.max(0, power - .8) * 2.5);
     if (goal) {
       const wide = PITCH.goal - (human ? .85 : .55), aim = clamp(points ? cross : steer > .25 ? input.z * wide * 1.25 : 0, -wide, wide), target = Math.atan2(aim - ball.z, dir * (PITCH.x + .3) - ball.x), off = turnTo(angle, target);
       angle += off - (human ? clamp(off * .06, -.03, .03) : 0);
@@ -597,7 +600,7 @@ function shoot(g, i, input) {
   const wild = nerves(g, i, angle), crossing = act === ACT.lob && ball.x * dir > PITCH.x - 24 && Math.abs(ball.z) > 11;
   if (act === ACT.lob || kind === "corner" && act !== ACT.pass || kind === "goalkick" && power > .3) {
     // Through the air: a cross into the box, a ball over the top, or a goal kick.
-    const want = 16 + power * 32;
+    const want = (16 + power * 32) * hard;
     let to = -1;
     if (crossing || kind === "corner") {
       let most = -1e9;
@@ -613,7 +616,7 @@ function shoot(g, i, input) {
     if (m2) {
       const d = Math.hypot(m2.x - ball.x, m2.z - ball.z), t = d / 15, x = m2.x + m2.vx * t * .8 + (kind || crossing ? 0 : dir * 2.5), z = m2.z + m2.vz * t * .8;
       lob(g, i, clamp(x, 2 - PITCH.x, PITCH.x - 2), clamp(z, 1 - PITCH.z, PITCH.z - 1), crossing || kind === "corner" ? .5 : .6, spread(g) * wild * 1.6);
-    } else send(g, i, angle + spread(g) * wild, .55, 12 + 14 * power);
+    } else send(g, i, angle + spread(g) * wild, .55, (12 + 14 * power) * hard);
     meant(g, i, to);
     happen(g, crossing || kind === "corner" ? "cross" : "lob", i, Math.round(power * 100));
     return;
@@ -623,8 +626,8 @@ function shoot(g, i, input) {
   if (m2) {
     let x = m2.x, z = m2.z, d = 0;
     for (let k = 0; k < 3; k += 1) { d = Math.hypot(x - ball.x, z - ball.z); const t = d / (passSpeed(d) * .82); x = m2.x + m2.vx * t * .92; z = m2.z + m2.vz * t * .92; }
-    send(g, i, Math.atan2(clamp(z, 1 - PITCH.z, PITCH.z - 1) - ball.z, clamp(x, 1 - PITCH.x, PITCH.x - 1) - ball.x) + spread(g) * wild, .02, passSpeed(d) * (high ? .75 : 1) * (1 + spread(g) * wild));
-  } else send(g, i, angle + spread(g) * wild, .02, 11 + power * 11);
+    send(g, i, Math.atan2(clamp(z, 1 - PITCH.z, PITCH.z - 1) - ball.z, clamp(x, 1 - PITCH.x, PITCH.x - 1) - ball.x) + spread(g) * wild, .02, (kind === "throw" && human ? Math.max(passSpeed(d) * hard, 15 + power * 19) : passSpeed(d) * hard) * (high ? .75 : 1) * (1 + spread(g) * wild));
+  } else send(g, i, angle + spread(g) * wild, .02, kind === "throw" ? 15 + power * 19 : 11 + power * 11);
   meant(g, i, to);
   happen(g, "pass", i, to);
 }
@@ -683,7 +686,7 @@ function walk(g, i, raw) {
   const person = seatOf(g, i) >= 0;
   heal(g, m, i);
   if (!person) temper(g, m, i, input);
-  const above = g.skyBy === i; arm(m, person ? above ? EYE : input.gun : m.pull ? m.mad : 0, input.reload && !was.reload);
+  const above = g.skyBy === i; arm(m, person ? m.grip ? 0 : above ? EYE : input.gun : m.pull ? m.mad : 0, input.reload && !was.reload);
   fall(g, m);
   if (m.chute) { slow(m, 4); move(m); return; }
   if (above) { overhead(g, m, i, input, was); slow(m, 9); move(m); return; }
@@ -702,6 +705,10 @@ function walk(g, i, raw) {
   // First the shirt, then the trousers, and then all of it on again.
   if (input.bare && !was.bare && m.hp > 0) { m.bare = (m.bare + 1) % 3; happen(g, "bare", i, m.bare); }
   m.slap = person && input.slap && !m.down && !mine ? 1 : 0;
+  // Somebody by the ankle: once to take him along, once more to let go of him.
+  if (person && input.grab && !was.grab) { const k = m.grip ? -1 : inReach(g, i, input.aim); if (m.grip) letGo(g, i); else if (k >= 0) seize(g, i, k); }
+  // And whoever is being dragged along can kick himself loose.
+  if (person && m.down && input.jump && !was.jump) { const by = holderOf(g, i); if (by >= 0) g.men[by].haul += 24; }
   // On fire you do not think any more.
   if (m.burn && !person && !m.down) { const q = g.tick * .05 + i * 2 + Math.sin(g.tick * .11 + i) * 2; Object.assign(input, { x: Math.cos(q), z: Math.sin(q), sprint: true, act: 0, tackle: false, slide: false }); }
   let steer = Math.hypot(input.x, input.z);
@@ -741,15 +748,15 @@ function walk(g, i, raw) {
     const way = steer > .25 ? turnTo(m.a, Math.atan2(input.z, input.x)) : 0, fast = Math.max(10.6, Math.hypot(m.vx, m.vz) - 5 * DT);
     m.a += clamp(way, -.07, .07); m.vx = Math.cos(m.a) * fast; m.vz = Math.sin(m.a) * fast; m.slide = Math.max(14, m.slide - 1);
   } else if (m.slide > 0) { m.slide -= 1; slow(m, 7.5); } else if (m.jab > 0) { m.jab -= 1; slow(m, 5); if (m.jab === 9) poke(g, i); } else {
-    const own = g.last === i && near < 1.7, top = (m.slap ? 12.4 : sprint ? 8.6 + 2.6 * m.run / 60 : m.fuel < 0 ? 4.6 : 6) * (lame ? .5 : 1) * (m.bare ? 1.07 : 1) * (m.hold ? .78 : own ? .97 : 1) * (m.rest > 20 ? .7 : 1) * (m.reel ? .6 : 1) * (m.gun ? (GUNS[m.gun].heavy || .92) * (input.ads && GUNS[m.gun].kind !== "blade" ? .6 : 1) * (m.wind > 8 && GUNS[m.gun].kind === "blade" ? .74 : 1) : 1);
+    const own = g.last === i && near < 1.7, top = (m.slap ? 12.4 : sprint ? 8.6 + 2.6 * m.run / 60 : m.fuel < 0 ? 4.6 : 6) * (lame ? .5 : 1) * (m.bare ? 1.07 : 1) * (m.hold ? .78 : own ? .97 : 1) * (m.rest > 20 ? .7 : 1) * (m.reel ? .6 : 1) * (m.gun ? (GUNS[m.gun].heavy || .92) * (input.ads && GUNS[m.gun].kind !== "blade" ? .6 : 1) * ((m.wind > 8 || m.wind < -8) && GUNS[m.gun].kind === "blade" ? .74 : 1) : 1) * (m.grip ? m.heave > 6 ? .56 : .76 : 1);
     // Turning at full speed takes room.
     const grab = (m.y > .05 ? 6 : m.slap ? 15 : m.reel ? 11 : sprint && m.run < 16 ? 38 : Math.hypot(m.vx, m.vz) > 6.4 ? 19 : 27) * (g.law === 4 ? .22 : 1) * DT, dx = input.x * top - m.vx, dz = input.z * top - m.vz, d = Math.hypot(dx, dz);
     if (d > grab) { m.vx += dx / d * grab; m.vz += dz / d * grab; } else { m.vx += dx; m.vz += dz; }
-    if (input.aim !== null && (m.gun || m.hold)) m.a += clamp(turnTo(m.a, input.aim), -.3, .3);
+    if (input.aim !== null && (m.gun || m.hold || m.grip && m.heave)) m.a += clamp(turnTo(m.a, input.aim), -.3, .3);
     else if (steer > .15) m.a += clamp(turnTo(m.a, Math.atan2(input.z, input.x)), -.2, .2);
     else if (near > 2) m.a += clamp(turnTo(m.a, Math.atan2(ball.z - m.z, ball.x - m.x)), -.07, .07);
-    if (m.slap) m.hold = m.ready = 0; else if (g.phase === PHASE.play) buttons(g, i, input, was, near, steer); else windup(g, i, input, was);
-    if (m.gun && !m.slap) trigger(g, i, input);
+    if (m.slap) m.hold = m.ready = 0; else if (m.grip) heave(g, i, input, was); else if (g.phase === PHASE.play) buttons(g, i, input, was, near, steer); else windup(g, i, input, was);
+    if (m.gun && !m.slap && !m.grip) trigger(g, i, input);
   }
   if (!m.down && g.phase === PHASE.play) handle(g, i, input, sprint);
   move(m);
@@ -964,7 +971,7 @@ function meet(g) {
     const a = g.men[i];
     if (!a.on) continue;
     for (let k = i + 1; k < MEN; k += 1) {
-      const b = g.men[k], dx = b.x - a.x, dz = b.z - a.z;
+      const b = g.men[k], dx = b.x - a.x, dz = b.z - a.z; if (a.grip === k + 1 || b.grip === i + 1) continue;
       if (!b.on || a.hp <= 0 || b.hp <= 0 || dx > 1.3 || dx < -1.3 || dz > 1.3 || dz < -1.3 || Math.abs(a.y - b.y) > 1.4) continue;
       const d = Math.hypot(dx, dz) || .01, nx = dx / d, nz = dz / d;
       if (teamOf(i) !== teamOf(k) && d < 1.15 && g.phase === PHASE.play) {
@@ -1109,21 +1116,26 @@ function trigger(g, i, input) {
     const before = m.cool; fire(g, i, input); if (m.cool > before) m.wind = 1;
     return true;
   }
-  if (input.ads && TOSS[m.gun] && !m.load) { m.wind = 0; if (!m.cool) toss(g, i, input); return true; }
+  // Throwing it: hold to draw back, let go to let it fly.
+  if (TOSS[m.gun] && (input.ads || m.wind < 0)) {
+    if (input.ads) { if (!m.cool) m.wind = Math.max(-WIND, Math.min(0, m.wind) - TOSS[m.gun].pull); return true; }
+    const power = flicked(m); m.wind = 0; if (power >= TOSS[m.gun].least) toss(g, i, input, power);
+    return true;
+  }
   if (input.fire) { if (!m.cool) m.wind = Math.min(WIND, m.wind + 1); return m.wind > 0; }
   if (!m.wind) return false;
   const power = drawn(m); m.wind = 0; if (power > .4) m.ammo = 1;
   fire(g, i, input, power); if (power > .4) { m.ammo = 0; happen(g, "smash", i, Math.round(power * 100)); }
   return true;
 }
-function toss(g, i, input) {
-  const m = g.men[i], { sort, fast, cool } = TOSS[m.gun], angle = input.aim ?? m.a, tilt = input.tilt ?? 0, cx = Math.cos(angle), cz = Math.sin(angle), flat = Math.cos(tilt) * fast;
+function toss(g, i, input, power) {
+  const m = g.men[i], { sort, slow: tap, fast: full, cool } = TOSS[m.gun], fast = tap + (full - tap) * power, angle = input.aim ?? m.a, tilt = input.tilt ?? 0, cx = Math.cos(angle), cz = Math.sin(angle), flat = Math.cos(tilt) * fast;
   m.a = angle; m.cool = cool; if (g.rockets.length > 28) return;
   g.rockets.push([m.x + cx * .5, m.y + BARREL, m.z + cz * .5, cx * flat, Math.sin(tilt) * fast + .5, cz * flat, i, 0, sort]); happen(g, "toss", i, sort);
 }
 // A knife that flies sticks in the first one it meets, a sword goes through everybody. Then it is in the ground.
 function blade(g, item, nx, nz) {
-  const [, y, , vx, , vz, by, , sort] = item, x = nx - vx * DT, z = nz - vz * DT, long = sort === 7, wide = long ? .72 : .5;
+  const [, y, , vx, , vz, by, , sort] = item, x = nx - vx * DT, z = nz - vz * DT, long = sort === 7, wide = long ? .72 : .5, force = clamp(Math.hypot(vx, vz) / (long ? 25 : 31), .5, 1.5);
   item[4] -= 3 * DT; item[1] = y + item[4] * DT;
   const high = item[1];
   if (g.hands < 0 && Math.hypot(g.ball.x - nx, g.ball.z - nz) < .5 && Math.abs(g.ball.y - high) < .5) push(g, by, vx * .35, 2, vz * .35);
@@ -1132,8 +1144,8 @@ function blade(g, item, nx, nz) {
     // Only once in the same one: he was not this near a moment ago.
     if (long && Math.hypot(o.x - x, o.z - z) <= wide) continue;
     const up = high - o.y, head = !o.down && up > 1.62; happen(g, "stuck", k, sort);
-    if (long) hurt(g, k, by, head ? 260 : 140, vx * .16, vz * .16, 1.6, head ? 1 : .7, head ? [16] : up > 1 ? [1, 2] : [4, 8]);
-    else { hurt(g, k, by, head ? 130 : 52, vx * .1, vz * .1, 1, 0); if (o.hp > 0) { o.bleed += 10; o.foe = by; o.reel = Math.max(o.reel, 40); } return false; }
+    if (long) hurt(g, k, by, (head ? 260 : 140) * force, vx * .16, vz * .16, 1.6, head ? 1 : .7, head ? [16] : up > 1 ? [1, 2] : [4, 8]);
+    else { hurt(g, k, by, (head ? 130 : 52) * force, vx * .1, vz * .1, 1, 0); if (o.hp > 0) { o.bleed += 10; o.foe = by; o.reel = Math.max(o.reel, 40); } return false; }
   }
   const wall = Math.abs(nx) > PITCH.edgeX || Math.abs(nz) > PITCH.edgeZ;
   if (high > .04 && !(wall && high < 1.1) && Math.abs(nx) < 75 && Math.abs(nz) < 58) return true;
@@ -1509,6 +1521,62 @@ function keep(g, i) {
   move(m);
 }
 
+/* Taking somebody along, and throwing him away --------------------------------------------------------- */
+const holderOf = (g, k) => g.men.findIndex(m => m.grip === k + 1);
+// Whom you would get hold of now: whoever is closest in front of you, on his feet, on the ground or dead. -1 is nobody.
+export function inReach(g, i, look = null) {
+  const m = g.men[i]; if (!alive(m) || m.down || m.slide || m.jab || m.chute || m.fit || m.slap || m.y > .4 || g.so.on || ![PHASE.play, PHASE.set].includes(g.phase) || taking(g, i) || g.phase === PHASE.set && KINDS[g.set.kind] === "penalty" || g.skyBy === i || g.bus.by === i) return -1;
+  let best = -1, least = 3.1;
+  for (let k = 0; k < MEN + MOB; k += 1) {
+    const o = bodyOf(g, k); if (k === i || !o.on || o.chute || k === g.bus.by || k === g.skyBy || Math.abs(o.y - m.y) > 1.2) continue;
+    const dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz); if (d > 2.2) continue;
+    const off = d < .5 ? 0 : Math.abs(turnTo(look ?? m.a, Math.atan2(dz, dx))); if (off > 1.75 && d > 1.25 || d + off * .5 >= least || holderOf(g, k) >= 0) continue;
+    least = d + off * .5; best = k;
+  }
+  return best;
+}
+function seize(g, i, k) {
+  const m = g.men[i], o = bodyOf(g, k); if (o.grip) letGo(g, k);
+  Object.assign(m, { grip: k + 1, haul: 0, heave: 0, hold: 0, ready: 0, wind: 0, box: 0 }); if (g.hands === k) g.hands = -1;
+  Object.assign(o, { hold: 0, ready: 0, slide: 0, jab: 0, dance: 0, box: 0, cry: 0, pull: 0, wind: 0, flung: 0 }); happen(g, "grab", i, k);
+}
+function letGo(g, i, free = 0) { const m = g.men[i], k = m.grip - 1; m.grip = m.haul = m.heave = 0; if (free) { bodyOf(g, k).down = 12; m.reel = 44; } happen(g, free ? "wriggle" : "letgo", i, k); }
+// Charging lifts him over your head; the other button lets him fly, wherever you look.
+function heave(g, i, input, was) {
+  const m = g.men[i]; m.hold = m.ready = 0; m.heave = input.ads ? Math.min(HEAVE, m.heave + 1) : Math.max(0, m.heave - 2);
+  if (!input.fire || was.fire) return;
+  const k = m.grip - 1, o = bodyOf(g, k), power = heft(m), angle = input.aim ?? m.a, tilt = clamp(input.tilt ?? .1, -.35, .6), fast = 7 + power * 17, cx = Math.cos(angle), cz = Math.sin(angle), flat = Math.cos(tilt) * fast;
+  m.grip = m.haul = m.heave = 0; m.a = angle; m.rest = 14;
+  Object.assign(o, { x: m.x + cx * .95, z: m.z + cz * .95, y: 1.15, vx: cx * flat + m.vx * .3, vz: cz * flat + m.vz * .3, vy: 1.8 + power * 1.4 + Math.sin(tilt) * fast * .85, flung: i + 1 }); if (o.hp > 0) o.down = 95;
+  happen(g, "hurled", i, k * 1000 + Math.round(power * 100));
+  if (k < MEN && o.hp > 0 && teamOf(i) !== teamOf(k)) { square(g, k, i); if (chance(g) < .3) foul(g, i, k); }
+}
+// After everybody has moved: whoever is held goes where he is taken, and whoever was thrown hits what is in the way.
+function carry(g) {
+  for (let i = 0; i < MEN; i += 1) {
+    const m = g.men[i]; if (!m.grip) continue;
+    const k = m.grip - 1, o = bodyOf(g, k), lift = Math.min(1, m.heave / 14), person = k < MEN && seatOf(g, k) >= 0;
+    if (!m.on || !alive(m) || !o.on || m.down || m.slide || m.slap || m.chute || m.fit || seatOf(g, i) < 0 || o.chute || taking(g, i) || g.phase === PHASE.set && KINDS[g.set.kind] === "penalty" || g.so.on || g.bus.by === i || g.bus.by === k || g.skyBy === i || g.skyBy === k || Math.hypot(o.x - m.x, o.z - m.z) > 6) { letGo(g, i); continue; }
+    // Nobody stays on the ground for ever: a person works himself loose first, a bot takes longer.
+    if (o.hp > 0 && (m.haul += 1) > (person ? 330 : 1100)) { letGo(g, i, 1); continue; }
+    // He trails behind like something on a rope, until he goes up in the air.
+    const rope = 1.3 * (1 - lift), short = .85 * (1 - lift); const d = Math.hypot(o.x - m.x, o.z - m.z), pace = Math.hypot(m.vx, m.vz); let way = d < .05 ? m.a + Math.PI : Math.atan2(o.z - m.z, o.x - m.x); if (pace > .8) way += clamp(turnTo(way, Math.atan2(-m.vz, -m.vx)), -.13, .13);
+    const far = clamp(d, short, rope);
+    Object.assign(o, { x: m.x + Math.cos(way) * far, z: m.z + Math.sin(way) * far, y: m.y + lift * 1.5, vx: m.vx, vz: m.vz, vy: 0, reel: 0 }); if (o.hp > 0) o.down = Math.max(o.down, 45);
+  }
+  for (let k = 0; k < MEN + MOB; k += 1) {
+    const o = bodyOf(g, k); if (!o.flung) continue;
+    const by = o.flung - 1, fast = Math.hypot(o.vx, o.vz); if (!o.on || o.chute) { o.flung = 0; continue; }
+    if (o.y <= 0 && o.vy <= 0) { o.flung = 0; happen(g, "splat", k, Math.round(fast * 10)); hurt(g, k, by, 6 + fast * 1.5, 0, 0, 0, .12); if (fast > 11) { crack(g, k, by, .5); o.y = .02; o.vy = 2.2; o.vx *= .6; o.vz *= .6; } continue; }
+    if (Math.abs(o.x) >= PITCH.edgeX - 1.02 && Math.abs(o.vx) > 5 || Math.abs(o.z) >= PITCH.edgeZ - 1.02 && Math.abs(o.vz) > 5) { happen(g, "splat", k, Math.round(fast * 10)); hurt(g, k, by, 8 + fast * 1.6, 0, 0, 0, .15); if (Math.abs(o.x) >= PITCH.edgeX - 1.02) o.vx *= -.25; else o.vz *= -.25; }
+    if (g.hands < 0 && Math.hypot(g.ball.x - o.x, g.ball.z - o.z) < .95 && Math.abs(g.ball.y - o.y - .4) < .9) push(g, by, o.vx * .5, 2.4, o.vz * .5);
+    if (fast > 4) for (let n = 0; n < MEN + MOB; n += 1) {
+      const q = bodyOf(g, n); if (n === k || n === by || !q.on || q.down || q.chute || n === g.bus.by || Math.hypot(q.x - o.x, q.z - o.z) > 1 || Math.abs(q.y - o.y) > 1.7) continue;
+      happen(g, "bowl", n, k); hurt(g, n, by, 8 + fast * 1.8, o.vx * .55, o.vz * .55, 3.2, .08); hurt(g, k, by, 4 + fast * .5, 0, 0, 0, 0); o.vx *= .72; o.vz *= .72;
+    }
+  }
+}
+
 /* The shootout ------------------------------------------------------------------------------------------ */
 function shootout(g) {
   g.so.on = 1; g.so.n = 0; g.so.a = g.so.b = 0; g.law = 0; g.ball.r = SIZE; g.riot = 0; g.bus.t = 0;
@@ -1572,6 +1640,7 @@ export function step(g, seats, men) {
   } else g.men.forEach((m, i) => { if (!m.on || isKeeper(i)) return; slow(m, 20); fall(g, m); if (m.down) lie(m); const s = steered[i]; if (s >= 0 && alive(m) && !m.down) { const input = unpack(g.held[s]); arm(m, input.gun, input.reload); if (m.gun) trigger(g, i, input); } });
   keep(g, 0); keep(g, 11);
   meet(g); others(g); lawful(g); fly(g);
+  carry(g);
   g.men.forEach((m, i) => { if (m.on) frame(g, m, i); }); g.mob.forEach((m, j) => { if (m.on) frame(g, m, MEN + j); });
   if (wiped(g) || g.phase === PHASE.over) return;
   if (g.phase !== PHASE.set) roll(g);
@@ -1633,7 +1702,7 @@ function finish(g) {
 // Everything as whole numbers: centimetres, and hundredths of a radian or a metre per second.
 const BALL = ["x", "y", "z", "vx", "vy", "vz", "wx", "wy", "wz", "r"];
 const FINE = ["x", "y", "z", "vx", "vy", "vz", "a", "power"];
-const COUNTS = ["on", "hold", "act", "ready", "slide", "jab", "down", "rest", "fuel", "call", "reel", "dance", "hp", "cut", "gun", "ammo", "cool", "load", "card", "was", "bleed", "foe", "broke", "burn", "fit", "bare", "slap", "run", "pull", "dial", "chute", "neck", "cry", "mate", "mad", "box", "rival", "wind"], EXTRA = ["kind", "to", "t"], BUS = ["t", "x", "z", "dir", "stop", "vx", "kills", "vz", "runs", "team", "by", "a", "fuel", "hits", "size", "out"];
+const COUNTS = ["on", "hold", "act", "ready", "slide", "jab", "down", "rest", "fuel", "call", "reel", "dance", "hp", "cut", "gun", "ammo", "cool", "load", "card", "was", "bleed", "foe", "broke", "burn", "fit", "bare", "slap", "run", "pull", "dial", "chute", "neck", "cry", "mate", "mad", "box", "rival", "wind", "grip", "haul", "heave", "flung"], EXTRA = ["kind", "to", "t"], BUS = ["t", "x", "z", "dir", "stop", "vx", "kills", "vz", "runs", "team", "by", "a", "fuel", "hits", "size", "out"];
 const WHOLE = ["tick", "phase", "left", "clock", "half", "s1", "s2", "rng", "last", "prev", "hands", "to", "flags", "aimed", "count", "first", "van", "calm", "law", "lawful", "riot", "pole", "wipe", "fuse", "called", "plane", "lane", "skyBy", "skyT", "skyLeft", "skyCool", "skyWait"];
 const hundred = value => Math.round(value * 100);
 // With sixty of them on the pitch only what is out of the ordinary gets sent.
@@ -1671,6 +1740,7 @@ export function thaw(data, rules) {
     m.on = 1;
     if (!GUNS[m.gun]) m.gun = 0;
     if (!(m.dance >= 0 && m.dance <= DANCES)) m.dance = 0;
+    if (!(m.grip >= 0 && m.grip <= MEN + MOB)) m.grip = 0;
     m.ball = g.tick - from[size - 1];
   });
   g.pick = data.p.slice(); g.people = data.u.map(value => (value ? 1 : 0)); g.held = data.i.map(value => (valid(value) ? value : IDLE));

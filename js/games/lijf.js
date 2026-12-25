@@ -2,7 +2,7 @@
 // put down on the grass and stay there, muscles pull eighteen points to where they should be, and
 // a knock makes those muscles let go for a moment. Flesh hangs on springs of its own.
 // The body itself (mens.bin) is made from the MakeHuman base model, which is free to use (CC0).
-import { lookOf, paintPattern } from "./cosmetica.js?v=editie-20";
+import { lookOf, paintPattern } from "./cosmetica.js?v=editie-21";
 
 const SKIN = ["#e0ab84", "#bd8156", "#74472d", "#e9bd98", "#4d2e1e", "#9d6540"], HAIR = ["#1a1411", "#3b2416", "#6b4226", "#1a1411", "#0e0b0a", "#a87a3c"];
 // Without a choice everybody still looks like somebody.
@@ -17,7 +17,7 @@ const SOLE = .084, TOES = .2, INSTEP = .06;
 let human = null;
 // Once, before the first createBodies.
 export function loadBodies() {
-  human ||= fetch(new URL("./mens.bin?v=editie-20", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
+  human ||= fetch(new URL("./mens.bin?v=editie-21", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
   return human;
 }
 function unpack(buffer) {
@@ -365,7 +365,7 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
         if (sweep) { const q = Math.sin(sweep * 4.2), out = Math.cos(sweep * 4.2); right.set(.24 + out * .05, level - .44, .1 + q * .1); gunWay.set(.42 + out * .12, -1, q * .4).normalize(); }
         else if (two) swingAt(right, level, recoil, combo, under, weapon);
         if (weapon === 9 && !tossed) { const k = recoil ? 1 - recoil : 0, out = recoil ? k < .22 ? -k / .22 * .5 : Math.sin(Math.min(1, (k - .22) / .5) * 3.14) : 0; if (under) { right.set(.3 + out * .06, level - .28 - out * .34, .1); gunWay.set(.35, -1, -.08).normalize(); } else { right.set(.24 + out * .4, level - .24 + out * .1, .17 - out * .1); gunWay.set(1, .34 - Math.max(0, out) * .34 + aimTilt, -.16 + out * .12).normalize(); } }
-        if (weapon === 7 || tossed) { const out = recoil ? Math.sin(Math.min(1, (1 - recoil) * 1.6) * 3.14) : 0; right.set(-.12 + out * .62, level + .12 + out * .22, .24 - out * .1); gunWay.set(1, 1, 0).normalize(); }
+        if (weapon === 7 || tossed) { const out = recoil ? Math.sin(Math.min(1, (1 - recoil) * 1.6) * 3.14) : 0; right.set(-.12 - Math.max(0, tossed - 1) * .24 + out * .62, level + .12 + out * .22, .24 - out * .1); gunWay.set(1, 1, 0).normalize(); }
         // The middle of the fist goes to the grip, and the wrist behind it, in line with the forearm.
         const blade = two || weapon === 9 || weapon === 7 || tossed; upOf.set(0, 1, 0).addScaledVector(gunWay, -gunWay.y).normalize();
         thumbs[1].copy(blade ? gunWay : v1.copy(upOf).addScaledVector(gunWay, .28).normalize()); POLE.set(-.25, -1, blade ? .5 : .55); grab(1, right, blade ? null : gunWay);
@@ -402,7 +402,7 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
     let aimLow = 0;
     // Per weapon: the right hand seen from the shoulder, and how far ahead of it the left hand is.
     const GRIPS = [null, { x: .24, y: -.1, z: -.09, lx: .26, ly: .02, long: 1 }, { x: .24, y: -.1, z: -.09, lx: .3, ly: .0, long: 1 }, { x: .16, y: -.32, z: .02, lx: .3, ly: .13, long: 1 }, { x: .24, y: -.09, z: -.09, lx: .28, ly: .0, long: 1 }, { x: .46, y: -.01, z: -.15, lx: .0, ly: -.02 }, {}, {}, { x: .16, y: -.08, z: -.02, lx: .22, ly: .0, long: 1 }, {}, {}, {}], gunWay = V();
-    let twist = 0, tossed = false;
+    let twist = 0, tossed = 0;
     // Nobody in this league has any strength in his arms: the barrel hangs, swings after every step and
     // every turn, and flies up when it goes off. Where the bullets go is another matter.
     const sagging = V(), sagV = V(); let heading = null;
@@ -438,6 +438,8 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
           for (const [a, b, long] of APART) { const p = at[a], q = at[b]; v1.subVectors(q, p); const d = v1.length() || 1e-4; if (d >= long) continue; v1.multiplyScalar((d - long) / d * .5); p.add(v1); q.sub(v1); }
           if ((limp || tone < .8 || slap) && !broke) hinges();
           for (let i = 0; i < POINTS; i += 1) if (at[i].y < RADIUS[i]) at[i].y = RADIUS[i];
+          // Somebody has hold of him there.
+          if (nailed && limp) for (const [i, x, y, z, tight] of nailed) at[i].lerp(v1.set(x, y, z), tight);
         }
         for (let i = 0; i < POINTS; i += 1) {
           const v = old[i].subVectors(at[i], held[i]).divideScalar(dt), low = at[i].y <= RADIUS[i] + .004;
@@ -447,7 +449,7 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
         }
       }
     }
-    const held = Array.from({ length: POINTS }, V), spin = V(), HEAD2 = 3; let grain = 0, whirl = 0, splay = 0, stretchy = 1, rubber = 1;
+    const held = Array.from({ length: POINTS }, V), spin = V(), HEAD2 = 3; let nailed = null, grain = 0, whirl = 0, splay = 0, stretchy = 1, rubber = 1;
     // Knees bend backwards and elbows forwards, whatever happens.
     function hinges() {
       v2.subVectors(at[HIP + 1], at[HIP]); v1.subVectors(at[SPINE], at[PELVIS]); v3.crossVectors(v1, v2).normalize();
@@ -492,7 +494,8 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
 
     // Every frame. speed in metres a second; the rest is 0 to 1 unless noted.
     // floppy: 0 stiff, 1 loose, 2 jelly. limp: no muscle at all, push is how he is thrown.
-    function pose({ reel = 0, floppy = 1, limp: out = false, push = null, weapon = 0, reload = 0, recoil = 0, jelly = 0, dance = 0, beat = 0, speed: pace0 = 0, seconds = 0, time = 0, hold = 0, lift = 0, kick = 0, soft: gentle = false, head: nod = 0, slide = 0, jab = 0, down = 0, dive = 0, joy = 0, throwing = 0, holding = 0, stance = 0, still: fixed = false, tilt: aimTilt = 0, eye = null, punch = 0, hand = 0, neck = 0, kneel = 0, guard = 0, slack = 0, rough = 0, phone = 0, ninja = 0, sweep = 0, stomp = 0, slap = 0, air = 0, spasm = 0, stiff = 0, crawl = 0, broke = 0, combo = 0, low: under = 0, tired = 0, toss = 0, chest = 0 }) {
+    function pose({ reel = 0, floppy = 1, limp: out = false, push = null, weapon = 0, reload = 0, recoil = 0, jelly = 0, dance = 0, beat = 0, speed: pace0 = 0, seconds = 0, time = 0, hold = 0, lift = 0, kick = 0, soft: gentle = false, head: nod = 0, slide = 0, jab = 0, down = 0, dive = 0, joy = 0, throwing = 0, holding = 0, stance = 0, still: fixed = false, tilt: aimTilt = 0, eye = null, punch = 0, hand = 0, neck = 0, kneel = 0, guard = 0, slack = 0, rough = 0, phone = 0, ninja = 0, sweep = 0, stomp = 0, slap = 0, air = 0, spasm = 0, stiff = 0, crawl = 0, broke = 0, combo = 0, low: under = 0, tired = 0, toss = 0, chest = 0, haul = 0, aloft = 0, pins = null }) {
+      nailed = pins;
       // Nobody to point it at: it dangles from his hand like a wet fish.
       // A first frame can come from before the clock started; time never runs backwards here.
       seconds = Math.max(0, seconds) || 0;
@@ -530,6 +533,11 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
       if (jab) { legs = 1; goal[7] = .95; goal[8] = -.2; goal[4] = -.25; goal[5] = -.7; goal[2] = .85; goal[1] = .08; goal[9] = .6; goal[12] = -.6; }
       if (joy) { const high = 2.55 + Math.sin(time * 9) * .25; goal[10] = goal[13] = high; goal[9] = .35; goal[12] = -.35; goal[11] = goal[14] = .15; if (fast < 1) lift += Math.abs(Math.sin(time * 7)) * .2; }
       if (throwing) { goal[10] = goal[13] = kick ? 1.6 : 2.75; goal[11] = goal[14] = kick ? .1 : 1.1; goal[9] = -.12; goal[12] = .12; goal[1] = kick ? -.2 : .14; }
+      // Dragging: one arm straight back, leaning into it. Lifting: both arms up, and the back hollow.
+      if (haul) { goal[12] = -.2; goal[13] = -.85; goal[14] = .12; goal[1] -= .24; goal[2] -= .03; twist = -.25; }
+      if (aloft) { goal[1] = .1 + Math.sin(time * 14) * .025 * aloft; goal[2] = .9; low = .35; twist = 0; for (const s of [0, 1]) { goal[9 + s * 3] = (s ? -1 : 1) * .12; goal[10 + s * 3] = 2.95 + Math.sin(time * 17 + s) * .03 * aloft; goal[11 + s * 3] = .22; } }
+      // And there he goes.
+      if (throwing > 1) { goal[10] = goal[13] = 1.35; goal[11] = goal[14] = .05; goal[9] = -.05; goal[12] = .05; goal[1] = -.5; low = .3; }
       if (holding) { goal[10] = goal[13] = .95; goal[11] = goal[14] = 1; goal[9] = -.2; goal[12] = .2; }
       if (slide) { legs = 1; goal[1] = 1.12; goal[2] = .22; goal[4] = -.5; goal[5] = -1.5; goal[7] = .42; goal[8] = -.05; goal[10] = -.9; goal[13] = -.7; goal[9] = .4; goal[12] = -.4; goal[15] = -.5; }
       if (dive) { legs = 1; goal[0] = dive * 1.32; goal[1] = 0; goal[2] = .62; goal[10] = goal[13] = 2.9; goal[9] = goal[12] = 0; goal[11] = goal[14] = .1; goal[4] = .25; goal[5] = -.5; goal[7] = -.15; goal[8] = -.25; }
@@ -552,7 +560,7 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
       const weak = (reel && !neck && !chest) || flail > .1, part = fixed ? 1 : 1 - Math.exp(-seconds * (kick || jab || dive || dance || punch || stomp ? 26 : slide ? 18 : 13)); for (let i = 0; i < 16; i += 1) now[i] += (goal[i] - now[i]) * (i > 2 && i < 9 && (legs || legOne) && !dance && !crawl ? Math.max(part, 1 - Math.exp(-seconds * 34)) : part);
       crouch = mix(crouch, low, Math.min(1, seconds * 8)); legsNow = fixed ? legs : mix(legsNow, legs, Math.min(1, seconds * 14)); kickLeg = fixed ? 0 : mix(kickLeg, legOne, Math.min(1, seconds * (legOne ? 30 : 10)));
       for (let i = 0; i < POINTS; i += 1) was[i].copy(aim[i]);
-      walk(seconds, 0); tossed = !!toss; sag2(seconds, weapon, floppy, recoil, Math.min(1, fast / 8)); shape({ sweep, weapon: slide || down || dive || slap ? 0 : weapon, combo, under, reload, recoil, yaw, lift: lift / SIZE, legs: legsNow, aimTilt });
+      walk(seconds, 0); tossed = toss; sag2(seconds, weapon, floppy, recoil, Math.min(1, fast / 8)); shape({ sweep, weapon: slide || down || dive || slap ? 0 : weapon, combo, under, reload, recoil, yaw, lift: lift / SIZE, legs: legsNow, aimTilt });
       for (let i = 0; i < POINTS; i += 1) aim[i].applyQuaternion(rootOf);
       // Watching the ball, or whatever he is asked to look at.
       let lookTo = 0, nodTo = 0; if (eye && !out && !dance) { v1.set(eye.x - root.position.x, eye.y - 1.7 * SIZE * .95, eye.z - root.position.z).applyQuaternion(turnOf); lookTo = clamp(-Math.atan2(v1.z, v1.x), -1.15, 1.15) * (Math.abs(Math.atan2(v1.z, v1.x)) > 2.5 ? 0 : 1); nodTo = clamp(Math.atan2(v1.y, Math.hypot(v1.x, v1.z)), -.6, .7); }
@@ -603,6 +611,8 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
 
     // A blow: the points around it get the push, the muscles let go for a moment.
     function hit(x, y, z, high = .25) { const force = Math.hypot(x, y, z); if (force < .01) return; const middle = at[PELVIS].y + high; for (let i = 0; i < POINTS; i += 1) { const near2 = Math.exp(-((at[i].y - middle) ** 2) * 9) * .8; old[i].x += x * near2; old[i].y += y * near2; old[i].z += z * near2; } tone = Math.min(tone, Math.max(.16, 1 - force * .12)); flail = Math.min(1, flail + force * .07); soft.forEach(item => { const near2 = item.home.y > -.2 ? .3 : .12; item.v.x += x * near2 * 1.9; item.v.y += y * near2 * 1.7 + (Math.random() - .5) * force * .28; item.v.z += z * near2 * 1.9; }); }
+    // Head over heels, along the way he goes.
+    function twirl(x, z, hard) { const flat = Math.hypot(x, z) || 1; whirl = .9; rubber = stretchy = 1; splay = Math.random() < .5; spin.set(z / flat * hard, (Math.random() - .5) * hard, -x / flat * hard); }
     function shove(x, y, z) { for (let i = 0; i < POINTS; i += 1) { const k = i < ELBOW ? 1 : .6; old[i].x += x * k; old[i].y += y * k; old[i].z += z * k; } }
     // A hole in him, from the side the shot came from (x, z: the way it went, in the world).
     function wound(x, z, high = .3, size = .1) {
@@ -650,7 +660,7 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
     const detail = yes => { if (close === yes) return; close = yes; mesh.geometry = geometry(yes ? 0 : 1, face); if (style) top.geometry = locks(style, face, yes); };
     const spotOf = (i, out2 = where) => out2.copy(local[i]).applyMatrix4(root.matrixWorld);
     pose({ still: true });
-    return { skin: new THREE.Color(skin).getHexString(), shape: shapeOf, sleeve: () => paint.uSleeve.value.getHexString(), root, team, dress, pose, hold, hit, shove, wound, cut, wounds, soak, wash, veil, detail, gore: goreOn, mesh, limp: () => limp, mended: () => mended, dirt, points: at, face: out2 => spotOf(FACE, out2), belly: v => spotOf(PELVIS, v).add(v4.set(0, .1, 0)), muzzle: (v, long) => (loose2 ? v.copy(local[SHOULDER + 1]).add(v4.set(.3 + long, -.1, 0)) : v.copy(local[WRIST + 1]).addScaledVector(gunWay, long)).applyMatrix4(root.matrixWorld) };
+    return { skin: new THREE.Color(skin).getHexString(), shape: shapeOf, sleeve: () => paint.uSleeve.value.getHexString(), root, team, dress, pose, hold, hit, shove, twirl, wound, cut, wounds, soak, wash, veil, detail, gore: goreOn, mesh, limp: () => limp, mended: () => mended, dirt, points: at, face: out2 => spotOf(FACE, out2), belly: v => spotOf(PELVIS, v).add(v4.set(0, .1, 0)), muzzle: (v, long) => (loose2 ? v.copy(local[SHOULDER + 1]).add(v4.set(.3 + long, -.1, 0)) : v.copy(local[WRIST + 1]).addScaledVector(gunWay, long)).applyMatrix4(root.matrixWorld) };
   }
   // A real forearm with its hand closed, to hold in front of your own eyes. The middle of the fist is
   // the origin. way: from elbow to hand, palm: where the inside of the hand looks.
