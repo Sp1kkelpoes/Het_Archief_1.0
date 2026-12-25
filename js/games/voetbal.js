@@ -1,13 +1,14 @@
 // Football: the full-screen stage. The room, the controls, the score bar and the 3D field
 // come together here. Rules live in voetbal-engine.js, the network in voetbal-net.js.
-import { PHASE, KINDS, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, teamOf, isKeeper, taking, minute, owner } from "./voetbal-engine.js?v=editie-11";
-import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-11";
-import { createField } from "./voetbal-veld.js?v=editie-11";
-import { loadThree, drawArm } from "./speler.js?v=editie-11";
-import { outfitOf } from "./outfits.js?v=editie-11";
-import { who, portrait } from "./room.js?v=editie-11";
-import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, ARMS, DANCES, say } from "./voetbal-instel.js?v=editie-11";
-import { noise } from "./noise.js?v=editie-11";
+import { PHASE, KINDS, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner } from "./voetbal-engine.js?v=editie-12";
+import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-12";
+import { createField } from "./voetbal-veld.js?v=editie-12";
+import { loadThree } from "./speler.js?v=editie-12";
+import { loadBodies } from "./lijf.js?v=editie-12";
+import { outfitOf } from "./outfits.js?v=editie-12";
+import { who, portrait } from "./room.js?v=editie-12";
+import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-12";
+import { noise } from "./noise.js?v=editie-12";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
@@ -16,10 +17,11 @@ const say2 = (nl, en) => (english() ? en : nl);
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)"), coarse = window.matchMedia("(pointer: coarse)");
 const wait = ms => new Promise(done => setTimeout(done, ms));
 const tell = detail => window.dispatchEvent(new CustomEvent("archive:game-note", { detail }));
-// Songs from the site's own library, with how long they take: part of the file name is enough.
+// Songs from the site's own library, with how long they take and from which second: part of the
+// file name is enough. Спокойная ночь starts after four minutes, where it gets good.
 // Heartbeat Heartbreak, L'Amour Toujours, Beneath the Mask, Весна, Hollow Purple, Спокойная ночь,
 // When the Moon's Reaching Out Stars, Soviet Connections, L'Amour Toujours on the organ, cachalot, Iwatodai Dorm.
-const SONGS = [["Heartbeat-Heartbreak", 135], ["DAgostino---LAmour", 241], ["mEpsyvKCV3k", 278], ["JQl-xfER3RU", 268], ["Hollow-Purple", 232], ["ночь.mp3", 382], ["r2dbCHxKLJ0", 208], ["Soviet-connections", 171], ["Organ Version", 310], ["cachalot", 120], ["49I8Q2o5mVs", 150]];
+const SONGS = [["Heartbeat-Heartbreak", 135], ["DAgostino---LAmour", 241], ["mEpsyvKCV3k", 278], ["JQl-xfER3RU", 268], ["Hollow-Purple", 232], ["ночь.mp3", 142, 240], ["r2dbCHxKLJ0", 208], ["Soviet-connections", 171], ["Organ Version", 310], ["cachalot", 120], ["49I8Q2o5mVs", 150]];
 
 const TEAMS = [null, "Archief FC", "Sporting Noord"], SHORT = [null, "ARC", "SPN"];
 const NAMES = ["Van Dalen", "Bakker", "De Wit", "Mulder", "Janssen", "Visser", "Hendriks", "El Amrani", "Vermeer", "Okafor", "Smit",
@@ -56,6 +58,8 @@ document.body.insertAdjacentHTML("beforeend", `
     <figure class="sv-radar" aria-hidden="true"><canvas id="sv-radar" width="336" height="216"></canvas><figcaption id="sv-ball"></figcaption></figure>
     <div id="sv-wheel" class="sv-wheel hidden" aria-hidden="true"><b></b></div>
     <div id="sv-dances" class="sv-wheel sv-dances hidden" aria-hidden="true"><b></b></div>
+    <div id="sv-scope" class="sv-scope" aria-hidden="true"><i></i></div>
+    <i id="sv-seek" class="sv-seek" aria-hidden="true"></i>
     <div id="sv-cross" class="sv-cross" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
     <ul id="sv-keys" class="sv-keys" aria-hidden="true"></ul>
     <div id="sv-stick" class="sv-stick" aria-hidden="true"><i></i></div>
@@ -103,7 +107,7 @@ function screen(name) {
   if (name !== "settings") stopAsking();
   if (name === "pause") paintHelp();
   if (name === "play") return;
-  letGo(); shutWheels(); touch.x = touch.z = 0; PAD.forEach(what => { touch[what] = false; });
+  letLoose(); letGo(); shutWheels(); touch.x = touch.z = 0; PAD.forEach(what => { touch[what] = false; });
   noise.stand(0);
   requestAnimationFrame(() => stage.querySelector(`.gs-screen[data-for="${name}"] [data-first]`)?.focus({ preventScroll: true }));
 }
@@ -126,7 +130,7 @@ export async function close() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   screen("idle");
   stage.classList.add("hidden");
-  field?.free(); field = null;
+  field?.free(); field = null; photos = null;
   $("sv-canvas").replaceChildren();
   noise.close();
   document.body.classList.remove("is-gaming");
@@ -208,6 +212,7 @@ function secret(code) {
 function once(action) {
   if (action === "settings") { openSettings(); return; }
   if (action === "full") { fullscreen(); return; }
+  if (action === "view") { const name = nextLook("view"); if (closeUp()) grab(); else letLoose(); comment(`${say2("Camera", "Camera")}: ${name}`, 1600); return; }
   if (action === "dance") { if (!wheels.wheel.open()) wheels.dance.spin(!wheels.dance.open()); return; }
   if (!cupboard.open) return;
   if (action === "lock") lockOn();
@@ -237,12 +242,19 @@ window.addEventListener("blur", () => { letGo(); shutWheels(); });
 const HELD = [1, 4, 2, 8, 16];                        // the bit of button 0, 1, 2, 3 and 4
 function mouseNow(event) {
   if (event.pointerType && event.pointerType !== "mouse") return;
-  if (event.movementX || event.movementY || event.type === "pointerdown") { mouse.x = event.clientX; mouse.y = event.clientY; mouse.moved = performance.now(); mouse.there = true; }
+  const held = !!document.pointerLockElement;
+  if (event.movementX || event.movementY || event.type === "pointerdown") {
+    // With the mouse caught there is no cursor: then it moves by itself, for the wheels and a penalty.
+    if (held) { mouse.x = Math.max(0, Math.min(innerWidth, mouse.x + event.movementX)); mouse.y = Math.max(0, Math.min(innerHeight, mouse.y + event.movementY)); } else { mouse.x = event.clientX; mouse.y = event.clientY; }
+    if (event.type !== "pointerdown") turnHead(event.movementX, event.movementY);
+    mouse.moved = performance.now(); mouse.there = true; }
   const mine = playing() && (event.target === document || !!event.target.closest?.("#sv-field") && !event.target.closest("button, a"));
   HELD.forEach((bit, i) => {
     const code = `Mouse${i}`;
     if (!(event.buttons & bit)) { if (down.has(code)) { letUp(code); mouse.until = performance.now() + 380; } } else if (mine && !down.has(code) && (event.type === "pointerdown" || event.type === "pointermove" && event.button === i)) {
       if (wheels.wheel.click() || wheels.dance.click()) return;
+      // The first click only catches the mouse.
+      if (event.type === "pointerdown" && closeUp() && !held && !eyes.free) { grab(); return; }
       document.activeElement?.blur?.(); pressDown(code);
     }
   });
@@ -253,6 +265,39 @@ $("sv-field").addEventListener("mousedown", event => { if (playing()) event.prev
 ["mouseup", "auxclick"].forEach(type => document.addEventListener(type, event => { if (playing() && event.button > 0) event.preventDefault(); }));
 $("sv-field").addEventListener("contextmenu", event => event.preventDefault());
 $("sv-field").addEventListener("wheel", event => { if (event.ctrlKey && playing()) event.preventDefault(); if (playing() && cupboard.gun && Math.abs(event.deltaY) > 3 && performance.now() - (mouse.wheel || 0) > 160) { mouse.wheel = performance.now(); draw((cupboard.gun + (event.deltaY > 0 ? 0 : ARMS.length - 2)) % ARMS.length + 1); } }, { passive: false });
+
+/* Looking around ------------------------------------------------------------------------------------- */
+// In your own eyes, or over your own shoulder, the mouse turns your head. yaw: which way over the
+// pitch, pitch: up or down. free: this browser does not want to catch the mouse, then it works without.
+const eyes = { yaw: 0, pitch: -.06, half: "", free: false, bound: false, spot: -1 }, SPEED = { slow: .0013, mid: .0023, fast: .0038 };
+const closeUp = () => settings.look.view !== "tv" && !coarse.matches;
+const grown = () => closeUp() && field?.shot() === 4;
+function turnHead(x, y) {
+  if (!playing() || !grown() || spinning() || (!document.pointerLockElement && !eyes.free) || Math.abs(x) > 700 || Math.abs(y) > 700) return;
+  const fast = SPEED[settings.look.turn] * Math.min(1, field.lens() / 62);
+  if (cupboard.lock < 0) { eyes.yaw += x * fast; eyes.pitch = Math.max(-1.2, Math.min(1.1, eyes.pitch - y * fast)); }
+}
+function grab() {
+  if (!playing() || document.pointerLockElement || eyes.free) return;
+  mouse.x = innerWidth / 2; mouse.y = innerHeight / 2;
+  const failed = () => { if (playing()) eyes.free = true; };
+  try { $("sv-field").requestPointerLock()?.catch?.(failed); } catch { failed(); }
+}
+const letLoose = () => { if (document.pointerLockElement) { eyes.bound = false; document.exitPointerLock(); } };
+document.addEventListener("pointerlockchange", () => {
+  const lost = eyes.bound && !document.pointerLockElement;
+  eyes.bound = !!document.pointerLockElement;
+  // Escape lets the mouse go: that is a pause.
+  if (lost && playing()) askPause();
+});
+document.addEventListener("pointerlockerror", () => { eyes.free = true; });
+// Look at the other goal at the kick-off, and into the pitch when you take something.
+function faceUp(g, me) {
+  const m = g.men[me]; if (!m) return;
+  const key = `${g.half}${g.so.on ? g.set.team : ""}${me}`, dir = dirOf(g, teamOf(me)), mine = taking(g, me) ? `${g.set.kind}${g.set.x}${g.set.z}` : "";
+  if (key !== eyes.half) { eyes.half = key; eyes.yaw = dir > 0 ? 0 : Math.PI; eyes.pitch = -.06; }
+  if (mine !== eyes.spot) { eyes.spot = mine; if (mine) { const kind = KINDS[g.set.kind], x = kind === "corner" ? dir * (PITCH.x - 9) : kind === "throw" ? m.x + dir * 7 : dir * PITCH.x; eyes.yaw = Math.atan2(-m.z * (kind === "corner" ? .9 : 1), x - m.x); eyes.pitch = -.04; } }
+}
 
 /* Wheels: hold the key, point at one, let go ----------------------------------------------------------- */
 // key: the action that opens it. icon(i) draws one, none: what the middle means, pick(n) gets 1 or more.
@@ -278,14 +323,15 @@ function createWheel(box, { list, icon, none, pick }) {
     click() { if (!open()) return false; moved = true; point(); this.spin(false); return true; },
     spin(yes, cancel = false) {
       if (yes === open()) return;
-      if (yes) { since = performance.now(); moved = false; items.forEach((item, i) => icon(item, i)); box.classList.remove("hidden"); point(); noise.play("dry"); return; }
+      if (yes) { since = performance.now(); moved = false; if (document.pointerLockElement) { mouse.x = innerWidth / 2; mouse.y = innerHeight / 2; } items.forEach((item, i) => icon(item, i)); box.classList.remove("hidden"); point(); noise.play("dry"); return; }
       box.classList.add("hidden");
       if (!cancel) pick(choice);
     }
   };
 }
+let photos = null;
 const wheels = {
-  wheel: createWheel($("sv-wheel"), { list: ARMS, none: ["Wapen weg", "Holster"], pick: n => { if (n !== cupboard.gun) draw(n); }, icon: (item, i) => { if (!item.children.length) item.append(drawArm(i + 1, 250, 130), el("small")); item.lastElementChild.textContent = keyName(`gun${i + 1}`); } }),
+  wheel: createWheel($("sv-wheel"), { list: ARMS, none: ["Wapen weg", "Holster"], pick: n => { if (n !== cupboard.gun) draw(n); }, icon: (item, i) => { if (!item.children.length) { photos ||= Object.values(field.pictures()); item.append(photos[i], el("small")); } item.lastElementChild.textContent = keyName(`gun${i + 1}`); } }),
   dance: createWheel($("sv-dances"), { list: DANCES, none: ["Kies een dansje", "Pick a dance"], pick: n => { if (n) { cupboard.dance = n; cupboard.since = performance.now(); cupboard.still = new Set(down); } }, icon: (item, i) => { if (!item.children.length) item.append(el("b")); item.firstElementChild.textContent = say(DANCES[i]); } })
 };
 const spinning = () => wheels.wheel.open() || wheels.dance.open();
@@ -314,15 +360,20 @@ function heldOn(g, me) {
   return cupboard.lock >= 0 ? g.men[cupboard.lock] : null;
 }
 function paintCross(g, me, seconds) {
-  const m = g.men[me], gun = GUNS[m?.gun], on = playing() && !!gun && !m.down && !spinning() && (mouse.there || cupboard.lock >= 0), now = performance.now();
-  cross.classList.toggle("is-on", on);
+  const m = g.men[me], gun = GUNS[m?.gun], on = playing() && !!gun && !m.down && !spinning() && (mouse.there || cupboard.lock >= 0 || grown()), now = performance.now(), near = grown();
+  // Without a weapon a small dot shows where a kick will go.
+  const dot = near && !on && playing() && !!m && !m.down && !spinning() && !m.dance;
+  // Through the sights of the weapon itself there is no crosshair, only the mark of a hit.
+  const down = on && near && field.aiming() > .5 && gun.kind !== "blade" && m.gun !== 3 && m.gun !== 8; cross.classList.toggle("is-sights", down); $("sv-scope").classList.toggle("is-on", on && field.scope());
+  cross.classList.toggle("is-on", on || dot);
+  if (dot) { const box = $("sv-field").getBoundingClientRect(); cross.dataset.kind = "dot"; cross.classList.remove("is-over", "is-locked", "is-hit"); cross.style.translate = `${Math.round(box.width / 2)}px ${Math.round(box.height / 2)}px`; }
   const sum = g.men.reduce((all, o, k) => all + (k === me || !o.on ? 0 : o.hp), 0);
   if (sum < wounds && now - shotAt < (gun?.kind === "throw" || gun?.kind === "rocket" ? 2600 : 260)) hitAt = now;
   wounds = sum;
   if (!on) return;
-  const held = heldOn(g, me), at = held ? field.project(held.x, held.down ? .4 : 1.15, held.z) : { x: mouse.x, y: mouse.y }, box = $("sv-field").getBoundingClientRect();
+  const held = heldOn(g, me), box = $("sv-field").getBoundingClientRect(), at = near ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : held ? field.project(held.x, held.down ? .4 : 1.15, held.z) : { x: mouse.x, y: mouse.y };
   gap += ((gun.kind === "cone" ? 26 : 8 + gun.wide * 90) + Math.hypot(m.vx, m.vz) * 1.2 - gap) * Math.min(1, seconds * 9);
-  const over = held || g.men.some((o, k) => { if (k === me || !alive(g, k)) return false; const p = field.project(o.x, 1.1, o.z); return Math.hypot(p.x - at.x, p.y - at.y) < 34; });
+  const over = held || near ? held || eyes.over >= 0 : g.men.some((o, k) => { if (k === me || !alive(g, k)) return false; const p = field.project(o.x, 1.1, o.z); return Math.hypot(p.x - at.x, p.y - at.y) < 34; });
   cross.dataset.kind = gun.kind === "blade" ? "blade" : gun.through ? "scope" : gun.kind;
   cross.style.translate = `${Math.round(at.x - box.left)}px ${Math.round(at.y - box.top)}px`; cross.style.setProperty("--gap", `${gap.toFixed(1)}px`);
   cross.classList.toggle("is-over", !!over); cross.classList.toggle("is-locked", !!held); cross.classList.toggle("is-hit", now - hitAt < 170);
@@ -330,15 +381,29 @@ function paintCross(g, me, seconds) {
 
 /* Blood on the glass -------------------------------------------------------------------------------- */
 const glass = $("sv-glass");
+let stains = null;
+// Six different stains, drawn once: ragged blots with threads and mist, thick and dark at the rim.
+function stain() {
+  const c = el("canvas"); c.width = c.height = 220; const p = c.getContext("2d"), r = () => Math.random() + Math.random() - 1;
+  const blot = (x, y, size) => {
+    const n = 22, wave = Array.from({ length: n }, () => 1 + r() * .2), at = k => { const q = k / n * Math.PI * 2, d = size * wave[k % n]; return [x + Math.cos(q) * d, y + Math.sin(q) * d]; };
+    p.beginPath(); for (let k = 0; k <= n; k += 1) { const a = at(k), b = at(k + 1); p.quadraticCurveTo(...a, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+    const ink = p.createRadialGradient(x - size * .2, y - size * .25, 0, x, y, size * 1.2); ink.addColorStop(0, "rgba(110, 2, 8, .86)"); ink.addColorStop(.7, "rgba(80, 0, 6, .93)"); ink.addColorStop(1, "rgba(28, 0, 2, .95)"); p.fillStyle = ink; p.fill();
+  };
+  const way = Math.random() * 6.28, main = 13 + Math.random() * 17; blot(110, 110, main);
+  for (let i = 0; i < 9; i += 1) { const q = way + r() * 1.5, d = main * (.9 + Math.random() * 2.3), size = 1.2 + Math.random() ** 2 * 7; blot(110 + Math.cos(q) * d, 110 + Math.sin(q) * d, size); if (i < 2) { p.strokeStyle = "rgba(66, 0, 6, .8)"; p.lineWidth = 1 + size * .4; p.beginPath(); p.moveTo(110, 110); p.lineTo(110 + Math.cos(q) * d, 110 + Math.sin(q) * d); p.stroke(); } }
+  p.fillStyle = "rgba(82, 0, 7, .8)"; for (let i = 0; i < 90; i += 1) { const q = way + r() * 2.4, d = main + Math.random() ** .7 * 78; p.beginPath(); p.arc(110 + Math.cos(q) * d, 110 + Math.sin(q) * d, .4 + Math.random() ** 3 * 1.9, 0, 7); p.fill(); }
+  return c.toDataURL();
+}
 function splash(many) {
   const gore = settings.look.gore;
   if (!gore || document.hidden) return;
-  for (let i = 0; i < many * (.5 + gore / 5); i += 1) {
-    if (glass.children.length > 8 + gore * 4) glass.firstElementChild.remove();
-    // One big drop with little ones thrown around it.
-    const drop = el("i"), size = 7 + Math.random() ** 3 * (34 + gore * 5), blob = (x, y, r) => `radial-gradient(circle at ${x.toFixed(0)}% ${y.toFixed(0)}%, rgba(96, 0, 9, .84) ${(r * .72).toFixed(1)}px, rgba(46, 0, 4, .94) ${r.toFixed(1)}px, transparent ${(r + 1).toFixed(1)}px)`;
-    const spray = Array.from({ length: 7 }, () => blob(8 + Math.random() * 84, 8 + Math.random() * 84, size * (.05 + Math.random() * .13)));
-    drop.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 90}%;width:${size * 4}px;height:${size * 4}px;background:${[blob(50, 50, size / 2), blob(50 + Math.random() * 14 - 7, 50 + Math.random() * 14 - 7, size * .42), ...spray].join(",")};--fat:${size * .22}px;--run:${20 + size * 2.2}px;animation-duration:${3 + Math.random() * 3}s`;
+  stains ||= Array.from({ length: 6 }, stain);
+  for (let i = 0; i < many * (.4 + gore / 7); i += 1) {
+    if (glass.children.length > 6 + gore * 3) glass.firstElementChild.remove();
+    // More towards the edges: you still have to see what you are doing.
+    const drop = el("i"), size = 60 + Math.random() ** 2 * (110 + gore * 16), q = Math.random() * 6.28, d = 26 + Math.random() * 30;
+    drop.style.cssText = `left:${50 + Math.cos(q) * d}%;top:${46 + Math.sin(q) * d}%;width:${size}px;height:${size}px;background:url(${stains[Math.floor(Math.random() * 6)]}) 50% / contain no-repeat;--fat:${size * .022}px;--run:${size * .5}px;animation-duration:${3 + Math.random() * 3}s`;
     drop.addEventListener("animationend", () => drop.remove()); glass.append(drop);
   }
 }
@@ -382,27 +447,36 @@ const penaltyView = g => KINDS[g.set.kind] === "penalty" && (g.phase === PHASE.s
 const STOPS = ["up", "down", "left", "right", "pass", "shoot", "lob", "tackle", "slide", "fire", "reload"];
 let aimed = null, danced = -1, health = 100;
 function read(g) {
-  const live = playing() && !spinning(), armed = playing() && cupboard.gun, borrowed = armed ? [...settings.keys.fire, ...settings.keys.reload] : [], me = g.men[g.pick[net.view().seat - 1]];
+  const near = grown() && !penaltyView(g), live = playing() && !spinning(), armed = playing() && cupboard.gun, borrowed = armed ? [...settings.keys.fire, ...settings.keys.reload, ...(near ? settings.keys.ads : [])] : [], me = g.men[g.pick[net.view().seat - 1]];
   // With a gun in your hands the key that fires does not kick as well.
-  const key = what => live && settings.keys[what].some(code => code && isDown(code) && (what === "fire" || what === "reload" || !borrowed.includes(code)));
+  const key = what => live && settings.keys[what].some(code => code && isDown(code) && (["fire", "reload", "ads"].includes(what) || !borrowed.includes(code)));
   const thumbs = what => { const defend = mode === "defend"; return defend && (what === "shoot" || what === "lob") ? false : thumb[what] ? defend && touch[thumb[what]] : touch[what]; };
   const on = what => key(what) || !!thumbs(what);
   let x = (key("right") - key("left")) || touch.x, z = (key("down") - key("up")) || touch.z;
   const size = Math.hypot(x, z), now = performance.now();
   if (size > 1) { x /= size; z /= size; }
-  aimed = null;
+  aimed = null; let tilt; eyes.ads = near && !!armed && key("ads");
+  if (near && me) {
+    faceUp(g, g.pick[net.view().seat - 1]);
+    // Forward is where you look.
+    const c = Math.cos(eyes.yaw), s = Math.sin(eyes.yaw); [x, z] = [-c * z - s * x, -s * z + c * x];
+    if (["pass", "shoot", "lob", "tackle", "slide"].some(on)) mouse.until = now + 380;
+  }
   const pointing = live && settings.look.aim === "mouse" && mouse.there && !coarse.matches && field;
   // From behind the ball, left and right are the two corners of the goal.
   if (penaltyView(g)) {
     z = (key("right") - key("left") || touch.x) * g.set.dir * .92; x = 0;
     if (!z && pointing && mouse.moved > mouse.turned) { const at = field.pick(mouse.x, mouse.y, 0, g.set.dir * PITCH.x); if (at) z = Math.max(-1, Math.min(1, at.z / (PITCH.goal - .42))); }
+  } else if (near && me) {
+    const at = armed ? field.sight(g, g.pick[net.view().seat - 1]) : null; eyes.over = at?.over ?? -1;
+    if (armed || now < mouse.until) { aimed = at ? at.angle : eyes.yaw; tilt = at ? at.tilt : Math.max(0, eyes.pitch); }
   } else if (pointing && me && (armed || now < mouse.until || [...down].some(code => code.startsWith("Mouse")))) {
     const at = field.pick(mouse.x, mouse.y, armed ? 1.2 : .2), from = !armed && Math.hypot(g.ball.x - me.x, g.ball.z - me.z) < 2.5 ? g.ball : me;
     if (at && Math.hypot(at.x - from.x, at.z - from.z) > .4) aimed = Math.atan2(at.z - from.z, at.x - from.x);
   }
   // Holding on to somebody: a rocket goes to where he will be.
   const held = armed && me ? heldOn(g, g.pick[net.view().seat - 1]) : null;
-  if (held) { const gun = GUNS[armed], late = gun.kind === "rocket" || gun.kind === "throw" ? Math.hypot(held.x - me.x, held.z - me.z) / (gun.kind === "rocket" ? 27 : 12) : 0; aimed = Math.atan2(held.z + held.vz * late - me.z, held.x + held.vx * late - me.x); }
+  if (held) { const gun = GUNS[armed], late = gun.kind === "rocket" || gun.kind === "throw" ? Math.hypot(held.x - me.x, held.z - me.z) / (gun.kind === "rocket" ? 27 : 12) : 0; aimed = Math.atan2(held.z + held.vz * late - me.z, held.x + held.vx * late - me.x); if (near) { let turn = aimed - eyes.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); eyes.yaw += turn * .3; eyes.pitch += (-.03 - eyes.pitch) * .2; tilt = Math.atan2((held.down ? .3 : 1.2) + (held.y || 0) - 1.55, Math.hypot(held.x - me.x, held.z - me.z)); } }
   if (armed && key("fire")) shotAt = now;
   if (cupboard.dance) {
     // Keys you were still holding when you picked it do not stop the dance, a new one does.
@@ -410,7 +484,7 @@ function read(g) {
     if (![...down, ...[...lately.keys()].filter(isDown)].some(code => !cupboard.still.has(code) && actionsOf(code).some(what => STOPS.includes(what))) && !touch.x && !touch.z && !PAD.some(what => touch[what])) return pack({ dance: cupboard.dance });
     cupboard.dance = 0;
   }
-  return pack({ x, z, pass: on("pass"), shoot: on("shoot"), lob: on("lob"), sprint: on("sprint"), tackle: on("tackle"), slide: on("slide"), fire: armed && key("fire"), reload: armed && key("reload"), gun: armed || 0, aim: aimed ?? undefined });
+  return pack({ x, z, pass: on("pass"), shoot: on("shoot"), lob: on("lob"), sprint: on("sprint"), tackle: on("tackle"), slide: on("slide"), fire: armed && key("fire"), reload: armed && key("reload"), gun: armed || 0, aim: aimed ?? undefined, tilt, ads: eyes.ads && !!armed });
 }
 
 /* What happens in the match ------------------------------------------------------------------------- */
@@ -434,7 +508,7 @@ function react({ type, by, value, game: g }) {
   else if (type === "knock") sound("thud", { power: 1 });
   else if (type === "bump") sound("thud", { power: .3 });
   else if (type === "jab") { if (by === me) sound("studs"); }
-  else if (type === "gun") { const m = g.men[by], own = g.men[me], far = own ? Math.hypot(m.x - own.x, m.z - own.z) : 20; sound(GUNS[Math.floor(value / 1e7)]?.name || "ak", { power: by === me ? 1 : Math.max(.3, 1 - far / 60) }); }
+  else if (type === "gun") { const m = g.men[by], own = g.men[me], far = own ? Math.hypot(m.x - own.x, m.z - own.z) : 20; sound(GUNS[shotOf(value).gun]?.name || "ak", { power: by === me ? 1 : Math.max(.3, 1 - far / 60) }); }
   else if (type === "boom") sound("blast");
   else if (type === "dead") {
     if (settings.look.gore) { sound("splat"); const own = g.men[me], out = g.men[by], far = own && out ? Math.hypot(own.x - out.x, own.z - out.z) : 99; if (far < 6 && by !== me) splash(6 - far); }
@@ -461,6 +535,15 @@ function react({ type, by, value, game: g }) {
   else if (type === "over") { sound("whistle", { long: true }); roar = .8; banner({ title: say2("Einde wedstrijd", "Full time"), more: `${TEAMS[1]} ${g.s1} – ${g.s2} ${TEAMS[2]}`, long: true }); }
 }
 
+// Where the ball is when it is not in the picture.
+const seek = $("sv-seek");
+function seekBall(g, me) {
+  const m = g.men[me], at = grown() && m && !(owner(g) === me) ? field.project(g.ball.x, g.ball.y, g.ball.z) : null, on = !!at && !at.seen;
+  seek.classList.toggle("is-on", on); if (!on) return;
+  const turn = Math.atan2(g.ball.z - m.z, g.ball.x - m.x) - eyes.yaw, box = $("sv-field").getBoundingClientRect(), x = Math.sin(turn), y = -Math.cos(turn);
+  seek.style.translate = `${Math.round(box.width / 2 + x * box.width * .4)}px ${Math.round(box.height / 2 + y * box.height * .36)}px`; seek.style.rotate = `${turn}rad`;
+}
+
 /* Every frame ----------------------------------------------------------------------------------------- */
 const put = (id, value) => { const node = $(id); if (node.textContent !== value) node.textContent = value; };
 function hint(g, me) {
@@ -478,19 +561,19 @@ function hint(g, me) {
 // What the buttons do right now depends on who has the ball.
 let legend = "";
 function paintKeys(g, me) {
-  const holder = owner(g), state = holder === me || g.to === me ? "ball" : holder >= 0 && teamOf(holder) !== teamOf(me) ? "defend" : "support", key = `${state}${english()}${cupboard.gun}${JSON.stringify(settings.keys)}`;
+  const holder = owner(g), state = holder === me || g.to === me ? "ball" : holder >= 0 && teamOf(holder) !== teamOf(me) ? "defend" : "support", key = `${state}${english()}${cupboard.gun}${settings.look.view}${JSON.stringify(settings.keys)}`;
   mode = state;
   if (key === legend) return;
   legend = key;
   const word = { ball: [["Pass", "Pass"], ["Schieten", "Shoot"], ["Hoge bal", "High ball"]], defend: [null, ["Tackle", "Tackle"], ["Sliding", "Slide"]], support: [["Vraag de bal", "Call for it"], null, null] }[state], words = word.map(text => text && say2(...text));
   const list = cupboard.gun
-    ? [["fire", say2("Vuren", "Fire")], ["reload", say2("Herladen", "Reload")], ["wheel", say2("Wapenwiel", "Weapon wheel")], ["lock", say2("Doel vasthouden", "Lock on")], ["holster", say2("Wapen weg", "Holster")]]
+    ? [["fire", say2("Vuren", "Fire")], ...(closeUp() ? [["ads", say2("Richten", "Aim")]] : []), ["reload", say2("Herladen", "Reload")], ["wheel", say2("Wapenwiel", "Weapon wheel")], ["lock", say2("Doel vasthouden", "Lock on")], ["holster", say2("Wapen weg", "Holster")]]
     : [["shoot", state === "ball" ? words[1] : ""], ["pass", words[0]], ["lob", state === "ball" ? words[2] : ""], ["tackle", state === "ball" ? "" : say2("Tackle", "Tackle")], ["slide", say2("Sliding", "Slide")], ["sprint", say2("Rennen", "Sprint")]];
   $("sv-keys").replaceChildren(...list.flatMap(([id, text]) => { if (!text) return []; const row = el("li"); row.append(el("kbd", "", keyName(id)), el("span", "", text)); return [row]; }));
   [["pass", words[0], "Pass"], ["shoot", words[1], say2("Schot", "Shoot")], ["lob", words[2], say2("Hoog", "High")]].forEach(([what, text, rest]) => { pad[what].textContent = text || rest; pad[what].classList.toggle("is-idle", !text); });
 }
 function paintHelp() {
-  const rows = [[[keyName("up"), keyName("left"), keyName("down"), keyName("right")].join(" "), say2("Lopen", "Move")], [keyName("sprint"), say2("Rennen", "Sprint")], [keyName("shoot"), say2("Schieten: vasthouden is harder, loslaten schiet", "Shoot: hold for power, let go to kick")], [keyName("pass"), say2("Pass, of vraag om de bal", "Pass, or call for the ball")], [keyName("lob"), say2("Hoge bal of voorzet", "High ball or cross")], [keyName("tackle"), say2("Tackle", "Tackle")], [keyName("slide"), say2("Sliding", "Slide")]];
+  const rows = [[[keyName("up"), keyName("left"), keyName("down"), keyName("right")].join(" "), say2("Lopen", "Move")], [keyName("sprint"), say2("Rennen", "Sprint")], [keyName("shoot"), say2("Schieten: vasthouden is harder, loslaten schiet", "Shoot: hold for power, let go to kick")], [keyName("pass"), say2("Pass, of vraag om de bal", "Pass, or call for the ball")], [keyName("lob"), say2("Hoge bal of voorzet", "High ball or cross")], [keyName("tackle"), say2("Tackle", "Tackle")], [keyName("slide"), say2("Sliding", "Slide")], [keyName("view"), say2("Camera: schouder, eigen ogen of televisie", "Camera: shoulder, first person or television")]];
   $("sv-help").replaceChildren(...rows.map(([key, text]) => { const row = el("div"), term = el("dt"); term.append(el("kbd", "", key)); row.append(term, el("dd", "", text)); return row; }));
 }
 // Weapon, shots left and how far the new magazine is.
@@ -538,12 +621,13 @@ function tick(time) {
   last = time;
   const frame = net.frame(seconds, before ? read(before) : undefined), g = frame.game;
   if (!net) return;
-  const now = net.view(), me = g.pick[frame.seat], { again } = field.draw(frame, seconds, people, tags = time - slow > 90 || !tags.length ? tagsOf(g) : tags, aimed);
+  const now = net.view(), me = g.pick[frame.seat], { again } = field.draw(frame, seconds, people, tags = time - slow > 90 || !tags.length ? tagsOf(g) : tags, aimed, closeUp() ? { view: settings.look.view, yaw: eyes.yaw, tilt: eyes.pitch, ads: !!eyes.ads } : null);
+  seekBall(g, me);
   paintGun(g.men[me]); paintCross(g, me, seconds);
   const step = g.men[me]?.dance ? Math.floor((performance.now() - cupboard.since) / 238) : -1;
   if (step !== danced) { danced = step; if (step >= 0) noise.play("beat", { step }); }
   if (g.men[me]) { const { hp } = g.men[me]; if (hp < health) splash(hp ? 3 : 9); health = hp; }
-  stage.classList.toggle("is-armed", cupboard.gun > 0);
+  stage.classList.toggle("is-armed", cupboard.gun > 0); stage.classList.toggle("is-near", grown());
   put("sv-score", g.so.on ? `${g.so.a} – ${g.so.b}` : `${g.s1} – ${g.s2}`);
   put("sv-time", clockOf(g));
   put("sv-hint", again ? "" : hint(g, me));
@@ -598,11 +682,11 @@ async function play(id, first) {
     screen("loading");
     $("sv-loading").textContent = say2("Het stadion wordt opgebouwd…", "Building the stadium…");
     try {
-      const THREE = await loadThree();
+      const [THREE, human] = await Promise.all([loadThree(), loadBodies()]);
       if (id !== session) return;
       const canvas = el("canvas", "gs-canvas");
       $("sv-canvas").replaceChildren(canvas);
-      field = createField(canvas, THREE, { calm: calm.matches, look: settings.look });
+      field = createField(canvas, THREE, human, { calm: calm.matches, look: settings.look });
     } catch (error) {
       console.warn("Voetbalveld:", error);
       if (id === session) $("sv-loading").textContent = say2("Dit apparaat kan het 3D-veld niet tonen.", "This device cannot show the 3D pitch.");
@@ -611,6 +695,8 @@ async function play(id, first) {
   }
   if (id !== session || net?.view().status !== "live") return;
   screen("play");
+  if (first) { eyes.half = ""; eyes.spot = -1; }
+  if (closeUp()) comment(say2("Klik om rond te kijken", "Click to look around"), 2600);
   if (first) { noise.play("whistle", { short: true }); comment(`${TEAMS[1]} – ${TEAMS[2]}`, 2600); }
   field.resize();
   last = performance.now();
@@ -713,7 +799,7 @@ function lobby(view) {
 }
 function enter(first, id) {
   // The field is fetched while everybody is still choosing.
-  loadThree().catch(() => {});
+  loadThree().catch(() => {}); loadBodies().catch(() => {});
   const mine = createFootball({
     supabase: app().supabase, me: app().getUser().id,
     onState: view => { if (id === session) show(view, id); },

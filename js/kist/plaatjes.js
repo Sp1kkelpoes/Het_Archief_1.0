@@ -1,18 +1,19 @@
 // Pictures of everything you can win, and the doll in the wardrobe. One hidden 3D studio
 // makes them all; every picture is made once.
-import { ITEM, MASCOTS, lookOf, paintPattern, paintBall } from "../games/cosmetica.js?v=editie-11";
-import { kitsOf } from "../games/voetbal-veld.js?v=editie-11";
-import { loadThree, createTailor } from "../games/speler.js?v=editie-11";
+import { ITEM, MASCOTS, lookOf, paintPattern, paintBall } from "../games/cosmetica.js?v=editie-12";
+import { kitsOf } from "../games/voetbal-veld.js?v=editie-12";
+import { loadThree, createTailor } from "../games/speler.js?v=editie-12";
+import { loadBodies, createBodies } from "../games/lijf.js?v=editie-12";
 
 const SIZE = 192;
 let studio = null;
-const open = () => (studio ||= loadThree().then(THREE => {
+const open = () => (studio ||= Promise.all([loadThree(), loadBodies()]).then(([THREE, data]) => {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 40), sun = new THREE.DirectionalLight("#fff", 2.6);
   sun.position.set(4, 6, 3);
   scene.add(sun, new THREE.AmbientLight("#fff", 1.5));
-  return { THREE, renderer, scene, camera, tailor: createTailor(THREE) };
+  return { THREE, renderer, scene, camera, tailor: createTailor(THREE), bodies: createBodies(THREE, data, { fine: true }) };
 }).catch(error => { studio = null; throw error; }));
 
 // Shows one thing from the front, a little from above, as large as it fits.
@@ -61,15 +62,27 @@ const FLAT = {
   }
 };
 const BEHIND = new Set(["cape", "vleugels", "rugzak", "jetpack", "klok", "ballon", "nietmachine", "frikandel", "armen"]);
-async function make({ slot, look }) {
+const PLAIN = { shirt: { pattern: "plain", colors: ["#c8102e", "#fff"] }, shorts: "#fff", socks: "#c8102e", ink: "#fff" };
+// Hair is shown on a head cut off at the neck, boots on two feet cut off at the ankle.
+function shootWorn(set, slot, id) {
+  const { THREE, renderer, bodies } = set, model = set.model ||= bodies.figure({ number: 10, kit: PLAIN, kind: 0 }), feet = slot === "schoenen";
+  model.dress({ [slot]: id }); model.detail(true); model.root.rotation.y = feet ? -1.05 : -.35;
+  for (let i = 0; i < 40; i += 1) model.pose({ time: 0, seconds: .02, still: true });
+  renderer.clippingPlanes = [feet ? new THREE.Plane(new THREE.Vector3(0, -1, 0), .2) : new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.66)];
+  shoot(set, model.root, SIZE, SIZE, feet ? new THREE.Box3(new THREE.Vector3(-.16, -.03, -.3), new THREE.Vector3(.2, .23, .3)) : new THREE.Box3(new THREE.Vector3(-.13, 1.66, -.15), new THREE.Vector3(.13, 2.16, .15)), feet ? [6, 3.4, 1.2] : undefined);
+  renderer.clippingPlanes = [];
+}
+async function make({ id, slot, look }) {
   const [canvas, c] = sheet();
   if (FLAT[slot]) FLAT[slot](c, look);
   else {
-    const set = await open(), { THREE, renderer, tailor } = set, node = slot === "mascotte" ? tailor.build(MASCOTS[look.kind](...look.colors)) : tailor.piece(slot, look);
+    const set = await open(), { THREE, renderer, tailor } = set, node = slot === "mascotte" ? tailor.build(MASCOTS[look.kind](...look.colors)) : null;
     // What was made for somebody's back is shown from behind.
-    if (BEHIND.has(look.kind)) node.rotation.y = 2.5;
-    node.updateMatrixWorld(true);
-    shoot(set, node, SIZE, SIZE, new THREE.Box3().setFromObject(node, true));
+    if (node) {
+      if (BEHIND.has(look.kind)) node.rotation.y = 2.5;
+      node.updateMatrixWorld(true);
+      shoot(set, node, SIZE, SIZE, new THREE.Box3().setFromObject(node, true));
+    } else shootWorn(set, slot, id);
     // The white and black edge, by printing the silhouette around itself.
     const [mask, m] = sheet();
     const stamp = (color, width) => {
@@ -90,7 +103,7 @@ async function work() {
   working = true;
   // One after another: they share the studio.
   for (let job = queue.shift(); job; job = queue.shift()) {
-    try { job.done(await make(ITEM[job.id])); } catch (error) { made.delete(job.id); console.warn("Plaatje:", job.id, error); job.done(""); }
+    try { job.done(await make({ ...ITEM[job.id], id: job.id })); } catch (error) { made.delete(job.id); console.warn("Plaatje:", job.id, error); job.done(""); }
   }
   working = false;
 }
@@ -108,8 +121,8 @@ export function image(id, className = "") {
 
 /* The doll ------------------------------------------------------------------------------------ */
 export async function createDoll(canvas) {
-  const set = await open(), { THREE, tailor, renderer } = set, c = canvas.getContext("2d"), calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const plain = { shirt: { pattern: "plain", colors: ["#c8102e", "#fff"] }, shorts: "#fff", socks: "#c8102e", ink: "#fff" }, doll = tailor.figure({ number: 10, kit: plain });
+  const set = await open(), { THREE, bodies, renderer } = set, c = canvas.getContext("2d"), calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const doll = bodies.figure({ number: 10, kit: PLAIN, kind: 0 }); doll.detail(true);
   let kit = "";
   const box = new THREE.Box3(new THREE.Vector3(-.4, -.05, -.62), new THREE.Vector3(.4, 1.98, .62));
   let angle = -.35, drag = null, loop = 0, joy = 0, last = 0;

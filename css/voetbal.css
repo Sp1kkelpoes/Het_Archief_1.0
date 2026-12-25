@@ -73,6 +73,20 @@
 .sv-cross[data-kind=throw]::before { height: 26px; } .sv-cross[data-kind=throw] i { display: none; }
 .sv-cross[data-kind=rocket]::before { border-radius: 0; rotate: 45deg; }
 .sv-cross[data-kind=blade] i { display: none; } .sv-cross[data-kind=blade] i:nth-child(1), .sv-cross[data-kind=blade] i:nth-child(3) { display: block; width: 20px; rotate: 55deg; translate: 7px -8px; } .sv-cross[data-kind=blade] i:nth-child(3) { rotate: 235deg; translate: -7px 8px; }
+.sv-cross[data-kind=dot] i { display: none; } .sv-cross[data-kind=dot] b { width: 6px; height: 6px; left: -3px; top: -3px; border-radius: 50%; }
+.sv-cross.is-sights::before, .sv-cross.is-sights i, .sv-cross.is-sights:not(.is-hit) b { display: none; }
+.sv-scope { position: absolute; inset: 0; z-index: 3; visibility: hidden; pointer-events: none; --r: 43vmin;
+  background: radial-gradient(circle at 50% 50%, transparent calc(var(--r) - 26px), rgba(0, 0, 0, .55) calc(var(--r) - 8px), #000 var(--r)); }
+.sv-scope.is-on { visibility: visible; }
+.sv-scope i { position: absolute; left: 50%; top: 50%; width: calc(var(--r) * 2); height: calc(var(--r) * 2); translate: -50% -50%;
+  background: linear-gradient(#000 0 0) 0 50% / 41% 5px no-repeat, linear-gradient(#000 0 0) 100% 50% / 41% 5px no-repeat, linear-gradient(#000 0 0) 50% 100% / 5px 41% no-repeat,
+    linear-gradient(#000 0 0) 50% 50% / 100% 1.5px no-repeat, linear-gradient(#000 0 0) 50% 50% / 1.5px 100% no-repeat,
+    repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 3.6%) 50% 50% / 18% 9px no-repeat, repeating-linear-gradient(0deg, #000 0 2px, transparent 2px 3.6%) 50% 50% / 9px 18% no-repeat; }
+.sv-scope i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; translate: -50% -50%; background: #e60012; border-radius: 50%; }
+.sv-seek { position: absolute; z-index: 4; left: 0; top: 0; width: 0; height: 0; opacity: 0; pointer-events: none; }
+.sv-seek.is-on { opacity: 1; }
+.sv-seek::before { content: ""; position: absolute; width: 34px; height: 30px; translate: -50% -50%; background: #000; clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%); }
+.sv-seek::after { content: ""; position: absolute; width: 24px; height: 21px; translate: -50% -48%; background: #ffe14d; clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%); }
 .sv-cross.is-locked::after { content: ""; position: absolute; width: 84px; height: 84px; translate: -50% -50%; background: linear-gradient(#ff2a3c 0 0) 0 0, linear-gradient(#ff2a3c 0 0) 0 0, linear-gradient(#ff2a3c 0 0) 100% 0, linear-gradient(#ff2a3c 0 0) 100% 0, linear-gradient(#ff2a3c 0 0) 0 100%, linear-gradient(#ff2a3c 0 0) 0 100%, linear-gradient(#ff2a3c 0 0) 100% 100%, linear-gradient(#ff2a3c 0 0) 100% 100%; background-size: 22px 4px, 4px 22px; background-repeat: no-repeat; filter: drop-shadow(0 0 1px #000); }
 .sv-cross.is-hit b { width: 34px; height: 34px; left: -17px; top: -17px; rotate: 45deg; box-shadow: none; background: linear-gradient(#fff 0 0) 50% 0 / 4px 11px, linear-gradient(#fff 0 0) 50% 100% / 4px 11px, linear-gradient(#fff 0 0) 0 50% / 11px 4px, linear-gradient(#fff 0 0) 100% 50% / 11px 4px; background-repeat: no-repeat; filter: drop-shadow(0 0 1px #000); }
 .sv-stage.is-armed[data-screen=play] .sv-field:not(:has(.sv-wheel:not(.hidden))) { cursor: none; }
@@ -92,6 +106,8 @@
 .sv-arm.is-on { background: #fff; color: #0c1018; clip-path: polygon(4% 3%, 98% 0, 100% 95%, 0 100%); scale: 1.16; }
 .is-spot .sv-gun, .is-replay .sv-gun { display: none; }
 .sv-radar { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; margin: 0; display: grid; justify-items: center; pointer-events: none; }
+/* On the pitch yourself: the middle of the picture stays free. */
+@media (min-width: 901px) { .is-near .sv-radar { left: max(18px, env(safe-area-inset-left)); bottom: 112px; translate: none; justify-items: start; } .is-near .sv-gun { bottom: 272px; } }
 .sv-radar canvas { width: 202px; height: 130px; background: rgba(14, 44, 22, .72); }
 .sv-radar figcaption { order: -1; min-height: 25px; padding: 2px 12px 3px; background: rgba(12, 16, 24, .82); font-size: 16px; font-weight: 700; white-space: nowrap; }
 .sv-radar figcaption:empty { visibility: hidden; }

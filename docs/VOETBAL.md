@@ -12,6 +12,7 @@ Een 3D-voetbalspel op de Games-pagina, elf tegen elf, met gewone voetbalregels. 
 - **Dansjes:** Tab vasthouden, aanwijzen, loslaten. Lopen of schieten stopt het dansje. Floss is een bekende dansstap, de andere bewegingen zijn zelf bedacht of algemeen.
 - **Instellingen:** tandwiel of O. Elke actie heeft twee eigen toetsen. Verder kwaliteit, schaduw, publiek, shader, camera, slappe spelers, softbody, gore (0 tot 10), namen en richten. Alles blijft in de eigen browser staan.
 - **Ctrl + W** sluit in een gewoon venster het tabblad. Op volledig scherm vangt het spel die toets in Chrome en Edge op.
+- **Camera:** V wisselt tussen over de schouder, eerste persoon en televisie. In de eerste twee kijk je rond met de muis; de browser houdt de muis dan vast, Escape laat los. Op een telefoon staat de televisiecamera aan.
 - **Kleren:** iedereen draagt wat in de kleedkamer gekozen is (zie `KIST.md`).
 - **Muziek:** elf nummers uit de eigen bibliotheek (`SONGS` in `voetbal.js`), voor iedereen op hetzelfde moment. Eigen knoppen voor uit en voor het volgende nummer; overslaan geldt alleen voor jezelf.
 
@@ -21,6 +22,8 @@ Typ 666 tijdens de wedstrijd en je krijgt een wapen; nog een keer 666 of G doet 
 
 - B vasthouden opent het wapenwiel: kalasjnikov, shotgun, minigun, sniper, Desert Eagle, katana, granaten, bazooka en mes. Cijfers 1 tot en met 9, X en het muiswiel wisselen ook.
 - Linkermuis vuurt, R herlaadt, een leeg magazijn herlaadt vanzelf. De middelste muisknop houdt een doel vast en springt door als dat is uitgeschakeld.
+- De rechtermuisknop richt over de korrel, de sniper heeft een scope. Dan is de spreiding 28% van normaal en loop je op 60% snelheid; dat zit in de spelregels, dus iedereen rekent ermee.
+- In de eigen camera's telt hoogte mee: hoofd, romp en benen zijn aparte treffers.
 - Iedereen heeft 100 levens. Wie op nul staat ligt er als bot 10 seconden uit en als mens 4,5 seconde, en staat daarna heel weer op. Een aftrap maakt iedereen weer heel.
 - Wapens werken voor iedereen in de wedstrijd. Schade en verloren ledematen rekent de runner uit; bloed, darmen en resten maakt elke browser zelf. Zonder wapens blijft het voetbal bloedeloos.
 - Bloed op het gras is een laag op de grafische kaart: het vloeit uit, blijft in het gras hangen, droogt op en wordt meegesleept door lichamen, schoenen en de bal. Het kost niets tot de eerste druppel.
@@ -37,7 +40,12 @@ De uitslag komt dus uit de browser van een speler. De database weigert onmogelij
 | `js/games/voetbal-engine.js` | regels en natuurkunde, zonder scherm of netwerk |
 | `js/games/voetbal-bots.js` | medespelers, tegenstanders en keepers |
 | `js/games/voetbal-net.js` | online spelen |
-| `js/games/voetbal-veld.js`, `speler.js` | stadion en voetballers in 3D (Three.js 0.170, pas geladen als het nodig is) |
+| `js/games/voetbal-veld.js` | stadion, camera's en wat je ziet gebeuren (Three.js 0.170, pas geladen als het nodig is) |
+| `js/games/lijf.js`, `mens.bin` | de mensen: spieren, slap vallen, zachte delen, kleren, haar, vuil en wonden |
+| `js/games/wapens.js` | de wapens en messen in 3D, ook voor het wiel |
+| `js/games/voetbal-gras.js` | grassprieten rond de camera |
+| `js/games/speler.js` | Three.js laden en kleine modellen |
+| `tools/mens/` | maakt `mens.bin` uit het basismodel van MakeHuman |
 | `js/games/voetbal-bloed.js` | vloeibaar bloed, druppels en darmen |
 | `js/games/voetbal-shader.js` | de shaders over het beeld |
 | `js/games/voetbal-instel.js` | toetsen, grafische keuzes, namen van wapens en dansjes |
@@ -45,12 +53,14 @@ De uitslag komt dus uit de browser van een speler. De database weigert onmogelij
 | `supabase/voetbal.sql` | kamers, rechten, uitslagen; na `games-kamers.sql`, kan opnieuw |
 | `supabase/functions/voetbal-gem/` | wat GEM als trainer zegt en kiest |
 
+## Het mensmodel
+
+De lichamen komen van het basismodel van [MakeHuman](https://github.com/makehumancommunity/makehuman), vrijgegeven onder CC0. Verhoudingen, gezichten, kleren, haar en beweging zijn van onszelf. Iedereen draagt altijd kleren.
+
 ## Getest (25 december 2026)
 
-116 controles op de spelregels, 472 op wapens, dansjes, richtlijn en momentopnamen, en 74 op database en rechten. Daarnaast nagespeelde wedstrijden tussen bots: gemiddeld tien schoten en bijna twee doelpunten.
+116 controles op de spelregels, 543 op wapens, dansjes, hoogte en momentopnamen, 401 op richten, en 74 op database en rechten.
 
-In de browser met een nagemaakte server: hele wedstrijd met uitslag en credits, doelpunt met herhaling, rust, inworp, doeltrap, strafschoppenserie, twee mensen in één wedstrijd (de bal wijkt in het midden 14 cm af), een runner die wegvalt, spelen tegen GEM en telefoonformaat.
+In de browser met een nagemaakte server: de drie camera's, alle wapens in de hand, richten en de scope, raken en uitschakelen, wapenwiel, schieten op doel, strafschoppen, telefoonformaat, de kleedkamer, en twee mensen in één wedstrijd die elkaar neerschieten (levens, kogels en ledematen gelijk aan beide kanten).
 
-Ook in de browser: alle grafische standen, toetsen omzetten, twee mensen die elkaar neerschieten en neersteken (levens, wapens en ledematen gelijk aan beide kanten), dansjes die de ander ziet, en de zwaarste explosie op hoge kwaliteit (rond 65 beelden per seconde op de testcomputer).
-
-Niet getest: een echte telefoon, meer dan twee mensen tegelijk en antwoorden van de echte Gemini.
+Niet getest: een echte telefoon, meer dan twee mensen tegelijk, antwoorden van de echte Gemini, en het vasthouden van de muis in een gewoon browservenster (het testvenster weigert dat; daar werkt de reserve zonder vasthouden).

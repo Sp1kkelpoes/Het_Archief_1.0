@@ -34,7 +34,7 @@ function load() {
     gain.gain.value = .6;
     out.connect(gain).connect(context.destination);
   }
-  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-11", import.meta.url))
+  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-12", import.meta.url))
     .then(answer => { if (!answer.ok) throw new Error(`HTTP ${answer.status}`); return answer.arrayBuffer(); })
     .then(data => context.decodeAudioData(data))
     .then(buffer => { sheet = buffer; })
@@ -60,19 +60,25 @@ let song = null, wanted = false, drift = 0, list = [[SONG, 0]], playing = "", ah
 function due() {
   const now = app().serverNow() / 1000 + ahead, whole = list.reduce((sum, [, length]) => sum + length, 0);
   let at = whole ? now % whole : now;
-  for (const [name, length] of list) { if (!length || at < length) return { name, at, left: length ? length - at : Infinity }; at -= length; }
-  return { name: list[0][0], at: 0, left: list[0][1] };
+  for (const [name, length, from = 0] of list) { if (!length || at < length) return { name, at, from, left: length ? length - at : Infinity }; at -= length; }
+  return { name: list[0][0], at: 0, from: list[0][2] || 0, left: list[0][1] };
 }
 // "music/1797-ab12-Hollow-Purple.mp3" is "Hollow Purple".
 const titled = path => path.replace(/^.*\//, "").replace(/\.\w+$/, "").replace(/^\d{9,}-[0-9a-f]+-/, "").replace(/\[[\w-]{11}\]|-Lyrics$|-[\w-]{11}$(?<=[A-Z\d][\w-]*)|-Reload-|- Persona 3 Reload Original Soundtrack/g, m => (m.length === 12 && !/\d/.test(m) ? m : "")).replace(/-+/g, " ").replace(/\s+/g, " ").trim();
-const place = () => { const { name, at } = due(); return name === playing && list.length > 1 ? Math.min(at, song.duration - .1) : at % song.duration; };
+const place = () => { const { name, at, from } = due(); return name === playing && list.length > 1 ? Math.min(at + from, song.duration - .1) : at % song.duration; };
 function align() {
   if (due().name !== playing) { roll(); return; }
   if (!song || !Number.isFinite(song.duration) || song.paused) return;
   const off = Math.abs(place() - song.currentTime);
   if (off > .4 && song.duration - off > .4) song.currentTime = place();
 }
-const quiet = () => { song.volume = SONG_VOLUME * (speaking ? .45 : 1); };
+// A song that begins halfway comes up slowly.
+let rising = 0;
+function quiet() {
+  const { at, from } = due(), part = from ? Math.min(1, .02 + at / 5) : 1;
+  song.volume = SONG_VOLUME * (speaking ? .45 : 1) * part * part;
+  clearTimeout(rising); if (part < 1) rising = setTimeout(() => { if (song) quiet(); }, 80);
+}
 async function roll() {
   if (!wanted || !musicOn) return;
   const { name, left } = due();
@@ -106,7 +112,7 @@ window.addEventListener("archive:mute-changed", () => { if (siteMuted()) noise.h
 export const noise = {
   // The stage opens: the site goes silent (it keeps running), the game takes over.
   // Football has no announcer and does not need the file with voices.
-  // songs: part of a file name, or a list of [part of a file name, seconds].
+  // songs: part of a file name, or a list of [part of a file name, seconds, from which second].
   open(songs = SONG, voices = true, onSong = () => {}) { list = typeof songs === "string" ? [[songs, 0]] : songs; told = onSong; ahead = 0; if (voices) load(); app()?.setGameAudio?.(true); wanted = true; roll(); clearInterval(drift); drift = setInterval(align, 8000); },
   next() { if (list.length < 2) return; ahead += due().left + .01; if (musicOn) roll(); else noise.setMusic(true); },
   close() { wanted = false; clearTimeout(turn); playing = ""; noise.stand(0); clearInterval(drift); song?.pause(); noise.hush(); app()?.setGameAudio?.(false); },

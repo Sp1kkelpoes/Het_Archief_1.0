@@ -35,6 +35,8 @@ export const LIMB = [1, 2, 4, 8, 16];
 export const DANCES = 8, DANCE = 10;
 export const STAT = ["shots", "target", "passes", "good", "time", "fouls", "corners", "tackles"];
 const POST = .06, GRAVITY = 12, SIZE = .2;
+// How high the barrel is, and the top of somebody's head.
+export const BARREL = 1.55, TALL = 2.16;
 
 export const teamOf = i => (i < 11 ? 1 : 2);
 export const seatTeam = s => (s < 4 ? 1 : 2);
@@ -49,23 +51,27 @@ export const SPOTS = [9, 6, 8, 10];
 
 /* Input: one small number per player ------------------------------------------------- */
 // From the right: 5 bits x, 5 bits z, eight buttons, 4 bits for the gun, 8 bits for where the
-// mouse points (0 is nowhere).
-const BUTTONS = ["pass", "shoot", "lob", "sprint", "tackle", "slide", "fire", "reload"], ROUND = Math.PI * 2;
+// mouse points (0 is nowhere). Above those 30 bits: 4 that make the aim sixteen times as fine and
+// 8 for how far up or down (0: not said, then height does not count). One more: looking down the sights.
+const BUTTONS = ["pass", "shoot", "lob", "sprint", "tackle", "slide", "fire", "reload"], ROUND = Math.PI * 2, LOW = 2 ** 30, STEEP = 1.3;
 export const pack = input => {
   if (input.dance) return 15 | 15 << 5 | DANCE << 18 | input.dance << 22;
   let all = (Math.round(clamp(input.x || 0, -1, 1) * 15) + 15) | (Math.round(clamp(input.z || 0, -1, 1) * 15) + 15) << 5 | (input.gun || 0) << 18;
   BUTTONS.forEach((name, i) => { if (input[name]) all |= 1024 << i; });
-  return Number.isFinite(input.aim) ? all | 1 + Math.round(((input.aim % ROUND + ROUND) % ROUND) / ROUND * 254) << 22 : all;
+  if (!Number.isFinite(input.aim)) return all;
+  const turn = ((input.aim % ROUND + ROUND) % ROUND) / ROUND * 254, whole = Math.round(turn);
+  all |= 1 + whole << 22;
+  return Number.isFinite(input.tilt) ? all + (Math.round((turn - whole + .5) * 15) + 16 * (128 + Math.round(clamp(input.tilt / STEEP, -1, 1) * 127)) + (input.ads ? 4096 : 0)) * LOW : all;
 };
 export const IDLE = pack({});
-export const valid = input => Number.isInteger(input) && input >= 0 && input < 2 ** 30;
+export const valid = input => Number.isInteger(input) && input >= 0 && input < 2 ** 43;
 // Only what is pressed, without the directions: that has to arrive at once.
 export const pressed = input => input >> 10 & 4095;
-const unpack = input => (input >> 18 & 15) === DANCE ? { ...unpack(input & 0x3ffff), dance: Math.min(DANCES, input >>> 22) } : ({
-  dance: 0,
+const unpack = raw => { const input = raw % LOW, more = Math.floor(raw / LOW), fine = more >> 4 & 255; return (input >> 18 & 15) === DANCE ? { ...unpack(input & 0x3ffff), dance: Math.min(DANCES, input >>> 22) } : {
+  dance: 0, ads: !!(more & 4096), tilt: fine ? (fine - 128) / 127 * STEEP : null,
   x: ((input & 31) - 15) / 15, z: ((input >> 5 & 31) - 15) / 15, act: input & 2048 ? ACT.shoot : input & 4096 ? ACT.lob : input & 1024 ? ACT.pass : 0, sprint: !!(input & 8192),
-  tackle: !!(input & 16384), slide: !!(input & 32768), fire: !!(input & 65536), reload: !!(input & 131072), gun: input >> 18 & 15, aim: input >> 22 ? ((input >> 22) - 1) / 254 * ROUND : null
-});
+  tackle: !!(input & 16384), slide: !!(input & 32768), fire: !!(input & 65536), reload: !!(input & 131072), gun: input >> 18 & 15, aim: input >> 22 ? ((input >> 22) - 1 + (fine ? (more & 15) / 15 - .5 : 0)) / 254 * ROUND : null
+}; };
 
 /* State -------------------------------------------------------------------------------- */
 const man = () => ({ on: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, a: 0, hold: 0, act: 0, ready: 0, power: 0, slide: 0, jab: 0, down: 0, rest: 0, fuel: FUEL, call: 0, reel: 0, dance: 0, hp: HEALTH, cut: 0, gun: 0, ammo: 0, cool: 0, load: 0, card: 0, ball: -999, was: IDLE });
@@ -459,7 +465,7 @@ function shoot(g, i, input) {
     }
     // Full power goes high. Too far away and it drops short, too close and it goes over.
     const time = Math.min(range, 40) / speed, height = .35 + power * power * 1.75, up = (height - ball.y + .5 * GRAVITY * time * time) / time;
-    send(g, i, angle + spread(g) * wild * 1.5, clamp(Math.atan2(up, speed), -.35, .42) + spread(g) * wild * .55, speed);
+    send(g, i, angle + spread(g) * wild * 1.5, clamp(Math.atan2(up, speed) + clamp(input.tilt || 0, 0, .5) * .8, -.35, input.tilt > 0 ? .72 : .42) + spread(g) * wild * .55, speed);
     // Steering across the shot bends it.
     ball.wy = -(-input.x * Math.sin(m.a) + input.z * Math.cos(m.a)) * (points ? 8 : 12) * power;
     g.to = -1; g.aimed = goal ? 1 : 0;
@@ -572,7 +578,7 @@ function walk(g, i, raw) {
   // Out of breath: walk for a moment before you can sprint again.
   if (sprint && m.fuel <= 1) m.fuel = -90;
   if (m.down > 0) { if (m.y === 0) { m.down -= 1; slow(m, 11); if (!m.down && m.hp <= 0) { m.hp = HEALTH; m.cut = 0; } } } else if (m.slide > 0) { m.slide -= 1; slow(m, 9); } else if (m.jab > 0) { m.jab -= 1; slow(m, 5); if (m.jab === 9) poke(g, i); } else {
-    const own = g.last === i && near < 1.7, top = (sprint ? 8.1 : 5.9) * (m.hold ? .78 : own ? .97 : 1) * (m.rest > 20 ? .7 : 1) * (m.reel ? .6 : 1) * (m.gun ? GUNS[m.gun].heavy || .92 : 1);
+    const own = g.last === i && near < 1.7, top = (sprint ? 8.1 : 5.9) * (m.hold ? .78 : own ? .97 : 1) * (m.rest > 20 ? .7 : 1) * (m.reel ? .6 : 1) * (m.gun ? (GUNS[m.gun].heavy || .92) * (input.ads ? .6 : 1) : 1);
     // Turning at full speed takes room.
     const grab = (m.reel ? 11 : Math.hypot(m.vx, m.vz) > 6.4 ? 19 : 27) * DT, dx = input.x * top - m.vx, dz = input.z * top - m.vz, d = Math.hypot(dx, dz);
     if (d > grab) { m.vx += dx / d * grab; m.vz += dz / d * grab; } else { m.vx += dx; m.vz += dz; }
@@ -715,7 +721,8 @@ function hurt(g, k, by, damage, dx, dz, up, luck = .45, limbs = LIMB) {
     if (up > 3) knock(g, k, dx, dz, up, 70, by); else { m.vx += dx * .5; m.vz += dz * .5; m.reel = Math.max(m.reel, 16); }
     return;
   }
-  knock(g, k, dx * 1.6, dz * 1.6, Math.max(2.2, up), seatOf(g, k) >= 0 ? 270 : 600, by);
+  // A bullet does not throw anybody metres away: you drop where you stand. An explosion does.
+  const far = up > 3 ? 1.6 : .3; knock(g, k, dx * far, dz * far, up > 3 ? up : .9, seatOf(g, k) >= 0 ? 270 : 600, by);
   lose(g, k, limbs, luck);
   if (luck > .8) { lose(g, k, LIMB, .7); lose(g, k, LIMB, .5); }
   happen(g, "dead", k, by);
@@ -731,21 +738,28 @@ function fire(g, i, input) {
   const m = g.men[i], gun = GUNS[m.gun], { ball } = g, { kind } = gun;
   if (m.cool || m.load || (gun.clip && !m.ammo)) return;
   m.cool = gun.cool; if (gun.clip) m.ammo -= 1;
-  const mid = input.aim ?? m.a, moving = Math.hypot(m.vx, m.vz) > 6 ? 1.7 : 1, angle = mid + (gun.wide && kind === "ray" ? spread(g) * gun.wide * moving : 0), cx = Math.cos(angle), cz = Math.sin(angle);
+  const mid = input.aim ?? m.a, moving = (Math.hypot(m.vx, m.vz) > 6 ? 1.7 : 1) * (input.ads ? .28 : 1), angle = mid + (gun.wide && kind === "ray" ? spread(g) * gun.wide * moving : 0), cx = Math.cos(angle), cz = Math.sin(angle), tilt = input.tilt === null ? null : input.tilt + (gun.wide && kind === "ray" ? spread(g) * gun.wide * moving * .6 : 0), flat = Math.cos(tilt || 0), steep = Math.sin(tilt || 0);
   m.a = mid; m.vx -= cx * gun.kick; m.vz -= cz * gun.kick;
   let reach = gun.far;
+  // Somebody who points at the ground hits the ground.
+  if (tilt !== null && steep < -.01 && kind !== "blade") reach = Math.min(reach, Math.max(.6, BARREL / -Math.tan(tilt)));
   if (kind === "rocket" || kind === "throw") {
-    const fast = kind === "rocket" ? 27 : 12;
-    if (g.rockets.length < 8) g.rockets.push([m.x + cx, 1.35, m.z + cz, cx * fast + (kind === "throw" ? m.vx * .5 : 0), kind === "throw" ? 5.2 : 0, cz * fast + (kind === "throw" ? m.vz * .5 : 0), i, 0, kind === "throw" ? 1 : 0]);
+    const thrown = kind === "throw", up = thrown ? Math.sin((tilt || 0) + .41) * 13.1 : steep * 27, fast = thrown ? Math.cos((tilt || 0) + .41) * 13.1 : flat * 27;
+    if (g.rockets.length < 8) g.rockets.push([m.x + cx, thrown ? 1.7 : BARREL, m.z + cz, cx * fast + (thrown ? m.vx * .5 : 0), up, cz * fast + (thrown ? m.vz * .5 : 0), i, 0, thrown ? 1 : 0]);
   } else {
     // Along the line of fire: how far, and how far beside it. A blade cuts everything in front.
-    const seen = (o, wide) => {
+    const cone = kind === "cone", level = far => BARREL + Math.tan(tilt) * far;
+    const seen = (o, wide, low, top) => {
       const dx = o.x - m.x, dz = o.z - m.z, along = dx * cx + dz * cz;
       if (kind === "blade") { const d = Math.hypot(dx, dz) || .01; return d < reach && Math.abs(turnTo(angle, Math.atan2(dz, dx))) < gun.wide ? d : 0; }
-      return along > .3 && along < reach && Math.abs(dx * cz - dz * cx) < wide + (kind === "cone" ? along * .17 : 0) ? along : 0;
+      if (tilt !== null && (level(along) > o.y + top + (cone ? along * .17 : 0) || level(along) < o.y + low - (cone ? along * .17 : 0))) return 0;
+      return along > .3 && along < (tilt === null ? reach : gun.far) && Math.abs(dx * cz - dz * cx) < wide + (cone ? along * .17 : 0) ? along : 0;
     };
-    const hits = g.men.map((o, k) => (k !== i && o.on && (!o.down || o.y > .15 || kind === "blade") ? [seen(o, .48), k] : [0, k])).filter(([at]) => at).sort((a, b) => a[0] - b[0]);
-    const at = g.hands < 0 && ball.y < 2.4 ? seen(ball, .42) : 0, hit = ([far, k], left = 1, up = 1, luck = .45, limbs = LIMB) => hurt(g, k, i, gun.harm * left, cx * gun.push * left, cz * gun.push * left, up, luck, limbs);
+    const hits = g.men.map((o, k) => (k !== i && o.on && (!o.down || o.y > .15 || kind === "blade" || tilt !== null) ? [seen(o, o.down ? .72 : .46, -.2, o.down ? .7 : TALL), k] : [0, k])).filter(([at]) => at).sort((a, b) => a[0] - b[0]);
+    const at = g.hands < 0 && ball.y < 2.4 ? seen(ball, .42, -.35, .35) : 0;
+    // Where it goes in counts: the head is worst, a leg is not so bad. And that is what may come off.
+    const place = (far, o) => { const high = tilt === null || kind === "blade" || o.down ? -1 : level(far) - o.y; return high < 0 ? null : high > 1.74 ? [2.2, [16], .75] : high > 1.12 ? [1, [1, 2], .5] : [.7, [4, 8], .5]; };
+    const hit = ([far, k], left = 1, up = 1, luck = .45, limbs = LIMB) => { const [worse, those, chances] = place(far, g.men[k]) || [1, limbs, luck]; hurt(g, k, i, gun.harm * left * worse, cx * gun.push * left, cz * gun.push * left, up, Math.max(luck, cone || luck >= .45 ? chances : 0), those); };
     if (kind === "blade") {
       if (gun.stab) {
         // In, and he hangs on it for a moment: he folds up and staggers along with you.
@@ -766,9 +780,11 @@ function fire(g, i, input) {
       if (at && (!near || at < near)) { reach = at; push(g, i, cx * gun.push * 1.8, 1.1, cz * gun.push * 1.8); } else if (near) { reach = near; hit(hits[0], 1, gun.push > 5 ? 2.4 : 1); }
     }
   }
-  // One number says it all: which gun, the direction and how far it went.
-  happen(g, "gun", i, m.gun * 1e7 + Math.round((angle % ROUND + ROUND) % ROUND * 100) * 1e4 + Math.round(reach * 10));
+  // One number says it all: how steep, which gun, the direction and how far it went.
+  happen(g, "gun", i, (tilt === null ? 0 : 128 + Math.round(clamp(tilt / STEEP, -1, 1) * 127)) * 1e8 + m.gun * 1e7 + Math.round((angle % ROUND + ROUND) % ROUND * 100) * 1e4 + Math.round(reach * 10));
 }
+// What a "gun" event says.
+export const shotOf = value => { const steep = Math.floor(value / 1e8), rest = value % 1e8; return { gun: Math.floor(rest / 1e7), angle: Math.floor(rest % 1e7 / 1e4) / 100, far: rest % 1e4 / 10, tilt: steep ? (steep - 128) / 127 * STEEP : 0 }; };
 // Rockets go straight on, grenades bounce and wait.
 function fly(g) {
   if (g.rockets.length) g.rockets = g.rockets.filter(rocket => {
@@ -780,7 +796,10 @@ function fly(g) {
       if (rocket[1] < .1) { rocket[1] = .1; rocket[4] = rocket[4] < -1 ? -rocket[4] * .45 : 0; rocket[3] *= .7; rocket[5] *= .7; }
       if (!inside) { rocket[3] *= -.4; rocket[5] *= -.4; rocket[0] = clamp(nx, .4 - PITCH.edgeX, PITCH.edgeX - .4); rocket[2] = clamp(nz, .4 - PITCH.edgeZ, PITCH.edgeZ - .4); }
       if (age < 105) return true;
-    } else if (inside && age < 170 && !(g.hands < 0 && near(g.ball, .8) && g.ball.y < 2.4) && !g.men.some((o, k) => k !== by && o.on && !o.down && near(o, .8))) return true;
+    } else {
+      rocket[1] = y + vy * DT; const high = rocket[1];
+      if (inside && age < 170 && high > .12 && !(g.hands < 0 && near(g.ball, .8) && Math.abs(g.ball.y - high) < .9) && !g.men.some((o, k) => k !== by && o.on && near(o, .8) && high < o.y + (o.down ? .8 : TALL + .2))) return true;
+    }
     happen(g, "boom", by, Math.round((nx + 60) * 10) * 1e4 + Math.round((nz + 60) * 10));
     g.men.forEach((o, k) => { const d = Math.hypot(o.x - nx, o.z - nz) || .1, left = 1 - d / 7.5; if (o.on && left > 0) hurt(g, k, by, 170 * left, (o.x - nx) / d * 13 * left, (o.z - nz) / d * 13 * left, 3.2 + 6 * left, left > .35 ? 1 : .4); });
     const d = Math.hypot(g.ball.x - nx, g.ball.z - nz) || .1, left = 1 - d / 9;

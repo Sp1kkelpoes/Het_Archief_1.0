@@ -9,17 +9,17 @@ const el = (tag, className, text) => Object.assign(document.createElement(tag), 
 // Two keys for everything. Mouse0 is the left button, Mouse2 the right one.
 // In the order of GUNS in the engine.
 export const ARMS = [["Kalasjnikov", "Kalashnikov"], ["Shotgun"], ["Minigun"], ["Sniper"], ["Desert Eagle"], ["Katana"], ["Granaten", "Grenades"], ["Bazooka"], ["Mes", "Knife"]];
-// In the order of dancing() in speler.js.
+// In the order of dancing() in lijf.js.
 export const DANCES = [["Floss"], ["Vruchtenpers", "Juice press"], ["Hurken en trappen", "Squat kicks"], ["Robot"], ["Helikopter", "Helicopter"], ["Worm"], ["Dab"], ["Buiging", "Bow"]];
 const ACTIONS = [
   { title: ["Lopen", "Movement"], list: [["up", ["Omhoog", "Up"], "KeyW", "ArrowUp"], ["down", ["Omlaag", "Down"], "KeyS", "ArrowDown"], ["left", ["Links", "Left"], "KeyA", "ArrowLeft"], ["right", ["Rechts", "Right"], "KeyD", "ArrowRight"], ["sprint", ["Rennen", "Sprint"], "ShiftLeft", ""]] },
   { title: ["Voetbal", "Football"], list: [["shoot", ["Schieten (vasthouden is harder)", "Shoot (hold for power)"], "Mouse0", "KeyE"], ["pass", ["Pass, of vraag de bal", "Pass, or call for it"], "Mouse2", "Space"], ["lob", ["Hoge bal of voorzet", "High ball or cross"], "KeyQ", ""], ["tackle", ["Tackle", "Tackle"], "KeyF", ""], ["slide", ["Sliding", "Slide"], "ControlLeft", "KeyC"]] },
-  { title: ["Wapens", "Weapons"], list: [["fire", ["Vuren", "Fire"], "Mouse0", ""], ["reload", ["Herladen", "Reload"], "KeyR", ""], ["holster", ["Wapen weg of pakken", "Holster or draw"], "KeyG", ""], ["wheel", ["Wapenwiel (vasthouden)", "Weapon wheel (hold)"], "KeyB", ""], ["lock", ["Doel vasthouden", "Lock on"], "Mouse1", ""], ["next", ["Volgend wapen", "Next weapon"], "KeyX", ""], ...ARMS.map((name, i) => [`gun${i + 1}`, name, `Digit${i + 1}`, ""])] },
-  { title: ["Menu", "Menu"], list: [["dance", ["Dansjes (vasthouden)", "Dances (hold)"], "Tab", ""], ["settings", ["Instellingen", "Settings"], "KeyO", ""], ["full", ["Volledig scherm", "Full screen"], "KeyP", ""]] }
+  { title: ["Wapens", "Weapons"], list: [["fire", ["Vuren", "Fire"], "Mouse0", ""], ["ads", ["Richten over de korrel", "Aim down sights"], "Mouse2", ""], ["reload", ["Herladen", "Reload"], "KeyR", ""], ["holster", ["Wapen weg of pakken", "Holster or draw"], "KeyG", ""], ["wheel", ["Wapenwiel (vasthouden)", "Weapon wheel (hold)"], "KeyB", ""], ["lock", ["Doel vasthouden", "Lock on"], "Mouse1", ""], ["next", ["Volgend wapen", "Next weapon"], "KeyX", ""], ...ARMS.map((name, i) => [`gun${i + 1}`, name, `Digit${i + 1}`, ""])] },
+  { title: ["Menu", "Menu"], list: [["dance", ["Dansjes (vasthouden)", "Dances (hold)"], "Tab", ""], ["view", ["Camera wisselen", "Change camera"], "KeyV", ""], ["settings", ["Instellingen", "Settings"], "KeyO", ""], ["full", ["Volledig scherm", "Full screen"], "KeyP", ""]] }
 ];
 const EACH = ACTIONS.flatMap(group => group.list), STANDARD_KEYS = Object.fromEntries(EACH.map(([id, , a, b]) => [id, [a, b]]));
 // Only used with something in your hands, so these may share a key with football.
-const ARMED = new Set(["fire", "reload"]);
+const ARMED = new Set(["fire", "ads", "reload"]);
 const FORBIDDEN = new Set(["Escape", "MetaLeft", "MetaRight", "F5", "F11", "F12", "ContextMenu", ""]);
 const TWINS = { ShiftRight: "ShiftLeft", ControlRight: "ControlLeft", AltRight: "AltLeft", NumpadEnter: "Enter" };
 export const codeOf = event => TWINS[event.code] || event.code || "";
@@ -34,14 +34,16 @@ const LOOKS = [
   ["shadow", ["Schaduw", "Shadows"], [["on", ["Aan", "On"]], ["off", ["Uit", "Off"]]]],
   ["crowd", ["Publiek", "Crowd"], [["full", ["Vol", "Full"]], ["half", ["Half", "Half"]], ["none", ["Leeg", "Empty"]]]],
   ["shader", ["Shader", "Shader"], [["none", ["Uit", "Off"]], ["film", ["Film", "Film"]], ["strip", ["Strip", "Comic"]], ["retro", ["Retro", "Retro"]], ["night", ["Nacht", "Night"]]]],
-  ["zoom", ["Camera", "Camera"], [["far", ["Ver", "Far"]], ["mid", ["Normaal", "Normal"]], ["near", ["Dichtbij", "Close"]]]],
+  ["view", ["Camera", "Camera"], [["shoulder", ["Over de schouder", "Over the shoulder"]], ["first", ["Eigen ogen", "First person"]], ["tv", ["Televisie", "Television"]]]],
+  ["turn", ["Muisgevoeligheid", "Mouse speed"], [["slow", ["Traag", "Slow"]], ["mid", ["Normaal", "Normal"]], ["fast", ["Snel", "Fast"]]]],
+  ["zoom", ["Televisiecamera", "Television camera"], [["far", ["Ver", "Far"]], ["mid", ["Normaal", "Normal"]], ["near", ["Dichtbij", "Close"]]]],
   ["floppy", ["Slappe spelers", "Floppy players"], [["off", ["Uit", "Off"]], ["on", ["Slap", "Floppy"]], ["extra", ["Pudding", "Jelly"]]]],
   ["soft", ["Softbody", "Soft bodies"], [["off", ["Uit", "Off"]], ["on", ["Zacht", "Soft"]], ["extra", ["Drilpudding", "Wobbly"]]]],
   ["gore", ["Gore", "Gore"], 10],
   ["names", ["Namen", "Names"], [["near", ["Dichtbij", "Nearby"]], ["all", ["Altijd", "Always"]], ["off", ["Uit", "Off"]]]],
-  ["aim", ["Richten", "Aiming"], [["mouse", ["Met de muis", "With the mouse"]], ["run", ["Waar je loopt", "Where you run"]]]]
+  ["aim", ["Richten op televisie", "Aiming on television"], [["mouse", ["Met de muis", "With the mouse"]], ["run", ["Waar je loopt", "Where you run"]]]]
 ];
-const STANDARD_LOOK = { quality: "auto", shadow: "on", crowd: "full", shader: "none", zoom: "mid", floppy: "on", soft: "on", gore: 5, names: "near", aim: "mouse" };
+const STANDARD_LOOK = { quality: "auto", shadow: "on", crowd: "full", shader: "none", view: window.matchMedia("(pointer: coarse)").matches ? "tv" : "shoulder", turn: "mid", zoom: "mid", floppy: "on", soft: "on", gore: 5, names: "near", aim: "mouse" };
 
 function load() {
   let data = {};
@@ -53,6 +55,8 @@ function load() {
 }
 export const settings = load();
 const store = () => { try { localStorage.setItem(SAVED, JSON.stringify(settings)); } catch { /* private window */ } };
+// The next choice for one of the looks, and what it is called.
+export function nextLook(id) { const options = LOOKS.find(([own]) => own === id)[2], at = options.findIndex(([value]) => value === settings.look[id]), [value, name] = options[(at + 1) % options.length]; settings.look[id] = value; store(); return say(name); }
 export const actionsOf = code => EACH.flatMap(([id]) => (settings.keys[id].includes(code) ? [id] : []));
 export const keyName = id => nameOfKey(settings.keys[id].find(Boolean));
 

@@ -1,8 +1,8 @@
 // The Games section: scores, starting a mode, invitations and the strip on profiles.
 // A new game gets its own <article class="game-feature" data-game="…"> in index.html,
 // its own module next to tegenslag.js, and a `game` value in the table game_records.
-import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-11";
-import { openPitch, joinPitch, setClosed as setLeft, isOpen as isPlaying } from "./voetbal.js?v=editie-11";
+import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-12";
+import { openPitch, joinPitch, setClosed as setLeft, isOpen as isPlaying } from "./voetbal.js?v=editie-12";
 
 const $ = id => document.getElementById(id);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });

@@ -7,7 +7,7 @@ const NOISE = `float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233
   float grit(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(dice(i), dice(i + vec2(1., 0.)), f.x), mix(dice(i + vec2(0., 1.)), dice(i + 1.), f.x), f.y); }`;
 
 export function createBlood(renderer, THREE, scene, { small = false, calm = false } = {}) {
-  const fine = small ? 8 : 16, wide = WIDE * fine, high = DEEP * fine, texel = new THREE.Vector2(1 / wide, 1 / high), DROPS = calm ? 60 : small ? 240 : 1500;
+  const fine = small ? 8 : 16, wide = WIDE * fine, high = DEEP * fine, texel = new THREE.Vector2(1 / wide, 1 / high), DROPS = calm ? 60 : small ? 240 : 2200;
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), map = { value: null }, keep = { value: 1 };
   let now = null, next = null, awake = 0, rest = 0, shown = true;
 
@@ -48,12 +48,12 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
     fragmentShader: `uniform sampler2D map; uniform vec2 texel; varying vec2 at; varying vec3 spot; ${NOISE}
       float thick(vec2 p) { return min(texture2D(map, p).r, 1.6); }
       void main() {
-        vec4 c = texture2D(map, at); float blade = grit(spot.xz * vec2(46., 17.)), wet = smoothstep(.03, .15, c.r), old = smoothstep(.05, .6, c.g + (blade - .5) * .3), alpha = max(old * .74, wet * .97);
+        float near = 1. - smoothstep(4., 16., length(cameraPosition - spot)); vec2 edge = (vec2(grit(spot.xz * 19.), grit(spot.zx * 23. + 5.)) - .5) * .11 + (vec2(grit(spot.xz * 71.), grit(spot.zx * 83.)) - .5) * .03; vec4 c = texture2D(map, at + edge * near / vec2(${WIDE}., ${DEEP}.)); float blade = grit(spot.xz * vec2(46., 17.)), wet = smoothstep(.03, .15, c.r), old = smoothstep(.05, .6, c.g + (blade - .5) * .3), alpha = max(old * .74, wet * .97);
         if (alpha < .01) discard;
         float x = thick(at + vec2(texel.x, 0.)) - thick(at - vec2(texel.x, 0.)), y = thick(at + vec2(0., texel.y)) - thick(at - vec2(0., texel.y));
         vec3 n = normalize(vec3(-x * 2.6 + (blade - .5) * .22, 1., -y * 2.6 + (grit(spot.zx * 31.) - .5) * .22)), v = normalize(cameraPosition - spot), l = normalize(vec3(-.4, .8, .46)), m = normalize(v + l);
-        vec3 fresh = mix(vec3(.25, .0, .005), vec3(.07, .0, .002), smoothstep(.12, 1.1, c.r)), ink = mix(vec3(.085, .008, .005), fresh, wet) * (.55 + .6 * max(dot(n, l), 0.));
-        float shine = pow(max(dot(n, m), 0.), 70.) * 1.5 + pow(max(dot(n, m), 0.), 9.) * .1;
+        vec3 fresh = mix(vec3(.15, .002, .004), vec3(.045, .0, .001), smoothstep(.12, 1.1, c.r)), ink = mix(vec3(.085, .008, .005), fresh, wet) * (.55 + .6 * max(dot(n, l), 0.));
+        float shine = pow(max(dot(n, m), 0.), 90.) * .8 + pow(max(dot(n, m), 0.), 9.) * .035;
         gl_FragColor = vec4(ink + vec3(1., .88, .84) * shine * wet, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -93,16 +93,17 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
   }
 
   /* Drops ------------------------------------------------------------------------------------------- */
-  const round = new THREE.IcosahedronGeometry(1, 1), gloss = new THREE.MeshPhongMaterial({ color: "#8d0009", specular: "#ffd9d2", shininess: 110, emissive: "#240002" });
+  const round = new THREE.IcosahedronGeometry(1, 1), gloss = new THREE.MeshPhongMaterial({ color: "#4d0206", specular: "#8a5a55", shininess: 60, emissive: "#0d0001" });
   const mesh = new THREE.InstancedMesh(round, gloss, DROPS); mesh.frustumCulled = false; mesh.count = 0; scene.add(mesh);
   let drops = [];
   const up = new THREE.Vector3(0, 1, 0), way = new THREE.Vector3(), spot = new THREE.Vector3(), size = new THREE.Vector3(), turn = new THREE.Quaternion(), matrix = new THREE.Matrix4();
   function drop(x, y, z, vx, vy, vz, r = .03) { if (shown && drops.length < DROPS) drops.push([x, y, z, vx, vy, vz, r]); }
   // A gush: along a direction, with threads and fine spray.
   function gush(x, y, z, count, force, dx = 0, dy = .5, dz = 0, loose = .7) {
-    for (let i = 0; i < count; i += 1) {
+    // More of them and finer than you would think: a few threads, and mostly mist.
+    for (let i = 0; i < count * 1.5; i += 1) {
       const v = force * (.35 + Math.random() * .8), r = () => (Math.random() + Math.random() - 1) * loose * force;
-      drop(x + r() * .02, y + r() * .02, z + r() * .02, dx * v + r(), dy * v + Math.abs(r()) * .7, dz * v + r(), Math.random() < .16 ? .05 + Math.random() * .035 : .014 + Math.random() * .026);
+      drop(x + r() * .02, y + r() * .02, z + r() * .02, dx * v + r(), dy * v + Math.abs(r()) * .7, dz * v + r(), Math.random() < .1 ? .018 + Math.random() * .014 : .004 + Math.random() ** 2 * .013);
     }
   }
   function update(seconds) {
@@ -114,14 +115,14 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
         d[0] += d[3] * dt; d[1] += d[4] * dt; d[2] += d[5] * dt;
         if (d[1] > .02) return true;
         const flat = Math.hypot(d[3], d[5]), fall = -d[4], r = d[6];
-        splat(d[0], d[2], Math.max(1.1 / fine, r * (2.4 + fall * .3)), .28 + r * 7, d[3], d[5], 1 + Math.min(2.6, flat * .34));
+        splat(d[0], d[2], Math.max(1.1 / fine, r * (3 + fall * .4)), .14 + r * 8, d[3], d[5], 1 + Math.min(2.6, flat * .34));
         // A fat drop splashes up once more.
-        if (r > .045 && fall > 3) for (let i = 0; i < 4; i += 1) { const q = Math.random() * 6.28; drops.length < DROPS && late.push([d[0], .04, d[2], d[3] * .3 + Math.cos(q) * 1.3, 1 + Math.random() * 1.6, d[5] * .3 + Math.sin(q) * 1.3, .013 + Math.random() * .012]); }
+        if (r > .02 && fall > 3) for (let i = 0; i < 4; i += 1) { const q = Math.random() * 6.28; drops.length < DROPS && late.push([d[0], .04, d[2], d[3] * .3 + Math.cos(q) * 1.3, 1 + Math.random() * 1.6, d[5] * .3 + Math.sin(q) * 1.3, .005 + Math.random() * .005]); }
         return false;
       });
       if (late.length) drops.push(...late.splice(0));
       drops.length = Math.min(drops.length, DROPS);
-      drops.forEach((d, i) => { const v = Math.hypot(d[3], d[4], d[5]), long = 1 + Math.min(3.4, v * .3); way.set(d[3], d[4], d[5]).divideScalar(v || 1); turn.setFromUnitVectors(up, way); spot.set(d[0], d[1], d[2]); size.set(d[6] / Math.sqrt(long), d[6] * long, d[6] / Math.sqrt(long)); mesh.setMatrixAt(i, matrix.compose(spot, turn, size)); });
+      drops.forEach((d, i) => { const v = Math.hypot(d[3], d[4], d[5]), long = 1 + Math.min(5, v * .42); way.set(d[3], d[4], d[5]).divideScalar(v || 1); turn.setFromUnitVectors(up, way); spot.set(d[0], d[1], d[2]); size.set(d[6] / Math.sqrt(long), d[6] * long, d[6] / Math.sqrt(long)); mesh.setMatrixAt(i, matrix.compose(spot, turn, size)); });
       mesh.instanceMatrix.needsUpdate = true;
     }
     mesh.count = drops.length;
@@ -134,7 +135,7 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
   let fade = 0;
 
   /* Guts: ropes of points that hang together, drag over the grass and paint it ----------------------- */
-  const LINKS = 15, ROPES = calm ? 0 : small ? 4 : 12, tube = new THREE.CapsuleGeometry(.036, .06, 3, 7), slime = new THREE.MeshPhongMaterial({ color: "#b8434d", specular: "#fff0ea", shininess: 120, emissive: "#2a0508" });
+  const LINKS = 15, ROPES = calm ? 0 : small ? 4 : 12, tube = new THREE.CapsuleGeometry(.021, .085, 4, 9), slime = new THREE.MeshPhongMaterial({ color: "#8d3a3c", specular: "#c9a39a", shininess: 70, emissive: "#1a0304" });
   const rope = new THREE.InstancedMesh(tube, slime, Math.max(1, ROPES * LINKS)); rope.frustumCulled = false; rope.count = 0; scene.add(rope);
   let ropes = [];
   const hook = new THREE.Vector3();
@@ -157,7 +158,7 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
         for (let n = 0; n < 6; n += 1) {
           if (item.hold) { item.hold(hook); if (Math.hypot(hook.x - points[0][0], hook.z - points[0][2]) > 4) item.hold = null; else [points[0][0], points[0][1], points[0][2]] = [hook.x, hook.y, hook.z]; }
           for (let i = 1; i < LINKS; i += 1) { const a = points[i - 1], b = points[i], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], d = Math.hypot(dx, dy, dz) || 1e-4, part = (d - .095) / d * .5; a[0] += dx * part; a[1] += dy * part; a[2] += dz * part; b[0] -= dx * part; b[1] -= dy * part; b[2] -= dz * part; }
-          for (const p of points) if (p[1] < .036) p[1] = .036;
+          for (const p of points) if (p[1] < .021) p[1] = .021;
         }
       }
       item.mark += seconds;
@@ -168,7 +169,7 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
   }
   function clear() { drops = []; ropes = []; rope.count = 0; mesh.count = 0; splats.drop(); strokes.drop(); rough.fill(0); now?.dispose(); next?.dispose(); now = next = map.value = null; awake = 0; ground.visible = false; }
   return {
-    splat, smear, drop, gush, guts, wetAt, update, clear,
+    map, wide: WIDE, deep: DEEP, splat, smear, drop, gush, guts, wetAt, update, clear,
     show(yes) { if (yes === shown) return; shown = yes; if (!yes) clear(); },
     state: () => ({ drops: drops.length, ropes: ropes.length, awake, made: !!now }),
     free() { clear(); splats.free(); strokes.free(); round.dispose(); gloss.dispose(); tube.dispose(); slime.dispose(); sheet.geometry.dispose(); sheet.material.dispose(); }
