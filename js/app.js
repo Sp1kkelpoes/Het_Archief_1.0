@@ -202,11 +202,11 @@ function setView(view) {
   } catch (error) { console.warn("Audio-tab synchronisatie:", error); }
   updateRadioVolume();
   window.dispatchEvent(new CustomEvent("archive:audio-owner-changed"));
-  ["library", "radio", "watchroom", "games", "rewards", "people", "playlists", "map", "community-music", "admin"].forEach(name => {
+  ["library", "radio", "watchroom", "games", "rewards", "house", "people", "playlists", "map", "community-music", "admin"].forEach(name => {
     const section = $(`${name}-view`);
     if (section) section.classList.toggle("hidden", name !== view);
   });
-  $("page-label").textContent = ({library:"MUZIEK",radio:"GEZAMENLIJKE RADIO",watchroom:"WATCHROOM",games:"GAMES",rewards:"REWARDS",people:"COMMUNITY",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK",admin:"ADMIN PANEL"})[view] || "HET ARCHIEF";
+  $("page-label").textContent = ({library:"MUZIEK",radio:"GEZAMENLIJKE RADIO",watchroom:"WATCHROOM",games:"GAMES",rewards:"REWARDS",house:"HOUSE GAMES",people:"COMMUNITY",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK",admin:"ADMIN PANEL"})[view] || "HET ARCHIEF";
   document.querySelectorAll(".nav-link[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   if (view === "people") loadPeople();
   if (view === "admin") loadAdminUsers();
@@ -1014,6 +1014,13 @@ async function sendMessage(e) {
   if(!content&&!file)return;
   if(content.length>1500)return toast("Een chatbericht mag maximaal 1.500 tekens bevatten.");
 
+  // /rain is for admins; the database checks that again.
+  if(/^\/rain(?:\s|$)/i.test(content)){
+    if(!isAdmin())return toast("Alleen admins kunnen het laten regenen.");
+    $("chat-input").value="";updateChatCounter();
+    return window.ArchiveRain?.call(content.slice(5).trim());
+  }
+
   const slashGem=/^\/gem(?:\s|$)/i.test(content);
   const atGem=/(^|\s)@gem(?=$|\s|[.,!?])/i.test(content);
   if(slashGem||atGem) {
@@ -1440,7 +1447,7 @@ function addMessage(m) {
   }
   wrap.append(avatarWrap,body);
   messages.append(wrap);
-  if(!m.is_gem)updateChatPresenceDot(wrap);
+  if(!m.is_gem){updateChatPresenceDot(wrap);window.dispatchEvent(new CustomEvent("archive:chat-message",{detail:wrap}));}
   if(wasAtBottom)messages.scrollTop=messages.scrollHeight;
   else {pendingChatMessages++;updateChatLatestButton();}
 }
@@ -1868,15 +1875,21 @@ function renderAdminUsers(){
       fold.append(summary,tags);card.append(fold);
     }
     if(isAdmin()){
-      const sum=document.createElement("input");sum.type="number";sum.className="admin-credits";sum.min="-100000";sum.max="100000";sum.step="1";sum.placeholder="Credits";sum.setAttribute("aria-label","Aantal credits");
-      const give=document.createElement("button");give.className="secondary";give.textContent="Credits geven";
-      give.addEventListener("click",async()=>{
-        const value=Math.trunc(Number(sum.value));if(!value||Math.abs(value)>100000)return toast("Vul een getal in tot 100.000. Met een min ervoor haal je credits weg.");
-        give.disabled=true;const {data,error}=await supabase.rpc("kist_give",{p_user:p.id,p_amount:value,p_note:""});give.disabled=false;
-        if(error||data?.error)return toast(error?.message||"Dat ging niet goed.");
-        sum.value="";toast(p.username+": "+Number(data.credits).toLocaleString("nl-NL")+" credits");
-      });
-      card.append(sum,give);
+      // Slide or type an amount, then press minus or plus as often as you like.
+      const coins=document.createElement("div");coins.className="admin-coins";
+      const slide=document.createElement("input");slide.type="range";slide.min="0";slide.max="5000";slide.step="50";slide.value="500";slide.setAttribute("aria-label","Aantal credits");
+      const sum=document.createElement("input");sum.type="number";sum.className="admin-credits";sum.min="0";sum.max="100000";sum.step="1";sum.value="500";sum.setAttribute("aria-label","Aantal credits");
+      const have=document.createElement("b");have.className="k-raw";
+      slide.addEventListener("input",()=>{sum.value=slide.value;});sum.addEventListener("input",()=>{slide.value=sum.value||0;});
+      const press=(text,label,sign)=>{const node=document.createElement("button");node.type="button";node.className="secondary";node.textContent=text;node.setAttribute("aria-label",label);
+        node.addEventListener("click",async()=>{
+          const value=Math.trunc(Number(sum.value));if(!(value>0&&value<=100000))return toast("Vul een getal in tot 100.000.");
+          coins.querySelectorAll("button").forEach(item=>{item.disabled=true;});const {data,error}=await supabase.rpc("kist_give",{p_user:p.id,p_amount:sign*value,p_note:""});coins.querySelectorAll("button").forEach(item=>{item.disabled=false;});
+          if(error||data?.error)return toast(error?.message||"Dat ging niet goed.");
+          have.textContent=Number(data.credits).toLocaleString("nl-NL")+" credits";if(p.id===user?.id)window.dispatchEvent(new CustomEvent("archive:credits",{detail:{credits:data.credits,from:"admin"}}));
+        });return node;};
+      coins.append(press("−","Credits weghalen",-1),slide,sum,press("+","Credits geven",1),have);
+      card.append(coins);
     }
     if(p.role!=="owner"){
       const duration=document.createElement("select");duration.className="admin-mute-select";
@@ -2070,6 +2083,7 @@ window.ArchiveApp = {
   audioOwnerKey: AUDIO_OWNER_KEY,
   getUser: () => user,
   isAdmin: () => isAdmin(),
+  nobody: fallbackAvatar,
   toast: message => toast(message),
   getSongs: () => songs,
   serverNow: () => Date.now() + radioServerOffsetMs,

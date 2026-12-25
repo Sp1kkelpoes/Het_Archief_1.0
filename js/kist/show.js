@@ -1,9 +1,9 @@
 // The stage on which boxes are opened and battles are shown. What comes out was decided by
 // the database before anything here starts to turn; this only makes a spectacle of it.
-import { ITEMS, ITEM, RARITY } from "../games/cosmetica.js?v=editie-17";
-import { image, picture } from "./plaatjes.js?v=editie-17";
-import { looksOf, boxName, boxArt, contents, define, defs } from "./boxen.js?v=editie-17";
-import * as fair from "../huis/eerlijk.js?v=editie-17";
+import { ITEMS, ITEM, RARITY } from "../games/cosmetica.js?v=editie-18";
+import { image, picture } from "./plaatjes.js?v=editie-18";
+import { looksOf, boxName, boxArt, contents, define, defs } from "./boxen.js?v=editie-18";
+import * as fair from "../huis/eerlijk.js?v=editie-18";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
@@ -96,11 +96,11 @@ function passing(box) {
   for (const [item, part] of inside) if ((roll -= part) < 0) return item.id;
   return inside.at(-1)[0].id;
 }
-export function card(id, className = "") {
+export function card(id, className = "", lazy = false) {
   const item = ITEM[id], node = el("div", `k-card ${className}`);
   node.style.setProperty("--rare", RARITY[item.rarity].color);
   node.dataset.rarity = item.rarity;
-  node.append(image(id), el("strong", "k-raw", nameOf(id)), el("small", "k-raw", amount(item.value)));
+  node.append(image(id, "", lazy), el("strong", "k-raw", nameOf(id)), el("small", "k-raw", amount(item.value)));
   return node;
 }
 const goldCard = () => { const node = el("div", "k-card is-gold"); node.append(el("b", "", "?"), el("strong", "k-raw", t("Goud")), el("small", "k-raw", "•••")); return node; };

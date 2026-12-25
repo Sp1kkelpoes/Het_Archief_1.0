@@ -1,9 +1,9 @@
 // Pictures of everything you can win, and the doll in the wardrobe. One hidden 3D studio
 // makes them all; every picture is made once.
-import { ITEM, MASCOTS, lookOf, paintPattern, paintBall } from "../games/cosmetica.js?v=editie-17";
-import { kitsOf } from "../games/voetbal-veld.js?v=editie-17";
-import { loadThree, createTailor } from "../games/speler.js?v=editie-17";
-import { loadBodies, createBodies } from "../games/lijf.js?v=editie-17";
+import { ITEM, MASCOTS, lookOf, paintPattern, paintBall } from "../games/cosmetica.js?v=editie-18";
+import { kitsOf } from "../games/voetbal-veld.js?v=editie-18";
+import { loadThree, createTailor } from "../games/speler.js?v=editie-18";
+import { loadBodies, createBodies } from "../games/lijf.js?v=editie-18";
 
 const SIZE = 192;
 let studio = null;
@@ -119,9 +119,12 @@ export function picture(id, urgent = false) {
   if (urgent) { const at = queue.findIndex(job => job.id === id); if (at > 0) queue.unshift(...queue.splice(at, 1)); }
   return made.get(id);
 }
-export function image(id, className = "") {
+// lazy: a long shelf only draws what comes into view.
+const eye = new IntersectionObserver(list => list.forEach(({ target, isIntersecting }) => { if (isIntersecting) { eye.unobserve(target); target.ask(); } }));
+export function image(id, className = "", lazy = false) {
   const node = Object.assign(document.createElement("img"), { className, alt: "" });
-  picture(id).then(url => { if (url) node.src = url; });
+  node.ask = () => picture(id).then(url => { if (url) node.src = url; });
+  if (lazy && !made.has(id)) eye.observe(node); else node.ask();
   return node;
 }
 

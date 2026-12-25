@@ -1,6 +1,6 @@
 // The room before a game: who sits where, and by which rules. Also knows how players and
 // bots look, so every screen shows them the same way.
-import { GEM } from "./gem.js?v=editie-17";
+import { GEM } from "./gem.js?v=editie-18";
 
 const $ = id => document.getElementById(id);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });

@@ -1,16 +1,16 @@
 // Football: the full-screen stage. The room, the controls, the score bar and the 3D field
 // come together here. Rules live in voetbal-engine.js, the network in voetbal-net.js.
-import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner } from "./voetbal-engine.js?v=editie-17";
-import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-17";
-import { createField } from "./voetbal-veld.js?v=editie-17";
-import { loadThree } from "./speler.js?v=editie-17";
-import { loadBodies } from "./lijf.js?v=editie-17";
-import { outfitOf } from "./outfits.js?v=editie-17";
-import { who, portrait } from "./room.js?v=editie-17";
-import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-17";
-import { noise } from "./noise.js?v=editie-17";
-import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-17";
-import { createLedger, writePaper } from "./voetbal-krant.js?v=editie-17";
+import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner } from "./voetbal-engine.js?v=editie-18";
+import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-18";
+import { createField } from "./voetbal-veld.js?v=editie-18";
+import { loadThree } from "./speler.js?v=editie-18";
+import { loadBodies } from "./lijf.js?v=editie-18";
+import { outfitOf } from "./outfits.js?v=editie-18";
+import { who, portrait } from "./room.js?v=editie-18";
+import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-18";
+import { noise } from "./noise.js?v=editie-18";
+import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-18";
+import { createLedger, writePaper } from "./voetbal-krant.js?v=editie-18";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";

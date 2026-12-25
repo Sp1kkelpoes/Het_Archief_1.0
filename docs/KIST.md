@@ -14,7 +14,7 @@ Credits zijn speelgeld. Je kunt ze niet kopen en niet uitbetalen. Er is geen kop
 | Een level omhoog | 20 plus 2 per level; elk vijfde level ook een voorwerp | geen |
 | Een voorwerp verkopen | de volle waarde | geen |
 
-Een admin kan in het Admin Panel credits geven of weghalen.
+Een admin kan in het Admin Panel credits geven of weghalen. Spelen met credits, rain en elkaar tippen: zie [HOUSE.md](HOUSE.md).
 
 ## Boxen
 

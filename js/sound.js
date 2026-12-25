@@ -78,6 +78,10 @@
     note: () => { strike(880, 860, .1, .4, "square"); strike(1320, 1300, .14, .3, "square", .08); },
     stamp: () => { strike(150, 48, .16, 1.4); noise(1800, 600, .06, .8, .8); },
     pop: () => strike(420, 900, .05, .4),
+    // the house: a pin, a coin, a playing card
+    peg: ({ step = 0 } = {}) => strike(380 + step * 46, 350 + step * 44, .045, .28, "triangle"),
+    coin: ({ step = 0 } = {}) => { strike(1240 + step * 70, 1230 + step * 70, .07, .3, "sine"); strike(1860 + step * 105, 1850 + step * 105, .22, .28, "sine", .05); noise(6200, 7600, .03, .25, 2); },
+    card: () => { noise(4200, 1500, .07, .7, 1.2); strike(240, 120, .04, .4); },
     // game
     hit: ({ power = 0 } = {}) => { strike(300 + power * 420, 180 + power * 240, .06, .9); noise(3200, 2200, .03, .5, 1); },
     wall: () => strike(190, 150, .045, .5),
