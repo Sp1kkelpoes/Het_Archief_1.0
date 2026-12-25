@@ -96,12 +96,34 @@
 /* 5. Wardrobe ---------------------------------------------------------------------------- */
 .kist-closet { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 24px; align-items: start; }
 .kist-closet.hidden { display: none; }
-.kist-doll { position: sticky; top: 16px; background: repeating-conic-gradient(from 8deg at 50% 60%, #e60012 0 9deg, #b4000d 9deg 18deg); clip-path: polygon(0 1%, 97% 0, 100% 98%, 2% 100%); }
+.kist-floor { position: sticky; top: 16px; }
+.kist-doll { position: relative; background: repeating-conic-gradient(from 8deg at 50% 60%, #e60012 0 9deg, #b4000d 9deg 18deg); clip-path: polygon(0 1%, 97% 0, 100% 98%, 2% 100%); }
 #kist-doll { display: block; width: 100%; height: 440px; touch-action: pan-y; cursor: grab; }
 .kist-pong { display: none; width: 100%; }
 .is-pong .kist-pong { display: block; position: absolute; inset: auto 0 0; }
 .kist-doll p { position: absolute; inset: 40% 20px auto; margin: 0; text-align: center; font-weight: 800; }
 .kist-doll button { position: absolute; top: 12px; padding: 8px 14px; background: var(--ink); color: #fff; font-size: 18px; }
+.kist-doll.is-gory { background: repeating-conic-gradient(from 8deg at 50% 60%, #ece8dd 0 9deg, #d3cec1 9deg 18deg); }
+#doll-says { position: absolute; z-index: 1; padding: 5px 13px 7px; background: var(--ink); color: #fff; box-shadow: 0 0 0 3px var(--paper); font: 400 21px/1.1 var(--f-stamp); font-size-adjust: none; white-space: nowrap; pointer-events: none; transform: translate(-50%, -50%) rotate(var(--lean, -4deg)); }
+.doll-tools { display: flex; gap: 6px; margin-top: 8px; }
+.doll-tools button { flex: 1 1 auto; padding: 9px 8px 10px; background: var(--ink); color: #fff; box-shadow: inset 0 0 0 2px var(--paper); font: 400 18px/1.1 var(--f-stamp); font-size-adjust: none; }
+.doll-tools [aria-pressed=true] { background: var(--accent); }
+.doll-hint { margin: 7px 0 0; font-size: 15px; } .doll-hint:empty { display: none; }
+.kist-dance { margin-top: 12px; }
+.kist-dance .ks-button { width: 100%; font-size: 26px; padding-block: 13px 15px; }
+.kist-dance .ks-button[aria-pressed=true] { background: var(--ink); box-shadow: inset 0 0 0 3px var(--paper); }
+#dance-song { display: block; width: 100%; margin-top: 10px; padding: 9px 14px 10px; background: var(--paper); color: var(--ink); text-align: left; font-size: 18px; line-height: 1.2; }
+#dance-song small { display: block; margin-top: 2px; font-size: 14px; text-decoration: underline; }
+#dance-songs { background: var(--ink); box-shadow: inset 0 0 0 2px var(--paper); padding: 10px; }
+#dance-songs input { width: 100%; padding: 9px 12px; background: var(--paper); color: var(--ink); border: 0; font: inherit; }
+#dance-list { max-height: 260px; margin-top: 8px; overflow-y: auto; overscroll-behavior: contain; }
+#dance-list button { display: block; width: 100%; padding: 8px 10px; background: none; color: #fff; text-align: left; font-size: 16px; line-height: 1.25; }
+#dance-list button:hover, #dance-list button:focus-visible { background: var(--accent); }
+#dance-list [aria-pressed=true] { background: var(--paper); color: var(--ink); }
+#dance-styles { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+#dance-styles button { padding: 7px 12px 8px; background: var(--ink); color: #fff; box-shadow: inset 0 0 0 2px var(--paper); font: 400 17px/1.1 var(--f-stamp); font-size-adjust: none; }
+#dance-styles [aria-pressed=true] { background: var(--paper); color: var(--ink); }
+.kist-dance p { margin: 9px 0 0; font-size: 15px; }
 #kist-left { left: 14px; } #kist-right { right: 20px; }
 .kist-slots { display: flex; flex-wrap: wrap; gap: 12px 34px; margin-bottom: 16px; }
 .kist-slots > div { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
@@ -337,7 +359,7 @@ html.kist-open { overflow: hidden; }
   .kist-gift-art { height: 130px; }
   .kist-gift-sum b { font-size: 60px; }
   .kist-closet { grid-template-columns: minmax(0, 1fr); }
-  .kist-doll { position: relative; top: 0; }
+  .kist-floor { position: relative; top: 0; }
   #kist-doll { height: 280px; }
   .kist-items { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
   .kist-items .k-card { height: 156px; }

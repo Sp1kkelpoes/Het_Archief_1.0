@@ -2,12 +2,14 @@
 // put down on the grass and stay there, muscles pull eighteen points to where they should be, and
 // a knock makes those muscles let go for a moment. Flesh hangs on springs of its own.
 // The body itself (mens.bin) is made from the MakeHuman base model, which is free to use (CC0).
-import { lookOf, paintPattern } from "./cosmetica.js?v=editie-23";
+import { lookOf, paintPattern } from "./cosmetica.js?v=editie-24";
 
 const SKIN = ["#e0ab84", "#bd8156", "#74472d", "#e9bd98", "#4d2e1e", "#9d6540"], HAIR = ["#1a1411", "#3b2416", "#6b4226", "#1a1411", "#0e0b0a", "#a87a3c"];
 // Without a choice everybody still looks like somebody.
 const IRIS = ["#6d4727", "#5f7f9c", "#3b2415", "#6b7a4a", "#4a2f1c", "#7f97a8"], STYLES = ["kort", "fade", "krul", "kort", "fade", "lang", "kaal"], SIZE = 1.2;
 // The points that are pulled along. 4-9 arms, 10-17 legs; even is left (z below 0), odd is right.
+// The dances that go on the beat of a song (js/kist/dans.js), next to the eight of the football pitch.
+export const DANCE = { step: 9, roof: 10, kick: 11, wave: 12, spin: 13, fit: 14, heart: 15, gore: 16, knife: 17, tickle: 18, pain: 19 };
 const PELVIS = 0, SPINE = 1, THROAT = 2, FACE = 3, SHOULDER = 4, ELBOW = 6, WRIST = 8, HIP = 10, KNEE = 12, ANKLE = 14, TOE = 16, POINTS = 18;
 const BONES = ["pelvis", "chest", "head", "armL", "armR", "foreL", "foreR", "fistL", "fistR", "thighL", "thighR", "shinL", "shinR", "footL", "footR"], N = Object.fromEntries(BONES.map((name, i) => [name, i]));
 const clamp = (v, low = 0, high = 1) => (v < low ? low : v > high ? high : v), mix = (a, b, t) => a + (b - a) * t, smooth = (from, to, v) => { const t = clamp((v - from) / (to - from)); return t * t * (3 - 2 * t); };
@@ -17,7 +19,7 @@ const SOLE = .084, TOES = .2, INSTEP = .06;
 let human = null;
 // Once, before the first createBodies.
 export function loadBodies() {
-  human ||= fetch(new URL("./mens.bin?v=editie-23", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
+  human ||= fetch(new URL("./mens.bin?v=editie-24", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
   return human;
 }
 function unpack(buffer) {
@@ -301,8 +303,107 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
         goal[1] = -1.5 + Math.sin(w) * .24; goal[2] = .25 + Math.max(0, Math.sin(w + .8)) * .16; goal[15] = .5 + Math.sin(w) * .3; return 0;
       }
       if (kind === 7) { const s = Math.floor(t / .8) % 2; armTo(s, 2.15, .15, .05); armTo(1 - s, -.35, 1.75, 1.75); goal[0] = (s ? 1 : -1) * .22; goal[15] = -.55; legTo(0, .16, .12, .24); legTo(1, .16, .12, .24); goal[2] = .92; return (s ? -1 : 1) * .5; }
+      if (kind > 8) return onBeat(kind, t, armTo, legTo);
       // A bow for the crowd.
       const low = Math.max(0, Math.sin(t * 2.4)); armTo(0, -.3, .75, 1.7); armTo(1, .6 + low * .9, -.2, .15); goal[1] = -low * 1.15; goal[15] = -.3 * low; legTo(0, .05, low * 1.05, .1); legTo(1, .05, low * 1.05 - .15, .3); goal[2] = .93; return 0;
+    }
+
+    // Dances counted in beats: on every whole beat something lands. His feet stay on the floor until they
+    // step (soles), and his hips move between them (stage), so nothing slides.
+    let fate = 0;
+    const stage = { on: false, x: 0, z: 0 }, soles = [[0, -.1, 0], [0, .1, 0]], dice = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+    // Along a row with one spot per beat: he arrives on the beat, and leaves "early" before it.
+    const track = (row, b, early = .55) => { const k = Math.floor(b), p = clamp((b - k - 1 + early) / early), n = row.length; return mix(row[k % n], row[(k + 1) % n], p * p * (3 - 2 * p)); };
+    const hop = (row, b, early = .55) => { const k = Math.floor(b), p = clamp((b - k - 1 + early) / early), n = row.length; return row[k % n] === row[(k + 1) % n] ? 0 : Math.sin(p * Math.PI); };
+    function onBeat(kind, b, armTo, legTo) {
+      // Whoever has lost a leg dances what is left.
+      if (kind < 16 && lost & 12) kind = 16;
+      const turn = b * Math.PI, hit = Math.cos(turn * 2) * .5 + .5, side = Math.cos(turn), slow = Math.sin(turn / 4); stage.on = true; stage.x = stage.z = 0;
+      const plant = (s, x, z, y = 0) => { soles[s][0] = x; soles[s][1] = z; soles[s][2] = y; };
+      goal[2] = .93 - hit * .055; goal[15] = -.16 * hit;
+      if (kind === 9) {
+        // Side, together, side, together. Fists low, and a clap on the second and the fourth.
+        const clap = track([0, 1, 0, 1], b, .7); stage.z = track([.16, .15, -.16, -.15], b, .8);
+        plant(0, 0, track([-.3, .1, -.34, -.34], b), hop([-.3, .1, -.34, -.34], b) * .09); plant(1, 0, track([.34, .34, .3, -.1], b), hop([.34, .34, .3, -.1], b) * .09);
+        for (const s of [0, 1]) armTo(s, mix(.42, -.46, clap), mix(.35 + (s ? side : -side) * .55, 1.2, clap), mix(1.5, 1.05, clap));
+        goal[0] = track([-.12, .1, .12, -.1], b); goal[1] = -.08 - hit * .05; return slow * .35;
+      }
+      if (kind === 10) {
+        // Feet wide, and the roof has to come off: both palms up on every beat, the hips the other way.
+        plant(0, -.04, -.27); plant(1, .04, .27); stage.z = track([.1, -.1], b, .8); goal[0] = -track([.16, -.16], b, .8); goal[2] = .9 - hit * .1;
+        for (const s of [0, 1]) armTo(s, -.62 + hit * .3, 2.2 + hit * .5, 1.35 - hit * 1.2);
+        goal[1] = .05; goal[15] = .28 - hit * .3; return slow * .55;
+      }
+      if (kind === 11) {
+        // Kick in front, back in place, the other one behind him, back in place. The arms go against it.
+        const x = [track([.5, .02, -.02, -.02], b), track([-.02, -.02, -.46, -.02], b)], y = [track([.42, 0, 0, 0], b), track([0, 0, .16, 0], b)], way = Math.floor(b / 8) % 2, one = way ? 1 : 0;
+        plant(one, x[0], one ? .1 : -.1, y[0] + hop([.5, .02, -.02, -.02], b) * .05); plant(1 - one, x[1], one ? -.1 : .1, y[1] + hop([-.02, -.02, -.46, -.02], b) * .06);
+        stage.x = track([-.09, 0, .09, 0], b); goal[1] = track([.12, 0, -.26, -.04], b); const swing2 = track([1, .1, -1, .1], b);
+        armTo(one, .3, -.75 * swing2, .55); armTo(1 - one, .3, .95 * swing2, .75); return track([.25, 0, -.25, 0], b) * (one ? 1 : -1);
+      }
+      if (kind === 12) {
+        // A wave that runs in at one hand and out at the other, while his hips draw circles.
+        const w = turn / 2, z = Math.sin(turn / 2) * .15; plant(0, .03, -.24); plant(1, -.03, .24); stage.z = z; stage.x = Math.cos(turn / 2) * .08;
+        goal[0] = -Math.sin(w + .6) * .24; goal[1] = -.06 + Math.cos(w) * .16; goal[2] = .885 + Math.cos(turn) * .035; goal[15] = Math.sin(w) * .2;
+        for (const s of [0, 1]) { const q = s ? w - 2.3 : w; goal[9 + s * 3] = (s ? -1 : 1) * (1.5 + Math.sin(q) * .5); goal[10 + s * 3] = .1 + Math.cos(q) * .25; goal[11 + s * 3] = .45 + Math.sin(q - .8) * .55; }
+        return Math.sin(w / 2) * .3;
+      }
+      // The helicopter, once around in two beats.
+      if (kind === 13) { stage.on = false; return dancing(5, b * .31416); }
+      if (kind === 15) {
+        // His heart beats along, and harder than he can take: he staggers, sinks to his knees, lies there jolting on every beat, and jumps up again.
+        const c = b % 32, deep = Math.min(1, c / 16), throb = hit ** 4, clutch = s => armTo(s, -.34, .62 + throb * .12, 2.05);
+        if (c < 16) {
+          const zL = [-.12, -.34, -.12, .0], zR = [.12, .02, .3, .14], far = .5 + deep * .5; stage.z = track([0, -.15, .1, .06], b, .8) * far; stage.x = track([0, .07, -.09, .03], b) * far;
+          plant(0, 0, track(zL, b), hop(zL, b) * .06); plant(1, 0, track(zR, b), hop(zR, b) * .06); clutch(1); if (c > 10) clutch(0); else armTo(0, .75 + side * .25, .3 + slow * .4, .5);
+          goal[0] = track([.08, -.36, .34, -.04], b, .8) * far; goal[1] = -.08 - deep * .34 - throb * .16; goal[2] = .92 - deep * .06 - throb * .05; goal[15] = .3 * deep - throb * .3; return track([0, -.3, .3, .1], b) * far;
+        }
+        if (c < 20) { stage.on = false; const low = Math.min(1, (c - 16) / 1.5); clutch(0); clutch(1); for (const s of [0, 1]) legTo(s, .16, .3 * low, 2.05 * low); goal[1] = -.3 + Math.sin(c * 2) * .1 - throb * .14; goal[0] = Math.sin(c * 1.7) * .16; goal[2] = mix(.9, .53, low); goal[15] = .45 - throb * .4; return .4 * low; }
+        if (c < 29) { stage.on = false; goal[1] = 1.5 - throb * .42; goal[0] = 0; goal[2] = .1 + throb * .24; goal[15] = -throb * .6; for (const s of [0, 1]) { armTo(s, .9 - throb * .3, .5 + throb * .8, .3 + throb * .5); legTo(s, .22, .1 + throb * .5, .2 + throb * .7); } return 1.25; }
+        plant(0, 0, -.24); plant(1, 0, .24); goal[2] = .88 + hit * .06; goal[1] = .08; for (const s of [0, 1]) armTo(s, -.42, 2.55 + hit * .25, .5 - hit * .4); return 0;
+      }
+      if (kind === 18) {
+        // Tickled. Before the comma: where (0 belly, 1 and 2 arms, 3 and 4 legs, 5 head, 7 he can take no more); behind it: how much.
+        const where2 = Math.floor(fate), p = fate - where2, ha = Math.sin(b * 12.6), wag = Math.sin(b * 5.1);
+        if (where2 === 7) { stage.on = false; goal[1] = 1.45 + ha * .1; goal[0] = wag * .5; goal[2] = .14 + Math.abs(ha) * .04; goal[15] = ha * .3; for (const s of [0, 1]) { armTo(s, -.3 + ha * .06, 1, 2); legTo(s, .15, 1.35 + Math.sin(b * 11 + s * 3.1) * .45, 1.7 + Math.cos(b * 11 + s * 3.1) * .5); } return 1.25 + wag * .3; }
+        const away2 = where2 === 1 || where2 === 3 ? 1 : where2 === 2 || where2 === 4 ? -1 : wag;
+        for (const s of [0, 1]) if (where2 === 5) armTo(s, -.25, 1.9 + ha * .08, 2.2); else if (where2 === 0 || where2 === s + 1) armTo(s, -.12 * p, .75 + ha * .07, 2.05); else armTo(s, .5 + p * .5, .7 + ha * .3 * p, 1.4);
+        goal[0] = -away2 * .34 * p + ha * .03; goal[1] = -.1 - .3 * p * (where2 === 0 ? 1.4 : .5) + ha * .07 * p; goal[15] = .3 * p + ha * .16; stage.z = away2 * .13 * p; stage.x = -.07 * p; goal[2] = .92 - .06 * p + Math.abs(ha) * .02;
+        const trot = [Math.max(0, Math.sin(b * 9)), Math.max(0, -Math.sin(b * 9))]; for (const s of [0, 1]) plant(s, where2 === s + 3 ? .16 * p : 0, (s ? .13 : -.13) + away2 * .06 * p, trot[s] * .11 * p + (where2 === s + 3 ? .2 * p : 0));
+        if (lost & 12) { stage.on = false; legTo(0, .3, 1.5, .1); legTo(1, .3, 1.5, .1); goal[2] = lost & 4 && lost & 8 ? .05 : .24; } return away2 * .3 * p;
+      }
+      if (kind === 19) {
+        // In pain, and he does not know where to go with it. Without legs he sits.
+        const p = fate, shake = Math.sin(b * 27) * .05 * (.3 + p), sway = Math.sin(b * 1.7);
+        goal[0] = sway * .1 + shake; goal[1] = -.12 + p * .3 + Math.sin(b * 2.3) * .06; goal[15] = .1 + p * .35 + shake * 2; for (const s of [0, 1]) armTo(s, .62 + p * .15 + shake, .3 + p * .35 + Math.sin(b * 2.9 + s * 2) * .16, .35 + p * .5);
+        const legs2 = (lost & 4 ? 0 : 1) + (lost & 8 ? 0 : 1); if (!legs2) { stage.on = false; legTo(0, .3, 1.5, .1); legTo(1, .3, 1.5, .1); goal[2] = .05; return sway * .2; }
+        if (legs2 < 2) { const s = lost & 4 ? 1 : 0, up = Math.max(0, Math.sin(b * 6)); plant(s, 0, s ? .04 : -.04, up * .06); plant(1 - s, 0, 0, .1); goal[2] = .92 + up * .04; goal[0] += s ? .1 : -.1; return sway * .25; }
+        plant(0, 0, -.15); plant(1, 0, .15); stage.z = sway * .05; stage.x = -.08 * p; goal[2] = .9 - p * .05; return sway * .2;
+      }
+      if (kind > 15) {
+        const legs = (lost & 4 ? 0 : 1) + (lost & 8 ? 0 : 1), c = b % 56, now2 = kind === 17 ? Math.floor(c / 8) : -1, saw = now2 >= 0 && now2 < 5 && c % 8 < 7, shiver = saw ? Math.sin(b * 25.1) * .05 : 0;
+        // Every four beats a new dance that nobody has ever seen: two poses out of the dice, to and fro on the beat. With the knife at work he keeps it small.
+        const k = kind === 16 ? Math.floor(b / 4) + fate * 97 : 3, r = i => dice(k, i) * 2 - 1, q = track([0, 1], b, .75), two = (i, size) => mix(r(i), r(i + 30), q) * size, calm2 = kind === 17 ? .4 : 1;
+        for (const s of [0, 1]) armTo(s, .5 * calm2 + two(1 + s, .8) * calm2, .5 + two(3 + s, 1.9) * calm2, .9 + two(5 + s, .9));
+        goal[0] = two(7, .26) * calm2; goal[1] = -.04 + two(8, .3) * calm2; goal[15] = two(9, .35) * calm2 - .12 * hit;
+        // What is being sawn at is held out nicely.
+        if (saw && now2 < 2) armTo(now2, .75 + shiver, .15, .15); if (saw) { goal[0] += shiver * .6; goal[15] += .2; }
+        const yaw2 = two(10, .8) * calm2;
+        if (!legs) { stage.on = false; legTo(0, .3, 1.5, .1); legTo(1, .3, 1.5, .1); goal[2] = .05 + hit * .07 + Math.abs(Math.sin(turn)) * .04; goal[1] *= .5; return yaw2 * .4; }
+        if (legs < 2) { const s = lost & 4 ? 1 : 0, up = Math.abs(Math.sin(turn)); plant(s, 0, s ? .05 : -.05, up * .08); plant(1 - s, 0, s ? -.05 : .05, up * .08); stage.z = s ? .04 : -.04; goal[2] = .92 + up * .05; return yaw2 * .5; }
+        const wide = .16 + dice(k, 20) * .16, zs = two(11, .12) * calm2; stage.z = zs; plant(0, r(12) * .08, -wide, saw && now2 === 2 ? .04 : Math.max(0, r(14)) * q * .22 * calm2); plant(1, r(13) * .08, wide, saw && now2 === 3 ? .04 : Math.max(0, r(15)) * (1 - q) * .22 * calm2);
+        goal[2] = .92 - hit * .06; return yaw2;
+      }
+      // Nobody is at the wheel any more: a new wrong pose every quarter of a beat, six beats flat on his back, and up again.
+      const p = b % 16, k = Math.floor(b * 4), r = i => dice(k, i) * 2 - 1;
+      if (p >= 8 && p < 14.4) {
+        stage.on = false; goal[1] = 1.5; goal[0] = r(1) * .22; goal[2] = .1 + Math.abs(r(2)) * .15; goal[15] = r(3) * .55;
+        for (const s of [0, 1]) { armTo(s, .5 + r(4 + s) * .7, 1.2 + r(6 + s) * 1.4, .6 + r(8 + s) * .6); legTo(s, .15 + r(10 + s) * .3, .75 + r(12 + s) * .8, .9 + r(14 + s) * .9); }
+        return 1.25 + r(16) * .25;
+      }
+      goal[0] = r(1) * .34; goal[1] = -.05 + r(2) * .4; goal[2] = .87 + r(3) * .07; goal[15] = .25 + r(4) * .5; stage.x = r(5) * .06; stage.z = r(6) * .09;
+      for (const s of [0, 1]) { armTo(s, .55 + r(7 + s) * .75, .9 + r(9 + s) * 1.5, 1 + r(11 + s) * .95); const up = Math.floor(b * 2) % 2 === s; plant(s, up ? r(13 + s) * .14 : 0, (s ? .16 : -.16) + r(15 + s) * .05, up ? .08 + dice(k, 20) * .12 : 0); }
+      return r(18) * .5;
     }
 
     // Two bones between a and c: where the joint goes, bending towards pole.
@@ -317,6 +418,7 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
     function walk(seconds, high, free) {
       const fast = Math.hypot(speed.x, speed.z), busy = fast > .35, rate = .95 + fast * .19, duty = mix(.62, .33, clamp(fast / 7)), wideness = mix(.105, .06, clamp(fast / 6)) + crouch * .3;
       if (busy) step = (step + rate * seconds) % 1; else step = Math.abs(step - .5) < .25 ? .5 : 0;
+      if (stage.on) { feet.forEach((f, s) => { const [x, z, y] = soles[s]; v3.set(x, 0, z).applyQuaternion(rootOf); f.x = f.fx = place.x + v3.x; f.z = f.fz = place.z + v3.z; f.y = y; f.p = 1; f.down = y < .01; const low = y > .2 ? .35 : -Math.min(.7, y * 5); aim[ANKLE + s].set(x, SOLE + y, z); aim[TOE + s].set(x + TOES * Math.cos(low), SOLE + y - INSTEP + TOES * Math.sin(low), z + (s ? .012 : -.012)); }); return high; }
       feet.forEach((f, s) => {
         const side = s ? 1 : -1;
         // The spot under the hip, and how far ahead of it he lands.
@@ -338,11 +440,11 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
     // From angles to eighteen points.
     const HANDS = [V(), V()], POLE = V();
     function shape({ sweep = 0, weapon, combo, under, reload, recoil, yaw, lift, legs, aimTilt, stuck }) {
-      hipsQ.setFromEuler(e1.set(now[0] * .55, yaw, now[1] * .5)); chestQ.setFromEuler(e1.set(now[0], yaw * (weapon ? 0 : .8) + twist, now[1]));
+      hipsQ.setFromEuler(e1.set(now[0] * .55, yaw, now[1] * .5)); chestQ.setFromEuler(e1.set(now[0], (weapon ? 0 : Math.abs(yaw) > 1.2 ? yaw : yaw * .8) + twist, now[1]));
       const flat = Math.abs(now[1]) > .8 || Math.abs(now[0]) > .8; if (flat) hipsQ.setFromEuler(e1.set(now[0], yaw, now[1]));
-      const high = now[2] + lift, base = aim[PELVIS].set(0, high, 0);
+      const high = now[2] + lift, base = aim[PELVIS].set(stage.on ? stage.x : 0, high, stage.on ? stage.z : 0);
       if (legs < 1 && !flat) { // Low enough to reach the ground with both feet that are on it.
-        let reach = high; feet.forEach((f, s) => { if (!f.down) return; const a = aim[ANKLE + s], side = Math.hypot(a.x, a.z - (s ? .09 : -.09)); reach = Math.min(reach, a.y + .04 + Math.sqrt(Math.max(.2, (THIGH + SHIN) ** 2 * .985 - side * side)) + lift); });
+        let reach = high; feet.forEach((f, s) => { if (!f.down) return; const a = aim[ANKLE + s], side = Math.hypot(a.x - base.x, a.z - base.z - (s ? .09 : -.09)); reach = Math.min(reach, a.y + .04 + Math.sqrt(Math.max(.2, (THIGH + SHIN) ** 2 * .985 - side * side)) + lift); });
         sag = mix(sag, reach, .4); base.y = mix(sag + press * .5, high, legs);
       }
       const put = (i, q, from = PELVIS) => aim[i].copy(rest[i]).sub(rest[from]).applyQuaternion(q).add(aim[from]);
@@ -497,7 +599,7 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
 
     // Every frame. speed in metres a second; the rest is 0 to 1 unless noted.
     // floppy: 0 stiff, 1 loose, 2 jelly. limp: no muscle at all, push is how he is thrown.
-    function pose({ reel = 0, floppy = 1, limp: out = false, push = null, weapon = 0, reload = 0, recoil = 0, jelly = 0, dance = 0, beat = 0, speed: pace0 = 0, seconds = 0, time = 0, hold = 0, lift = 0, kick = 0, soft: gentle = false, head: nod = 0, slide = 0, jab = 0, down = 0, dive = 0, joy = 0, throwing = 0, holding = 0, stance = 0, still: fixed = false, tilt: aimTilt = 0, eye = null, punch = 0, hand = 0, neck = 0, kneel = 0, guard = 0, slack = 0, rough = 0, phone = 0, ninja = 0, sweep = 0, stomp = 0, slap = 0, air = 0, spasm = 0, stiff = 0, crawl = 0, broke = 0, combo = 0, low: under = 0, tired = 0, toss = 0, chest = 0, haul = 0, aloft = 0, squat = 0, pins = null }) {
+    function pose({ reel = 0, floppy = 1, limp: out = false, push = null, weapon = 0, reload = 0, recoil = 0, jelly = 0, dance = 0, beat = 0, luck = 0, speed: pace0 = 0, seconds = 0, time = 0, hold = 0, lift = 0, kick = 0, soft: gentle = false, head: nod = 0, slide = 0, jab = 0, down = 0, dive = 0, joy = 0, throwing = 0, holding = 0, stance = 0, still: fixed = false, tilt: aimTilt = 0, eye = null, punch = 0, hand = 0, neck = 0, kneel = 0, guard = 0, slack = 0, rough = 0, phone = 0, ninja = 0, sweep = 0, stomp = 0, slap = 0, air = 0, spasm = 0, stiff = 0, crawl = 0, broke = 0, combo = 0, low: under = 0, tired = 0, toss = 0, chest = 0, haul = 0, aloft = 0, squat = 0, pins = null }) {
       nailed = pins;
       // Nobody to point it at: it dangles from his hand like a wet fish.
       // A first frame can come from before the clock started; time never runs backwards here.
@@ -549,7 +651,7 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
       if (down && !dive) { const flat = clamp(down / 14); legs = flat > .5 ? 1 : flat * 2; goal[0] = .3 * flat; goal[1] = -1.2 * flat; goal[2] = mix(.8, .2, flat); goal[4] = 1.3 * flat; goal[5] = -1.9 * flat; goal[7] = .2; goal[8] = -1.3 * flat; goal[10] = goal[13] = 1.5 * flat; goal[9] = .3; goal[12] = -.3; goal[11] = goal[14] = .5; }
       // On his belly over the grass, one arm reaching out in front of him.
       if (crawl) { const w = time * 2.6, a = Math.sin(w), b = Math.sin(w + 3.14); legs = 1; goal[0] = a * .14; goal[1] = -1.42; goal[2] = .17; goal[15] = .75 + Math.sin(time * 1.7) * .2; goal[9] = .3; goal[12] = -.3; goal[10] = 2.35 + a * .55; goal[13] = 2.35 + b * .55; goal[11] = .5 - a * .4; goal[14] = .5 - b * .4; goal[3] = .25; goal[6] = -.25; goal[4] = Math.max(0, b) * .7; goal[7] = Math.max(0, a) * .7; goal[5] = -Math.max(0, b) * 1.2; goal[8] = -Math.max(0, a) * 1.2; twist = a * .2; }
-      const yaw = dance && !down && !slide ? dancing(dance, beat) : 0; if (dance && !down && !slide) { legs = 1; twist = 0; }
+      stage.on = false; fate = luck; const yaw = dance && !down && !slide ? dancing(dance, beat) : 0; if (dance && !down && !slide) { legs = stage.on ? 0 : 1; twist = 0; }
       if (reel) { const sway = Math.sin(time * 13) * reel; goal[0] = sway * .42; goal[1] = -.34 * reel + Math.cos(time * 9) * .22 * reel; goal[9] = .5 + reel * .8; goal[12] = -.5 - reel * .8; goal[10] = Math.sin(time * 17) * 1.1 * reel; goal[13] = Math.cos(time * 15) * 1.1 * reel; goal[15] = Math.sin(time * 11) * .5 * reel; tone = Math.min(tone, 1 - reel * .5); }
       if (weapon && !slide && !down) { goal[1] = goal[1] * .5 - .05 + recoil * .1; goal[15] = -.04; const wide = weapon === 6 || weapon > 9, k = recoil ? 1 - recoil : 0; twist = twist * .3 + (toss ? mix(-.6, .5, smooth(.05, .5, k)) : wide && recoil && combo !== 2 && !under ? (combo ? 1 : -1) * mix(-.75, .85, smooth(.12, .62, k)) : wide ? .12 : weapon === 7 || weapon === 9 ? -.12 : weapon === 5 ? -.25 : -.5);
         if (wide && recoil && !toss && (combo === 2 || under)) { const fall = smooth(.25, .62, k); goal[1] = .16 - fall * (under ? .95 : .5); goal[2] -= fall * (under ? .2 : .07); } }
@@ -665,7 +767,9 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
     const detail = level => { if (close === level) return; close = level; const body = geometry(level === 2 ? 0 : 1, face); if (mesh.geometry !== body) mesh.geometry = body; if (style) top.geometry = locks(style, face, level); };
     const spotOf = (i, out2 = where) => out2.copy(local[i]).applyMatrix4(root.matrixWorld);
     pose({ still: true });
-    return { skin: new THREE.Color(skin).getHexString(), shape: shapeOf, sleeve: () => paint.uSleeve.value.getHexString(), root, team, dress, pose, hold, hit, shove, twirl, wound, cut, wounds, soak, wash, veil, detail, gore: goreOn, mesh, limp: () => limp, mended: () => mended, dirt, points: at, face: out2 => spotOf(FACE, out2), belly: v => spotOf(PELVIS, v).add(v4.set(0, .1, 0)), muzzle: (v, long) => (loose2 ? v.copy(local[SHOULDER + 1]).add(v4.set(.3 + long, -.1, 0)) : v.copy(local[WRIST + 1]).addScaledVector(gunWay, long)).applyMatrix4(root.matrixWorld) };
+    return { skin: new THREE.Color(skin).getHexString(), shape: shapeOf, sleeve: () => paint.uSleeve.value.getHexString(), root, team, dress, pose, hold, hit, shove, twirl, wound, cut, wounds, soak, wash, veil, detail, gore: goreOn, mesh, limp: () => limp, mended: () => mended, dirt, points: at, face: out2 => spotOf(FACE, out2), at: (i, out2) => spotOf(i, out2),
+      // A cut between two points of the body, that far along.
+      slit: (a, b, part, size) => { v1.copy(rest[a]).lerp(rest[b], part); hurt[spot = (spot + 1) % HURT].set(v1.x + (a < 3 ? .1 : .05), v1.y, v1.z, size); }, belly: v => spotOf(PELVIS, v).add(v4.set(0, .1, 0)), muzzle: (v, long) => (loose2 ? v.copy(local[SHOULDER + 1]).add(v4.set(.3 + long, -.1, 0)) : v.copy(local[WRIST + 1]).addScaledVector(gunWay, long)).applyMatrix4(root.matrixWorld) };
   }
   // A real forearm with its hand closed, to hold in front of your own eyes. The middle of the fist is
   // the origin. way: from elbow to hand, palm: where the inside of the hand looks.

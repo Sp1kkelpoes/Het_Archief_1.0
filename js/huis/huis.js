@@ -1,14 +1,14 @@
 // House Games: the page around the games. It keeps the credits, the stake, the list of what
 // everybody plays, the ranks and the proof. The games themselves: spellen.js and samen.js.
 // Everything is decided in the database (supabase/huis.sql); credits are play money.
-import { ITEM } from "../games/cosmetica.js?v=editie-23";
-import { el, amount, nameOf, formatOf, modeNames } from "../kist/show.js?v=editie-23";
-import { boxName, defs } from "../kist/boxen.js?v=editie-23";
-import { TABLES, upgradeChance, levelOf, wagerFor } from "./regels.js?v=editie-23";
-import { outcome, hash, round as roundOf, box as boxOf } from "./eerlijk.js?v=editie-23";
-import { ITEMS } from "../games/cosmetica.js?v=editie-23";
-import { plinko, keno, toren, mijnen, blackjack, upgrade } from "./spellen.js?v=editie-23";
-import { crash, rad } from "./samen.js?v=editie-23";
+import { ITEM } from "../games/cosmetica.js?v=editie-24";
+import { el, amount, nameOf, formatOf, modeNames } from "../kist/show.js?v=editie-24";
+import { boxName, defs } from "../kist/boxen.js?v=editie-24";
+import { TABLES, upgradeChance, levelOf, wagerFor } from "./regels.js?v=editie-24";
+import { outcome, hash, round as roundOf, box as boxOf } from "./eerlijk.js?v=editie-24";
+import { ITEMS } from "../games/cosmetica.js?v=editie-24";
+import { plinko, keno, toren, mijnen, blackjack, upgrade } from "./spellen.js?v=editie-24";
+import { crash, rad } from "./samen.js?v=editie-24";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;

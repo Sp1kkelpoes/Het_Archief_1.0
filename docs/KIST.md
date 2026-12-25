@@ -49,6 +49,14 @@ Elke speler heeft een geheime serversleutel, een eigen sleutel en een teller. Je
 
 Een ander ziet wat je draagt. In TEGENSLAG verandert de maat van plaat en bal nooit.
 
+### Dansen, kietelen en slopen
+
+- **Laat hem dansen** speelt een nummer uit de bibliotheek (standaard Jealousy) en danst op de maat. Zolang hij danst zijn alle andere geluiden van de site stil, alleen bij jou (`ArchiveSound.solo`).
+- De maat van bekende nummers staat in `js/kist/maten.js`; bij een nieuw nummer wordt hij ter plekke gezocht (`js/kist/maat.js`).
+- **Kietelen**: aai met de veer. Lang genoeg en hij ligt dubbel op de grond. **Zielig mesje**: ingedrukt houden en zagen, per lichaamsdeel. Na een paar seconden rust groeit hij weer aan.
+- **Hooligans**: elke seconde 1,2% kans, hooguit een keer per 40 seconden, niet terwijl je hem kietelt of snijdt.
+- Gore op 0 in de voetbalinstellingen zet mesje, gore-dansen en hooligans uit. Bij "minder beweging" danst hij alleen de rustige stap en komen er geen hooligans.
+
 ## Battles
 
 Iedereen opent dezelfde boxen, hooguit 48. De hoogste waarde wint de pot. In 2 vs 2 delen de twee winnaars hem: ieder de helft. Mogelijk zijn 1 vs 1, 1 vs 1 vs 1, 1 vs 1 vs 1 vs 1 en 2 vs 2, met mensen of bots.
@@ -74,7 +82,9 @@ De database rekent de hele battle in één keer uit zodra hij vol is. Daarna spe
 | `js/games/cosmetica.js` | alle voorwerpen, zeldzaamheden en boxen |
 | `js/kist/kist.js`, `css/kist.css` | de pagina |
 | `js/kist/show.js` | openen en battles in beeld |
-| `js/kist/plaatjes.js` | tekent de voorwerpen en de paspop |
+| `js/kist/plaatjes.js` | tekent de voorwerpen |
+| `js/kist/pop.js` | je personage: draaien, kietelen, snijden, hooligans |
+| `js/kist/dans.js`, `maat.js`, `maten.js` | dansen, de maat zoeken en de bekende maten |
 | `js/games/outfits.js` | wat anderen dragen |
 | `supabase/kist.sql` | tabellen, trekking, uitbetaling en rechten; na `voetbal.sql`, kan opnieuw |
 

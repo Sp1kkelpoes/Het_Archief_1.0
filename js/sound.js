@@ -10,6 +10,8 @@
   const MUTE_KEY = "ha-mute";
   const readMute = () => { try { return localStorage.getItem(MUTE_KEY) === "on"; } catch { return false; } };
   let muted = readMute();
+  // One player asks for the room to itself (the dance in the wardrobe): silence for all the others, here only.
+  let alone = false;
   let context = null;
   let out = null;
   let soft = null;
@@ -18,7 +20,7 @@
   let last = 0;
 
   function ready(force) {
-    if (muted || !(on || force) || document.hidden) return null;
+    if (muted || alone || !(on || force) || document.hidden) return null;
     if (!context) {
       const Context = window.AudioContext || window.webkitAudioContext;
       if (!Context) return null;
@@ -190,7 +192,7 @@
   // A stand full of people, as long as somebody keeps asking for it: 0 is silence, 1 a goal.
   let stand = null;
   function atmosphere(level) {
-    if (!level || muted || document.hidden) { if (stand) stand.gain.setTargetAtTime(0, context.currentTime, .15); return; }
+    if (!level || muted || alone || document.hidden) { if (stand) stand.gain.setTargetAtTime(0, context.currentTime, .15); return; }
     if (!ready(true)) return;
     if (!stand) {
       const length = context.sampleRate * 5, buffer = context.createBuffer(1, length, context.sampleRate), data = buffer.getChannelData(0), seam = context.sampleRate * .5;
@@ -231,6 +233,12 @@
     show();
     window.dispatchEvent(new Event("archive:mute-changed"));
   }
+  function solo(value) {
+    if (alone === value) return;
+    alone = value;
+    if (alone) { context?.suspend().catch(() => {}); window.speechSynthesis?.cancel(); }
+    window.dispatchEvent(new Event("archive:mute-changed"));
+  }
   button?.addEventListener("click", () => {
     setMuted(!muted);
     window.ArchiveApp?.toast(muted ? "De hele site is stil." : "Het geluid staat weer aan.");
@@ -262,5 +270,5 @@
   });
   window.addEventListener("archive:view-changed", () => play("tear"));
 
-  window.ArchiveSound = { play, atmosphere, set, isOn: () => on, isMuted: () => muted, setMuted };
+  window.ArchiveSound = { play, atmosphere, set, isOn: () => on, isMuted: own => muted || (alone && !own), setMuted, solo };
 })();

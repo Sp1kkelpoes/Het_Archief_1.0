@@ -160,6 +160,8 @@
     "Geen nummers gevonden voor deze zoekopdracht.": "No tracks found for this search.",
     "Zoek een nummer om de naam te wijzigen...": "Search for a track to rename...",
     "Zoek nummers om de naam te wijzigen": "Search for tracks to rename",
+    "▶ Laat hem dansen": "▶ Make him dance", "■ Stop de muziek": "■ Stop the music", "Welke dans": "Which dance", "Zolang hij danst, hoor jij alleen dit nummer.": "While he dances, this song is all you hear.", "Het nummer kon niet worden afgespeeld.": "The song could not be played.",
+    "Alles": "Everything", "Stap": "Step", "Dak eraf": "Raise the roof", "Schop": "Kick", "Golf": "Wave", "Helikopter": "Helicopter", "Spasme + schuim": "Spasm + foam", "Draaien": "Turn", "Kietelen": "Tickle", "Zielig mesje": "Sad little knife", "In je hand": "In your hand", "Aai met de veer over je personage.": "Stroke your character with the feather.", "Houd ingedrukt en zaag. Hij is wel bot.": "Hold down and saw. It is blunt, though.", "Hartaanval": "Heart attack", "Botermes": "Butter knife", "Zoekt de maat…": "Finding the beat…", "Zoek een nummer": "Search for a song", "Geen nummer gevonden.": "No song found.", "In dit nummer is geen maat te vinden.": "There is no beat to be found in this song.", "De muziekbibliotheek is nog niet geladen.": "The music library has not loaded yet.",
     "500 tot 5.000": "500 to 5,000",
     "Boven 5.000": "Over 5,000",
     "Bewijs dat je geen robot bent": "Prove you're not a robot",

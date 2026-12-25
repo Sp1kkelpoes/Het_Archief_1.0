@@ -1,10 +1,12 @@
 // The Rewards page: daily credits, boxes, wardrobe and battles. Credits are play money and
 // live in the database (supabase/kist.sql); this page only asks and shows.
-import { ITEMS, ITEM, RARITY, SLOTS, FOOTBALL, PONG } from "../games/cosmetica.js?v=editie-23";
-import { forget } from "../games/outfits.js?v=editie-23";
-import { looksOf, boxName, boxArt, contents, define } from "./boxen.js?v=editie-23";
-import { image, createDoll, paintPong } from "./plaatjes.js?v=editie-23";
-import { el, card, nameOf, rarityOf, amount, showBox, showBattle, setBoxes, setClosed, setLoan, partOf, isOpen, note, modeNames, formatOf, PROBLEMS } from "./show.js?v=editie-23";
+import { ITEMS, ITEM, RARITY, SLOTS, FOOTBALL, PONG } from "../games/cosmetica.js?v=editie-24";
+import { forget } from "../games/outfits.js?v=editie-24";
+import { looksOf, boxName, boxArt, contents, define } from "./boxen.js?v=editie-24";
+import { image, paintPong } from "./plaatjes.js?v=editie-24";
+import { createDoll } from "./pop.js?v=editie-24";
+import * as dance from "./dans.js?v=editie-24";
+import { el, card, nameOf, rarityOf, amount, showBox, showBattle, setBoxes, setClosed, setLoan, partOf, isOpen, note, modeNames, formatOf, PROBLEMS } from "./show.js?v=editie-24";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;
@@ -172,6 +174,7 @@ function paintCloset() {
   rest.onclick = () => sell(Object.fromEntries(spare.map(([id, n]) => [id, n - 1])), worth, t("Verkoop alles wat dubbel is"));
   $("kist-doll-box").classList.toggle("is-pong", pong);
   paintPong($("kist-pong"), board.outfit);
+  paintDance();
   dress();
 }
 async function sell(items, worth, what) {
@@ -182,9 +185,9 @@ async function sell(items, worth, what) {
 }
 async function dress(cheer) {
   if (tab !== "kleedkamer") return;
-  dolling ||= createDoll($("kist-doll")).then(made => { doll = made; }, error => { dolling = null; console.warn("Pop:", error); $("kist-doll-note").textContent = "De pop kon niet worden geladen."; });
+  dolling ||= createDoll($("kist-doll"), $("doll-says")).then(made => { doll = made; }, error => { dolling = null; console.warn("Pop:", error); $("kist-doll-note").textContent = "De pop kon niet worden geladen."; });
   await dolling;
-  doll?.dress(board.outfit, cheer);
+  doll?.dress(board.outfit, cheer); doll?.follow(dance.now); paintTools(); paintDance();
   doll?.run(active && tab === "kleedkamer" && !isOpen());
 }
 async function wear(id) {
@@ -199,6 +202,45 @@ async function wear(id) {
 }
 $("kist-left").addEventListener("click", () => doll?.turn(-1));
 $("kist-right").addEventListener("click", () => doll?.turn(1));
+// Play: he dances, and for you the rest of the site is silent until it stops.
+$("dance-play").addEventListener("click", async () => {
+  if (dance.playing()) { dance.stop(); return; }
+  troubled(await dance.play());
+});
+const troubled = result => { if (result === "failed") app().toast("Het nummer kon niet worden afgespeeld."); else if (result === "none") app().toast("De muziekbibliotheek is nog niet geladen."); };
+const plainText = text => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function paintSongs() {
+  const words = plainText($("dance-search").value).split(" ").filter(Boolean), now = dance.current(), found = dance.songs().filter(song => { const name = plainText(song.title); return words.every(word => name.includes(word)); });
+  $("dance-list").replaceChildren(...found.map(song => {
+    const node = Object.assign(el("button", "k-raw", song.title), { type: "button" }); node.setAttribute("aria-pressed", String(song.path === now?.path));
+    node.addEventListener("click", async () => { openSongs(false); $("dance-song").focus(); await dance.pick(song); if (!dance.playing()) troubled(await dance.play()); });
+    return node;
+  }));
+  if (!found.length) $("dance-list").append(el("p", "", "Geen nummer gevonden."));
+}
+function openSongs(open) { $("dance-song").setAttribute("aria-expanded", String(open)); $("dance-songs").classList.toggle("hidden", !open); if (open) { $("dance-search").value = ""; paintSongs(); $("dance-search").focus(); } }
+$("dance-song").addEventListener("click", () => openSongs($("dance-songs").classList.contains("hidden")));
+$("dance-search").addEventListener("input", paintSongs);
+$("dance-songs").addEventListener("keydown", event => { if (event.key === "Escape") { event.stopPropagation(); openSongs(false); $("dance-song").focus(); } });
+$("dance-styles").append(...dance.STYLES.map(([id, title]) => {
+  const node = Object.assign(el("button", "", title), { type: "button" }); node.dataset.dance = id;
+  node.addEventListener("click", () => { dance.choose(id); if (!dance.playing()) $("dance-play").click(); });
+  return node;
+}));
+function paintDance() {
+  const on = dance.playing();
+  $("dance-play").setAttribute("aria-pressed", String(on)); $("dance-play").textContent = dance.listening() ? "Zoekt de maat…" : on ? "■ Stop de muziek" : "▶ Laat hem dansen";
+  $("dance-song-name").textContent = dance.current()?.title || "Kies een nummer";
+  for (const node of $("dance-styles").children) { node.setAttribute("aria-pressed", String(node.dataset.dance === dance.chosen())); node.classList.toggle("hidden", !dance.allowed(node.dataset.dance)); }
+}
+dance.listen(paintDance);
+// What is in your hand: nothing, a feather to tickle him with, or a sad little knife.
+function paintTools() {
+  const gory = !!doll?.gory(); if (!gory && doll?.holding() === "knife") doll.tool("");
+  for (const node of $("doll-tools").children) { node.setAttribute("aria-pressed", String(node.dataset.tool === (doll?.holding() || ""))); if (node.dataset.tool === "knife") node.classList.toggle("hidden", !gory); }
+  $("doll-hint").textContent = { feather: "Aai met de veer over je personage.", knife: "Houd ingedrukt en zaag. Hij is wel bot." }[doll?.holding()] || "";
+}
+$("doll-tools").addEventListener("click", event => { const node = event.target.closest("[data-tool]"); if (node && doll) { doll.tool(node.dataset.tool); paintTools(); } });
 
 /* The shop: ten things on the shelf, the rest to order ------------------------------------------- */
 let aisle = "etalage";
@@ -380,7 +422,7 @@ function show(next, move) {
   tab = next;
   document.querySelectorAll("#kist-tabs [role=tab]").forEach(node => { const on = node.dataset.kist === tab; node.setAttribute("aria-selected", String(on)); node.tabIndex = on ? 0 : -1; if (on && move) node.focus(); });
   document.querySelectorAll("#rewards-view [role=tabpanel]").forEach(node => node.classList.toggle("hidden", node.id !== `kist-${tab}`));
-  if (tab !== "kleedkamer") doll?.run(false);
+  if (tab !== "kleedkamer") { doll?.run(false); dance.stop(); }
   paint();
 }
 $("kist-tabs").addEventListener("click", event => { const node = event.target.closest("[data-kist]"); if (node) show(node.dataset.kist); });
@@ -389,7 +431,7 @@ $("kist-tabs").addEventListener("keydown", event => {
   if (way) { event.preventDefault(); show(all[(all.findIndex(node => node.dataset.kist === tab) + way + all.length) % all.length].dataset.kist, true); }
 });
 function start() { if (active) return; active = true; load(); timer = setInterval(() => { if (!document.hidden && !isOpen() && (tab === "battles" || tab === "vandaag")) load(); }, 8000); }
-function stop() { active = false; clearInterval(timer); doll?.run(false); }
+function stop() { active = false; clearInterval(timer); doll?.run(false); dance.stop(); }
 window.addEventListener("archive:view-changed", event => (event.detail.view === "rewards" ? start() : stop()));
 window.addEventListener("archive:session-ended", () => { stop(); board = null; shown = null; });
 window.addEventListener("archive:kist-changed", load);

@@ -1,13 +1,12 @@
-// Pictures of everything you can win, and the doll in the wardrobe. One hidden 3D studio
+// Pictures of everything you can win, from one hidden 3D studio that
 // makes them all; every picture is made once.
-import { ITEM, MASCOTS, lookOf, paintPattern, paintBall } from "../games/cosmetica.js?v=editie-23";
-import { kitsOf } from "../games/voetbal-veld.js?v=editie-23";
-import { loadThree, createTailor } from "../games/speler.js?v=editie-23";
-import { loadBodies, createBodies } from "../games/lijf.js?v=editie-23";
+import { ITEM, MASCOTS, lookOf, paintPattern, paintBall } from "../games/cosmetica.js?v=editie-24";
+import { loadThree, createTailor } from "../games/speler.js?v=editie-24";
+import { loadBodies, createBodies } from "../games/lijf.js?v=editie-24";
 
 const SIZE = 192;
 let studio = null;
-const open = () => (studio ||= Promise.all([loadThree(), loadBodies()]).then(([THREE, data]) => {
+export const open = () => (studio ||= Promise.all([loadThree(), loadBodies()]).then(([THREE, data]) => {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 40), sun = new THREE.DirectionalLight("#fff", 2.6);
@@ -17,7 +16,7 @@ const open = () => (studio ||= Promise.all([loadThree(), loadBodies()]).then(([T
 }).catch(error => { studio = null; throw error; }));
 
 // Shows one thing from the front, a little from above, as large as it fits.
-function shoot({ THREE, renderer, scene, camera }, node, w, h, box, from = [6, 2.6, 3.6]) {
+export function shoot({ THREE, renderer, scene, camera }, node, w, h, box, from = [6, 2.6, 3.6]) {
   renderer.setSize(w, h, false);
   scene.add(node);
   const middle = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
@@ -62,7 +61,7 @@ const FLAT = {
   }
 };
 const BEHIND = new Set(["cape", "vleugels", "rugzak", "jetpack", "klok", "ballon", "nietmachine", "frikandel", "armen", "zwaarden", "drakenvleugels", "zon", "molen", "tentakels", "orgel", "raket"]);
-const PLAIN = { shirt: { pattern: "plain", colors: ["#c8102e", "#fff"] }, shorts: "#fff", socks: "#c8102e", ink: "#fff" };
+export const PLAIN = { shirt: { pattern: "plain", colors: ["#c8102e", "#fff"] }, shorts: "#fff", socks: "#c8102e", ink: "#fff" };
 // Hair is shown on a head cut off at the neck, boots on two feet cut off at the ankle.
 function shootWorn(set, slot, id) {
   const { THREE, renderer, bodies } = set, model = set.model ||= bodies.figure({ number: 10, kit: PLAIN, kind: 0 }), feet = slot === "schoenen";
@@ -128,41 +127,6 @@ export function image(id, className = "", lazy = false) {
   return node;
 }
 
-/* The doll ------------------------------------------------------------------------------------ */
-export async function createDoll(canvas) {
-  const set = await open(), { THREE, bodies, renderer } = set, c = canvas.getContext("2d"), calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const doll = bodies.figure({ number: 10, kit: PLAIN, kind: 0 }); doll.detail(true);
-  let kit = "";
-  const box = new THREE.Box3(new THREE.Vector3(-.4, -.05, -.62), new THREE.Vector3(.4, 1.98, .62));
-  let angle = -.35, drag = null, loop = 0, joy = 0, last = 0;
-  function frame(time) {
-    loop = requestAnimationFrame(frame);
-    if (document.hidden || !canvas.isConnected || canvas.offsetParent === null) return;
-    const seconds = Math.min(.1, (time - last) / 1000), ratio = Math.min(2, window.devicePixelRatio || 1), w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
-    last = time;
-    if (!w || !h) return;
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    if (!drag && !calm.matches) angle += seconds * .45;
-    joy = Math.max(0, joy - seconds);
-    doll.root.rotation.y = angle;
-    doll.pose({ time: time / 1000, seconds, joy: joy && !calm.matches ? 1 : 0 });
-    shoot(set, doll.root, w, h, box, [8, 1.6, 0]);
-    c.clearRect(0, 0, w, h);
-    c.drawImage(renderer.domElement, 0, 0);
-  }
-  canvas.addEventListener("pointerdown", event => { drag = event.clientX; canvas.setPointerCapture(event.pointerId); });
-  canvas.addEventListener("pointermove", event => { if (drag !== null) { angle += (event.clientX - drag) * .012; drag = event.clientX; } });
-  ["pointerup", "pointercancel"].forEach(type => canvas.addEventListener(type, () => { drag = null; }));
-  return {
-    dress(outfit, cheer) {
-      if (kit !== (outfit?.shirt || "")) { kit = outfit?.shirt || ""; doll.team(kitsOf([{ outfit }])[1]); }
-      doll.dress(outfit);
-      if (cheer) joy = 1.1;
-    },
-    turn: way => { angle += way * .6; },
-    run(on) { cancelAnimationFrame(loop); if (on) { last = performance.now(); loop = requestAnimationFrame(frame); } }
-  };
-}
 // The plate and the ball, on a piece of the TEGENSLAG field.
 export function paintPong(canvas, outfit) {
   const c = canvas.getContext("2d"), w = canvas.width = 420, h = canvas.height = 200, plate = lookOf(outfit, "plaat"), ball = lookOf(outfit, "prop");
