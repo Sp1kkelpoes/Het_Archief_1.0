@@ -1,6 +1,6 @@
 // Whoever lies here: heart, blood, pain, standing and falling, wounds, fire, frost and acid.
 // It knows nothing of the screen. Whatever flies away or makes a sound goes through `on`.
-import { BONE, LAYER } from "./snijzaal-lijf.js?v=editie-22";
+import { BONE, LAYER } from "./snijzaal-lijf.js?v=editie-23";
 export const WOUNDS = 72;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, f = 1) => [a[0] + b[0] * f, a[1] + b[1] * f, a[2] + b[2] * f];
 const mulQ = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];

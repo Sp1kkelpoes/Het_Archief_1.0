@@ -2,7 +2,7 @@
 // has, so they cannot do anything a person could not. Only the browser that runs the match
 // lets them think (see voetbal-net.js); the others keep pressing what a bot pressed last
 // until they hear more.
-import { PITCH, PHASE, KINDS, HOLD, IDLE, MEN, PLACES, ACT, pack, teamOf, isKeeper, dirOf, line, owner, seatOf, seatTeam, passSpeed, alive } from "./voetbal-engine.js?v=editie-22";
+import { PITCH, PHASE, KINDS, HOLD, IDLE, MEN, PLACES, ACT, pack, teamOf, isKeeper, dirOf, line, owner, seatOf, seatTeam, passSpeed, alive } from "./voetbal-engine.js?v=editie-23";
 
 // pace, ticks between thoughts, aim error, tackles, how well they judge a situation
 const LEVELS = [null,

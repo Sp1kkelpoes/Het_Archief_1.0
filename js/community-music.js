@@ -28,9 +28,14 @@ function displayName(song) {
     : raw;
 }
 
+// Zonder accenten, streepjes en hoofdletters, zodat "over the horizon" ook Over_the_Horizon vindt.
+function searchable(text) {
+  return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
 function renderCommunityMusic() {
-  const query = (searchInput?.value || "").trim().toLocaleLowerCase();
-  const filteredSongs = communitySongs.filter(song => displayName(song).toLocaleLowerCase().includes(query));
+  const words = searchable(searchInput?.value || "").split(" ").filter(Boolean);
+  const filteredSongs = communitySongs.filter(song => { const name = searchable(displayName(song)); return words.every(word => name.includes(word)); });
   musicList.replaceChildren();
 
   if (!filteredSongs.length) {
@@ -248,6 +253,7 @@ function showRenameEditor(row, song, title, editButton) {
       const result = await renameCommunitySong(song, newName);
       song.name = result.name || newName;
       title.textContent = displayName(song);
+      window.dispatchEvent(new CustomEvent("archive:music-renamed", { detail: { path: song.path, name: displayName(song) } }));
       renameForm.remove();
     } catch (error) {
       console.error("Muzieknaam wijzigen mislukt:", error);
@@ -358,4 +364,10 @@ if (form) {
   });
 }
 
+searchInput?.addEventListener("input", renderCommunityMusic);
+refreshButton?.addEventListener("click", async () => {
+  refreshButton.disabled = true;
+  await loadCommunityMusic();
+  refreshButton.disabled = false;
+});
 loadCommunityMusic();

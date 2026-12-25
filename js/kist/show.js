@@ -1,9 +1,9 @@
 // The stage on which boxes are opened and battles are shown. What comes out was decided by
 // the database before anything here starts to turn; this only makes a spectacle of it.
-import { ITEMS, ITEM, RARITY } from "../games/cosmetica.js?v=editie-22";
-import { image, picture } from "./plaatjes.js?v=editie-22";
-import { looksOf, boxName, boxArt, contents, define, defs } from "./boxen.js?v=editie-22";
-import * as fair from "../huis/eerlijk.js?v=editie-22";
+import { ITEMS, ITEM, RARITY } from "../games/cosmetica.js?v=editie-23";
+import { image, picture } from "./plaatjes.js?v=editie-23";
+import { looksOf, boxName, boxArt, contents, define, defs } from "./boxen.js?v=editie-23";
+import * as fair from "../huis/eerlijk.js?v=editie-23";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
@@ -84,7 +84,7 @@ function celebrate(target, id) {
   const { rarity } = ITEM[id], color = RARITY[rarity].color;
   if (rarity >= 3) scraps(target, color, rarity * 9);
   if (rarity >= 4) { jolt(rarity / 4); flash(color); shout(`${rarityOf(id)}!`, `is-r${rarity}`); }
-  if (rarity === 6 && !calm.matches) { stage.classList.add("is-mad"); setTimeout(() => stage.classList.remove("is-mad"), 3200); }
+  if (rarity >= 6 && !calm.matches) { stage.classList.add("is-mad"); setTimeout(() => stage.classList.remove("is-mad"), 3200); }
   sound(rarity >= 5 ? "win" : rarity >= 3 ? "point" : "stamp");
 }
 

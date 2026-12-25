@@ -1,14 +1,14 @@
 // House Games: the page around the games. It keeps the credits, the stake, the list of what
 // everybody plays, the ranks and the proof. The games themselves: spellen.js and samen.js.
 // Everything is decided in the database (supabase/huis.sql); credits are play money.
-import { ITEM } from "../games/cosmetica.js?v=editie-22";
-import { el, amount, nameOf, formatOf, modeNames } from "../kist/show.js?v=editie-22";
-import { boxName, defs } from "../kist/boxen.js?v=editie-22";
-import { TABLES, upgradeChance, levelOf, wagerFor } from "./regels.js?v=editie-22";
-import { outcome, hash, round as roundOf, box as boxOf } from "./eerlijk.js?v=editie-22";
-import { ITEMS } from "../games/cosmetica.js?v=editie-22";
-import { plinko, keno, toren, mijnen, blackjack, upgrade } from "./spellen.js?v=editie-22";
-import { crash, rad } from "./samen.js?v=editie-22";
+import { ITEM } from "../games/cosmetica.js?v=editie-23";
+import { el, amount, nameOf, formatOf, modeNames } from "../kist/show.js?v=editie-23";
+import { boxName, defs } from "../kist/boxen.js?v=editie-23";
+import { TABLES, upgradeChance, levelOf, wagerFor } from "./regels.js?v=editie-23";
+import { outcome, hash, round as roundOf, box as boxOf } from "./eerlijk.js?v=editie-23";
+import { ITEMS } from "../games/cosmetica.js?v=editie-23";
+import { plinko, keno, toren, mijnen, blackjack, upgrade } from "./spellen.js?v=editie-23";
+import { crash, rad } from "./samen.js?v=editie-23";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;
@@ -23,7 +23,7 @@ const reads = () => { try { return JSON.parse(localStorage.getItem("ha-huis") ||
 const keep = change => { try { localStorage.setItem("ha-huis", JSON.stringify({ ...reads(), ...change })); } catch { /* private window */ } };
 const number = (value, least = 0, most = 2) => Number(value).toLocaleString(lang(), { minimumFractionDigits: least, maximumFractionDigits: most });
 const button = (className, text, work) => { const node = Object.assign(el("button", className, text), { type: "button" }); if (work) node.addEventListener("click", work); return node; };
-const PROBLEMS = { poor: "Niet genoeg credits.", invalid: "Dat kan niet. Inzet: 1 tot 50.000.", too_late: "Te laat, deze ronde is al begonnen.", late_out: "Te laat, hij was al weg.", already: "Je doet al mee.", not_yours: "Dat heb je niet (meer).", not_found: "Dit spel is al afgelopen.", running: "Je was hier nog mee bezig.", failed: "De verbinding hapert. Probeer het nog eens." };
+const PROBLEMS = { poor: "Niet genoeg credits.", invalid: "Dat kan niet. Zet minstens 1 credit in.", too_late: "Te laat, deze ronde is al begonnen.", late_out: "Te laat, hij was al weg.", already: "Je doet al mee.", not_yours: "Dat heb je niet (meer).", not_found: "Dit spel is al afgelopen.", running: "Je was hier nog mee bezig.", failed: "De verbinding hapert. Probeer het nog eens." };
 
 /* The games -------------------------------------------------------------------------------- */
 const ICONS = {
@@ -97,8 +97,8 @@ function later(data, pay) {
 
 /* What a game gets to work with -------------------------------------------------------------------- */
 const say = text => app().toast(t(text)), problem = code => say(PROBLEMS[code] || PROBLEMS.failed);
-const bet = () => { const value = Math.trunc(Number($("hg-bet").value)); return value >= 1 && value <= 50000 ? value : 0; };
-function setBet(value, quiet) { const next = Math.max(1, Math.min(50000, Math.trunc(value) || 1)); $("hg-bet").value = next; keep({ bet: next }); if (!quiet) tables[current]?.changed?.(); }
+const bet = () => { const value = Math.trunc(Number($("hg-bet").value)); return value >= 1 && Number.isSafeInteger(value) ? value : 0; };
+function setBet(value, quiet) { const next = Math.max(1, Math.min(9e15, Math.trunc(value) || 1)); $("hg-bet").value = next; keep({ bet: next }); if (!quiet) tables[current]?.changed?.(); }
 function desk(id) {
   const autos = [];
   const name = (node, text) => { if (node.textContent !== text) node.textContent = text; };

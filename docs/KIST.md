@@ -11,7 +11,7 @@ Credits zijn speelgeld. Je kunt ze niet kopen en niet uitbetalen. Er is geen kop
 | TEGENSLAG | winst 25, tegen mensen 50; verlies levert ook iets op | 500 |
 | Eindeloos | naar je score | 400 |
 | Voetbal | winst 50, minder bij gelijk of verlies | 300 |
-| Een level omhoog | 20 plus 2 per level; elk vijfde level ook een voorwerp | geen |
+| Een level omhoog | 20 plus 2 per level; elk vijfde level ook een voorwerp. Staan er veel klaar, dan haal je ze per vijf op | geen |
 | Een voorwerp verkopen | de volle waarde | geen |
 
 Een admin kan in het Admin Panel credits geven of weghalen. Spelen met credits, rain en elkaar tippen: zie [HOUSE.md](HOUSE.md).
@@ -19,6 +19,8 @@ Een admin kan in het Admin Panel credits geven of weghalen. Spelen met credits, 
 ## Boxen
 
 De prijs, de kansen en de inhoud staan in de tabel `kist_boxes`. Wie de kansen wil veranderen, past `odds` aan in `kist.sql` en voert dat opnieuw uit: zes getallen, van gewoon naar zeldzaam, samen 100.000. De pagina rekent de getoonde kans per voorwerp zelf uit, dus die klopt altijd.
+
+Sommige boxen hebben een vaste lijst met een eigen kans per voorwerp, tot 0,01%. Er zijn acht zeldzaamheden: Goddelijk begint bij 10.000 credits en Onmogelijk loopt van 1 tot 10 miljoen. Voorwerpen met `pool: false` zitten alleen in boxen die ze bij naam noemen; zo blijven oude openingen na te rekenen.
 
 De database trekt het voorwerp, en pas daarna gaat de roulette draaien. De browser kan de uitkomst dus niet beïnvloeden. Elke opening heeft een eigen sleutel: dezelfde aanvraag twee keer sturen kost maar één keer.
 
@@ -76,7 +78,7 @@ De database rekent de hele battle in één keer uit zodra hij vol is. Daarna spe
 | `js/games/outfits.js` | wat anderen dragen |
 | `supabase/kist.sql` | tabellen, trekking, uitbetaling en rechten; na `voetbal.sql`, kan opnieuw |
 
-Een nieuw voorwerp moet in `cosmetica.js` én in de lijst bovenaan `kist.sql` staan, met hetzelfde id en dezelfde zeldzaamheid.
+Een nieuw voorwerp hoort in `MORE` (`pool: false`) en moet in `cosmetica.js` én in de lijst bovenaan `kist.sql` staan, met hetzelfde id en dezelfde zeldzaamheid.
 
 ## Rechten
 
@@ -84,6 +86,6 @@ Browsers kunnen de tabellen niet lezen of beschrijven, behalve wat iemand draagt
 
 ## Getest (25 december 2026)
 
-586 controles op trekking, kansen, uitbetaling, lenen, delen, verkopen, eigen boxen, rechten en dubbele aanvragen. In de browser met een nagemaakte server: openen (1 en 5 tegelijk), een gouden vondst, te weinig credits, geschiedenis, kleden, dagelijkse beloning, credits geven als admin, alle battleregels, een battle tussen twee vensters, een battle van 42 boxen met lening, een eigen box maken, kopen, verkopen en een level ophalen.
+616 controles op trekking, kansen, uitbetaling, lenen, delen, verkopen, eigen boxen, rechten en dubbele aanvragen. In de browser met een nagemaakte server: openen (1 en 5 tegelijk), een gouden vondst, te weinig credits, geschiedenis, kleden, dagelijkse beloning, credits geven als admin, alle battleregels, een battle tussen twee vensters, een battle van 42 boxen met lening, een eigen box maken, kopen, verkopen en een level ophalen.
 
 Niet getest: een echte telefoon en battles met vier echte mensen.

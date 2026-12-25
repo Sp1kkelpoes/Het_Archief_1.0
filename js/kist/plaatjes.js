@@ -1,9 +1,9 @@
 // Pictures of everything you can win, and the doll in the wardrobe. One hidden 3D studio
 // makes them all; every picture is made once.
-import { ITEM, MASCOTS, lookOf, paintPattern, paintBall } from "../games/cosmetica.js?v=editie-22";
-import { kitsOf } from "../games/voetbal-veld.js?v=editie-22";
-import { loadThree, createTailor } from "../games/speler.js?v=editie-22";
-import { loadBodies, createBodies } from "../games/lijf.js?v=editie-22";
+import { ITEM, MASCOTS, lookOf, paintPattern, paintBall } from "../games/cosmetica.js?v=editie-23";
+import { kitsOf } from "../games/voetbal-veld.js?v=editie-23";
+import { loadThree, createTailor } from "../games/speler.js?v=editie-23";
+import { loadBodies, createBodies } from "../games/lijf.js?v=editie-23";
 
 const SIZE = 192;
 let studio = null;
@@ -61,7 +61,7 @@ const FLAT = {
     c.beginPath(); c.arc(156, 56, 20, 0, 7); c.fillStyle = "#fff"; c.fill(); c.lineWidth = 6; c.strokeStyle = "#050505"; c.stroke();
   }
 };
-const BEHIND = new Set(["cape", "vleugels", "rugzak", "jetpack", "klok", "ballon", "nietmachine", "frikandel", "armen"]);
+const BEHIND = new Set(["cape", "vleugels", "rugzak", "jetpack", "klok", "ballon", "nietmachine", "frikandel", "armen", "zwaarden", "drakenvleugels", "zon", "molen", "tentakels", "orgel", "raket"]);
 const PLAIN = { shirt: { pattern: "plain", colors: ["#c8102e", "#fff"] }, shorts: "#fff", socks: "#c8102e", ink: "#fff" };
 // Hair is shown on a head cut off at the neck, boots on two feet cut off at the ankle.
 function shootWorn(set, slot, id) {

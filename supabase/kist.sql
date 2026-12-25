@@ -9,8 +9,12 @@
 begin;
 
 create table if not exists public.kist_items (
-  id text primary key, slot text not null, rarity smallint not null check (rarity between 1 and 6), value integer not null check (value > 0)
+  id text primary key, slot text not null, rarity smallint not null, value integer not null check (value > 0)
 );
+-- 7 is from ten thousand, 8 from a million. pool: false is only in boxes that name it.
+alter table public.kist_items drop constraint if exists kist_items_rarity_check;
+alter table public.kist_items add constraint kist_items_rarity_check check (rarity between 1 and 8);
+alter table public.kist_items add column if not exists pool boolean not null default true;
 -- odds: chance per rarity, in 100000ths. slots: what can be in it, null for everything.
 create table if not exists public.kist_boxes (
   id text primary key, place smallint not null, price integer not null check (price > 0), odds integer[] not null, slots text[]
@@ -29,7 +33,7 @@ alter table public.kist_boxes add column if not exists made_at timestamptz not n
 create index if not exists kist_boxes_owner on public.kist_boxes (owner);
 create table if not exists public.kist_wallets (
   user_id uuid primary key references public.profiles(id) on delete cascade,
-  credits integer not null default 0 check (credits >= 0),
+  credits bigint not null default 0 check (credits >= 0),
   streak integer not null default 0,
   daily_on date
 );
@@ -41,12 +45,15 @@ create table if not exists public.kist_ledger (
   id bigint generated always as identity primary key,
   user_id uuid not null references public.profiles(id) on delete cascade,
   at timestamptz not null default now(),
-  amount integer not null,
+  amount bigint not null,
   why text not null,
   ref text not null,
   more jsonb,
   unique (user_id, why, ref)
 );
+-- There is no largest bet, so sums do not fit in an integer.
+alter table public.kist_wallets alter column credits type bigint;
+alter table public.kist_ledger alter column amount type bigint;
 create index if not exists kist_ledger_recent on public.kist_ledger (user_id, at desc);
 create table if not exists public.kist_inventory (
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -115,200 +122,283 @@ drop policy if exists "Members see outfits" on public.kist_outfits;
 create policy "Members see outfits" on public.kist_outfits for select to authenticated using (true);
 
 /* The catalogue: the same as js/games/cosmetica.js -------------------------------------- */
-insert into public.kist_items (id, slot, rarity, value) values
-  ('kit-rood', 'shirt', 1, 10),
-  ('kit-blauw', 'shirt', 1, 11),
-  ('kit-groen', 'shirt', 1, 12),
-  ('kit-oranje', 'shirt', 1, 14),
-  ('kit-strepen', 'shirt', 2, 38),
-  ('kit-zebra', 'shirt', 2, 42),
-  ('kit-hoepel', 'shirt', 2, 40),
-  ('kit-baan', 'shirt', 2, 46),
-  ('kit-helft', 'shirt', 2, 44),
-  ('kit-sjerp', 'shirt', 3, 125),
-  ('kit-kruis', 'shirt', 3, 130),
-  ('kit-azuur', 'shirt', 3, 135),
-  ('kit-mouw', 'shirt', 3, 120),
-  ('kit-geo', 'shirt', 4, 430),
-  ('kit-schaduw', 'shirt', 4, 450),
-  ('kit-zonsop', 'shirt', 4, 470),
-  ('kit-goudbies', 'shirt', 5, 1500),
-  ('kit-wit-goud', 'shirt', 5, 1600),
-  ('kit-kampioen', 'shirt', 6, 8000),
-  ('schoen-zwart', 'schoenen', 1, 10),
-  ('schoen-wit', 'schoenen', 1, 12),
-  ('schoen-rood', 'schoenen', 1, 13),
-  ('schoen-blauw', 'schoenen', 2, 40),
-  ('schoen-geel', 'schoenen', 2, 44),
-  ('schoen-mint', 'schoenen', 3, 130),
-  ('schoen-roze', 'schoenen', 3, 140),
-  ('schoen-chroom', 'schoenen', 4, 440),
-  ('schoen-paars', 'schoenen', 4, 420),
-  ('schoen-goud', 'schoenen', 5, 1450),
-  ('schoen-zwartgoud', 'schoenen', 6, 7800),
-  ('haar-kort', 'haar', 1, 10),
-  ('haar-fade', 'haar', 1, 12),
-  ('haar-kaal', 'haar', 1, 11),
-  ('haar-krul', 'haar', 2, 40),
-  ('haar-lang', 'haar', 2, 42),
-  ('haar-knot', 'haar', 2, 45),
-  ('haar-band', 'haar', 3, 125),
-  ('haar-kuif', 'haar', 3, 130),
-  ('haar-vlechten', 'haar', 4, 430),
-  ('haar-hanenkam', 'haar', 4, 410),
-  ('haar-platina', 'haar', 5, 1400),
-  ('arm-polsband', 'armen', 1, 13),
-  ('arm-zwart', 'armen', 1, 14),
-  ('arm-wit', 'armen', 2, 38),
-  ('arm-handschoen', 'armen', 2, 46),
-  ('arm-aanvoerder', 'armen', 4, 480),
-  ('arm-goud', 'armen', 5, 1500),
-  ('plaat-rood', 'plaat', 1, 12),
-  ('plaat-streep', 'plaat', 1, 14),
-  ('plaat-hout', 'plaat', 2, 36),
-  ('plaat-blok', 'plaat', 2, 40),
-  ('plaat-friet', 'plaat', 3, 120),
-  ('plaat-lat', 'plaat', 3, 135),
-  ('plaat-neon', 'plaat', 4, 450),
-  ('plaat-goud', 'plaat', 5, 1500),
-  ('plaat-zwaard', 'plaat', 6, 7500),
-  ('prop-rood', 'prop', 1, 12),
-  ('prop-kaas', 'prop', 2, 44),
-  ('prop-bal', 'prop', 2, 38),
-  ('prop-oog', 'prop', 3, 145),
-  ('prop-duif', 'prop', 3, 130),
-  ('prop-ster', 'prop', 4, 460),
-  ('prop-gehakt', 'prop', 4, 400),
-  ('prop-zon', 'prop', 5, 1550),
-  ('spoor-rood', 'spoor', 1, 14),
-  ('spoor-inkt', 'spoor', 2, 42),
-  ('spoor-vuur', 'spoor', 3, 140),
-  ('spoor-ijs', 'spoor', 3, 125),
-  ('spoor-kermis', 'spoor', 4, 440),
-  ('spoor-goud', 'spoor', 5, 1400),
-  ('pet-rood', 'mascotte', 1, 12),
-  ('pet-wit', 'mascotte', 1, 10),
-  ('muts-grijs', 'mascotte', 1, 14),
-  ('muts-oranje', 'mascotte', 1, 16),
-  ('emmer-blauw', 'mascotte', 1, 18),
-  ('krant', 'mascotte', 2, 34),
-  ('pion', 'mascotte', 2, 45),
-  ('pot', 'mascotte', 2, 40),
-  ('helm', 'mascotte', 2, 48),
-  ('lamp', 'mascotte', 2, 52),
-  ('propeller', 'mascotte', 3, 120),
-  ('cactus', 'mascotte', 3, 130),
-  ('hoge-hoed', 'mascotte', 3, 145),
-  ('vis', 'mascotte', 3, 110),
-  ('folie', 'mascotte', 3, 160),
-  ('rooster', 'mascotte', 4, 420),
-  ('duif', 'mascotte', 4, 460),
-  ('frituur', 'mascotte', 4, 380),
-  ('hoorns', 'mascotte', 4, 440),
-  ('dievenmasker', 'mascotte', 4, 520),
-  ('krans', 'mascotte', 5, 1400),
-  ('kroon', 'mascotte', 5, 1600),
-  ('tv', 'mascotte', 5, 1500),
-  ('oog', 'mascotte', 5, 1750),
-  ('bliksem', 'mascotte', 5, 1300),
-  ('jaldabaoth', 'mascotte', 6, 9000),
-  ('klomp', 'mascotte', 2, 46),
-  ('slof', 'mascotte', 2, 40),
-  ('flippers', 'mascotte', 3, 130),
-  ('skates', 'mascotte', 3, 140),
-  ('brood-schoen', 'mascotte', 4, 470),
-  ('veer', 'mascotte', 4, 410),
-  ('ballon', 'mascotte', 2, 44),
-  ('klok', 'mascotte', 3, 150),
-  ('frikandel', 'mascotte', 3, 155),
-  ('nietmachine', 'mascotte', 4, 490),
-  ('jetpack', 'mascotte', 4, 510),
-  ('vleugels', 'mascotte', 5, 1600),
-  ('armen', 'mascotte', 6, 8500),
-  ('kit-wijn', 'shirt', 1, 12),
-  ('kit-geel', 'shirt', 1, 13),
-  ('kit-grijs', 'shirt', 1, 10),
-  ('kit-wesp', 'shirt', 2, 44),
-  ('kit-suiker', 'shirt', 2, 40),
-  ('kit-inkt', 'shirt', 2, 47),
-  ('kit-tape', 'shirt', 2, 42),
-  ('kit-bloed', 'shirt', 3, 140),
-  ('kit-gif', 'shirt', 3, 128),
-  ('kit-nacht', 'shirt', 3, 132),
-  ('kit-plank', 'shirt', 3, 122),
-  ('kit-lava', 'shirt', 4, 455),
-  ('kit-neon', 'shirt', 4, 440),
-  ('kit-kermis', 'shirt', 4, 425),
-  ('kit-zilver', 'shirt', 5, 1450),
-  ('kit-gifgoud', 'shirt', 5, 1700),
-  ('kit-robijn', 'shirt', 6, 8800),
-  ('schoen-bruin', 'schoenen', 1, 11),
-  ('schoen-grijs', 'schoenen', 1, 10),
-  ('schoen-oranje', 'schoenen', 2, 42),
-  ('schoen-groen', 'schoenen', 2, 38),
-  ('schoen-turkoois', 'schoenen', 3, 128),
-  ('schoen-bloed', 'schoenen', 3, 145),
-  ('schoen-gif', 'schoenen', 4, 460),
-  ('schoen-inkt', 'schoenen', 4, 430),
-  ('schoen-ijs', 'schoenen', 5, 1550),
-  ('schoen-robijn', 'schoenen', 6, 8300),
-  ('haar-blond', 'haar', 1, 13),
-  ('haar-rood', 'haar', 2, 43),
-  ('haar-grijs', 'haar', 2, 38),
-  ('haar-blondlang', 'haar', 3, 132),
-  ('haar-zilverknot', 'haar', 3, 126),
-  ('haar-roze', 'haar', 4, 420),
-  ('haar-groen', 'haar', 4, 450),
-  ('haar-inkt', 'haar', 4, 435),
-  ('haar-goud', 'haar', 5, 1600),
-  ('haar-vuur', 'haar', 6, 7600),
-  ('arm-rood', 'armen', 1, 12),
-  ('arm-blauw', 'armen', 2, 40),
-  ('arm-afwas', 'armen', 3, 120),
-  ('arm-bloed', 'armen', 4, 445),
-  ('arm-zilver', 'armen', 5, 1400),
-  ('plaat-groen', 'plaat', 1, 12),
-  ('plaat-blauw', 'plaat', 1, 13),
-  ('plaat-wesp', 'plaat', 2, 42),
-  ('plaat-suiker', 'plaat', 2, 38),
-  ('plaat-gif', 'plaat', 3, 130),
-  ('plaat-dusk', 'plaat', 3, 125),
-  ('plaat-lava', 'plaat', 4, 440),
-  ('plaat-ijs', 'plaat', 4, 455),
-  ('plaat-zilver', 'plaat', 5, 1400),
-  ('plaat-bloed', 'plaat', 5, 1650),
-  ('prop-blauw', 'prop', 1, 12),
-  ('prop-geel', 'prop', 1, 13),
-  ('prop-tennis', 'prop', 2, 41),
-  ('prop-schimmel', 'prop', 3, 128),
-  ('prop-kater', 'prop', 3, 140),
-  ('prop-maan', 'prop', 4, 450),
-  ('prop-goudprop', 'prop', 5, 1450),
-  ('prop-zwart', 'prop', 6, 8200),
-  ('spoor-groen', 'spoor', 1, 13),
-  ('spoor-roze', 'spoor', 2, 40),
-  ('spoor-gif', 'spoor', 3, 132),
-  ('spoor-bloed', 'spoor', 4, 460),
-  ('spoor-nacht', 'spoor', 5, 1500),
-  ('spoor-alles', 'spoor', 6, 7900),
-  ('pet-zwart', 'mascotte', 1, 13),
-  ('muts-rood', 'mascotte', 1, 15),
-  ('emmer-rood', 'mascotte', 1, 12),
-  ('klomp-rood', 'mascotte', 2, 44),
-  ('helm-wit', 'mascotte', 2, 46),
-  ('ballon-zwart', 'mascotte', 3, 125),
-  ('hoge-wit', 'mascotte', 3, 150),
-  ('lamp-rood', 'mascotte', 3, 128),
-  ('slof-zwart', 'mascotte', 3, 135),
-  ('vis-goud', 'mascotte', 4, 480),
-  ('masker-rood', 'mascotte', 4, 500),
-  ('pot-goud', 'mascotte', 4, 430),
-  ('hoorns-goud', 'mascotte', 5, 1500),
-  ('hoge-goud', 'mascotte', 5, 1650),
-  ('vleugels-zwart', 'mascotte', 5, 1700),
-  ('kroon-zwart', 'mascotte', 6, 8800),
-  ('vleugels-goud', 'mascotte', 6, 9500)
-on conflict (id) do update set slot = excluded.slot, rarity = excluded.rarity, value = excluded.value;
+insert into public.kist_items (id, slot, rarity, value, pool) values
+  ('kit-rood', 'shirt', 1, 10, true),
+  ('kit-blauw', 'shirt', 1, 11, true),
+  ('kit-groen', 'shirt', 1, 12, true),
+  ('kit-oranje', 'shirt', 1, 14, true),
+  ('kit-strepen', 'shirt', 2, 38, true),
+  ('kit-zebra', 'shirt', 2, 42, true),
+  ('kit-hoepel', 'shirt', 2, 40, true),
+  ('kit-baan', 'shirt', 2, 46, true),
+  ('kit-helft', 'shirt', 2, 44, true),
+  ('kit-sjerp', 'shirt', 3, 125, true),
+  ('kit-kruis', 'shirt', 3, 130, true),
+  ('kit-azuur', 'shirt', 3, 135, true),
+  ('kit-mouw', 'shirt', 3, 120, true),
+  ('kit-geo', 'shirt', 4, 430, true),
+  ('kit-schaduw', 'shirt', 4, 450, true),
+  ('kit-zonsop', 'shirt', 4, 470, true),
+  ('kit-goudbies', 'shirt', 5, 1500, true),
+  ('kit-wit-goud', 'shirt', 5, 1600, true),
+  ('kit-kampioen', 'shirt', 6, 8000, true),
+  ('schoen-zwart', 'schoenen', 1, 10, true),
+  ('schoen-wit', 'schoenen', 1, 12, true),
+  ('schoen-rood', 'schoenen', 1, 13, true),
+  ('schoen-blauw', 'schoenen', 2, 40, true),
+  ('schoen-geel', 'schoenen', 2, 44, true),
+  ('schoen-mint', 'schoenen', 3, 130, true),
+  ('schoen-roze', 'schoenen', 3, 140, true),
+  ('schoen-chroom', 'schoenen', 4, 440, true),
+  ('schoen-paars', 'schoenen', 4, 420, true),
+  ('schoen-goud', 'schoenen', 5, 1450, true),
+  ('schoen-zwartgoud', 'schoenen', 6, 7800, true),
+  ('haar-kort', 'haar', 1, 10, true),
+  ('haar-fade', 'haar', 1, 12, true),
+  ('haar-kaal', 'haar', 1, 11, true),
+  ('haar-krul', 'haar', 2, 40, true),
+  ('haar-lang', 'haar', 2, 42, true),
+  ('haar-knot', 'haar', 2, 45, true),
+  ('haar-band', 'haar', 3, 125, true),
+  ('haar-kuif', 'haar', 3, 130, true),
+  ('haar-vlechten', 'haar', 4, 430, true),
+  ('haar-hanenkam', 'haar', 4, 410, true),
+  ('haar-platina', 'haar', 5, 1400, true),
+  ('arm-polsband', 'armen', 1, 13, true),
+  ('arm-zwart', 'armen', 1, 14, true),
+  ('arm-wit', 'armen', 2, 38, true),
+  ('arm-handschoen', 'armen', 2, 46, true),
+  ('arm-aanvoerder', 'armen', 4, 480, true),
+  ('arm-goud', 'armen', 5, 1500, true),
+  ('plaat-rood', 'plaat', 1, 12, true),
+  ('plaat-streep', 'plaat', 1, 14, true),
+  ('plaat-hout', 'plaat', 2, 36, true),
+  ('plaat-blok', 'plaat', 2, 40, true),
+  ('plaat-friet', 'plaat', 3, 120, true),
+  ('plaat-lat', 'plaat', 3, 135, true),
+  ('plaat-neon', 'plaat', 4, 450, true),
+  ('plaat-goud', 'plaat', 5, 1500, true),
+  ('plaat-zwaard', 'plaat', 6, 7500, true),
+  ('prop-rood', 'prop', 1, 12, true),
+  ('prop-kaas', 'prop', 2, 44, true),
+  ('prop-bal', 'prop', 2, 38, true),
+  ('prop-oog', 'prop', 3, 145, true),
+  ('prop-duif', 'prop', 3, 130, true),
+  ('prop-ster', 'prop', 4, 460, true),
+  ('prop-gehakt', 'prop', 4, 400, true),
+  ('prop-zon', 'prop', 5, 1550, true),
+  ('spoor-rood', 'spoor', 1, 14, true),
+  ('spoor-inkt', 'spoor', 2, 42, true),
+  ('spoor-vuur', 'spoor', 3, 140, true),
+  ('spoor-ijs', 'spoor', 3, 125, true),
+  ('spoor-kermis', 'spoor', 4, 440, true),
+  ('spoor-goud', 'spoor', 5, 1400, true),
+  ('pet-rood', 'mascotte', 1, 12, true),
+  ('pet-wit', 'mascotte', 1, 10, true),
+  ('muts-grijs', 'mascotte', 1, 14, true),
+  ('muts-oranje', 'mascotte', 1, 16, true),
+  ('emmer-blauw', 'mascotte', 1, 18, true),
+  ('krant', 'mascotte', 2, 34, true),
+  ('pion', 'mascotte', 2, 45, true),
+  ('pot', 'mascotte', 2, 40, true),
+  ('helm', 'mascotte', 2, 48, true),
+  ('lamp', 'mascotte', 2, 52, true),
+  ('propeller', 'mascotte', 3, 120, true),
+  ('cactus', 'mascotte', 3, 130, true),
+  ('hoge-hoed', 'mascotte', 3, 145, true),
+  ('vis', 'mascotte', 3, 110, true),
+  ('folie', 'mascotte', 3, 160, true),
+  ('rooster', 'mascotte', 4, 420, true),
+  ('duif', 'mascotte', 4, 460, true),
+  ('frituur', 'mascotte', 4, 380, true),
+  ('hoorns', 'mascotte', 4, 440, true),
+  ('dievenmasker', 'mascotte', 4, 520, true),
+  ('krans', 'mascotte', 5, 1400, true),
+  ('kroon', 'mascotte', 5, 1600, true),
+  ('tv', 'mascotte', 5, 1500, true),
+  ('oog', 'mascotte', 5, 1750, true),
+  ('bliksem', 'mascotte', 5, 1300, true),
+  ('jaldabaoth', 'mascotte', 6, 9000, true),
+  ('klomp', 'mascotte', 2, 46, true),
+  ('slof', 'mascotte', 2, 40, true),
+  ('flippers', 'mascotte', 3, 130, true),
+  ('skates', 'mascotte', 3, 140, true),
+  ('brood-schoen', 'mascotte', 4, 470, true),
+  ('veer', 'mascotte', 4, 410, true),
+  ('ballon', 'mascotte', 2, 44, true),
+  ('klok', 'mascotte', 3, 150, true),
+  ('frikandel', 'mascotte', 3, 155, true),
+  ('nietmachine', 'mascotte', 4, 490, true),
+  ('jetpack', 'mascotte', 4, 510, true),
+  ('vleugels', 'mascotte', 5, 1600, true),
+  ('armen', 'mascotte', 6, 8500, true),
+  ('kit-wijn', 'shirt', 1, 12, true),
+  ('kit-geel', 'shirt', 1, 13, true),
+  ('kit-grijs', 'shirt', 1, 10, true),
+  ('kit-wesp', 'shirt', 2, 44, true),
+  ('kit-suiker', 'shirt', 2, 40, true),
+  ('kit-inkt', 'shirt', 2, 47, true),
+  ('kit-tape', 'shirt', 2, 42, true),
+  ('kit-bloed', 'shirt', 3, 140, true),
+  ('kit-gif', 'shirt', 3, 128, true),
+  ('kit-nacht', 'shirt', 3, 132, true),
+  ('kit-plank', 'shirt', 3, 122, true),
+  ('kit-lava', 'shirt', 4, 455, true),
+  ('kit-neon', 'shirt', 4, 440, true),
+  ('kit-kermis', 'shirt', 4, 425, true),
+  ('kit-zilver', 'shirt', 5, 1450, true),
+  ('kit-gifgoud', 'shirt', 5, 1700, true),
+  ('kit-robijn', 'shirt', 6, 8800, true),
+  ('schoen-bruin', 'schoenen', 1, 11, true),
+  ('schoen-grijs', 'schoenen', 1, 10, true),
+  ('schoen-oranje', 'schoenen', 2, 42, true),
+  ('schoen-groen', 'schoenen', 2, 38, true),
+  ('schoen-turkoois', 'schoenen', 3, 128, true),
+  ('schoen-bloed', 'schoenen', 3, 145, true),
+  ('schoen-gif', 'schoenen', 4, 460, true),
+  ('schoen-inkt', 'schoenen', 4, 430, true),
+  ('schoen-ijs', 'schoenen', 5, 1550, true),
+  ('schoen-robijn', 'schoenen', 6, 8300, true),
+  ('haar-blond', 'haar', 1, 13, true),
+  ('haar-rood', 'haar', 2, 43, true),
+  ('haar-grijs', 'haar', 2, 38, true),
+  ('haar-blondlang', 'haar', 3, 132, true),
+  ('haar-zilverknot', 'haar', 3, 126, true),
+  ('haar-roze', 'haar', 4, 420, true),
+  ('haar-groen', 'haar', 4, 450, true),
+  ('haar-inkt', 'haar', 4, 435, true),
+  ('haar-goud', 'haar', 5, 1600, true),
+  ('haar-vuur', 'haar', 6, 7600, true),
+  ('arm-rood', 'armen', 1, 12, true),
+  ('arm-blauw', 'armen', 2, 40, true),
+  ('arm-afwas', 'armen', 3, 120, true),
+  ('arm-bloed', 'armen', 4, 445, true),
+  ('arm-zilver', 'armen', 5, 1400, true),
+  ('plaat-groen', 'plaat', 1, 12, true),
+  ('plaat-blauw', 'plaat', 1, 13, true),
+  ('plaat-wesp', 'plaat', 2, 42, true),
+  ('plaat-suiker', 'plaat', 2, 38, true),
+  ('plaat-gif', 'plaat', 3, 130, true),
+  ('plaat-dusk', 'plaat', 3, 125, true),
+  ('plaat-lava', 'plaat', 4, 440, true),
+  ('plaat-ijs', 'plaat', 4, 455, true),
+  ('plaat-zilver', 'plaat', 5, 1400, true),
+  ('plaat-bloed', 'plaat', 5, 1650, true),
+  ('prop-blauw', 'prop', 1, 12, true),
+  ('prop-geel', 'prop', 1, 13, true),
+  ('prop-tennis', 'prop', 2, 41, true),
+  ('prop-schimmel', 'prop', 3, 128, true),
+  ('prop-kater', 'prop', 3, 140, true),
+  ('prop-maan', 'prop', 4, 450, true),
+  ('prop-goudprop', 'prop', 5, 1450, true),
+  ('prop-zwart', 'prop', 6, 8200, true),
+  ('spoor-groen', 'spoor', 1, 13, true),
+  ('spoor-roze', 'spoor', 2, 40, true),
+  ('spoor-gif', 'spoor', 3, 132, true),
+  ('spoor-bloed', 'spoor', 4, 460, true),
+  ('spoor-nacht', 'spoor', 5, 1500, true),
+  ('spoor-alles', 'spoor', 6, 7900, true),
+  ('pet-zwart', 'mascotte', 1, 13, true),
+  ('muts-rood', 'mascotte', 1, 15, true),
+  ('emmer-rood', 'mascotte', 1, 12, true),
+  ('klomp-rood', 'mascotte', 2, 44, true),
+  ('helm-wit', 'mascotte', 2, 46, true),
+  ('ballon-zwart', 'mascotte', 3, 125, true),
+  ('hoge-wit', 'mascotte', 3, 150, true),
+  ('lamp-rood', 'mascotte', 3, 128, true),
+  ('slof-zwart', 'mascotte', 3, 135, true),
+  ('vis-goud', 'mascotte', 4, 480, true),
+  ('masker-rood', 'mascotte', 4, 500, true),
+  ('pot-goud', 'mascotte', 4, 430, true),
+  ('hoorns-goud', 'mascotte', 5, 1500, true),
+  ('hoge-goud', 'mascotte', 5, 1650, true),
+  ('vleugels-zwart', 'mascotte', 5, 1700, true),
+  ('kroon-zwart', 'mascotte', 6, 8800, true),
+  ('vleugels-goud', 'mascotte', 6, 9500, true),
+  ('kit-beton', 'shirt', 1, 11, false),
+  ('schoen-modder', 'schoenen', 1, 12, false),
+  ('haar-steen', 'haar', 1, 12, false),
+  ('arm-geel', 'armen', 1, 13, false),
+  ('plaat-tegel', 'plaat', 1, 11, false),
+  ('prop-bon', 'prop', 1, 10, false),
+  ('spoor-krijt', 'spoor', 1, 12, false),
+  ('pet-geel', 'mascotte', 1, 13, false),
+  ('kit-camo', 'shirt', 2, 43, false),
+  ('kit-brief', 'shirt', 2, 48, false),
+  ('plaat-brief', 'plaat', 2, 45, false),
+  ('prop-bom', 'prop', 2, 47, false),
+  ('spoor-koffie', 'spoor', 2, 41, false),
+  ('koelkast', 'mascotte', 2, 49, false),
+  ('taart', 'mascotte', 2, 45, false),
+  ('schoen-camo', 'schoenen', 2, 41, false),
+  ('wc', 'mascotte', 3, 150, false),
+  ('wolk', 'mascotte', 3, 142, false),
+  ('brein', 'mascotte', 3, 148, false),
+  ('kit-ruis', 'shirt', 3, 138, false),
+  ('plaat-ruis', 'plaat', 3, 133, false),
+  ('prop-schedel', 'prop', 3, 145, false),
+  ('haar-wortel', 'haar', 3, 127, false),
+  ('spoor-stroom', 'spoor', 3, 136, false),
+  ('arm-nacht', 'armen', 3, 129, false),
+  ('vuurtoren', 'mascotte', 4, 480, false),
+  ('kraan', 'mascotte', 4, 505, false),
+  ('ufo', 'mascotte', 4, 520, false),
+  ('kit-vlam', 'shirt', 4, 465, false),
+  ('plaat-vlam', 'plaat', 4, 460, false),
+  ('prop-planeet', 'prop', 4, 455, false),
+  ('tank', 'mascotte', 4, 495, false),
+  ('haar-ijs', 'haar', 4, 442, false),
+  ('spoor-accu', 'spoor', 4, 448, false),
+  ('draak', 'mascotte', 5, 1650, false),
+  ('datacenter', 'mascotte', 5, 1800, false),
+  ('vulkaan', 'mascotte', 5, 1600, false),
+  ('kit-sterren', 'shirt', 5, 1700, false),
+  ('plaat-ogen', 'plaat', 5, 1550, false),
+  ('prop-gat', 'prop', 5, 1620, false),
+  ('zwaarden', 'mascotte', 5, 1900, false),
+  ('tentakels', 'mascotte', 5, 1750, false),
+  ('vuur', 'mascotte', 5, 1500, false),
+  ('kernkop', 'mascotte', 6, 9200, false),
+  ('orgel', 'mascotte', 6, 8600, false),
+  ('kit-ogen', 'shirt', 6, 8400, false),
+  ('burcht', 'mascotte', 6, 9000, false),
+  ('drakenvleugels', 'mascotte', 6, 9900, false),
+  ('zon', 'mascotte', 7, 12500, false),
+  ('kit-olie', 'shirt', 7, 15000, false),
+  ('schoen-munt', 'schoenen', 7, 17500, false),
+  ('prop-diamant', 'prop', 7, 20000, false),
+  ('kroon-ijs', 'mascotte', 7, 25000, false),
+  ('planeet', 'mascotte', 7, 35000, false),
+  ('haar-licht', 'haar', 7, 50000, false),
+  ('plaat-hemel', 'plaat', 7, 60000, false),
+  ('vleugels-slager', 'mascotte', 7, 75000, false),
+  ('molen', 'mascotte', 7, 100000, false),
+  ('arm-diamant', 'armen', 7, 125000, false),
+  ('spoor-komeet', 'spoor', 7, 150000, false),
+  ('ufo-goud', 'mascotte', 7, 175000, false),
+  ('kit-knal', 'shirt', 7, 200000, false),
+  ('schedel', 'mascotte', 7, 250000, false),
+  ('raket', 'mascotte', 7, 320000, false),
+  ('draak-zwart', 'mascotte', 7, 400000, false),
+  ('plaat-olie', 'plaat', 7, 500000, false),
+  ('brein-goud', 'mascotte', 7, 700000, false),
+  ('datacenter-goud', 'mascotte', 7, 900000, false),
+  ('koffer', 'mascotte', 8, 1000000, false),
+  ('kit-biljet', 'shirt', 8, 1250000, false),
+  ('zwartgat', 'mascotte', 8, 1500000, false),
+  ('kit-kapot', 'shirt', 8, 2000000, false),
+  ('schoen-kapot', 'schoenen', 8, 2000000, false),
+  ('haar-kapot', 'haar', 8, 2500000, false),
+  ('zwaarden-rood', 'mascotte', 8, 3000000, false),
+  ('spoor-elders', 'spoor', 8, 4000000, false),
+  ('vleugels-draak', 'mascotte', 8, 5000000, false),
+  ('prop-ster-echt', 'prop', 8, 6000000, false),
+  ('plaat-drukpers', 'plaat', 8, 7000000, false),
+  ('automaat', 'mascotte', 8, 7777777, false),
+  ('tentakels-zwart', 'mascotte', 8, 8500000, false),
+  ('kit-alles', 'shirt', 8, 9000000, false),
+  ('archief', 'mascotte', 8, 10000000, false)
+on conflict (id) do update set slot = excluded.slot, rarity = excluded.rarity, value = excluded.value, pool = excluded.pool;
 -- The price is a little above what is in a box on average: about 95% comes back.
 insert into public.kist_boxes (id, kind, place, price, odds, slots, items, weights) values
   ('vuilniszak', 'shop', 1, 16, '{0,0,0,0,0,0}', null, '{kit-grijs,schoen-grijs,pet-wit,emmer-rood,krant,ballon-zwart,duif,kroon-zwart}', '{24000,24000,24000,24000,3000,800,180,20}'),
@@ -336,9 +426,23 @@ insert into public.kist_boxes (id, kind, place, price, odds, slots, items, weigh
   ('bankkluis', 'shop', 23, 1040, '{0,0,0,72000,24500,3500}', null, null, null),
   ('laatste-oordeel', 'shop', 24, 950, '{0,0,0,0,0,0}', null, '{pet-wit,jaldabaoth,armen,kroon-zwart,vleugels-goud}', '{90000,2500,2500,2500,2500}'),
   ('miljonair', 'shop', 25, 3450, '{0,0,0,0,74000,26000}', null, null, null),
-  ('level-1', 'level', 26, 85, '{20000,55000,20000,4500,490,10}', null, null, null),
-  ('level-2', 'level', 27, 230, '{0,30000,50000,17000,2800,200}', null, null, null),
-  ('level-3', 'level', 28, 620, '{0,0,40000,45000,13500,1500}', null, null, null)
+  ('kraslot', 'shop', 26, 38, '{0,0,0,0,0,0}', null, '{prop-bon,pet-wit,spoor-krijt,krant,taart,folie,zon,molen}', '{38000,34000,20890,5000,1500,500,100,10}'),
+  ('bouwput', 'shop', 27, 41, '{0,0,0,0,0,0}', null, '{kit-beton,schoen-modder,plaat-tegel,haar-steen,helm,pion,helm-wit,vuurtoren,kraan,ufo-goud}', '{24000,24000,22000,14000,7000,5000,3000,600,390,10}'),
+  ('witgoed', 'shop', 28, 205, '{0,0,0,0,0,0}', null, '{koelkast,taart,pot,wc,brein,datacenter,kernkop,datacenter-goud}', '{42000,28000,15000,8000,5000,1890,100,10}'),
+  ('storing', 'shop', 29, 410, '{0,0,0,0,0,0}', null, '{kit-ruis,plaat-ruis,spoor-stroom,haar-ijs,spoor-accu,kit-neon,kit-olie,kit-kapot,schoen-kapot}', '{34000,30000,24000,5000,4500,2400,90,5,5}'),
+  ('een-procent', 'shop', 30, 1100, '{0,0,0,0,0,0}', null, '{prop-bon,plaat-tegel,molen}', '{60000,39000,1000}'),
+  ('een-op-duizend', 'shop', 31, 1100, '{0,0,0,0,0,0}', null, '{prop-bon,kit-grijs,schoen-modder,koffer}', '{50000,30000,19900,100}'),
+  ('een-op-tienduizend', 'shop', 32, 1100, '{0,0,0,0,0,0}', null, '{prop-bon,spoor-krijt,zon,kroon-ijs,archief}', '{60000,39800,100,90,10}'),
+  ('sterrenwacht', 'shop', 33, 1300, '{0,0,0,0,0,0}', null, '{prop-maan,prop-planeet,ufo,kit-sterren,prop-gat,planeet,plaat-hemel,spoor-komeet,zwartgat}', '{34000,32000,25000,5000,2900,800,240,50,10}'),
+  ('wapenkamer', 'shop', 34, 2450, '{0,0,0,0,0,0}', null, '{masker-rood,helm,tank,zwaarden,plaat-zwaard,kernkop,schedel,zwaarden-rood}', '{50000,20000,18000,8500,1600,1390,500,10}'),
+  ('drakennest', 'shop', 35, 2250, '{0,0,0,0,0,0}', null, '{hoorns,vis,draak,vulkaan,drakenvleugels,vleugels-slager,draak-zwart,vleugels-draak}', '{46000,20000,24000,7000,2500,400,90,10}'),
+  ('hemelpoort', 'shop', 36, 7200, '{0,0,0,0,0,0}', null, '{brein,kroon,zon,kit-olie,schoen-munt,prop-diamant,kroon-ijs,haar-licht,arm-diamant,kit-knal,koffer}', '{40000,24000,14000,9000,6000,4000,1800,900,200,90,10}'),
+  ('zwarte-markt', 'shop', 37, 31300, '{0,0,0,0,0,0}', null, '{drakenvleugels,prop-diamant,planeet,vleugels-slager,molen,ufo-goud,schedel,brein-goud,koffer,archief}', '{48000,26000,15000,6000,3000,1200,600,100,80,20}'),
+  ('directiekamer', 'shop', 38, 190000, '{0,0,0,0,0,0}', null, '{molen,arm-diamant,spoor-komeet,raket,plaat-olie,datacenter-goud,kit-biljet,zwaarden-rood,automaat,archief}', '{50000,24000,12000,7000,4000,1900,900,150,40,10}'),
+  ('einde-van-het-geld', 'shop', 39, 1635000, '{0,0,0,0,0,0}', null, '{koffer,kit-biljet,zwartgat,haar-kapot,spoor-elders,vleugels-draak,prop-ster-echt,plaat-drukpers,tentakels-zwart,kit-alles,archief}', '{47000,24000,14000,7000,4000,2000,900,500,300,200,100}'),
+  ('level-1', 'level', 40, 85, '{20000,55000,20000,4500,490,10}', null, null, null),
+  ('level-2', 'level', 41, 230, '{0,30000,50000,17000,2800,200}', null, null, null),
+  ('level-3', 'level', 42, 620, '{0,0,40000,45000,13500,1500}', null, null, null)
 on conflict (id) do update set kind = excluded.kind, place = excluded.place, price = excluded.price, odds = excluded.odds, slots = excluded.slots, items = excluded.items, weights = excluded.weights;
 
 /* Chance ------------------------------------------------------------------------------- */
@@ -388,7 +492,7 @@ begin
     return it;
   end if;
   loop level := level + 1; roll := roll - p_box.odds[level]; exit when roll < 0; end loop;
-  select array_agg(i order by i.id collate "C") into pool from public.kist_items i where i.rarity = level and (p_box.slots is null or i.slot = any(p_box.slots));
+  select array_agg(i order by i.id collate "C") into pool from public.kist_items i where i.pool and i.rarity = level and (p_box.slots is null or i.slot = any(p_box.slots));
   return pool[1 + floor(p_second * cardinality(pool))::int];
 end $$;
 
@@ -409,18 +513,21 @@ end $$;
 
 -- True when it was booked; false when this event had been booked before. Too little in the
 -- wallet breaks on the table's own check, so nothing can go below zero.
-create or replace function public.kist__book(p_user uuid, p_amount integer, p_why text, p_ref text, p_more jsonb default null) returns boolean
+drop function if exists public.kist__book(uuid, integer, text, text, jsonb);
+create or replace function public.kist__book(p_user uuid, p_amount bigint, p_why text, p_ref text, p_more jsonb default null) returns boolean
 language plpgsql volatile set search_path = '' as $$
 begin
   perform public.kist__wallet(p_user);
   insert into public.kist_ledger (user_id, amount, why, ref, more) values (p_user, p_amount, p_why, p_ref, p_more) on conflict do nothing;
   if not found then return false; end if;
-  update public.kist_wallets set credits = credits + p_amount where user_id = p_user;
+  -- Nine quadrillion is as far as a browser can count.
+  update public.kist_wallets set credits = least(9000000000000000, credits + p_amount) where user_id = p_user;
   return true;
 end $$;
 
 -- Staking: costs credits and counts for the level.
-create or replace function public.kist__stake(p_user uuid, p_amount integer, p_why text, p_ref text, p_more jsonb default null, p_net integer default null) returns void
+drop function if exists public.kist__stake(uuid, integer, text, text, jsonb, integer);
+create or replace function public.kist__stake(p_user uuid, p_amount bigint, p_why text, p_ref text, p_more jsonb default null, p_net bigint default null) returns void
 language plpgsql volatile set search_path = '' as $$
 begin
   if public.kist__book(p_user, coalesce(p_net, -p_amount), p_why, p_ref, p_more) then update public.kist_wallets set wager = wager + p_amount where user_id = p_user; end if;
@@ -541,7 +648,7 @@ begin
       total := total + r.worth::bigint * r.n;
     end loop;
     if total = 0 then raise exception 'not_yours'; end if;
-    perform public.kist__book(me, total::int, 'verkocht', p_key::text, jsonb_build_object('items', p_items));
+    perform public.kist__book(me, total, 'verkocht', p_key::text, jsonb_build_object('items', p_items));
   exception when raise_exception then return jsonb_build_object('error', 'not_yours');
   end;
   return jsonb_build_object('credits', w.credits + total, 'got', total);
@@ -599,11 +706,13 @@ $$;
 /* Levels: a reward for each, and a thing for every fifth ------------------------------------ */
 create or replace function public.kist_level() returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
-declare me uuid := public.duel__me(); w public.kist_wallets; level integer; sum integer; it public.kist_items; s public.kist_seeds; f double precision[]; b public.kist_boxes;
+declare me uuid := public.duel__me(); w public.kist_wallets; level integer; top integer; sum integer; it public.kist_items; s public.kist_seeds; f double precision[]; b public.kist_boxes;
 begin
-  w := public.kist__wallet(me); level := w.claimed + 1;
-  if public.kist__level(w.wager) < level then return jsonb_build_object('error', 'already'); end if;
-  sum := 20 + 2 * level;
+  w := public.kist__wallet(me); level := w.claimed + 1; top := public.kist__level(w.wager);
+  if top < level then return jsonb_build_object('error', 'already'); end if;
+  -- With many waiting: everything up to the next thing in one go.
+  if top - w.claimed > 5 then level := (w.claimed / 5 + 1) * 5; end if;
+  select sum(20 + 2 * n) into sum from generate_series(w.claimed + 1, level) n;
   update public.kist_wallets set claimed = level where user_id = me;
   if level % 5 = 0 then
     select * into b from public.kist_boxes where id = case when level < 20 then 'level-1' when level < 50 then 'level-2' else 'level-3' end;
@@ -612,7 +721,7 @@ begin
     perform public.kist__gain(me, it.id);
   end if;
   perform public.kist__book(me, sum, 'level', level::text, jsonb_build_object('note', 'Level ' || level, 'item', it.id));
-  return jsonb_strip_nulls(jsonb_build_object('level', level, 'sum', sum, 'item', it.id, 'credits', w.credits + sum, 'more', public.kist__level(w.wager) - level));
+  return jsonb_strip_nulls(jsonb_build_object('level', level, 'sum', sum, 'item', it.id, 'credits', w.credits + sum, 'more', top - level));
 end $$;
 
 /* Seeds: look, and replace ------------------------------------------------------------------- */
@@ -682,7 +791,6 @@ begin
   if amount is null or amount = 0 or abs(amount) > 100000 or not exists (select 1 from public.profiles where id = p_user) then return jsonb_build_object('error', 'invalid'); end if;
   w := public.kist__wallet(p_user);
   amount := greatest(amount, -w.credits);
-  if w.credits::bigint + amount > 100000000 then return jsonb_build_object('error', 'invalid'); end if;
   perform public.kist__book(p_user, amount, 'admin', gen_random_uuid()::text, jsonb_build_object('by', me, 'note', left(btrim(coalesce(p_note, '')), 80)));
   return jsonb_build_object('credits', w.credits + amount);
 end $$;
@@ -810,7 +918,7 @@ begin
   perform public.kist__sweep();
   if rounds not between 1 and 48 or p_loan is null or p_loan not between 0 and 90 or (p_sides, p_size) not in ((2, 1), (3, 1), (4, 1), (2, 2)) or p_sides is null or p_size is null then return jsonb_build_object('error', 'invalid'); end if;
   select sum(k.price) into cost from unnest(p_boxes) x join public.kist_boxes k on k.id = x and not k.gone and k.kind <> 'level' having count(*) = rounds;
-  if cost is null or cost > 5000000 then return jsonb_build_object('error', 'invalid'); end if;
+  if cost is null then return jsonb_build_object('error', 'invalid'); end if;
   mine := public.kist__part(cost, p_loan);
   w := public.kist__wallet(me);
   if public.kist__in_lobby(me) is not null then return jsonb_build_object('error', 'busy'); end if;
@@ -899,11 +1007,11 @@ end $$;
 -- what was won. A find is its place in the film: (round - 1) x seats + seat - 1.
 create or replace function public.kist_battle_keep(p_battle uuid, p_picks integer[]) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
-declare me uuid := public.duel__me(); b public.kist_battles; w public.kist_wallets; seats integer; won integer; used integer; cost integer; got text[]; x text;
+declare me uuid := public.duel__me(); b public.kist_battles; w public.kist_wallets; seats integer; won bigint; used bigint; cost bigint; got text[]; x text;
 begin
   select * into b from public.kist_battles where id = p_battle and status = 'done' and users @> array[me] for update;
   if b.id is null then return jsonb_build_object('error', 'not_found'); end if;
-  seats := cardinality(b.users); won := (b.result->'pay'->>(array_position(b.users, me) - 1))::int;
+  seats := cardinality(b.users); won := (b.result->'pay'->>(array_position(b.users, me) - 1))::bigint;
   if coalesce(cardinality(p_picks), 0) = 0 or p_picks && b.kept or (select count(distinct p) from unnest(p_picks) p where p between 0 and seats * cardinality(b.boxes) - 1) <> cardinality(p_picks) then return jsonb_build_object('error', 'invalid'); end if;
   select array_agg(i.id order by p), sum(i.value) into got, cost from unnest(p_picks) p join public.kist_items i on i.id = b.result->'pulls'->(p / seats)->>(p % seats);
   select coalesce(-sum(amount), 0) into used from public.kist_ledger where user_id = me and why = 'battle-houden' and more->>'battle' = b.id::text;

@@ -1,6 +1,6 @@
 // Rain, tips and levels: the part of the credits that lives in the chat. This also listens to
 // the line "huis" for the whole site and passes what it hears on as archive:huis.
-import { el, amount } from "../kist/show.js?v=editie-22";
+import { el, amount } from "../kist/show.js?v=editie-23";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;
@@ -8,7 +8,7 @@ const t = text => window.ArchiveI18n?.say?.(text) ?? text;
 const rpc = async (name, args) => { const { data, error } = await app().supabase.rpc(name, args); if (error) console.warn(name, error); return error || !data ? { error: "failed" } : data; };
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 const sound = name => window.ArchiveSound?.play(name, { force: true });
-const PROBLEMS = { poor: "Niet genoeg credits.", invalid: "Vul een heel getal in.", too_late: "De rain is al voorbij.", failed: "De verbinding hapert. Probeer het nog eens." };
+const PROBLEMS = { poor: "Niet genoeg credits.", invalid: "Vul een heel getal in.", too_late: "De rain is al voorbij.", too_many: "Te vaak geprobeerd. Volgende rain weer.", failed: "De verbinding hapert. Probeer het nog eens." };
 const problem = code => app().toast(t(PROBLEMS[code] || PROBLEMS.failed));
 const COIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#050505" d="M12 0 21 4 24 12 20 21 12 24 3 20 0 12 4 3Z"/><path fill="#ffb300" d="M12 3 19 6 21 12 18 19 12 21 5 18 3 12 6 5Z"/><path fill="#050505" d="M15 7 9 8 8 12 9 16 15 17V14L11 13.500V10.500L15 10Z"/></svg>';
 const CLOUD = '<svg viewBox="0 0 64 48" aria-hidden="true"><path fill="#fff" d="M8 30 4 20 14 10 24 11 32 2 46 4 50 14 61 18 60 30Z"/><path fill="#050505" d="M11 27 8 20 16 13 26 15 33 6 43 8 47 17 57 21 56 27Z"/><g class="drops" fill="#ffb300"><path d="M14 33 19 32 17 40Z"/><path d="M28 35 33 34 31 44Z"/><path d="M43 33 48 32 46 41Z"/></g></svg>';
@@ -46,10 +46,39 @@ function plan() {
   const time = now(), next = time < rain.starts ? rain.starts - time : rain.ends - time + Math.random() * 1200;
   timer = setTimeout(load, Math.max(1500, Math.min(next + 80, 600000)));
 }
+// Before you join: read four crooked characters, or do a sum. The database asks and checks; what
+// comes here are only the pen strokes.
+let quiz = null;
 async function enter() {
-  const data = await rpc("huis_rain_join");
-  if (data.error) return problem(data.error);
-  sound("coin"); take(data);
+  if (quiz) return;
+  const dialog = quiz = el("dialog", "ask rain-quiz"), form = el("form"), title = el("p", "ask-text", "Bewijs dat je geen robot bent"), said = el("p", "rain-why"), sheet = el("div", "rain-sheet k-raw"), row = el("span", "ask-actions"), more = el("p", "rain-more");
+  const field = Object.assign(el("input"), { type: "text", maxLength: 6, autocomplete: "off", spellcheck: false }), yes = Object.assign(el("button", "primary", "Doe mee"), { type: "submit" });
+  const no = Object.assign(el("button", "secondary", "Annuleren"), { type: "button" }), fresh = Object.assign(el("button", "rain-other", "Andere tekens"), { type: "button" }), other = Object.assign(el("button", "rain-other"), { type: "button" });
+  let sum = false, busy = false;
+  title.id = "rain-quiz-title"; said.id = "rain-quiz-why"; said.setAttribute("role", "status"); dialog.setAttribute("aria-labelledby", title.id); field.setAttribute("aria-describedby", said.id);
+  const done = data => { dialog.close(); if (data) { sound("coin"); take(data); } };
+  async function ask(text = "") {
+    busy = yes.disabled = true; sheet.classList.add("is-busy");
+    const data = await rpc("huis_rain_ask", { p_sum: sum });
+    busy = yes.disabled = false; sheet.classList.remove("is-busy"); if (!dialog.open) return;
+    if (data.error) { done(); return problem(data.error); }
+    if (data.joined) return done(data);
+    if (data.sum) sheet.replaceChildren(el("b", "", `${data.sum} = ?`));
+    else { sheet.innerHTML = '<svg viewBox="0 0 160 64" role="img" fill="none" stroke-linecap="round" stroke-linejoin="round"></svg>'; const art = sheet.firstChild; art.setAttribute("aria-label", t("Vier scheve tekens. Kun je ze niet lezen, kies dan een som."));
+      for (const [ink, wide] of [["#fff", 7.5], ["#050505", 3.6]]) for (const line of data.lines) { const path = document.createElementNS("http://www.w3.org/2000/svg", "path"); path.setAttribute("d", `M${line.map(([x, y]) => `${Number(x)} ${Number(y)}`).join("L")}`); path.setAttribute("stroke", ink); path.setAttribute("stroke-width", wide); art.append(path); } }
+    said.textContent = t(text || (sum ? "Hoeveel is dit?" : "Typ de vier tekens over.")); other.textContent = t(sum ? "Liever tekens" : "Liever een som"); fresh.classList.toggle("hidden", sum);
+    field.inputMode = sum ? "numeric" : "text"; field.setAttribute("aria-label", t(sum ? "Uitkomst" : "Vier tekens")); field.value = ""; field.focus();
+  }
+  form.addEventListener("submit", async event => {
+    event.preventDefault(); if (busy) return; if (!field.value.trim()) return field.focus();
+    busy = yes.disabled = true; const data = await rpc("huis_rain_join", { p_answer: field.value }); busy = yes.disabled = false;
+    if (!data.error) return done(data);
+    if (data.error === "wrong" || data.error === "ask") { sound("miss"); return ask("Fout. Probeer deze."); }
+    done(); problem(data.error);
+  });
+  fresh.addEventListener("click", () => { if (!busy) ask(); }); other.addEventListener("click", () => { if (!busy) { sum = !sum; ask(); } }); no.addEventListener("click", () => done());
+  dialog.addEventListener("close", () => { dialog.remove(); quiz = null; });
+  more.append(fresh, other); row.append(yes, no); form.append(title, sheet, said, field, more, row); dialog.append(form); document.body.append(dialog); dialog.showModal(); ask();
 }
 async function ask(text, value) {
   const answer = await window.ArchiveDialog.ask(text, { value: String(value), yes: "Tip" });
@@ -120,6 +149,7 @@ function heard(event, payload) {
   if (event === "rain") {
     if (payload.tip) note([payload.name], ` ${t("doet")} ${amount(payload.tip)} ${t("in de rainpot")}`);
     if (payload.called) note([payload.name], ` ${t("laat het regenen!")}`);
+    if (payload.dry) note(`${t("Niemand deed mee aan de rain.")} ${amount(payload.dry)} credits ${t("weggespoeld.")}`);
     if (payload.shared) {
       note(`Rain: ${amount(payload.shared)} credits. `, ...payload.people.slice(0, 8).flatMap((one, i) => [i ? ", " : "", [one.name], ` +${amount(one.got)}`]), payload.people.length > 8 ? ` ${t("en")} ${payload.people.length - 8} ${t("anderen")}` : "");
       const mine = payload.people.find(one => one.user === me); shower();
@@ -136,7 +166,7 @@ function start() {
   load(); readLevels(); ticker = setInterval(paint, 1000);
   document.querySelectorAll(".chat-message").forEach(dress);
 }
-function stop() { clearTimeout(timer); clearInterval(ticker); if (channel) app().supabase.removeChannel(channel); channel = null; rain = null; levels = {}; raining = false; document.documentElement.classList.remove("is-raining"); bars.forEach(({ node }) => node.classList.add("hidden")); }
+function stop() { clearTimeout(timer); clearInterval(ticker); if (channel) app().supabase.removeChannel(channel); channel = null; rain = null; quiz?.close(); levels = {}; raining = false; document.documentElement.classList.remove("is-raining"); bars.forEach(({ node }) => node.classList.add("hidden")); }
 window.addEventListener("archive:ready", start);
 window.addEventListener("archive:session-ended", stop);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && channel) load(); });

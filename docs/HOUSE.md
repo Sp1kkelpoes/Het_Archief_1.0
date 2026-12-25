@@ -15,7 +15,7 @@ Alles gaat om dezelfde credits als bij [Rewards](KIST.md). Het is speelgeld: nie
 | Mijnen | 25 vakken, 1 tot 24 mijnen | 98,5% |
 | Upgrade | Credits of een eigen voorwerp ruilen voor iets duurders | 95% |
 
-Inzet: 1 tot 50.000 credits. Een toren, mijnenveld of blackjackhand blijft staan als je de pagina sluit.
+Inzet: vanaf 1 credit, zonder maximum; je kunt nooit meer inzetten dan je hebt. Met Upgrade kun je tot voorwerpen van 10 miljoen komen; de kleinste kans is 0,01%. Een toren, mijnenveld of blackjackhand blijft staan als je de pagina sluit.
 De uitbetalingen staan op twee plekken die gelijk moeten blijven: `huis__tables()` in de SQL en `TABLES` in `regels.js`.
 
 Rondes van Crash en Het Rad lopen alleen als iemand kijkt. Er is geen aparte server of cronjob nodig.
@@ -28,7 +28,9 @@ Rondes van Crash en Het Rad lopen alleen als iemand kijkt. Er is geen aparte ser
 
 ## Rain
 
-Elk half uur, twee minuten lang, met 50 credits in de pot. Iedereen kan de pot aanvullen. Wie meedoet krijgt een deel naar level en inzet van de laatste zeven dagen. Doet niemand mee, dan blijft de pot staan.
+Elk half uur, twee minuten lang, met 50 credits in de pot. Iedereen kan de pot aanvullen. Wie meedoet krijgt een deel naar level en inzet van de laatste zeven dagen. Doet niemand mee, dan spoelt de pot weg en begint de volgende weer bij 50.
+
+Meedoen kan pas na een controlevraag: vier scheve tekens overtypen of, wie dat liever heeft, een som. De database maakt de vraag en kijkt het antwoord na; naar de browser gaan alleen losse penstreken in willekeurige volgorde. Een fout antwoord geeft een nieuwe vraag, hooguit twaalf per rain. Het houdt simpele scripts tegen, geen vastberaden programmeur.
 
 Een admin typt `/rain` in de chat, of `/rain 500` om er iets extra's in te doen (tot 100.000). De database controleert die rol.
 
@@ -38,4 +40,4 @@ Het muntje naast een naam in de chat geeft die persoon credits. In het Admin Pan
 
 ## Veiligheid
 
-Alle tabellen (`huis_*`) hebben RLS en zijn voor niemand direct leesbaar. Leden mogen twaalf functies aanroepen; alles met `huis__` is intern. Inzetten blijven veertien dagen bewaard, rondes drie dagen.
+Alle tabellen (`huis_*`) hebben RLS en zijn voor niemand direct leesbaar. Leden mogen dertien functies aanroepen; alles met `huis__` is intern. Inzetten blijven veertien dagen bewaard, rondes drie dagen.

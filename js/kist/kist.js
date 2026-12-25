@@ -1,10 +1,10 @@
 // The Rewards page: daily credits, boxes, wardrobe and battles. Credits are play money and
 // live in the database (supabase/kist.sql); this page only asks and shows.
-import { ITEMS, ITEM, RARITY, SLOTS, FOOTBALL, PONG } from "../games/cosmetica.js?v=editie-22";
-import { forget } from "../games/outfits.js?v=editie-22";
-import { looksOf, boxName, boxArt, contents, define } from "./boxen.js?v=editie-22";
-import { image, createDoll, paintPong } from "./plaatjes.js?v=editie-22";
-import { el, card, nameOf, rarityOf, amount, showBox, showBattle, setBoxes, setClosed, setLoan, partOf, isOpen, note, modeNames, formatOf, PROBLEMS } from "./show.js?v=editie-22";
+import { ITEMS, ITEM, RARITY, SLOTS, FOOTBALL, PONG } from "../games/cosmetica.js?v=editie-23";
+import { forget } from "../games/outfits.js?v=editie-23";
+import { looksOf, boxName, boxArt, contents, define } from "./boxen.js?v=editie-23";
+import { image, createDoll, paintPong } from "./plaatjes.js?v=editie-23";
+import { el, card, nameOf, rarityOf, amount, showBox, showBattle, setBoxes, setClosed, setLoan, partOf, isOpen, note, modeNames, formatOf, PROBLEMS } from "./show.js?v=editie-23";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;
@@ -118,10 +118,10 @@ function boxCard(box) {
   }
   return node;
 }
-const SORTS = [["alle", "Alle"], ["goedkoop", "Tot 100"], ["midden", "100 tot 500"], ["duur", "Boven 500"], ["eigen", "Door spelers"]];
+const SORTS = [["alle", "Alle"], ["goedkoop", "Tot 100"], ["midden", "100 tot 500"], ["duur", "500 tot 5.000"], ["miljoen", "Boven 5.000"], ["eigen", "Door spelers"]];
 function paintBoxes() {
   $("box-sorts").replaceChildren(...SORTS.map(([key, name]) => press(key === "eigen" ? `${t(name)} (${board.own.length})` : name, sort === key, () => { sort = key; paintBoxes(); })));
-  const fits = { alle: () => true, goedkoop: box => box.price <= 100, midden: box => box.price > 100 && box.price <= 500, duur: box => box.price > 500 }[sort], list = sort === "eigen" ? board.own : board.boxes.filter(fits);
+  const fits = { alle: () => true, goedkoop: box => box.price <= 100, midden: box => box.price > 100 && box.price <= 500, duur: box => box.price > 500 && box.price <= 5000, miljoen: box => box.price > 5000 }[sort], list = sort === "eigen" ? board.own : board.boxes.filter(fits);
   $("kist-boxes").replaceChildren(...list.map(boxCard));
   $("box-none").classList.toggle("hidden", list.length > 0);
   paintHistory();

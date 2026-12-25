@@ -18,7 +18,7 @@ export function places(f, from, n, k) {
   return got;
 }
 // What is in a box, and which thing two numbers give. items: the whole catalogue.
-export const poolOf = (box, level, items) => items.filter(item => item.rarity === level && (!box.slots || box.slots.includes(item.slot))).map(item => item.id).sort((a, b) => (a < b ? -1 : 1));
+export const poolOf = (box, level, items) => items.filter(item => item.pool !== false && item.rarity === level && (!box.slots || box.slots.includes(item.slot))).map(item => item.id).sort((a, b) => (a < b ? -1 : 1));
 export function pull(box, first, second, items) {
   let roll = Math.floor(first * 100000), level = 0;
   const parts = box.items ? box.weights : box.odds;

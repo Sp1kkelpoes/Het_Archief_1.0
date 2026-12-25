@@ -2,10 +2,10 @@
 // only asks and turns the answer into a show. Every game gives the page the same things:
 // stage and options (what to put where), actions (its buttons), copy(info) to take over
 // somebody's settings, resume(view) for a game that was still running, and hide().
-import { TABLES, RISKS, LEVELS, towerTimes, mineTimes, upgradeChance, hand } from "./regels.js?v=editie-22";
-import { TOWER } from "./eerlijk.js?v=editie-22";
-import { ITEMS, ITEM } from "../games/cosmetica.js?v=editie-22";
-import { el, card, nameOf, amount } from "../kist/show.js?v=editie-22";
+import { TABLES, RISKS, LEVELS, towerTimes, mineTimes, upgradeChance, hand } from "./regels.js?v=editie-23";
+import { TOWER } from "./eerlijk.js?v=editie-23";
+import { ITEMS, ITEM } from "../games/cosmetica.js?v=editie-23";
+import { el, card, nameOf, amount } from "../kist/show.js?v=editie-23";
 
 const wait = ms => new Promise(done => setTimeout(done, ms));
 const NAMES = { laag: "Laag", midden: "Midden", hoog: "Hoog", makkelijk: "Makkelijk", gewoon: "Normaal", moeilijk: "Moeilijk", expert: "Expert", meester: "Meester" };
@@ -278,10 +278,10 @@ export function upgrade(desk) {
     target ||= value() ? near(2)?.id || null : null;
     const part = target && value() ? upgradeChance(value(), ITEM[target].value) : 0;
     wedge.setAttribute("d", part ? arc(part) : ""); chance.textContent = desk.percent(part); under.textContent = desk.t("kans");
-    from.replaceChildren(el("h3", "", "Jij zet in"), source === "eigen" && item ? card(item) : (() => { const node = el("div", "k-card is-gold"); node.append(el("b", "k-raw", source === "eigen" ? "?" : amount(desk.bet())), el("small", "", source === "eigen" ? "Kies iets van jezelf" : "credits")); return node; })());
+    from.replaceChildren(el("h3", "", "Jij zet in"), source === "eigen" && item ? card(item) : (() => { const node = el("div", "k-card is-gold"); const sum = el("b", "k-raw", source === "eigen" ? "?" : amount(desk.bet())); sum.style.setProperty("--n", sum.textContent.length); node.append(sum, el("small", "", source === "eigen" ? "Kies iets van jezelf" : "credits")); return node; })());
     to.replaceChildren(el("h3", "", "Jij wilt"), target ? card(target) : el("div", "k-card"));
     tabs.replaceChildren(desk.picks(["credits", "eigen"], source, next => { if (busy) return; source = next; desk.betting(next === "credits"); paint(); }, key => ({ credits: "Credits", eigen: "Eigen spullen" })[key]));
-    quick.replaceChildren(desk.picks([1.5, 2, 5, 10, 50], null, times => { if (busy) return; const one = near(times); if (one) { target = one.id; paint(); } }, times => desk.times(times)));
+    quick.replaceChildren(desk.picks([1.5, 2, 5, 10, 50, 100, 1000], null, times => { if (busy) return; const one = near(times); if (one) { target = one.id; paint(); } }, times => desk.times(times)));
     if (!list) return;
     const mine = Object.keys(own).sort((a, b) => ITEM[b].value - ITEM[a].value), rows = [];
     if (source === "eigen") { const strip = el("div", "up-list"); strip.append(...mine.map(id => slot(id, id === item, () => { if (busy) return; item = id; target = null; paint(); }))); rows.push(el("h3", "", "Wat zet je in?"), mine.length ? strip : el("p", "muted", "Je hebt nog niets. Open eerst een box.")); }
