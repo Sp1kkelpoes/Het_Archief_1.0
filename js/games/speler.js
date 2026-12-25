@@ -1,7 +1,7 @@
 // The footballer: a body with shoulders, elbows, hips and knees that runs, kicks, slides and
 // dives. Used on the pitch and in the wardrobe. createTailor also makes the small 3D models
 // for the pictures of what you can win.
-import { lookOf, paintPattern } from "./cosmetica.js?v=editie-10";
+import { lookOf, paintPattern } from "./cosmetica.js?v=editie-11";
 
 // Three.js is only fetched when something in 3D is about to be shown.
 const SOURCE = "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js";

@@ -13,7 +13,7 @@ Een 3D-voetbalspel op de Games-pagina, elf tegen elf, met gewone voetbalregels. 
 - **Instellingen:** tandwiel of O. Elke actie heeft twee eigen toetsen. Verder kwaliteit, schaduw, publiek, shader, camera, slappe spelers, softbody, gore (0 tot 10), namen en richten. Alles blijft in de eigen browser staan.
 - **Ctrl + W** sluit in een gewoon venster het tabblad. Op volledig scherm vangt het spel die toets in Chrome en Edge op.
 - **Kleren:** iedereen draagt wat in de kleedkamer gekozen is (zie `KIST.md`).
-- **Muziek:** Heartbeat, Heartbreak uit de eigen bibliotheek, met een eigen knop om hem uit te zetten.
+- **Muziek:** elf nummers uit de eigen bibliotheek (`SONGS` in `voetbal.js`), voor iedereen op hetzelfde moment. Eigen knoppen voor uit en voor het volgende nummer; overslaan geldt alleen voor jezelf.
 
 ## 666
 

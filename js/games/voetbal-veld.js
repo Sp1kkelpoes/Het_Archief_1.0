@@ -1,10 +1,10 @@
 // Draws the football match in 3D: the stadium, the footballers, the ball and the replay of a
 // goal. Knows nothing about rules; it shows what the engine says.
-import { PITCH, PHASE, KINDS, MEN, HOLD, ACT, GUNS, teamOf, isKeeper, dirOf, taking, preview } from "./voetbal-engine.js?v=editie-10";
-import { createTailor, ARMOURY } from "./speler.js?v=editie-10";
-import { lookOf } from "./cosmetica.js?v=editie-10";
-import { createBlood } from "./voetbal-bloed.js?v=editie-10";
-import { createLens } from "./voetbal-shader.js?v=editie-10";
+import { PITCH, PHASE, KINDS, MEN, HOLD, ACT, GUNS, teamOf, isKeeper, dirOf, taking, preview } from "./voetbal-engine.js?v=editie-11";
+import { createTailor, ARMOURY } from "./speler.js?v=editie-11";
+import { lookOf } from "./cosmetica.js?v=editie-11";
+import { createBlood } from "./voetbal-bloed.js?v=editie-11";
+import { createLens } from "./voetbal-shader.js?v=editie-11";
 
 const WHITE = "#f7f5ee";
 // Home, away, and what the away team wears when the two look too much alike.
@@ -378,6 +378,7 @@ export function createField(canvas, THREE, { calm = false, look = {} } = {}) {
   function react(type, by, value, g) {
     const { x, y, z } = g.ball, m = g.men[by], item = men[by];
     if (["pass", "lob", "cross", "shot", "blast"].includes(type) && m) { item.kick = 1; item.soft = type === "pass"; if (type === "blast" || type === "shot") burst(x, .05, z, 7, 2.6, TURF); }
+    else if (type === "swing" && m) { item.kick = 1; item.soft = false; }
     else if (type === "header" && m) item.nod = 1;
     else if (type === "thrown" && m) { item.kick = 1; item.thrown = .5; }
     else if (type === "post") jolt = Math.max(jolt, .18);

@@ -1,16 +1,16 @@
 // TEGENSLAG: the full-screen stage. Runs the endless mode and the games in a room.
 // The players of the site keep running, but silently: the game has its own music.
-import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-10";
-import { createArena, createControls } from "./arena.js?v=editie-10";
-import { createParty } from "./party.js?v=editie-10";
-import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-10";
-import { noise } from "./noise.js?v=editie-10";
-import { createHype } from "./hype.js?v=editie-10";
-import { CARDS, WARNING, createHand, createCurses, createMash } from "./sabotage.js?v=editie-10";
-import { GEM, createGem, isGem } from "./gem.js?v=editie-10";
-import { createTalk, chance, TALK_COUNT } from "./talk.js?v=editie-10";
-import { lookOf } from "./cosmetica.js?v=editie-10";
-import { outfitOf } from "./outfits.js?v=editie-10";
+import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-11";
+import { createArena, createControls } from "./arena.js?v=editie-11";
+import { createParty } from "./party.js?v=editie-11";
+import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-11";
+import { noise } from "./noise.js?v=editie-11";
+import { createHype } from "./hype.js?v=editie-11";
+import { CARDS, WARNING, createHand, createCurses, createMash } from "./sabotage.js?v=editie-11";
+import { GEM, createGem, isGem } from "./gem.js?v=editie-11";
+import { createTalk, chance } from "./talk.js?v=editie-11";
+import { lookOf } from "./cosmetica.js?v=editie-11";
+import { outfitOf } from "./outfits.js?v=editie-11";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;
@@ -31,8 +31,8 @@ let party = null, room = null, queueTimer = 0;
 let returnFocus = null;
 let onClosed = () => {};
 const hype = createHype();
-let talked = "", talkAt = 0; // when the pigeon last came by, and when it comes next
-const talk = createTalk({ stage, noise, portrait, onPick: (number, pick) => { if (number > TALK_COUNT) gem.chose(pick); party?.tell(number, pick); } });
+let talked = ""; // the point at which GEM last had something to say
+const talk = createTalk({ stage, noise, portrait, onPick: (number, pick) => { gem.chose(pick); party?.tell(number, pick); } });
 const gem = createGem({ noise, ask: body => app().supabase.functions.invoke("gem-game", { body }).then(({ error }) => { if (error) console.warn("GEM:", error); }, () => {}) });
 
 const hand = createHand({ stage, onPlay: card => party?.card(card).then(data => { if (data?.error) hand.paint([], false); }, () => {}) });
@@ -174,7 +174,6 @@ function coach() {
   try { seen = Number(localStorage.getItem("ha-coach")) || 0; localStorage.setItem("ha-coach", seen + 1); } catch { /* private window */ }
   $("gs-coach").classList.toggle("hidden", seen >= 4);
 }
-const opinion = () => { const word = talk.verdict(); return word ? [["Gerrit vindt je", word]] : []; };
 function rows(list) {
   $("gs-rows").replaceChildren(...list.map(([label, value], i) => {
     const row = el("li");
@@ -189,7 +188,6 @@ export async function playEndless(record = 0) {
   const id = open("endless");
   best = record;
   paused = false;
-  talkAt = 9 + Math.random() * 8;
   $("gs-me-score").textContent = "0";
   $("gs-edition").textContent = "1";
   $("gs-twists").replaceChildren();
@@ -228,7 +226,7 @@ function mascotOf(outfit) {
   if (!id) return null;
   if (!mascots.has(id)) {
     mascots.set(id, null);
-    import("../kist/plaatjes.js?v=editie-10").then(({ picture }) => picture(id)).then(url => { if (!url) return; const image = new Image(); image.onload = () => mascots.set(id, image); image.src = url; }).catch(error => console.warn("Mascotte:", error));
+    import("../kist/plaatjes.js?v=editie-11").then(({ picture }) => picture(id)).then(url => { if (!url) return; const image = new Image(); image.onload = () => mascots.set(id, image); image.src = url; }).catch(error => console.warn("Mascotte:", error));
   }
   return mascots.get(id);
 }
@@ -291,10 +289,6 @@ function tickEndless(time) {
   arena.draw(endlessView(), seconds);
   stage.classList.toggle("is-trip", arena.trip() > .3);
   if (g.over) { endEndless(); return; }
-  if (g.step / RATE > talkAt && g.wait <= 0 && !talk.isBusy() && !trial) {
-    talkAt = g.step / RATE + 24 + Math.random() * 16;
-    talk.ask(Math.floor(Math.random() * TALK_COUNT), endlessFace(true));
-  }
   loop = requestAnimationFrame(tickEndless);
 }
 function react(event) {
@@ -361,7 +355,7 @@ async function endEndless() {
   $("gs-title").textContent = record ? "Voorpagina!" : "Uitgedrukt";
   $("gs-final").textContent = number(g.score);
   $("gs-versus-result").classList.add("hidden");
-  rows([["Editie gehaald", g.edition], ["Langste rally", g.bestRally], ["Teruggeslagen", g.hits], ["Beste score", number(Math.max(best, g.score))], ...opinion()]);
+  rows([["Editie gehaald", g.edition], ["Langste rally", g.bestRally], ["Teruggeslagen", g.hits], ["Beste score", number(Math.max(best, g.score))]]);
   $("gs-record").classList.toggle("hidden", !record);
   $("gs-again").textContent = "Nog een keer";
   $("gs-again").disabled = false;
@@ -621,14 +615,13 @@ function hammer(now, time) {
   mash.frame(time, ...party.pushes(count), m.won);
 }
 function pester(key, now) {
-  // If GEM plays and has something on its mind, the pigeon has to wait.
   const own = chance(`${key}:gem`) < .75 ? gem.talk(now) : null;
-  if (!own && chance(key) >= .5) return;
-  const number = own ? own.number : Math.floor(chance(`${key}:vraag`) * TALK_COUNT), id = session;
+  if (!own) return;
+  const { number } = own, id = session;
   gem.hide();
-  talk.ask(number, faceOf(now.seat) || endlessFace(true), own && { texts: own.texts, face: "./assets/art/gem-los.svg", name: "GEM" });
+  talk.ask(number, faceOf(now.seat) || endlessFace(true), { texts: own.texts, face: "./assets/art/gem-los.svg", name: "GEM" });
   // Bots have opinions too.
-  for (const place of now.seats) if (place.bot && !(own && isGem(place))) setTimeout(() => {
+  for (const place of now.seats) if (place.bot && !isGem(place)) setTimeout(() => {
     if (id === session) talk.heard(number, Math.floor(chance(`${key}:${place.seat}`) * 3), who(place));
   }, 1600 + chance(`${key}:${place.seat}:t`) * 2600);
 }
@@ -661,7 +654,7 @@ async function finish(view, id) {
   $("gs-final").textContent = `${view.score}–${view.foeScore}`;
   $("gs-versus-result").classList.remove("hidden");
   $("gs-versus-result").textContent = side(false).map(place => who(place).name).join(" & ");
-  rows([["Langste rally", view.bestRally], ["Punten", view.points], ...opinion()]);
+  rows([["Langste rally", view.bestRally], ["Punten", view.points]]);
   $("gs-record").classList.add("hidden");
   $("gs-retry").classList.add("hidden");
   stage.classList.toggle("is-won", view.won);

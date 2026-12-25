@@ -34,7 +34,7 @@ function load() {
     gain.gain.value = .6;
     out.connect(gain).connect(context.destination);
   }
-  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-10", import.meta.url))
+  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-11", import.meta.url))
     .then(answer => { if (!answer.ok) throw new Error(`HTTP ${answer.status}`); return answer.arrayBuffer(); })
     .then(data => context.decodeAudioData(data))
     .then(buffer => { sheet = buffer; })
@@ -55,9 +55,19 @@ function start(name, { volume = 1, rate = 1, delay = 0 } = {}) {
 
 /* Music ------------------------------------------------------------------------------ */
 // Everybody hears the same moment of the song: its place follows from the server clock.
-let song = null, wanted = false, drift = 0, title = SONG, playing = "";
-const place = () => (app().serverNow() / 1000) % song.duration;
+// A list plays one song after the other, also in the same place for everybody. Next only skips for you.
+let song = null, wanted = false, drift = 0, list = [[SONG, 0]], playing = "", ahead = 0, turn = 0, told = () => {};
+function due() {
+  const now = app().serverNow() / 1000 + ahead, whole = list.reduce((sum, [, length]) => sum + length, 0);
+  let at = whole ? now % whole : now;
+  for (const [name, length] of list) { if (!length || at < length) return { name, at, left: length ? length - at : Infinity }; at -= length; }
+  return { name: list[0][0], at: 0, left: list[0][1] };
+}
+// "music/1797-ab12-Hollow-Purple.mp3" is "Hollow Purple".
+const titled = path => path.replace(/^.*\//, "").replace(/\.\w+$/, "").replace(/^\d{9,}-[0-9a-f]+-/, "").replace(/\[[\w-]{11}\]|-Lyrics$|-[\w-]{11}$(?<=[A-Z\d][\w-]*)|-Reload-|- Persona 3 Reload Original Soundtrack/g, m => (m.length === 12 && !/\d/.test(m) ? m : "")).replace(/-+/g, " ").replace(/\s+/g, " ").trim();
+const place = () => { const { name, at } = due(); return name === playing && list.length > 1 ? Math.min(at, song.duration - .1) : at % song.duration; };
 function align() {
+  if (due().name !== playing) { roll(); return; }
   if (!song || !Number.isFinite(song.duration) || song.paused) return;
   const off = Math.abs(place() - song.currentTime);
   if (off > .4 && song.duration - off > .4) song.currentTime = place();
@@ -65,17 +75,22 @@ function align() {
 const quiet = () => { song.volume = SONG_VOLUME * (speaking ? .45 : 1); };
 async function roll() {
   if (!wanted || !musicOn) return;
-  if (!song || playing !== title) {
-    const found = app()?.getSongs().find(item => item.path.includes(title));
+  const { name, left } = due();
+  clearTimeout(turn);
+  if (left < 1e6) turn = setTimeout(roll, left * 1000 + 60);
+  if (!song || playing !== name) {
+    const found = app()?.getSongs().find(item => item.path.includes(name)), before = playing;
     song?.pause();
     song = null;
-    if (!found) return;
-    playing = title;
+    playing = name;
+    // Somebody took it out of the library: on to the next one.
+    if (!found) { if (list.length > 1 && before !== name) { ahead += left + .01; roll(); } return; }
     song = new Audio(found.url);
-    song.loop = true;
+    song.loop = list.length === 1;
     song.muted = siteMuted();
     song.addEventListener("loadedmetadata", align);
     song.addEventListener("playing", align);
+    if (list.length > 1) told(titled(found.path));
   }
   quiet();
   // Browsers may refuse sound until something is pressed; then try once more.
@@ -91,8 +106,10 @@ window.addEventListener("archive:mute-changed", () => { if (siteMuted()) noise.h
 export const noise = {
   // The stage opens: the site goes silent (it keeps running), the game takes over.
   // Football has no announcer and does not need the file with voices.
-  open(name = SONG, voices = true) { title = name; if (voices) load(); app()?.setGameAudio?.(true); wanted = true; roll(); clearInterval(drift); drift = setInterval(align, 8000); },
-  close() { wanted = false; noise.stand(0); clearInterval(drift); song?.pause(); noise.hush(); app()?.setGameAudio?.(false); },
+  // songs: part of a file name, or a list of [part of a file name, seconds].
+  open(songs = SONG, voices = true, onSong = () => {}) { list = typeof songs === "string" ? [[songs, 0]] : songs; told = onSong; ahead = 0; if (voices) load(); app()?.setGameAudio?.(true); wanted = true; roll(); clearInterval(drift); drift = setInterval(align, 8000); },
+  next() { if (list.length < 2) return; ahead += due().left + .01; if (musicOn) roll(); else noise.setMusic(true); },
+  close() { wanted = false; clearTimeout(turn); playing = ""; noise.stand(0); clearInterval(drift); song?.pause(); noise.hush(); app()?.setGameAudio?.(false); },
   // Sounds from the file; anything else is made on the spot by js/sound.js.
   play(name, options) {
     if (!soundOn) return;

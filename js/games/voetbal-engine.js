@@ -579,7 +579,7 @@ function walk(g, i, raw) {
     if (input.aim !== null && (m.gun || m.hold)) m.a += clamp(turnTo(m.a, input.aim), -.3, .3);
     else if (steer > .15) m.a += clamp(turnTo(m.a, Math.atan2(input.z, input.x)), -.2, .2);
     else if (near > 2) m.a += clamp(turnTo(m.a, Math.atan2(ball.z - m.z, ball.x - m.x)), -.07, .07);
-    if (g.phase === PHASE.play) buttons(g, i, input, was, near, steer); else m.hold = m.ready = 0;
+    if (g.phase === PHASE.play) buttons(g, i, input, was, near, steer); else windup(g, i, input);
     if (m.gun && input.fire && [PHASE.play, PHASE.stop, PHASE.goal, PHASE.half].includes(g.phase) && !g.so.on) fire(g, i, input);
   }
   if (!m.down && g.phase === PHASE.play) handle(g, i, input, sprint);
@@ -589,6 +589,14 @@ function walk(g, i, raw) {
     const d = Math.hypot(m.x - g.set.x, m.z - g.set.z) || .01, far = KINDS[g.set.kind] === "throw" ? 2.5 : PITCH.ring;
     if (d < far) { m.x = g.set.x + (m.x - g.set.x) / d * far; m.z = g.set.z + (m.z - g.set.z) / d * far; }
   }
+}
+// Kicking works everywhere, but only the ball notices.
+function swing(g, i, near) { if (near > 1.4 || g.phase !== PHASE.play || g.ball.y > 1.6) happen(g, "swing", i); }
+function windup(g, i, input) {
+  const m = g.men[i];
+  m.ready = 0;
+  if (seatOf(g, i) < 0) { m.hold = 0; return; }
+  if (input.act && input.act !== ACT.pass) { m.act = input.act; m.hold = Math.min(HOLD, m.hold + 1); } else if (m.hold) { m.hold = 0; swing(g, i, 9); }
 }
 // The same buttons do different things with and without the ball.
 function buttons(g, i, input, was, near, steer) {
@@ -609,11 +617,12 @@ function buttons(g, i, input, was, near, steer) {
     }
     return;
   }
-  // The other side has it: there is nothing to kick.
-  if (holder >= 0 && holder !== i && teamOf(holder) !== team && !m.ready) { m.hold = 0; return; }
+  const person = seatOf(g, i) >= 0;
+  // The other side has it: there is nothing to kick. People may always try.
+  if (holder >= 0 && holder !== i && teamOf(holder) !== team && !m.ready && !person) { m.hold = 0; return; }
   // Ask for it. The one who has the ball hears you.
   if (first && input.act === ACT.pass && holder >= 0 && holder !== i && teamOf(holder) === team) { m.call = 100; if (seatOf(g, i) >= 0) happen(g, "call", i); }
-  if (input.act) { m.act = input.act; m.hold = Math.min(HOLD, m.hold + 1); } else if (m.hold) { m.power = m.hold / HOLD; m.hold = 0; m.ready = holder >= 0 && holder !== i ? 0 : 20; }
+  if (input.act) { m.act = input.act; m.hold = Math.min(HOLD, m.hold + 1); } else if (m.hold) { m.power = m.hold / HOLD; m.hold = 0; m.ready = holder >= 0 && holder !== i && !(person && m.act !== ACT.pass) ? 0 : 20; if (person && m.act !== ACT.pass) swing(g, i, near); }
 }
 // A standing tackle: the foot goes to the ball, but not always.
 function poke(g, i) {

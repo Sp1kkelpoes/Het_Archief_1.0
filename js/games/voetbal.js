@@ -1,13 +1,13 @@
 // Football: the full-screen stage. The room, the controls, the score bar and the 3D field
 // come together here. Rules live in voetbal-engine.js, the network in voetbal-net.js.
-import { PHASE, KINDS, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, teamOf, isKeeper, taking, minute, owner } from "./voetbal-engine.js?v=editie-10";
-import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-10";
-import { createField } from "./voetbal-veld.js?v=editie-10";
-import { loadThree, drawArm } from "./speler.js?v=editie-10";
-import { outfitOf } from "./outfits.js?v=editie-10";
-import { who, portrait } from "./room.js?v=editie-10";
-import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, ARMS, DANCES, say } from "./voetbal-instel.js?v=editie-10";
-import { noise } from "./noise.js?v=editie-10";
+import { PHASE, KINDS, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, teamOf, isKeeper, taking, minute, owner } from "./voetbal-engine.js?v=editie-11";
+import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-11";
+import { createField } from "./voetbal-veld.js?v=editie-11";
+import { loadThree, drawArm } from "./speler.js?v=editie-11";
+import { outfitOf } from "./outfits.js?v=editie-11";
+import { who, portrait } from "./room.js?v=editie-11";
+import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, ARMS, DANCES, say } from "./voetbal-instel.js?v=editie-11";
+import { noise } from "./noise.js?v=editie-11";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
@@ -16,8 +16,10 @@ const say2 = (nl, en) => (english() ? en : nl);
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)"), coarse = window.matchMedia("(pointer: coarse)");
 const wait = ms => new Promise(done => setTimeout(done, ms));
 const tell = detail => window.dispatchEvent(new CustomEvent("archive:game-note", { detail }));
-// "Heartbeat, Heartbreak", from the site's own library.
-const SONG = "Heartbeat-Heartbreak";
+// Songs from the site's own library, with how long they take: part of the file name is enough.
+// Heartbeat Heartbreak, L'Amour Toujours, Beneath the Mask, Весна, Hollow Purple, Спокойная ночь,
+// When the Moon's Reaching Out Stars, Soviet Connections, L'Amour Toujours on the organ, cachalot, Iwatodai Dorm.
+const SONGS = [["Heartbeat-Heartbreak", 135], ["DAgostino---LAmour", 241], ["mEpsyvKCV3k", 278], ["JQl-xfER3RU", 268], ["Hollow-Purple", 232], ["ночь.mp3", 382], ["r2dbCHxKLJ0", 208], ["Soviet-connections", 171], ["Organ Version", 310], ["cachalot", 120], ["49I8Q2o5mVs", 150]];
 
 const TEAMS = [null, "Archief FC", "Sporting Noord"], SHORT = [null, "ARC", "SPN"];
 const NAMES = ["Van Dalen", "Bakker", "De Wit", "Mulder", "Janssen", "Visser", "Hendriks", "El Amrani", "Vermeer", "Okafor", "Smit",
@@ -65,6 +67,7 @@ document.body.insertAdjacentHTML("beforeend", `
     <button id="sv-full" type="button" aria-label="Volledig scherm" title="Volledig scherm"><i class="ico" data-ico="volledig-scherm" aria-hidden="true"></i></button>
     <button id="sv-sound" type="button" aria-label="Spelgeluid" title="Spelgeluid"><i class="ico" data-ico="volume" aria-hidden="true"></i></button>
     <button id="sv-music" type="button" aria-label="Spelmuziek" title="Spelmuziek"><i class="ico" data-ico="muziekbibliotheek" aria-hidden="true"></i></button>
+    <button id="sv-next" type="button" aria-label="Volgend nummer" title="Volgend nummer"><i class="ico" data-ico="next" aria-hidden="true"></i></button>
     <button id="sv-close" type="button" aria-label="Pauze of stoppen" title="Pauze of stoppen"><i class="ico" data-ico="sluiten" aria-hidden="true"></i></button>
   </div>
   <section class="gs-screen hidden" data-for="loading"><h2 class="gs-title">Voetbal</h2><p id="sv-loading" class="gs-lead" role="status">Het stadion wordt opgebouwd…</p><div class="gs-actions"><button class="secondary" type="button" data-leave data-first>Weggaan</button></div></section>
@@ -109,7 +112,7 @@ function open() {
   if (stage.classList.contains("hidden")) returnFocus = document.activeElement;
   stage.classList.remove("hidden");
   document.body.classList.add("is-gaming");
-  noise.open(SONG, false);
+  noise.open(SONGS, false, title => comment(`♪ ${title}`, 3200));
   shown = "";
   screen("loading");
   return session;
@@ -181,9 +184,11 @@ const down = new Set(), touch = { x: 0, z: 0, pass: false, shoot: false, lob: fa
 // Where the mouse is, and until when it still decides the direction after letting go.
 const mouse = { x: 0, y: 0, there: false, until: 0, moved: 0, turned: 0 };
 // What you carry. Typing 666 opens the cupboard, and closes it again.
-const cupboard = { open: false, gun: 0, last: 1, typed: [], kills: 0, lock: -1, dance: 0, since: 0 };
+const cupboard = { open: false, gun: 0, last: 1, typed: [], kills: 0, lock: -1, dance: 0, since: 0, still: new Set() };
 let mode = "support";
-const letGo = () => down.clear();
+// A quick click can be over before the game looks: it counts for a few ticks at least.
+const lately = new Map(), isDown = code => down.has(code) || performance.now() - (lately.get(code) ?? -1e9) < 60;
+const letGo = () => { down.clear(); lately.clear(); };
 const playing = () => stage.dataset.screen === "play";
 function draw(gun) {
   cupboard.gun = gun; cupboard.dance = 0; if (gun) cupboard.last = gun; else cupboard.lock = -1;
@@ -203,17 +208,17 @@ function secret(code) {
 function once(action) {
   if (action === "settings") { openSettings(); return; }
   if (action === "full") { fullscreen(); return; }
-  if (action === "dance") { if (!wheels.wheel.open()) wheels.dance.spin(true); return; }
+  if (action === "dance") { if (!wheels.wheel.open()) wheels.dance.spin(!wheels.dance.open()); return; }
   if (!cupboard.open) return;
   if (action === "lock") lockOn();
   else if (action === "holster") draw(cupboard.gun ? 0 : cupboard.last);
   else if (action === "next") draw(cupboard.gun % ARMS.length + 1);
-  else if (action === "wheel") { if (!wheels.dance.open()) wheels.wheel.spin(true); }
+  else if (action === "wheel") { if (!wheels.dance.open()) wheels.wheel.spin(!wheels.wheel.open()); }
   else if (/^gun\d$/.test(action) && cupboard.gun !== Number(action[3])) draw(Number(action[3]));
 }
 function pressDown(code) {
   const actions = actionsOf(code);
-  if (!down.has(code)) { down.add(code); actions.forEach(once); if (actions.includes("left") || actions.includes("right")) mouse.turned = performance.now(); }
+  if (!down.has(code)) { down.add(code); lately.set(code, performance.now()); actions.forEach(once); if (actions.includes("left") || actions.includes("right")) mouse.turned = performance.now(); }
   return actions.length > 0;
 }
 document.addEventListener("keydown", event => {
@@ -224,13 +229,28 @@ document.addEventListener("keydown", event => {
   // Also with Ctrl held down: that is the slide. A focused button must not hear the space bar.
   if (pressDown(code)) { event.preventDefault(); if (document.activeElement !== document.body) document.activeElement?.blur?.(); }
 });
-document.addEventListener("keyup", event => { const code = codeOf(event); down.delete(code); actionsOf(code).forEach(what => wheels[what]?.spin(false)); if (playing() && code === "AltLeft") event.preventDefault(); });
+function letUp(code) { if (down.delete(code)) actionsOf(code).forEach(what => wheels[what]?.release()); }
+document.addEventListener("keyup", event => { const code = codeOf(event); letUp(code); if (playing() && code === "AltLeft") event.preventDefault(); });
 window.addEventListener("blur", () => { letGo(); shutWheels(); });
-$("sv-field").addEventListener("pointerdown", event => { if (event.pointerType !== "mouse" || !playing()) return; event.preventDefault(); document.activeElement?.blur?.(); mouse.x = event.clientX; mouse.y = event.clientY; mouse.there = true; pressDown(`Mouse${event.button}`); });
-// A second mouse button while the first is down does not give a pointerdown.
-$("sv-field").addEventListener("mousedown", event => { if (!playing() || touch.id !== null) return; event.preventDefault(); if (mouse.there) pressDown(`Mouse${event.button}`); });
-document.addEventListener("mouseup", event => { if (down.delete(`Mouse${event.button}`)) mouse.until = performance.now() + 380; if (playing() && event.button > 2) event.preventDefault(); });
-document.addEventListener("mousemove", event => { if (event.movementX || event.movementY) { mouse.x = event.clientX; mouse.y = event.clientY; mouse.moved = performance.now(); mouse.there = !coarse.matches || touch.id === null; } });
+// The browser tells with every mouse event which buttons are down. That is the only truth: a
+// button that was let go outside the window, or whose event never came, does not stay down.
+const HELD = [1, 4, 2, 8, 16];                        // the bit of button 0, 1, 2, 3 and 4
+function mouseNow(event) {
+  if (event.pointerType && event.pointerType !== "mouse") return;
+  if (event.movementX || event.movementY || event.type === "pointerdown") { mouse.x = event.clientX; mouse.y = event.clientY; mouse.moved = performance.now(); mouse.there = true; }
+  const mine = playing() && (event.target === document || !!event.target.closest?.("#sv-field") && !event.target.closest("button, a"));
+  HELD.forEach((bit, i) => {
+    const code = `Mouse${i}`;
+    if (!(event.buttons & bit)) { if (down.has(code)) { letUp(code); mouse.until = performance.now() + 380; } } else if (mine && !down.has(code) && (event.type === "pointerdown" || event.type === "pointermove" && event.button === i)) {
+      if (wheels.wheel.click() || wheels.dance.click()) return;
+      document.activeElement?.blur?.(); pressDown(code);
+    }
+  });
+}
+["pointerdown", "pointermove", "pointerup", "pointercancel"].forEach(type => document.addEventListener(type, mouseNow));
+// No text selection, no scrolling with the middle button, no going back with a side button.
+$("sv-field").addEventListener("mousedown", event => { if (playing()) event.preventDefault(); });
+["mouseup", "auxclick"].forEach(type => document.addEventListener(type, event => { if (playing() && event.button > 0) event.preventDefault(); }));
 $("sv-field").addEventListener("contextmenu", event => event.preventDefault());
 $("sv-field").addEventListener("wheel", event => { if (event.ctrlKey && playing()) event.preventDefault(); if (playing() && cupboard.gun && Math.abs(event.deltaY) > 3 && performance.now() - (mouse.wheel || 0) > 160) { mouse.wheel = performance.now(); draw((cupboard.gun + (event.deltaY > 0 ? 0 : ARMS.length - 2)) % ARMS.length + 1); } }, { passive: false });
 
@@ -244,16 +264,21 @@ function createWheel(box, { list, icon, none, pick }) {
   function point() {
     if (!open()) return;
     const at = box.getBoundingClientRect(), x = mouse.x - at.left - at.width / 2, y = mouse.y - at.top - at.height / 2, n = list.length;
-    choice = Math.hypot(x, y) < at.width * .13 ? 0 : (Math.round((Math.atan2(y, x) / (Math.PI * 2) + .25) * n) % n + n) % n + 1;
+    choice = !moved || Math.hypot(x, y) < at.width * .13 ? 0 : (Math.round((Math.atan2(y, x) / (Math.PI * 2) + .25) * n) % n + n) % n + 1;
     items.forEach((item, i) => item.classList.toggle("is-on", i + 1 === choice));
     box.firstElementChild.textContent = choice ? say(list[choice - 1]) : say2(...none);
   }
-  document.addEventListener("mousemove", point);
+  document.addEventListener("pointermove", point);
+  let since = 0, moved = false;
+  document.addEventListener("pointermove", event => { if (event.movementX || event.movementY) moved = true; }, true);
   return {
     open,
+    // A short tap leaves it open: then a click picks one. Holding on and letting go works too.
+    release() { if (open() && (choice || performance.now() - since > 300)) this.spin(false); },
+    click() { if (!open()) return false; moved = true; point(); this.spin(false); return true; },
     spin(yes, cancel = false) {
       if (yes === open()) return;
-      if (yes) { items.forEach((item, i) => icon(item, i)); box.classList.remove("hidden"); point(); noise.play("dry"); return; }
+      if (yes) { since = performance.now(); moved = false; items.forEach((item, i) => icon(item, i)); box.classList.remove("hidden"); point(); noise.play("dry"); return; }
       box.classList.add("hidden");
       if (!cancel) pick(choice);
     }
@@ -261,7 +286,7 @@ function createWheel(box, { list, icon, none, pick }) {
 }
 const wheels = {
   wheel: createWheel($("sv-wheel"), { list: ARMS, none: ["Wapen weg", "Holster"], pick: n => { if (n !== cupboard.gun) draw(n); }, icon: (item, i) => { if (!item.children.length) item.append(drawArm(i + 1, 250, 130), el("small")); item.lastElementChild.textContent = keyName(`gun${i + 1}`); } }),
-  dance: createWheel($("sv-dances"), { list: DANCES, none: ["Kies een dansje", "Pick a dance"], pick: n => { if (n) { cupboard.dance = n; cupboard.since = performance.now(); } }, icon: (item, i) => { if (!item.children.length) item.append(el("b")); item.firstElementChild.textContent = say(DANCES[i]); } })
+  dance: createWheel($("sv-dances"), { list: DANCES, none: ["Kies een dansje", "Pick a dance"], pick: n => { if (n) { cupboard.dance = n; cupboard.since = performance.now(); cupboard.still = new Set(down); } }, icon: (item, i) => { if (!item.children.length) item.append(el("b")); item.firstElementChild.textContent = say(DANCES[i]); } })
 };
 const spinning = () => wheels.wheel.open() || wheels.dance.open();
 const shutWheels = () => { wheels.wheel.spin(false, true); wheels.dance.spin(false, true); };
@@ -354,11 +379,12 @@ Object.entries(pad).forEach(([what, button]) => {
 // On a phone the same two buttons tackle and slide when the other side has the ball.
 const thumb = { tackle: "shoot", slide: "lob" };
 const penaltyView = g => KINDS[g.set.kind] === "penalty" && (g.phase === PHASE.set || g.phase === PHASE.shot);
+const STOPS = ["up", "down", "left", "right", "pass", "shoot", "lob", "tackle", "slide", "fire", "reload"];
 let aimed = null, danced = -1, health = 100;
 function read(g) {
   const live = playing() && !spinning(), armed = playing() && cupboard.gun, borrowed = armed ? [...settings.keys.fire, ...settings.keys.reload] : [], me = g.men[g.pick[net.view().seat - 1]];
   // With a gun in your hands the key that fires does not kick as well.
-  const key = what => live && settings.keys[what].some(code => code && down.has(code) && (what === "fire" || what === "reload" || !borrowed.includes(code)));
+  const key = what => live && settings.keys[what].some(code => code && isDown(code) && (what === "fire" || what === "reload" || !borrowed.includes(code)));
   const thumbs = what => { const defend = mode === "defend"; return defend && (what === "shoot" || what === "lob") ? false : thumb[what] ? defend && touch[thumb[what]] : touch[what]; };
   const on = what => key(what) || !!thumbs(what);
   let x = (key("right") - key("left")) || touch.x, z = (key("down") - key("up")) || touch.z;
@@ -379,7 +405,9 @@ function read(g) {
   if (held) { const gun = GUNS[armed], late = gun.kind === "rocket" || gun.kind === "throw" ? Math.hypot(held.x - me.x, held.z - me.z) / (gun.kind === "rocket" ? 27 : 12) : 0; aimed = Math.atan2(held.z + held.vz * late - me.z, held.x + held.vx * late - me.x); }
   if (armed && key("fire")) shotAt = now;
   if (cupboard.dance) {
-    if (!x && !z && !["pass", "shoot", "lob", "tackle", "slide"].some(on) && !(armed && key("fire"))) return pack({ dance: cupboard.dance });
+    // Keys you were still holding when you picked it do not stop the dance, a new one does.
+    cupboard.still.forEach(code => { if (!down.has(code)) cupboard.still.delete(code); });
+    if (![...down, ...[...lately.keys()].filter(isDown)].some(code => !cupboard.still.has(code) && actionsOf(code).some(what => STOPS.includes(what))) && !touch.x && !touch.z && !PAD.some(what => touch[what])) return pack({ dance: cupboard.dance });
     cupboard.dance = 0;
   }
   return pack({ x, z, pass: on("pass"), shoot: on("shoot"), lob: on("lob"), sprint: on("sprint"), tackle: on("tackle"), slide: on("slide"), fire: armed && key("fire"), reload: armed && key("reload"), gun: armed || 0, aim: aimed ?? undefined });
@@ -756,6 +784,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden || !n
 const paintSwitches = () => { $("sv-sound").setAttribute("aria-pressed", String(noise.isOn())); $("sv-music").setAttribute("aria-pressed", String(noise.isMusicOn())); };
 $("sv-sound").addEventListener("click", () => { noise.setOn(!noise.isOn()); if (!noise.isOn()) noise.stand(0); paintSwitches(); });
 $("sv-music").addEventListener("click", () => { noise.setMusic(!noise.isMusicOn()); paintSwitches(); });
+$("sv-next").addEventListener("click", () => { noise.next(); paintSwitches(); });
 window.addEventListener("archive:mute-changed", paintSwitches);
 paintSwitches();
 $("sv-share").addEventListener("click", async () => {

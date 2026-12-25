@@ -236,7 +236,7 @@
   .sv-stage .rm-rule { grid-template-columns: minmax(0, 1fr); }
   .sv-final { gap: 4px 12px; }
 }
-@media (max-width: 480px) { #sv-full { display: none; } .sv-tools button { width: 32px; } .gs-tools.sv-tools { right: 5px; gap: 3px; } .sv-bug { left: 5px; font-size: 15px; } }
+@media (max-width: 480px) { :is(#sv-full, #sv-next) { display: none; } .sv-tools button { width: 32px; } .gs-tools.sv-tools { right: 5px; gap: 3px; } .sv-bug { left: 5px; font-size: 15px; } }
 @media (max-width: 760px), (pointer: coarse) { .sv-settings > .gs-tip { display: none; } }
 @media (pointer: coarse) and (max-height: 520px) { .sv-hint, .is-spot .sv-hint, .sv-banner { bottom: 70px; } }
 @media (prefers-reduced-motion: reduce) { .sv-banner.is-on, .sv-line { animation: none; transition: none; } }

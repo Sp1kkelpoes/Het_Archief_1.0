@@ -23,7 +23,7 @@ Besturing: W/S, pijltjes, muis of vinger. Spatie, klikken of de knop zet de tege
 
 - **Omroeper:** first blood, double kill tot en met godlike, denied, humiliation, match point en een stapel pesterige opmerkingen. `hype.js` telt de reeksen en kiest de zin.
 - **Cut-in:** bij punten en tegenslagen scheurt er een strook door het beeld met de profielfoto van de speler.
-- **Gerrit de duif:** stelt midden in een rally een vraag met twee gewone antwoorden en één deadpan. Kiezen met 1, 2 of 3, klikken of tikken; de bal wacht niet. Alle spelers krijgen dezelfde vraag op hetzelfde moment, omdat iedere browser die uit de stand van het spel afleidt. Het antwoord gaat via `party:<id>:live` naar de anderen en telt nergens voor mee. Nieuwe vragen: een regel erbij in `TALKS` in `talk.js`, in het Nederlands en Engels.
+- **Gesprekjes:** alleen GEM stelt nog vragen, midden in een rally, met twee gewone antwoorden en één deadpan. Kiezen met 1, 2 of 3, klikken of tikken; de bal wacht niet. Iedereen krijgt dezelfde vraag op hetzelfde moment. Het antwoord gaat via `party:<id>:live` naar de anderen en telt nergens voor mee. Gerrit de duif is op verzoek weg.
 - **Crits:** pixelkruisjes en een crit-geluid bij een tegenslag of harde klap.
 - **Muziek:** "Beneath the Mask" uit de bibliotheek van de site. De plek in het nummer volgt uit de serverklok, dus iedereen hoort hetzelfde moment. Zolang het spel open is, staan radio en eigen speler op stil; ze lopen wel door. Staat het nummer niet meer in de bibliotheek, dan is er geen spelmuziek.
 
@@ -45,9 +45,9 @@ Alle geluiden zitten in één bestand, `assets/sounds/tegenslag.mp3`; de tabel b
 GEM is bot nummer 5. **Gemini bedenkt, de database speelt.** Gemini antwoordt te traag om een prop terug te slaan, dus dat doet `party__fly`, net als bij de andere bots.
 
 - **Tussen de punten** krijgt Gemini de stand, wie waar miste, GEM's kaarten en het laatste antwoord van de speler. Het geeft terug: waar GEM heen slaat (boven, midden, onder), hoeveel risico, welke kaart, wel of geen tegenslag, een opmerking, en een gesprekje met drie antwoorden.
-- **Praten:** de opmerking komt rechtsboven in beeld. Het gesprekje vervangt een vraag van Gerrit. Alles in het Nederlands en Engels, en voor alle spelers gelijk.
+- **Praten:** de opmerking komt rechtsboven in beeld. Alles in het Nederlands en Engels, en voor alle spelers gelijk.
 - **Eén GEM per kamer:** nooit aan beide kanten. De andere kant wordt dan een meester-bot.
-- **Zonder Gemini** (storing of limiet) speelt GEM gewoon door zonder plan en stelt Gerrit de vragen.
+- **Zonder Gemini** (storing of limiet) speelt GEM gewoon door zonder plan en zonder gesprekjes.
 - **Limieten**, zodat de chat genoeg overhoudt: per kamer hoogstens eens per 8 seconden, samen 10 keer per minuut en 400 per dag, per persoon 150 per dag. Ze staan in `party__gem_ask`.
 - **Privacy:** er gaan geen namen of getypte teksten naar Gemini. Het plan zelf wordt nooit naar browsers gestuurd.
 
@@ -67,7 +67,7 @@ Voor elk potje vergelijkt de pagina haar eigen versie (`?v=` achter `games.js`) 
 | `js/games/hype.js` | Welke kreet wanneer. Alleen tellen en kiezen. |
 | `js/games/sabotage.js` | Kaarten, wie waar last van heeft, en het rammen. |
 | `js/games/gem.js` | GEM: wanneer de server gevraagd wordt, en de opmerkingen in beeld. |
-| `js/games/talk.js` | Gerrit: vragen, antwoorden en het tekstvak. |
+| `js/games/talk.js` | de gesprekjes met GEM: vraag, antwoorden en het tekstvak. |
 | `js/games/noise.js` | Omroeper, effecten en spelmuziek. |
 | `js/games/games.js` | De pagina: ranglijsten, uitslagen, uitnodigingen, spelcijfers op profielen. |
 | `css/games.css` | Vormgeving van pagina en speelscherm. |
