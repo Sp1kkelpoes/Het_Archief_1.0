@@ -1,6 +1,6 @@
 // Whoever lies here: heart, blood, pain, standing and falling, wounds, fire, frost and acid.
 // It knows nothing of the screen. Whatever flies away or makes a sound goes through `on`.
-import { BONE, LAYER } from "./snijzaal-lijf.js?v=editie-13";
+import { BONE, LAYER } from "./snijzaal-lijf.js?v=editie-14";
 export const WOUNDS = 72;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, f = 1) => [a[0] + b[0] * f, a[1] + b[1] * f, a[2] + b[2] * f];
 const mulQ = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
@@ -184,7 +184,7 @@ export function createLife(body, { on = {}, random = Math.random, stand = true, 
   /* Standing, falling and getting up ------------------------------------------------------------------------------ */
   const D = (a, b) => sub(J[b], J[a]), R = { arm: D("shoulder", "elbow"), fore: D("elbow", "wrist"), thigh: D("hip", "knee"), shin: D("knee", "ankle") }, mirrorZ = v => [v[0], v[1], -v[2]], L = Object.fromEntries(Object.entries(R).map(([k, v]) => [k, len(v)]));
   const lump = b => body.lumps.find(item => item.name === `bot${b}`), centre = b => { const list = pointsOf(b).filter(i => body.of[i] === s.main); if (!list.length) return null; return [0, 1, 2].map(m => list.reduce((a, i) => a + body.p[i * 3 + m], 0) / list.length); };
-  const pose = { hips: [0, 0, 0], q: [0, 0, 0, 1] };
+  const pose = { hips: centre(0) || [x, 0, z], q: [0, 0, 0, 1] };
   function muscles(dt) {
     const { goal, force } = pull; force.fill(0, 0, body.count); s.age += dt; s.breath += dt * (s.alive ? (1.3 + s.pain * 1.2 + (s.adrenaline > 0 ? 1.4 : 0)) : 0);
     const awake = s.alive && s.asleep <= 0 && s.volts <= 0 && s.frozen < .5, can = awake && s.legs && s.want && !s.jelly && s.blood > .52 && !s.helium; s.down = Math.max(0, s.down - dt * (s.adrenaline > 0 ? 3 : 1));
@@ -228,7 +228,8 @@ export function createLife(body, { on = {}, random = Math.random, stand = true, 
       if (s.arrest > 0) { s.arrest += dt * .06; s.heart *= 1 - dt * s.arrest * .9; if (s.heart < 16) die("hartstilstand"); } if (s.blood < .56 && s.asleep <= 0) s.asleep = 2; if (s.blood < .36) die("bloedverlies");
       s.beat += dt * s.heart / 60; if (s.beat >= 1) { s.beat -= 1; s.pulse = true; say("beat", s.heart); }
     } else s.heart = Math.max(0, s.heart - dt * 60);
-    if (s.volts > 0 && random() < dt * 34) for (let b = 1; b < 15; b += 1) { const f = [random() - .5, random() - .35, random() - .5].map(v => v * 3.4); for (const i of pointsOf(b)) if (body.of[i] === s.main) for (let m = 0; m < 3; m += 1) body.v[i * 3 + m] += f[m]; }
+    // Every part jerks its own way; together they push nowhere, so he shakes and does not take off.
+    if (s.volts > 0 && random() < dt * 34) { const jerk = Array.from({ length: 15 }, () => [random() - .5, random() - .5, random() - .5].map(v => v * 3.4)), mean = [0, 1, 2].map(m => jerk.reduce((t, f) => t + f[m], 0) / 15); for (let b = 0; b < 15; b += 1) { const f = sub(jerk[b], mean); for (const i of pointsOf(b)) if (body.of[i] === s.main) for (let m = 0; m < 3; m += 1) body.v[i * 3 + m] += f[m]; } }
     if (s.helium > 0) for (let i = 0; i < body.count; i += 1) body.v[i * 3 + 1] += 11.4 * dt; if (s.bomb > 0 && (s.bomb -= dt) <= 0) { const k = s.bombAt; const q = [body.p[k * 3], body.p[k * 3 + 1], body.p[k * 3 + 2]]; say("boom", q); }
     muscles(dt);
   }

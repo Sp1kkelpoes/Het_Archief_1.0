@@ -1,9 +1,9 @@
 // Pictures of everything you can win, and the doll in the wardrobe. One hidden 3D studio
 // makes them all; every picture is made once.
-import { ITEM, MASCOTS, lookOf, paintPattern, paintBall } from "../games/cosmetica.js?v=editie-13";
-import { kitsOf } from "../games/voetbal-veld.js?v=editie-13";
-import { loadThree, createTailor } from "../games/speler.js?v=editie-13";
-import { loadBodies, createBodies } from "../games/lijf.js?v=editie-13";
+import { ITEM, MASCOTS, lookOf, paintPattern, paintBall } from "../games/cosmetica.js?v=editie-14";
+import { kitsOf } from "../games/voetbal-veld.js?v=editie-14";
+import { loadThree, createTailor } from "../games/speler.js?v=editie-14";
+import { loadBodies, createBodies } from "../games/lijf.js?v=editie-14";
 
 const SIZE = 192;
 let studio = null;

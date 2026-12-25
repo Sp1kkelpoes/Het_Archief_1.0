@@ -1,14 +1,14 @@
 // Football: the full-screen stage. The room, the controls, the score bar and the 3D field
 // come together here. Rules live in voetbal-engine.js, the network in voetbal-net.js.
-import { PHASE, KINDS, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner } from "./voetbal-engine.js?v=editie-13";
-import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-13";
-import { createField } from "./voetbal-veld.js?v=editie-13";
-import { loadThree } from "./speler.js?v=editie-13";
-import { loadBodies } from "./lijf.js?v=editie-13";
-import { outfitOf } from "./outfits.js?v=editie-13";
-import { who, portrait } from "./room.js?v=editie-13";
-import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-13";
-import { noise } from "./noise.js?v=editie-13";
+import { PHASE, KINDS, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner } from "./voetbal-engine.js?v=editie-14";
+import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-14";
+import { createField } from "./voetbal-veld.js?v=editie-14";
+import { loadThree } from "./speler.js?v=editie-14";
+import { loadBodies } from "./lijf.js?v=editie-14";
+import { outfitOf } from "./outfits.js?v=editie-14";
+import { who, portrait } from "./room.js?v=editie-14";
+import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-14";
+import { noise } from "./noise.js?v=editie-14";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
