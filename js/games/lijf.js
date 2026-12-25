@@ -2,7 +2,7 @@
 // put down on the grass and stay there, muscles pull eighteen points to where they should be, and
 // a knock makes those muscles let go for a moment. Flesh hangs on springs of its own.
 // The body itself (mens.bin) is made from the MakeHuman base model, which is free to use (CC0).
-import { lookOf, paintPattern } from "./cosmetica.js?v=editie-26";
+import { lookOf, paintPattern } from "./cosmetica.js?v=editie-27";
 
 const SKIN = ["#e0ab84", "#bd8156", "#74472d", "#e9bd98", "#4d2e1e", "#9d6540"], HAIR = ["#1a1411", "#3b2416", "#6b4226", "#1a1411", "#0e0b0a", "#a87a3c"];
 // Without a choice everybody still looks like somebody.
@@ -19,7 +19,7 @@ const SOLE = .084, TOES = .2, INSTEP = .06;
 let human = null;
 // Once, before the first createBodies.
 export function loadBodies() {
-  human ||= fetch(new URL("./mens.bin?v=editie-26", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
+  human ||= fetch(new URL("./mens.bin?v=editie-27", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
   return human;
 }
 function unpack(buffer) {
@@ -93,6 +93,9 @@ const SKIN_PAINT = `
   red=clamp(red,0.,1.)*uDirt.w; pit*=uDirt.w;
   vec3 blood=mix(vec3(.2,.005,.006),vec3(.06,.002,.002),clamp(red*.75+noise3(r*24.)*.5-.25,0.,1.)); ink=mix(ink,blood,red*.96); gloss=mix(gloss,mix(.4,.13,red),red); bump+=red*(.0012+.0008*noise3(r*110.)); ink=mix(ink,vec3(.03,.0,.0),pit); bump-=pit*.006;
   if(uMash.z>0.&&vPart>.5&&vPart<1.5&&r.x>.06){ float f=smoothstep(.02,.0,length(vec2(r.z*.8,(r.y-.612)*(r.y<.612?.55:1.4)))-.019*uMash.z*(.6+.8*noise3(r*90.))); f=max(f,smoothstep(.012,.0,abs(r.z+.012*sin(r.y*60.))-.016*uMash.z*noise3(vec3(r.z*140.,r.y*24.,2.)))*step(r.y,.6)*step(.6-.055*uMash.z,r.y)*step(1.2,uMash.z)); ink=mix(ink,vec3(.93,.94,.9)*(.7+.4*noise3(r*300.)),f); gloss=mix(gloss,.22,f); }
+  // Whole part: how brown he is. What is behind the point: how wet his trousers are.
+  if(uMore.w>0.){ float brown=floor(uMore.w)/10.,damp=fract(uMore.w),low=smoothstep(.0,-.12,r.y)*smoothstep(-.7,-.2,r.y); float leak=smoothstep(.35,.62,clouds(vec3(r.x*9.,r.y*2.2,r.z*13.))+damp*.55-.12-abs(q.z-.1)*.8)*low*step(.02,damp); ink=mix(ink,ink*vec3(.62,.52,.2)+vec3(.05,.035,0.),leak*.8); gloss=mix(gloss,.3,leak*.7);
+    float spot=smoothstep(.62-brown*.45,.7-brown*.45,clouds(r*11.+3.)+smoothstep(.03,-.09,r.x)*exp(-pow((r.y+.1)/.12,2.))*.5)*step(.05,brown); ink=mix(ink,vec3(.075,.034,.01)*(.6+.8*noise3(r*90.)),spot*.96); gloss=mix(gloss,.35,spot); }
   ink=mix(ink,vec3(.012,.01,.009)*(.5+noise3(r*60.)),clamp(uMore.y*1.5+clouds(r*7.)-.95,0.,1.)*.95);
   diffuseColor.rgb=ink; float alive=flesh*(1.-red)*(1.-dirt)*(1.-hairy);`;
 // On the head: the painted face, and stubble where the hair grows.
@@ -208,22 +211,27 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
     const skin = SKIN[kind * 5 % SKIN.length], hairColor = HAIR[(kind * 7 + 1) % HAIR.length], own = { kind: STYLES[kind * 3 % STYLES.length], colors: [hairColor] };
     const paint = {
       uShirt: { value: null }, uInk: { value: null }, uFace: { value: null }, ...Object.fromEntries(["uSkin", "uShorts", "uSocks", "uSleeve", "uTrim", "uBootA", "uBootB", "uHair", "uGlove", "uBandA", "uBandB", "uUnder"].map(name => [name, { value: new THREE.Color("#fff") }])),
-      uWear: { value: new THREE.Vector4() }, uBare: { value: new THREE.Vector2() }, uGrip: { value: new THREE.Vector2(.25, .25) }, uMash: { value: new THREE.Vector4(0, 0, 0, 0) }, uMore: { value: new THREE.Vector2() }, uDirt: { value: new THREE.Vector4(0, 0, 0, 1) }, uHurt: { value: Array.from({ length: HURT }, () => new THREE.Vector4(0, 0, 0, 0)) }
+      uWear: { value: new THREE.Vector4() }, uBare: { value: new THREE.Vector2() }, uGrip: { value: new THREE.Vector2(.25, .25) }, uMash: { value: new THREE.Vector4(0, 0, 0, 0) }, uMore: { value: new THREE.Vector4() }, uDirt: { value: new THREE.Vector4(0, 0, 0, 1) }, uHurt: { value: Array.from({ length: HURT }, () => new THREE.Vector4(0, 0, 0, 0)) }
     };
     paint.uSkin.value.set(skin);
     const { value: mashed } = paint.uMash, { value: more2 } = paint.uMore, { value: dirt } = paint.uDirt, { value: wear } = paint.uWear, { value: hurt } = paint.uHurt;
     const material = keep(new THREE.MeshStandardMaterial({ color: "#fff", roughness: .7, envMapIntensity: .8 }));
     material.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, paint);
-      shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float part,dark,arm; attribute vec3 rest,fist; uniform vec2 uGrip; uniform vec4 uMash; varying vec3 vRest; varying float vPart,vDark,vArm;").replace("#include <begin_vertex>", `#include <begin_vertex>
+      shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float part,dark,arm; attribute vec3 rest,fist; uniform vec2 uGrip; uniform vec4 uMash,uMore; varying vec3 vRest; varying float vPart,vDark,vArm;").replace("#include <begin_vertex>", `#include <begin_vertex>
 transformed+=fist*(position.z>0.?uGrip.y:uGrip.x); vRest=rest; vPart=part; vDark=dark; vArm=arm;
 // Without a shirt what is left is thinner than the shirt was, most of all at the sleeves.
 if(uMash.w>.5&&part>2.5&&part<3.5) transformed-=normal*(.007+.017*smoothstep(0.,.06,arm)+.012*smoothstep(.06,.12,arm)+.01*(1.-smoothstep(.02,.12,rest.y))*(1.-step(.001,arm)));
 if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.07,-.2,rest.y));
+// Too much of everything: a belly first, then the rest of him catches up.
+if(uMore.z>0.){ float fat=uMore.z,trunk=step(arm,.0005)*step(.5,1.-step(.5,part)*step(part,1.5))*smoothstep(.36,.24,abs(rest.z))*smoothstep(-.42,-.12,rest.y)*smoothstep(.6,.4,rest.y),low=exp(-pow((rest.y-.1)/.2,2.));
+  transformed.x+=fat*trunk*(low*.3*smoothstep(-.12,.1,rest.x)-low*.1*smoothstep(.02,-.12,rest.x)+.03); transformed.z*=1.+fat*trunk*(.35+.62*low); transformed.y-=fat*trunk*low*.05*smoothstep(0.,.1,rest.x);
+  float limb=smoothstep(.0005,.06,arm)*(1.-smoothstep(.34,.5,arm))*.055+smoothstep(-.16,-.3,rest.y)*smoothstep(-.86,-.6,rest.y)*step(arm,.0005)*.05; if(part<5.6) transformed+=normal*fat*limb;
+  if(rest.y>.5&&arm<.0005){ float chin=smoothstep(.5,.58,rest.y)*smoothstep(.72,.6,rest.y); transformed.xz+=normalize(rest.xz+vec2(.0001))*fat*chin*.05; if(rest.y>.56&&rest.y<.85) transformed.z*=1.+fat*.16; } }
 { float lumps=sin(rest.x*37.+rest.y*19.)*sin(rest.z*31.+rest.y*23.)+.5*sin(rest.y*71.+rest.z*53.);
   if(uMash.x>0.){ float mid=smoothstep(.27,.2,abs(rest.z))*smoothstep(-.3,-.1,rest.y)*smoothstep(.62,.5,rest.y); transformed.x*=1.-.5*uMash.x*mid; transformed.z*=1.+.24*uMash.x*mid; transformed.y+=.03*lumps*uMash.x*mid; transformed+=normal*lumps*.017*uMash.x*(1.-smoothstep(.5,.6,rest.y)); }
   if(uMash.y>0.&&rest.y>.55){ float c=uMash.y*smoothstep(.55,.63,rest.y); transformed.y=mix(transformed.y,.6+(rest.y-.6)*.3+lumps*.012,c); transformed.x=mix(transformed.x,(rest.x-.03)*1.4+.02+lumps*.014,c); transformed.z=mix(transformed.z,rest.z*1.5+lumps*.012,c); } }`);
-      shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vRest; varying float vPart,vDark,vArm; uniform vec2 uBare; uniform sampler2D uShirt,uInk,uFace; uniform vec3 uSkin,uShorts,uSocks,uSleeve,uTrim,uBootA,uBootB,uHair,uGlove,uBandA,uBandB,uUnder; uniform vec4 uWear,uDirt,uMash; uniform vec2 uMore; uniform vec4 uHurt[${HURT}];${NOISE}${SCALP}`)
+      shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vRest; varying float vPart,vDark,vArm; uniform vec2 uBare; uniform sampler2D uShirt,uInk,uFace; uniform vec3 uSkin,uShorts,uSocks,uSleeve,uTrim,uBootA,uBootB,uHair,uGlove,uBandA,uBandB,uUnder; uniform vec4 uWear,uDirt,uMash; uniform vec4 uMore; uniform vec4 uHurt[${HURT}];${NOISE}${SCALP}`)
         .replace("#include <color_fragment>", SKIN_PAINT.replace("PAINT_FACE", FACE_PAINT)).replace("#include <roughnessmap_fragment>", "float roughnessFactor=gloss;")
         .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=ink*vec3(.085,.026,.017)*alive;").replace("#include <normal_fragment_maps>", "{ vec3 sx=dFdx(vViewPosition), sy=dFdy(vViewPosition); vec3 r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1); vec2 dh=clamp(vec2(dFdx(bump),dFdy(bump)),-.004,.004); vec3 g=sign(det)*(dh.x*r1+dh.y*r2); normal=normalize(abs(det)*normal+g*1.4); }");
     };
@@ -254,8 +262,8 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
     }
     team(kit); dress(null);
     // What he has turned into. Body and head from 0 to 1; foam at his mouth, nothing on, a hood, long trousers, burnt.
-    function shapeOf({ body = 0, skull = 0, foam = 0, bare = 0, hood = 0, long = 0, burnt = 0 }) {
-      mashed.set(clamp(body), clamp(skull), foam, bare); more2.set(hood, burnt); paint.uBare.value.y = long;
+    function shapeOf({ body = 0, skull = 0, foam = 0, bare = 0, hood = 0, long = 0, burnt = 0, fat = 0, muck = 0 }) {
+      mashed.set(clamp(body), clamp(skull), foam, bare); more2.set(hood, burnt, fat, muck); paint.uBare.value.y = long;
       const flat = clamp(skull); crown.scale.set(1 + flat * .4, 1 - flat * .68, 1 + flat * .45); crown.position.set(0, flat * .41, 0); eyes.forEach(eye => { eye.visible = flat < .4; }); hooded = hood > 0; if (hooded) top.visible = headband.visible = false;
     }
 

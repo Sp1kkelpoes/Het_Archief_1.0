@@ -2,8 +2,8 @@
 // everybody presses, lets the bots think, and tells the others how things stand a few times
 // a second. The others work ahead with the same engine, so your own man reacts at once, and
 // slide gently to what the runner says. When the runner leaves, the next one simply goes on.
-import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, copy, step, freeze, thaw, valid, pressed, minute, seatTeam } from "./voetbal-engine.js?v=editie-26";
-import { createMinds } from "./voetbal-bots.js?v=editie-26";
+import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, lineup, copy, step, freeze, thaw, valid, pressed, minute, seatTeam } from "./voetbal-engine.js?v=editie-27";
+import { createMinds } from "./voetbal-bots.js?v=editie-27";
 
 const TICK = 1000 / RATE;
 // Realtime allows a limited number of messages a second, so more people means fewer each.
@@ -19,6 +19,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
   let input = IDLE, sentInput = -1, sentAt = 0, heard = Array(SEATS).fill(IDLE), toldAt = 0, seenEvents = 0;
   let clock = 0, lastWord = 0, log = [], reported = "", toldEnd = 0, paused = false;
   let main = null, own = null, others = new Map(), beatTimer = 0, worker = null;
+  let keptAt = 0, fresh = false; // fresh: in a match that goes on, without having heard yet how it stands
   let drift = [];             // how far every man and the ball still are from the truth
   const queue = Array.from({ length: SEATS }, () => []), waited = Array(SEATS).fill(0);
 
@@ -64,7 +65,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
       levels = levelsOf(state.fill);
     }
     if (state.status === "live" && (before?.round !== state.round || before?.runner !== state.runner || String(before?.users) !== String(state.users) || !own)) wire();
-    if (before?.status === "live" && state.status === "live" && before.runner !== state.runner) { lastWord = now(); clock = now(); if (running()) onEvent({ type: "takeover" }); }
+    if (before?.status === "live" && state.status === "live" && before.runner !== state.runner) { lastWord = now(); clock = now(); if (running()) { if (fresh) recall(); onEvent({ type: "takeover" }); } }
     if (state.status !== "live") unwire();
     onState(view(), before);
   }
@@ -77,7 +78,21 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
     heard = Array(SEATS).fill(IDLE); queue.forEach(list => { list.length = 0; });
     input = IDLE; sentInput = -1;
     log = []; reported = ""; toldEnd = 0; seenEvents = 0; drift = []; paused = false;
-    clock = lastWord = now();
+    fresh = !running(); clock = lastWord = now(); if (running()) recall();
+  }
+  // The match is kept in this browser while you run it, so a refresh is not the end of it. Without that
+  // copy it goes on from what the database knows: the score and the minute.
+  const SHELF = "ha-voetbal-verder";
+  function keep() { keptAt = now(); try { sessionStorage.setItem(SHELF, JSON.stringify({ id: state.id, round, log, g: freeze(game) })); } catch { /* full, or a private window */ } }
+  function recall() {
+    try {
+      const old = JSON.parse(sessionStorage.getItem(SHELF)); if (old?.id === state.id && old.round === state.round) {
+        const back = thaw(old.g, rules()); if (back && back.phase !== PHASE.over && back.s1 >= state.s1 && back.s2 >= state.s2) { game = back; game.people = people(); game.spots = state.spots.slice(); log = Array.isArray(old.log) ? old.log.slice(0, 60) : []; seenEvents = game.count; return; }
+      }
+    } catch { /* then the other way */ }
+    if (!(state.minute > 0) || state.rules.mode === "pens") return;
+    game.s1 = state.s1; game.s2 = state.s2; log = (state.log || []).slice(); if (state.minute > 45) { game.half = 2; lineup(game); }
+    game.clock = Math.max(60, Math.round(game.rules.minutes * 30 * RATE * (1 - (Math.min(90, state.minute) - (state.minute > 45 ? 45 : 0)) / 45)));
   }
 
   /* Channels ------------------------------------------------------------------------------- */
@@ -116,7 +131,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
     if (number !== state.runner || !payload.g) return;
     const next = thaw(payload.g, { ...rules() });
     if (!next || (next.tick < game.tick - 900 && next.phase !== PHASE.over && game.count > 0 && next.count < game.count - 30)) return;
-    lastWord = now();
+    lastWord = now(); fresh = false;
     // Work ahead: the message is as old as it took to get here, roughly half a trip.
     const seats = next.held.slice();
     seats[seat - 1] = input;
@@ -188,7 +203,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
         step(game, seats, men);
         collect(game);
       }
-      report();
+      report(); if (time - keptAt > 4000) keep();
       if (count() > 1 && time - toldAt >= pace(count())) { toldAt = time; send({ g: freeze(game) }); }
     } else {
       // Not further than a second without news: then everything stands still.
@@ -255,7 +270,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
     async leave() {
       const id = state?.id;
       closed = true;
-      clearTimeout(beatTimer);
+      clearTimeout(beatTimer); try { sessionStorage.removeItem(SHELF); } catch { /* nothing kept */ }
       worker?.terminate();
       unwire();
       if (main) supabase.removeChannel(main);

@@ -7,7 +7,7 @@ const t = (nl, en) => (english() ? en : nl);
 export const ODD = [
   ["bus", "Knokploegbus", 1], ["riot", "Rellen"], ["laws", "Onzinregels", 1], ["fits", "Instortingen"], ["front", "Terreurgroep", 1], ["shade", "Schaduwagenten", 1], ["drop", "Vliegtuig met wissels", 1],
   ["guns", "Wapens", 1], ["sky", "Luchtaanval", 1], ["brawl", "Knokpartijen"], ["snap", "Doorgedraaide spelers"], ["streak", "Streakers"], ["cartel", "Kartel"], ["asthma", "Astma"], ["runs", "Diarree"],
-  ["nuke", "Kernoorlog"], ["bomb", "Ontploffende bal"], ["drones", "Drones"], ["pack", "Meute"], ["data", "Datacenter"], ["bees", "Bijen en hoornaars"], ["stars", "Pepsi en Macdonaldo"], ["hang", "Ophangen"], ["booze", "Drank en wiet"]
+  ["nuke", "Kernoorlog"], ["bomb", "Ontploffende bal"], ["drones", "Drones"], ["pack", "Meute"], ["data", "Datacenter"], ["bees", "Bijen en hoornaars"], ["stars", "Pepsi en Macdonaldo"], ["hang", "Ophangen"], ["booze", "Drank en drugs"], ["pub", "Kroegronde"], ["forever", "Dood is dood"], ["police", "ME"], ["sugar", "Suikerrad"]
 ];
 export const STARS = { 10: "Lionel Pepsi", 21: "Christiano Macdonaldo" };
 const ORGANS = [["zijn hart", "his heart"], ["zijn longen", "his lungs"], ["zijn lever", "his liver"], ["zijn darmen", "his guts"]];
@@ -66,6 +66,35 @@ const TABLE = {
   resume: { hear: ["whistle", "crowd"], title: ["We gaan verder", "Play on"], more: ["De golfkarretjes brengen nieuwe spelers", "The golf carts bring new players"] },
   cart: { hear: ["horn"], line: ["Een golfkarretje met verse spelers", "A golf cart with fresh players"], log: 1 },
   sub: { say: "drop", d: 40 },
+  critical: { hear: ["heart"], line: ["{a} gaat dood. Reanimeren, anders blijft hij weg.", "{a} is dying. Bring him round, or he stays gone."], log: 1 },
+  duty: { hear: ["siren"], line: ["{a} moet {b} reanimeren", "{a} has to bring {b} round"], you: ["Jij moet {b} reanimeren", "You have to bring {b} round"] },
+  pump: { hear: ["heart"], d: 14 }, offbeat: { hear: ["crack"], d: 14 },
+  revived: { hear: ["crowd"], roar: 1, title: ["{a} leeft weer", "{a} lives again"], more: ["Gered door {b}, precies op de maat", "Saved by {b}, right on the beat"], say: "saved", log: 1 },
+  grave: { hear: ["choir"], line: ["{a} is dood en blijft dood", "{a} is dead and stays dead"], you: ["Je bent echt dood. Je speelt verder als een ander.", "You are really dead. You go on as somebody else."], log: 1 },
+  police: { hear: ["siren", "riot"], roar: 1, title: ["De ME", "Riot police"], more: ["{n} daders op de lijst. Ze nemen iedereen mee.", "{n} offenders on the list. They are taking everybody."], log: 1 },
+  baton: { hear: ["boot"], d: 30 },
+  cuffed: { hear: ["clang"], line: ["{a} is aangehouden", "{a} has been arrested"], you: ["Aangehouden. Je speelt verder als een ander.", "Arrested. You go on as somebody else."], log: 1 },
+  caught: { hear: ["whistle"], title: ["Massa-arrestatie", "Mass arrest"], more: ["{n} spelers zitten vast. De ME gaat weer.", "{n} players are locked up. The riot police leave."] },
+  freed: { line: ["{a} is weer vrij. De cel was vol.", "{a} is free again. The cell was full."] },
+  pubgo: { hear: ["crowd", "laugh"], title: ["Naar de kroeg", "Off to the pub"], more: ["Heel {team} loopt weg. Tot over tien minuten.", "All of {team} walks off. Back in ten minutes."], log: 1 },
+  pubback: { hear: ["crowd", "laugh"], roar: 1, title: ["Terug uit de kroeg", "Back from the pub"], more: ["{team} staat er weer. Bezopen, allemaal.", "{team} is back. Drunk, all of them."] },
+  bladder: { you: ["Je moet heel nodig. {pee} is plassen.", "You really have to go. {pee} to pee."], d: 0 },
+  wetself: { hear: ["spray"], line: ["{a} plast in zijn broek", "{a} wets his pants"], you: ["Te laat. Je broek is nat.", "Too late. Your pants are wet."], d: 40, log: 1 },
+  pee: { hear: ["spray"], line: ["{a} plast op het veld", "{a} pees on the pitch"], d: 30, log: 1 },
+  nopee: { you: ["Je hoeft niet", "You do not need to go"], d: 0 },
+  sugar: { hear: ["monitor", "ooh"], title: ["{a} heeft diabetes", "{a} has diabetes"], more: ["Hij wordt dikker en dikker, tot hij knalt", "He gets bigger and bigger, until he blows"], log: 1 },
+  insulin: { hear: ["spray"], you: ["Prik gezet. Nog {n} over.", "Shot taken. {n} left."], d: 10 },
+  creak: { hear: ["crack"], line: ["De knie van {a} houdt het niet", "{a}’s knee gives in"], you: ["Je knie houdt je niet meer", "Your knee cannot carry you"], d: 26 },
+  hypo: { hear: ["thud"], line: ["{a} valt flauw: te weinig suiker", "{a} faints: not enough sugar"], you: ["Te weinig suiker. Je valt flauw.", "Not enough sugar. You faint."], d: 40 },
+  rollup: { hear: ["thud"], line: ["{a} is rond genoeg om te rollen", "{a} is round enough to roll"], you: ["Lopen gaat niet meer. Rollen wel.", "Walking is over. Rolling works."] },
+  strike: { hear: ["clang", "crowd"], line: ["Strike! {b} ligt om.", "Strike! {b} is down."], d: 40 },
+  kaboom: { hear: ["nuke", "burstOpen", "splat"], roar: 1, splash: 10, title: ["{a} is ontploft", "{a} has exploded"], more: ["Alles wat erin zat ligt op het veld. En op de tribune.", "Everything inside is on the pitch. And on the stands."], log: 1 },
+  taxi: { hear: ["horn"], line: ["De XXL-taxi haalt {a} op", "The XXL taxi picks up {a}"], log: 1 },
+  taxino: { you: ["De taxi komt pas als je te dik bent om te lopen", "The taxi only comes when you are too big to walk"], d: 0 },
+  scooter: { hear: ["horn", "crowd"], line: ["{a} is terug, op een scootmobiel", "{a} is back, on a mobility scooter"], log: 1 },
+  pill: { hear: ["gulp"], you: ["Alles golft", "Everything is wavy"], d: 12 },
+  powder: { hear: ["gasp"], you: ["Je bent snel. Je bent zo snel.", "You are fast. You are so fast."], d: 12 },
+  comedown: { hear: ["groan"], you: ["Uitgewerkt. Je benen ook.", "It wore off. So did your legs."], d: 20 },
   streaker: { hear: ["crowd", "laugh"], roar: 1, title: ["Streaker", "Streaker"], more: ["Iemand rent in onderbroek het veld op", "Somebody runs onto the pitch in his pants"], log: "bare" }
 };
 
@@ -74,7 +103,7 @@ export function createOddities({ play, say, line, banner, log, roar, splash, nam
   return function odd(type, by, value, { d, me, g }) {
     const row = TABLE[type]; if (!row) return false;
     const mine = by === me && by >= 0, close = !row.d || d < row.d || mine, power = Math.max(.15, 1 - d / 50);
-    const fill = pair => pair && t(...pair).replace("{a}", by === -1 ? t("Iemand", "Somebody") : name(by)).replace("{b}", () => name(value)).replace("{jump}", () => key("jump")).replace("{team2}", () => team(value)).replace("{team}", () => team(value)).replace("{organ}", () => t(...ORGANS[value % 10 % ORGANS.length]));
+    const fill = pair => pair && t(...pair).replace("{a}", by === -1 ? t("Iemand", "Somebody") : name(by)).replace("{b}", () => name(value)).replace("{jump}", () => key("jump")).replace("{pee}", () => key("pee")).replace("{n}", value).replace("{team2}", () => team(value)).replace("{team}", () => team(value)).replace("{organ}", () => t(...ORGANS[value % 10 % ORGANS.length]));
     const up = text => text && text.charAt(0).toUpperCase() + text.slice(1);
     if (row.log) log(row.log === 1 ? type : row.log);
     if (!close) return true;
@@ -84,6 +113,7 @@ export function createOddities({ play, say, line, banner, log, roar, splash, nam
     if (type === "bees") { banner({ title: value ? t("Hoornaars", "Hornets") : t("Bijen", "Bees"), more: value ? t("Het hele nest is wakker, en boos", "The whole nest is awake, and angry") : t("Een bijenkorf is opengebroken. Wegwezen.", "A beehive broke open. Get out of there."), kind: "arms", long: true }); return true; }
     if (type === "stash") { if (mine) line(value === 16 ? t(`Flesje. ${key("use")} is drinken.`, `A bottle. ${key("use")} to drink.`) : t(`Een joint. ${key("use")} is roken.`, `A joint. ${key("use")} to smoke.`)); return true; }
     if (type === "drink" || type === "smoke") { if (mine) line(type === "drink" ? value > 2 ? t("Je ziet drie ballen. Kies er een.", "You can see three balls. Pick one.") : t("Proost", "Cheers") : t("Alles is ineens heel interessant", "Everything is suddenly very interesting")); return true; }
+    if (type === "pubno") { if (mine) { play("dry"); line(value ? t(`De kroeg is over ${value} seconden weer open`, `The pub opens again in ${value} seconds`) : t("De kroeg is nu dicht", "The pub is closed now")); } return true; }
     if (type === "empty") { if (mine) { play("dry"); line(t("Je zakken zijn leeg", "Your pockets are empty")); } return true; }
     if (type === "patience") { if (mine) { play("dry"); line(t(`Over ${value} seconden kan het weer`, `You can do that again in ${value} seconds`)); } return true; }
     if (mine && row.you) line(up(fill(row.you)), 3200);
@@ -93,4 +123,4 @@ export function createOddities({ play, say, line, banner, log, roar, splash, nam
     return true;
   };
 }
-TABLE.empty = {}; TABLE.patience = {};
+TABLE.empty = {}; TABLE.patience = {}; TABLE.pubno = {};

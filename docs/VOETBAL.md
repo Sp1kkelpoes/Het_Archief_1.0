@@ -82,7 +82,7 @@ Typ 666 tijdens de wedstrijd en je krijgt een wapen; nog een keer 666 of G doet 
 
 Eén browser (de "runner", aangewezen door de database) rekent de wedstrijd uit en stuurt de stand rond. De anderen rekenen met dezelfde regels vooruit, dus je eigen speler reageert direct. Valt de runner weg, dan neemt een ander het na ongeveer vijf seconden over. Elke stoel heeft een eigen privékanaal waarop alleen die speler kan zenden.
 
-De uitslag komt dus uit de browser van een speler. De database weigert onmogelijke uitslagen, maar kan niet alles narekenen. Daarom telt voetbal niet mee voor de ranglijsten en is er een grens aan de credits per dag.
+De uitslag komt dus uit de browser van een speler. De database weigert onmogelijke uitslagen, maar kan niet alles narekenen. Daarom is er een grens aan de credits per dag.
 
 | Bestand | Wat |
 |---|---|
@@ -129,3 +129,16 @@ Eerder:
 In de browser met een nagemaakte server: de luchtaanval met alle ladingen, een bende van 60, richten in de eerste en derde persoon, bus bellen en rijden, uitkleden, naruto-run, doorglijden, strafschoppen met wapens, doelcamera en herhaling, instorten, bestorming, de opruimploeg, de krant, en gesprekken met een nagemaakte Gemini.
 
 Niet getest: het geluid op het gehoor, een echte telefoon, meer dan twee mensen tegelijk, en het vasthouden van de muis in een gewoon browservenster (het testvenster weigert dat; daar werkt de reserve zonder vasthouden).
+
+## Leven, dood en suiker (editie-27)
+
+- **Dood is dood** (`forever`): wie doodgaat ligt een halve minuut te sterven (`soul`). De dichtstbijzijnde maat moet reanimeren. Dat gaat op de maat van een willekeurig nummer uit `js/kist/maten.js`: acht keer raak is gered, vier keer mis is voorgoed dood. De nummers in `STIL` doen nooit mee.
+- **ME** (`police`): elke moord of mishandeling telt als misdaad. Bij genoeg daders komt de ME en houdt iedereen aan die op de lijst staat.
+- **Suikerrad** (`sugar`): 1 op 100 bij de aftrap, daarna 20% over de hele wedstrijd. Wie het heeft wordt dikker, krijgt meters voor hart en suiker, en ontploft 70 minuten na het begin ervan (anders bij de penalty's).
+- **Kroegronde** (`pub`): het hele team is tien minuten weg en komt dronken terug.
+- **Zakken** (M): bier, joint, pil, poeder, insuline, plassen, kroeg en taxi. Een opdracht reist mee op de plek van een dansje (`ORDER` in `voetbal-leven.js`).
+- Bestanden: `voetbal-leven.js` (regels), `voetbal-vies.js` (poep, plas, kots, ontploffing), `voetbal-zakken.js` (scherm).
+
+## Terug het veld in
+
+`voetbal_rooms.known` onthoudt wie wegviel en op welke plek. Een wedstrijd blijft 40 minuten staan, een kleedkamer 3. Wie de wedstrijd draait bewaart hem elke 4 seconden in `sessionStorage`, dus verversen kost niets.

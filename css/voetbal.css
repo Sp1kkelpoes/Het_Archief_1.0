@@ -31,8 +31,8 @@
 .sv-replay { display: none; position: absolute; right: 26px; bottom: 24px; padding: 6px 18px 8px; background: #fff; color: #0c1018; font: 400 24px/1.1 var(--f-stamp); font-size-adjust: none; text-transform: uppercase; }
 .is-replay .sv-replay { display: block; }
 /* you: a cut-out plate with your number, your health in cyan and your breath in pink */
-.sv-me { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: 14px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 14px; width: 356px; padding: 15px 34px 19px 20px; background: #fff; clip-path: polygon(1% 9%, 41% 3%, 44% 0, 97% 5%, 100% 78%, 95% 96%, 38% 93%, 34% 100%, 3% 95%, 0 40%); color: #fff; pointer-events: none; }
-.sv-me::before { content: ""; position: absolute; inset: 4px 5px; background: #050505; clip-path: polygon(1% 9%, 41% 3%, 44% 0, 97% 5%, 100% 78%, 95% 96%, 38% 93%, 34% 100%, 3% 95%, 0 40%); }
+.sv-me { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: 14px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 14px; width: 356px; padding: 15px 34px 19px 20px; background: #fff; clip-path: polygon(1% 14px, 41% 5px, 44% 0, 97% 8px, 100% calc(100% - 36px), 95% calc(100% - 7px), 38% calc(100% - 12px), 34% 100%, 3% calc(100% - 8px), 0 40%); color: #fff; pointer-events: none; }
+.sv-me::before { content: ""; position: absolute; inset: 4px 5px; background: #050505; clip-path: polygon(1% 14px, 41% 5px, 44% 0, 97% 8px, 100% calc(100% - 36px), 95% calc(100% - 7px), 38% calc(100% - 12px), 34% 100%, 3% calc(100% - 8px), 0 40%); }
 .sv-me > * { position: relative; }
 .sv-me > b { display: grid; place-items: center; width: 52px; height: 48px; background: #e5000f; clip-path: polygon(8% 0, 100% 10%, 91% 100%, 0 90%); font: 400 32px/1 var(--f-stamp); font-size-adjust: none; }
 .sv-me strong { display: block; max-width: 220px; font: 400 25px/1.1 var(--f-stamp); font-size-adjust: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -157,7 +157,7 @@
 .is-spot .sv-gun, .is-replay .sv-gun { display: none; }
 .sv-radar { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; margin: 0; display: grid; justify-items: center; pointer-events: none; }
 /* On the pitch yourself: the middle of the picture stays free. */
-@media (min-width: 901px) { .is-near .sv-radar { left: max(18px, env(safe-area-inset-left)); bottom: 186px; translate: none; justify-items: start; } }
+@media (min-width: 901px) { .is-near .sv-radar { left: max(18px, env(safe-area-inset-left)); bottom: calc(var(--sv-plate, 160px) + 26px); translate: none; justify-items: start; } }
 .sv-radar canvas { width: 202px; height: 130px; background: rgba(14, 44, 22, .72); }
 .sv-radar figcaption { order: -1; min-height: 25px; padding: 2px 12px 3px; background: rgba(12, 16, 24, .82); font-size: 16px; font-weight: 700; white-space: nowrap; }
 .sv-radar figcaption:empty { visibility: hidden; }
@@ -383,3 +383,36 @@
 }
 .sv-banner.is-on ~ .sv-hint { translate: -50% -118px; }
 .sv-device { display: flex; text-align: left; align-items: center; gap: 8px 14px; margin: 0; } .sv-device span { flex: 1; } .sv-device button { flex: none; }
+/* bringing somebody round: a line that swings on the beat, and a block that gets narrower */
+.sv-beat { position: absolute; z-index: 6; left: 50%; bottom: 21%; width: min(640px, 92cqw); translate: -50% 0; padding: 16px 26px 18px; background: #050505; color: #fff; clip-path: polygon(0 5%, 100% 0, 98% 96%, 2% 100%); touch-action: manipulation; user-select: none; }
+.sv-beat.hidden, .sv-luck.hidden, .sv-taxi.hidden, .sv-wanted.hidden, .sv-vital.hidden { display: none; }
+.sv-beat header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; } .sv-beat header strong { font: 400 28px/1.1 var(--f-stamp); font-size-adjust: none; } .sv-beat header span { min-width: 0; color: #ffe14d; font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-bar { position: relative; height: 58px; margin: 12px 0; background: #2b2b2e; outline: 3px solid #fff; overflow: hidden; }
+.sb-block { position: absolute; inset: 0 auto 0 0; background: #e5000f; transition: left .16s, width .16s; } .sb-block::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: calc(var(--thump, 0) * .55); }
+.sb-mark2 { position: absolute; top: 0; bottom: 0; width: 8px; margin-left: -4px; background: #fff; box-shadow: 0 0 0 3px #050505; }
+.sv-beat.is-good .sb-block { background: #18c06a; } .sv-beat.is-bad .sb-bar { outline-color: #e5000f; } .sv-beat.is-far .sb-bar { opacity: .3; }
+.sb-score { display: flex; justify-content: space-between; } .sb-score :is(ol, ul) { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; } .sb-score li { width: 30px; height: 15px; background: #3a3a3d; transform: skewX(-20deg); } .sb-score ol .is-on { background: #18c06a; } .sb-score ul .is-on { background: #e5000f; }
+.sv-beat p { margin: 11px 0 0; font-size: 18px; font-weight: 700; line-height: 1.2; text-align: center; }
+.sv-field:has(.sv-beat:not(.hidden)) :is(.sv-hint, .sv-banner, .sv-cross) { visibility: hidden; }
+/* the wheel at the start: a hundred slices, one of them red */
+.sv-luck { position: absolute; z-index: 6; left: 50%; top: 50%; translate: -50% -50%; display: grid; justify-items: center; gap: 14px; pointer-events: none; }
+.sl-disc { width: min(360px, 52cqh, 74cqw); aspect-ratio: 1; border-radius: 50%; border: 8px solid #fff; outline: 6px solid #050505; background: radial-gradient(circle, #050505 0 17%, #fff 17.4% 20%, transparent 20.4%), conic-gradient(from -1.8deg, #e5000f 0 3.6deg, transparent 0), repeating-conic-gradient(from -1.8deg, #f4f1ea 0 3.6deg, #1a1a1d 0 7.2deg); }
+.sl-arrow { position: absolute; top: -20px; width: 44px; height: 46px; background: #e5000f; clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 0 0 #fff); }
+.sv-luck p { display: grid; gap: 4px; margin: 0; padding: 10px 26px 13px; background: #050505; color: #fff; text-align: center; } .sv-luck strong { font: 400 34px/1.1 var(--f-stamp); font-size-adjust: none; } .sv-luck span { font-size: 18px; font-weight: 700; line-height: 1.2; } .sv-luck.is-ill p { background: #e5000f; }
+/* the ride to the shop */
+.sv-taxi { position: absolute; z-index: 5; left: 50%; top: 84px; width: min(560px, 90cqw); translate: -50% 0; margin: 0; background: #050505; border: 5px solid #fff; pointer-events: none; } .sv-taxi svg { display: block; width: 100%; } .sv-taxi figcaption { padding: 9px 16px 11px; color: #fff; font-size: 19px; font-weight: 700; line-height: 1.2; text-align: center; }
+.tx-car { animation: tx-car 9s cubic-bezier(.4, 0, .5, 1) both; } .tx-man { animation: tx-man 9s linear both; } .tx-ride { animation: tx-ride 9s ease-out both; }
+@keyframes tx-car { 0% { transform: translate(-170px, 236px); } 16% { transform: translate(150px, 236px); } 26% { transform: translate(150px, 236px); } 50% { transform: translate(420px, 236px); } 58% { transform: translate(420px, 236px); } 76%, 100% { transform: translate(820px, 236px); } }
+@keyframes tx-man { 0%, 18% { transform: translate(150px, 214px); opacity: 1; } 24%, 100% { transform: translate(150px, 214px) scale(.5); opacity: 0; } }
+@keyframes tx-ride { 0%, 64% { transform: translate(556px, 208px) scale(.7); opacity: 0; } 68% { transform: translate(556px, 208px) scale(.9); opacity: 1; } 100% { transform: translate(120px, 262px) scale(1.25); opacity: 1; } }
+/* heart, sugar and bladder, under your health; and how badly they want you */
+.sv-vital.is-puls { --ink: #ff2434; } .sv-vital.is-glu { --ink: #fff; } .sv-vital.is-need { --ink: #ffe14d; } .sv-vital.is-puls b, .sv-vital.is-glu b, .sv-vital.is-need b { font-size: 29px; }
+.sv-wanted { position: absolute; left: 26px; top: 108px; display: flex; align-items: center; gap: 5px; margin: 0; padding: 5px 14px 7px; background: #0b1430; color: #fff; pointer-events: none; } .sv-wanted b { margin-right: 6px; font: 400 21px/1.1 var(--f-stamp); font-size-adjust: none; } .sv-wanted i { width: 20px; height: 20px; background: #48506b; clip-path: polygon(50% 0, 62% 36%, 100% 36%, 69% 58%, 81% 96%, 50% 72%, 19% 96%, 31% 58%, 0 36%, 38% 36%); } .sv-wanted .is-on { background: #ffe14d; }
+.sv-arm.is-empty { opacity: .36; } #sv-pockets .sv-arm small { min-height: 19px; color: #ffe14d; }
+/* what is in the blood shows in the picture */
+.is-trip #sv-canvas canvas { animation: sv-trip 5s linear infinite; } .is-rush #sv-canvas canvas { filter: saturate(1.9) contrast(1.22); animation: sv-rush .22s steps(2) infinite; }
+@keyframes sv-trip { 0% { filter: hue-rotate(0) saturate(1.8); scale: 1.03; rotate: -.6deg; } 50% { filter: hue-rotate(180deg) saturate(2.2); scale: 1.08; rotate: .9deg; } 100% { filter: hue-rotate(360deg) saturate(1.8); scale: 1.03; rotate: -.6deg; } }
+@keyframes sv-rush { 50% { translate: 2px -1px; } }
+.is-replay :is(.sv-wanted, .sv-beat) { display: none; }
+@container (max-width: 700px) { .sv-beat { bottom: 34%; padding: 12px 18px; } .sv-beat header strong { font-size: 22px; } .sb-score li { width: 20px; } .sv-taxi { top: 64px; } .sv-wanted { left: 14px; top: 74px; } .sv-vital.is-puls b, .sv-vital.is-glu b, .sv-vital.is-need b { display: none; } }
+@media (prefers-reduced-motion: reduce) { .is-trip #sv-canvas canvas { animation: none; filter: hue-rotate(60deg) saturate(1.6); } .is-rush #sv-canvas canvas { animation: none; } .tx-car, .tx-man, .tx-ride { animation-duration: .01s; } .sb-block { transition: none; } }

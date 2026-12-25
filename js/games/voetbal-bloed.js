@@ -1,7 +1,8 @@
 // Blood that behaves like a liquid. In the air it is drops with weight; on the grass it is a thin
 // layer on a grid over the whole pitch, worked out on the graphics card thirty times a second:
 // it runs from thick to thin, the grass holds some of it back, it dries, and whatever slides
-// through it drags it along. Costs nothing until the first drop falls.
+// through it drags it along. The same layer carries two other things that do not belong on grass:
+// a thin yellow one, and a thick brown one that hardly runs. Costs nothing until the first drop falls.
 const STEP = 1 / 30, SPLATS = 260, STROKES = 48;
 const NOISE = `float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   float grit(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(dice(i), dice(i + vec2(1., 0.)), f.x), mix(dice(i + vec2(0., 1.)), dice(i + 1.), f.x), f.y); }`;
@@ -13,7 +14,7 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), map = { value: null }, keep = { value: 1 };
   let now = null, next = null, awake = 0, rest = 0, shown = true;
 
-  /* The layer on the grass: red is what is still wet, green what has soaked in ------------------------ */
+  /* The layer on the grass: red is what is still wet, green what has soaked in, blue is thin, alpha thick ------------------------ */
   const pass = (fragment, more) => new THREE.ShaderMaterial({ uniforms: { map, keep, texel: { value: texel } }, depthTest: false, depthWrite: false, ...more, fragmentShader: `uniform sampler2D map; uniform float keep; uniform vec2 texel; varying vec2 at; varying vec2 q; varying vec4 a; varying vec4 b; ${NOISE} ${fragment}` });
   const runs = new THREE.Scene(), sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pass(`
     float held(vec2 p) { return .035 + .2 * grit(p * .42) * grit(p * .11 + 7.); }
@@ -21,7 +22,8 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
       vec2 p = at / texel; vec4 c = texture2D(map, at); float spare = max(c.r - held(p), 0.), run = 0.;
       for (int i = 0; i < 4; i++) { vec2 o = i == 0 ? vec2(1., 0.) : i == 1 ? vec2(-1., 0.) : i == 2 ? vec2(0., 1.) : vec2(0., -1.); run += max(texture2D(map, at + o * texel).r - held(p + o), 0.) - spare; }
       float wet = max(c.r + run * .17 - .0004, 0.);
-      gl_FragColor = vec4(wet, max(c.g * .99985, min(1., wet * 1.7)), 0., 1.) * keep;
+      float thin = 0.; for (int i = 0; i < 4; i++) { vec2 o = i == 0 ? vec2(1., 0.) : i == 1 ? vec2(-1., 0.) : i == 2 ? vec2(0., 1.) : vec2(0., -1.); thin += max(texture2D(map, at + o * texel).b - held(p + o) * .6, 0.) - max(c.b - held(p) * .6, 0.); }
+      gl_FragColor = vec4(wet, max(c.g * .99985, min(1., wet * 1.7)), max(c.b + thin * .2 - .00012, 0.), c.a * .99995) * keep;
     }`, { blending: THREE.NoBlending, vertexShader: "varying vec2 at; varying vec2 q; varying vec4 a; varying vec4 b; void main() { at = position.xy * .5 + .5; q = position.xy; a = b = vec4(0.); gl_Position = vec4(position.xy, 0., 1.); }" }));
   sheet.frustumCulled = false; runs.add(sheet);
   // Many small squares in one go. a: where and how big, b: direction and how much.
@@ -38,25 +40,28 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
       drop() { used = 0; }, free() { shape.dispose(); plane.dispose(); mesh.material.dispose(); }
     };
   }
-  const splats = swarm(SPLATS, `void main() { float turn = atan(q.y, q.x), edge = .72 + .28 * grit(vec2(turn * 1.9 + b.w * 9., b.w * 31.)); gl_FragColor = vec4(b.z * smoothstep(edge, edge * .25, length(q)), 0., 0., 0.); }`, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+  const splats = swarm(SPLATS, `void main() { float turn = atan(q.y, q.x), edge = .72 + .28 * grit(vec2(turn * 1.9 + b.w * 9., b.w * 31.)); float much = b.z * smoothstep(edge, edge * .25, length(q)); gl_FragColor = b.w < 1. ? vec4(much, 0., 0., 0.) : b.w < 2. ? vec4(0., 0., much, 0.) : b.w < 3. ? vec4(0., 0., 0., much) : vec4(0., 0., much * .5, much * .6); }`, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
   // A stroke takes what lies behind it along, in streaks, and leaves a film.
   const strokes = swarm(STROKES, `void main() {
       float hair = .3 + .7 * grit(vec2(q.y * 6. + b.w * 3., b.w)), f = smoothstep(1., .3, length(q)) * hair; vec4 here = texture2D(map, at), from = texture2D(map, at - b.xy * f / vec2(${WIDE.toFixed(3)}, ${DEEP.toFixed(3)}));
-      gl_FragColor = vec4(mix(from.r, here.r, .22), max(from.g, here.g), 0., min(1., f * b.z));
-    }`, { transparent: true });
+      gl_FragColor = vec4(mix(from.r, here.r, .22), max(from.g, here.g), mix(from.b, here.b, .3), min(1., f * b.z));
+    }`, { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(WIDE, DEEP).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
     uniforms: { map, texel: { value: texel } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1,
     vertexShader: `varying vec2 at; varying vec3 spot; void main() { spot = (modelMatrix * vec4(position, 1.)).xyz; at = position.xz / vec2(${WIDE.toFixed(3)}, ${DEEP.toFixed(3)}) + .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     fragmentShader: `uniform sampler2D map; uniform vec2 texel; varying vec2 at; varying vec3 spot; ${NOISE}
-      float thick(vec2 p) { return min(texture2D(map, p).r, 1.6); }
+      float thick(vec2 p) { vec4 c = texture2D(map, p); return min(c.r + c.b * .5 + c.a * 1.5, 1.8); }
       void main() {
-        float near = 1. - smoothstep(4., 16., length(cameraPosition - spot)); vec2 edge = (vec2(grit(spot.xz * 19.), grit(spot.zx * 23. + 5.)) - .5) * .11 + (vec2(grit(spot.xz * 71.), grit(spot.zx * 83.)) - .5) * .03; vec4 c = texture2D(map, at + edge * near / vec2(${WIDE.toFixed(3)}, ${DEEP.toFixed(3)})); float blade = grit(spot.xz * vec2(46., 17.)), wet = smoothstep(.03, .15, c.r), old = smoothstep(.05, .6, c.g + (blade - .5) * .3), alpha = max(old * .74, wet * .97);
+        float near = 1. - smoothstep(4., 16., length(cameraPosition - spot)); vec2 edge = (vec2(grit(spot.xz * 19.), grit(spot.zx * 23. + 5.)) - .5) * .11 + (vec2(grit(spot.xz * 71.), grit(spot.zx * 83.)) - .5) * .03; vec4 c = texture2D(map, at + edge * near / vec2(${WIDE.toFixed(3)}, ${DEEP.toFixed(3)})); float blade = grit(spot.xz * vec2(46., 17.)), wet = smoothstep(.03, .15, c.r), old = smoothstep(.05, .6, c.g + (blade - .5) * .3), alpha = max(old * .74, wet * .97), pee = smoothstep(.04, .3, c.b), muck = smoothstep(.06, .3, c.a + (blade - .5) * .08); alpha = max(alpha, max(pee * .5, muck * .98));
         if (alpha < .01) discard;
         float x = thick(at + vec2(texel.x, 0.)) - thick(at - vec2(texel.x, 0.)), y = thick(at + vec2(0., texel.y)) - thick(at - vec2(0., texel.y));
         vec3 n = normalize(vec3(-x * 2.6 + (blade - .5) * .22, 1., -y * 2.6 + (grit(spot.zx * 31.) - .5) * .22)), v = normalize(cameraPosition - spot), l = normalize(vec3(-.4, .8, .46)), m = normalize(v + l);
         vec3 fresh = mix(vec3(.15, .002, .004), vec3(.045, .0, .001), smoothstep(.12, 1.1, c.r)), ink = mix(vec3(.085, .008, .005), fresh, wet) * (.55 + .6 * max(dot(n, l), 0.));
         float shine = pow(max(dot(n, m), 0.), 90.) * .8 + pow(max(dot(n, m), 0.), 9.) * .035;
-        gl_FragColor = vec4(ink + vec3(1., .88, .84) * shine * wet, alpha);
+        // Vomit is both at once: brown bits in something greenish.
+        float bits = smoothstep(.5, .72, grit(spot.xz * 27.)); vec3 brown = mix(vec3(.052, .021, .006), vec3(.11, .052, .016), grit(spot.zx * 14.)), sour = mix(vec3(.21, .2, .04), vec3(.3, .13, .03), bits), dirt = mix(brown, sour, smoothstep(.12, .5, c.b / max(c.a, .02)) * step(.03, c.a)) * (.5 + .7 * max(dot(n, l), 0.));
+        ink = mix(ink, vec3(.3, .24, .02) * (.6 + .5 * max(dot(n, l), 0.)), pee * (1. - wet) * (1. - old * .6)); ink = mix(ink, dirt, muck);
+        gl_FragColor = vec4(ink + vec3(1., .88, .84) * shine * max(wet, max(pee * .8, muck * .5)), alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
@@ -78,12 +83,14 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
   }
 
   /* Roughly where it is wet, for shoes and the ball: half a metre a square ------------------------------ */
-  const rows = Math.ceil(DEEP * 2), cols = Math.ceil(WIDE * 2), rough = new Float32Array(rows * cols), cell = (x, z) => { const c = Math.floor((x + WIDE / 2) * 2), r = Math.floor((z + DEEP / 2) * 2); return c < 0 || r < 0 || c >= cols || r >= rows ? -1 : r * cols + c; };
+  const dirty = new Uint8Array(Math.ceil(DEEP * 2) * Math.ceil(WIDE * 2)), rows = Math.ceil(DEEP * 2), cols = Math.ceil(WIDE * 2), rough = new Float32Array(rows * cols), cell = (x, z) => { const c = Math.floor((x + WIDE / 2) * 2), r = Math.floor((z + DEEP / 2) * 2); return c < 0 || r < 0 || c >= cols || r >= rows ? -1 : r * cols + c; };
   const wetAt = (x, z) => rough[cell(x, z)] || 0;
+  // What it is that lies there: 0 blood, 1 thin, 2 thick, 3 both.
+  const kindAt = (x, z) => dirty[cell(x, z)] || 0;
   // size in metres; dx, dz and long: the way it was flying.
-  function splat(x, z, size, much = .5, dx = 0, dz = 0, long = 1) {
+  function splat(x, z, size, much = .5, dx = 0, dz = 0, long = 1, kind = 0) {
     if (!shown || cell(x, z) < 0) return;
-    wake(); splats.put(x, z, size * long, size, dx, dz, much, Math.random()); rough[cell(x, z)] += much * size * size * long * 9;
+    wake(); splats.put(x, z, size * long, size, dx, dz, much, Math.random() * .999 + kind); const c = cell(x, z); if (rough[c] < much * size * size * long * 9 || kind) dirty[c] = kind; rough[c] += much * size * size * long * 9;
   }
   function smear(x, z, dx, dz, size, force = .9) {
     const d = Math.hypot(dx, dz);
@@ -95,11 +102,11 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
   }
 
   /* Drops ------------------------------------------------------------------------------------------- */
-  const round = new THREE.IcosahedronGeometry(1, 1), gloss = new THREE.MeshPhongMaterial({ color: tone, specular: "#8a5a55", shininess: 60, emissive: glow });
-  const mesh = new THREE.InstancedMesh(round, gloss, DROPS); mesh.frustumCulled = false; mesh.count = 0; scene.add(mesh);
+  const round = new THREE.IcosahedronGeometry(1, 1), gloss = new THREE.MeshPhongMaterial({ color: "#fff", specular: "#8a5a55", shininess: 60, emissive: glow });
+  const mesh = new THREE.InstancedMesh(round, gloss, DROPS); mesh.frustumCulled = false; mesh.count = 0; scene.add(mesh); const inks = [tone, "#e0c62a", "#4a2a0d", "#a9a83a"].map(value => new THREE.Color(value)); mesh.setColorAt(0, inks[0]);
   let drops = [];
   const up = new THREE.Vector3(0, 1, 0), way = new THREE.Vector3(), spot = new THREE.Vector3(), size = new THREE.Vector3(), turn = new THREE.Quaternion(), matrix = new THREE.Matrix4();
-  function drop(x, y, z, vx, vy, vz, r = .03) { if (shown && drops.length < DROPS) drops.push([x, y, z, vx, vy, vz, r]); }
+  function drop(x, y, z, vx, vy, vz, r = .03, kind = 0) { if (shown && drops.length < DROPS) drops.push([x, y, z, vx, vy, vz, r, kind]); }
   // A gush: along a direction, with threads and fine spray.
   function gush(x, y, z, count, force, dx = 0, dy = .5, dz = 0, loose = .7) {
     // More of them and finer than you would think: a few threads, and mostly mist.
@@ -119,15 +126,15 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
         if (ledge) { const r = d[6], flat = Math.hypot(d[3], d[5]); ledge.splat(d[0], d[2], Math.max(1.1 / fine, r * (3 - d[4] * .4)), .14 + r * 8, d[3], d[5], 1 + Math.min(2.6, flat * .34)); return false; }
         if (d[1] > .02) return true;
         const flat = Math.hypot(d[3], d[5]), fall = -d[4], r = d[6];
-        splat(d[0], d[2], Math.max(1.1 / fine, r * (3 + fall * .4)), .14 + r * 8, d[3], d[5], 1 + Math.min(2.6, flat * .34));
+        splat(d[0], d[2], Math.max(1.1 / fine, r * (3 + fall * .4)), .14 + r * 8, d[3], d[5], 1 + Math.min(2.6, flat * .34), d[7]);
         // A fat drop splashes up once more.
-        if (r > .02 && fall > 3) for (let i = 0; i < 4; i += 1) { const q = Math.random() * 6.28; drops.length < DROPS && late.push([d[0], .04, d[2], d[3] * .3 + Math.cos(q) * 1.3, 1 + Math.random() * 1.6, d[5] * .3 + Math.sin(q) * 1.3, .005 + Math.random() * .005]); }
+        if (r > .02 && fall > 3) for (let i = 0; i < 4; i += 1) { const q = Math.random() * 6.28; drops.length < DROPS && late.push([d[0], .04, d[2], d[3] * .3 + Math.cos(q) * 1.3, 1 + Math.random() * 1.6, d[5] * .3 + Math.sin(q) * 1.3, .005 + Math.random() * .005, d[7]]); }
         return false;
       });
       if (late.length) drops.push(...late.splice(0));
       drops.length = Math.min(drops.length, DROPS);
-      drops.forEach((d, i) => { const v = Math.hypot(d[3], d[4], d[5]), long = 1 + Math.min(5, v * .42); way.set(d[3], d[4], d[5]).divideScalar(v || 1); turn.setFromUnitVectors(up, way); spot.set(d[0], d[1], d[2]); { const r = d[6] * bead; size.set(r / Math.sqrt(long), r * long, r / Math.sqrt(long)); } mesh.setMatrixAt(i, matrix.compose(spot, turn, size)); });
-      mesh.instanceMatrix.needsUpdate = true;
+      drops.forEach((d, i) => { const v = Math.hypot(d[3], d[4], d[5]), long = 1 + Math.min(5, v * .42); way.set(d[3], d[4], d[5]).divideScalar(v || 1); turn.setFromUnitVectors(up, way); spot.set(d[0], d[1], d[2]); { const r = d[6] * bead; size.set(r / Math.sqrt(long), r * long, r / Math.sqrt(long)); } mesh.setMatrixAt(i, matrix.compose(spot, turn, size)); mesh.setColorAt(i, inks[d[7] || 0]); });
+      mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
     }
     mesh.count = drops.length;
     if (!now || awake <= 0) return;
@@ -173,7 +180,7 @@ export function createBlood(renderer, THREE, scene, { small = false, calm = fals
   }
   function clear() { drops = []; ropes = []; rope.count = 0; mesh.count = 0; splats.drop(); strokes.drop(); rough.fill(0); now?.dispose(); next?.dispose(); now = next = map.value = null; awake = 0; ground.visible = false; }
   return {
-    map, wide: WIDE, deep: DEEP, splat, smear, drop, gush, guts, wetAt, update, clear,
+    map, wide: WIDE, deep: DEEP, kindAt, splat, smear, drop, gush, guts, wetAt, update, clear,
     show(yes) { if (yes === shown) return; shown = yes; if (!yes) clear(); },
     state: () => ({ drops: drops.length, ropes: ropes.length, awake, made: !!now }),
     free() { clear(); splats.free(); strokes.free(); round.dispose(); gloss.dispose(); tube.dispose(); slime.dispose(); sheet.geometry.dispose(); sheet.material.dispose(); }

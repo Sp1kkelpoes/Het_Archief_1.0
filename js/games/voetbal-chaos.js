@@ -1,7 +1,7 @@
 // Everything that has no business being on a football pitch: the pick-up of the cartel, cranes and
 // a data centre, drones, bees, a bomb or two, and the pub where one stand used to be. Only draws;
 // what happens is decided in the engine. Nothing is made before the first time it is needed.
-import { PITCH, MEN, SIREN, BUILT, AWAY, craneAt, droneAt, barAt, robot } from "./voetbal-engine.js?v=editie-26";
+import { PITCH, MEN, SIREN, BUILT, AWAY, craneAt, droneAt, barAt, robot } from "./voetbal-engine.js?v=editie-27";
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value)), some = (i, k = 1) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 
@@ -169,9 +169,7 @@ export function createChaos({ THREE, scene, add, flat, matte, tailor, bodies, ar
   /* What lies on the grass ------------------------------------------------------------------------------ */
   const bottles = [];
   function litterAt(g) {
-    const N = 24, stains = g.rockets.filter(item => item[8] === 15), gifts = g.rockets.filter(item => item[8] === 16 || item[8] === 17);
-    if (stains.length || made.stains?.visible) { const mesh = once("stains", () => { const blob = new THREE.CircleGeometry(.62, 48), p = blob.attributes.position; for (let i = 1; i < p.count; i += 1) { const q = (i - 1) / 48 * Math.PI * 2, k = 1 + Math.sin(q * 3 + 1) * .13 + Math.sin(q * 5) * .1 + Math.sin(q * 8 + 2) * .06; p.setXY(i, p.getX(i) * k, p.getY(i) * k); } blob.rotateX(-Math.PI / 2); return swarm(blob, new THREE.MeshStandardMaterial({ color: "#fff", roughness: .25, envMap: arsenal.envMap, envMapIntensity: .5 }), N); }); mesh.visible = stains.length > 0;
-      for (let i = 0; i < N; i += 1) { const item = stains[i]; if (!item) { put(mesh, i, 0, -9, 0, 0, 0, 0, 0); continue; } const s = Math.min(1, item[7] / 20) * (.75 + some(Math.round(item[0] * 9)) * .4); put(mesh, i, item[0], .022 + i * .0006, item[2], 0, item[0] * 7, 0, s, 1, s * .85); mesh.setColorAt(i, ink.set(item[4] ? "#a9b53a" : "#5b3512")); } mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
+    const gifts = g.rockets.filter(item => item[8] === 16 || item[8] === 17);
     for (let i = 0; i < Math.max(gifts.length, bottles.length); i += 1) { const item = gifts[i]; if (!item) { bottles[i].visible = false; continue; }
       const node = bottles[i] ||= (() => { const all = new THREE.Group(), beer = new THREE.Group(), joint = new THREE.Group(), glass = new THREE.MeshStandardMaterial({ color: "#2f7d3a", roughness: .08, metalness: .1, transparent: true, opacity: .88, envMap: arsenal.envMap }); add(new THREE.CylinderGeometry(.13, .13, .42, 14), glass, 0, .21, 0, beer); add(new THREE.CylinderGeometry(.045, .12, .16, 12), glass, 0, .5, 0, beer); add(new THREE.CylinderGeometry(.045, .045, .14, 10), glass, 0, .64, 0, beer); add(new THREE.CylinderGeometry(.133, .133, .17, 14), flat("#f4f4f1"), 0, .22, 0, beer); add(new THREE.CylinderGeometry(.05, .05, .04, 10), flat("#e5000f"), 0, .72, 0, beer);
         const paper = add(new THREE.CylinderGeometry(.03, .07, .62, 10), matte("#f1ead8"), 0, .32, 0, joint); paper.rotation.z = .3; const tip = add(new THREE.SphereGeometry(.06, 8, 6), flat("#ff6a1a"), -.1, .63, 0, joint); tip.scale.y = .6; const light = halo("#ffe14d", 1.5, .4); light.position.y = .3; all.add(beer, joint, light); all.userData = { beer, joint }; all.scale.setScalar(1.5); scene.add(all); return all; })();

@@ -1,19 +1,20 @@
 // Football: the full-screen stage. The room, the controls, the score bar and the 3D field
 // come together here. Rules live in voetbal-engine.js, the network in voetbal-net.js.
-import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner, robbable, drawn, lodged, TOSS, flicked, heft, inReach, AWAY, SIREN, BUILT, craneAt } from "./voetbal-engine.js?v=editie-26";
-import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-26";
-import { createField } from "./voetbal-veld.js?v=editie-26";
-import { loadThree } from "./speler.js?v=editie-26";
-import { loadBodies } from "./lijf.js?v=editie-26";
-import { outfitOf } from "./outfits.js?v=editie-26";
-import { who, portrait } from "./room.js?v=editie-26";
-import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-26";
-import { noise } from "./noise.js?v=editie-26";
-import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-26";
-import { createLedger, writePaper } from "./voetbal-krant.js?v=editie-26";
-import { createOddities, ODD, STARS } from "./voetbal-gek.js?v=editie-26";
-import { crest, clubs as allClubs } from "./clubs.js?v=editie-26";
-import { graphics, createPace, keep } from "./voetbal-apparaat.js?v=editie-26";
+import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack as press, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner, robbable, drawn, lodged, TOSS, flicked, heft, inReach, AWAY, SIREN, BUILT, craneAt } from "./voetbal-engine.js?v=editie-27";
+import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-27";
+import { createField } from "./voetbal-veld.js?v=editie-27";
+import { loadThree } from "./speler.js?v=editie-27";
+import { loadBodies } from "./lijf.js?v=editie-27";
+import { outfitOf } from "./outfits.js?v=editie-27";
+import { who, portrait } from "./room.js?v=editie-27";
+import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-27";
+import { noise } from "./noise.js?v=editie-27";
+import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-27";
+import { createLedger, writePaper } from "./voetbal-krant.js?v=editie-27";
+import { createOddities, ODD, STARS } from "./voetbal-gek.js?v=editie-27";
+import { crest, clubs as allClubs } from "./clubs.js?v=editie-27";
+import { createPockets } from "./voetbal-zakken.js?v=editie-27";
+import { graphics, createPace, keep } from "./voetbal-apparaat.js?v=editie-27";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
@@ -67,6 +68,7 @@ document.body.insertAdjacentHTML("beforeend", `
     <p id="sv-hint" class="sv-hint" role="status"></p>
     <div class="sv-me"><b id="sv-number">9</b><div><strong id="sv-name"></strong><small id="sv-role"></small></div><p id="sv-hp" class="sv-vital is-hp"><em>HP</em><b>100</b><span><s></s><i></i></span></p><p id="sv-fuel" class="sv-vital is-fuel"><em>Stamina</em><b>100</b><span><i></i></span></p></div>
     <p id="sv-pocket" class="sv-pocket" aria-hidden="true"></p>
+    <p id="sv-wanted" class="sv-wanted hidden" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i><i></i></p>
     <div id="sv-gun" class="sv-gun" aria-hidden="true"><strong></strong><b></b><i></i></div>
     <figure class="sv-radar" aria-hidden="true"><canvas id="sv-radar" width="336" height="216"></canvas><figcaption id="sv-ball"></figcaption></figure>
     <div id="sv-sky" class="sv-sky hidden" aria-hidden="true">
@@ -78,12 +80,13 @@ document.body.insertAdjacentHTML("beforeend", `
     </div>
     <div id="sv-wheel" class="sv-wheel hidden" aria-hidden="true"><b></b></div>
     <div id="sv-dances" class="sv-wheel sv-dances hidden" aria-hidden="true"><b></b></div>
+    <div id="sv-pockets" class="sv-wheel sv-dances hidden" aria-hidden="true"><b></b></div>
     <div id="sv-scope" class="sv-scope" aria-hidden="true"><i></i></div>
     <i id="sv-seek" class="sv-seek" aria-hidden="true"></i>
     <div id="sv-cross" class="sv-cross" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
     <ul id="sv-keys" class="sv-keys" aria-hidden="true"></ul>
     <div id="sv-stick" class="sv-stick" aria-hidden="true"><i></i></div>
-    <div id="sv-pad" class="sv-pad"><button type="button" data-act="lob">Hoog</button><button type="button" data-act="shoot">Schot</button><button type="button" data-act="sprint">Sprint</button><button type="button" data-act="pass">Pass</button><button type="button" data-act="jump">Spring</button><button type="button" data-act="slap">Slap</button><button id="sv-more" type="button" aria-expanded="false">Meer</button><span id="sv-extra" class="sv-extra"><button type="button" data-act="use">Neem</button><button type="button" data-act="poop">Poep</button><button type="button" data-act="puke">Kots</button><button type="button" data-act="reset">Reset</button></span></div>
+    <div id="sv-pad" class="sv-pad"><button type="button" data-act="lob">Hoog</button><button type="button" data-act="shoot">Schot</button><button type="button" data-act="sprint">Sprint</button><button type="button" data-act="pass">Pass</button><button type="button" data-act="jump">Spring</button><button type="button" data-act="slap">Slap</button><button id="sv-more" type="button" aria-expanded="false">Meer</button><span id="sv-extra" class="sv-extra"><button type="button" data-act="use">Neem</button><button type="button" data-act="poop">Poep</button><button type="button" data-act="puke">Kots</button><button type="button" data-do="pee">Plas</button><button type="button" data-do="pocket">Zakken</button><button type="button" data-act="reset">Reset</button></span></div>
     <p id="sv-lost" class="gs-warning sv-lost" role="status">Even wachten op de anderen…</p>
   </div>
   <div class="gs-tools sv-tools">
@@ -153,7 +156,7 @@ export async function close() {
   session += 1;
   cancelAnimationFrame(loop);
   const old = net;
-  net = null; endScene = null; voices.open(false); dried.replaceChildren(); glass.replaceChildren();
+  pockets.close(); stage.classList.remove("is-trip", "is-rush"); net = null; endScene = null; voices.open(false); dried.replaceChildren(); glass.replaceChildren();
   hushed();
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   screen("idle");
@@ -274,14 +277,17 @@ function once(action) {
   if (action === "settings") { openSettings(); return; }
   if (action === "full") { fullscreen(); return; }
   if (action === "view") { const name = nextLook("view"); if (closeUp()) grab(); else letLoose(); comment(`${say2("Camera", "Camera")}: ${name}`, 1600); return; }
-  if (action === "dance") { if (!wheels.wheel.open()) wheels.dance.spin(!wheels.dance.open()); return; }
+  if (action === "jump" && pockets.tap()) return;
+  if (action === "dance") { if (!wheels.wheel.open() && !wheels.pocket.open()) wheels.dance.spin(!wheels.dance.open()); return; }
+  if (action === "pocket") { if (!wheels.wheel.open() && !wheels.dance.open()) wheels.pocket.spin(!wheels.pocket.open()); return; }
+  if (action === "pee") { pockets.pee(); return; }
   if (!cupboard.open) return;
   if (action === "mode") { const { gun } = cupboard; if (!modesOf(gun)) return; if (TOSS[gun]) cupboard.toss = !cupboard.toss; else cupboard.auto[gun] = !cupboard.auto[gun]; legend = ""; noise.play("dry"); comment(`${say(ARMS[gun - 1])}: ${modesOf(gun)}`, 1300); return; }
   // The wheel takes hold of whoever stands there. Only when nobody does, it is for aiming.
   if (action === "lock") { const g = net?.game(), me = g?.pick[net.view().seat - 1]; if (g && !(g.men[me]?.grip || inReach(g, me, grown() ? eyes.yaw : null) >= 0)) lockOn(); }
   else if (action === "holster") draw(cupboard.gun ? 0 : cupboard.last);
   else if (action === "next") draw(cupboard.gun % ARMS.length + 1);
-  else if (action === "wheel") { if (!wheels.dance.open()) wheels.wheel.spin(!wheels.wheel.open()); }
+  else if (action === "wheel") { if (!wheels.dance.open() && !wheels.pocket.open()) wheels.wheel.spin(!wheels.wheel.open()); }
   else if (/^gun\d+$/.test(action) && cupboard.gun !== Number(action.slice(3))) draw(Number(action.slice(3)));
 }
 function pressDown(code) {
@@ -291,7 +297,7 @@ function pressDown(code) {
 }
 document.addEventListener("keydown", event => {
   if (!playing() || event.metaKey) return;
-  if (event.code === "Escape") { event.preventDefault(); askPause(); return; }
+  if (event.code === "Escape") { event.preventDefault(); if (!event.repeat) askPause(); return; }
   const code = codeOf(event);
   if (!event.repeat && secret(code)) { down.add(code); event.preventDefault(); return; }
   // Also with Ctrl held down: that is the slide. A focused button must not hear the space bar.
@@ -315,7 +321,7 @@ function mouseNow(event) {
   HELD.forEach((bit, i) => {
     const code = `Mouse${i}`;
     if (!(event.buttons & bit)) { if (down.has(code)) { letUp(code); mouse.until = performance.now() + 380; } } else if (mine && !down.has(code) && (event.type === "pointerdown" || event.type === "pointermove" && event.button === i)) {
-      if (wheels.wheel.click() || wheels.dance.click()) return;
+      if (wheels.wheel.click() || wheels.dance.click() || wheels.pocket.click()) return;
       // The first click only catches the mouse.
       if (event.type === "pointerdown" && closeUp() && !held && !eyes.free) { grab(); return; }
       document.activeElement?.blur?.(); pressDown(code);
@@ -332,7 +338,7 @@ $("sv-field").addEventListener("wheel", event => { if (event.ctrlKey && playing(
 /* Looking around ------------------------------------------------------------------------------------- */
 // In your own eyes, or over your own shoulder, the mouse turns your head. yaw: which way over the
 // pitch, pitch: up or down. free: this browser does not want to catch the mouse, then it works without.
-const eyes = { yaw: 0, pitch: -.06, half: "", free: false, bound: false, spot: -1 }, SPEED = { slow: .0013, mid: .0023, fast: .0038 };
+const eyes = { yaw: 0, pitch: -.06, half: "", free: false, bound: false, spot: -1, loose: -1e9, no: 0 }, SPEED = { slow: .0013, mid: .0023, fast: .0038 };
 const closeUp = () => settings.look.view !== "tv" && !coarse.matches;
 const grown = () => closeUp() && field?.shot() === 4;
 function turnHead(x, y) {
@@ -347,17 +353,17 @@ function turnHead(x, y) {
 function grab() {
   if (!playing() || document.pointerLockElement || eyes.free) return;
   mouse.x = innerWidth / 2; mouse.y = innerHeight / 2;
-  const failed = () => { if (playing()) eyes.free = true; };
+  // A browser refuses for a second after Escape. That is not a no for ever: the next click tries again.
+  const failed = () => { if (!playing() || performance.now() - eyes.loose < 1800) return; eyes.no += 1; if (eyes.no > 1) eyes.free = true; };
   try { $("sv-field").requestPointerLock()?.catch?.(failed); } catch { failed(); }
 }
 const letLoose = () => { if (document.pointerLockElement) { eyes.bound = false; document.exitPointerLock(); } };
 document.addEventListener("pointerlockchange", () => {
   const lost = eyes.bound && !document.pointerLockElement;
-  eyes.bound = !!document.pointerLockElement;
+  eyes.bound = !!document.pointerLockElement; if (eyes.bound) eyes.no = 0; else eyes.loose = performance.now();
   // Escape lets the mouse go: that is a pause.
   if (lost && playing()) askPause();
 });
-document.addEventListener("pointerlockerror", () => { eyes.free = true; });
 // Look at the other goal at the kick-off, and into the pitch when you take something.
 function faceUp(g, me) {
   const m = g.men[me]; if (!m) return;
@@ -434,12 +440,16 @@ function createWheel(box, { list, icon, none, pick }) {
   };
 }
 let photos = null;
+const pockets = createPockets({ field: $("sv-field"), plate: stage.querySelector(".sv-me"), play: (what, options) => noise.play(what, options), say: say2, key: keyName, name: i => anybody(i, net.game()), level: part => noise.setLevel(loudness() * part), muted: () => !!window.ArchiveSound?.isMuted() });
+// An order from the pockets goes along with whatever else is pressed.
+const pack = input => { const order = pockets.current(); return press(order ? { ...input, order, dance: 0 } : input); };
 const wheels = {
   wheel: createWheel($("sv-wheel"), { list: ARMS, none: ["Wapen weg", "Holster"], pick: n => { if (n !== cupboard.gun) draw(n); }, icon: (item, i) => { if (!item.children.length) { photos ||= Object.values(field.pictures()); item.append(photos[i], el("small")); } item.lastElementChild.textContent = keyName(`gun${i + 1}`); } }),
-  dance: createWheel($("sv-dances"), { list: DANCES, none: ["Kies een dansje", "Pick a dance"], pick: n => { if (n) { cupboard.dance = n; cupboard.since = performance.now(); cupboard.still = new Set(down); } }, icon: (item, i) => { if (!item.children.length) item.append(el("b")); item.firstElementChild.textContent = say(DANCES[i]); } })
+  dance: createWheel($("sv-dances"), { list: DANCES, none: ["Kies een dansje", "Pick a dance"], pick: n => { if (n) { cupboard.dance = n; cupboard.since = performance.now(); cupboard.still = new Set(down); } }, icon: (item, i) => { if (!item.children.length) item.append(el("b")); item.firstElementChild.textContent = say(DANCES[i]); } }),
+  pocket: createWheel($("sv-pockets"), { list: pockets.LIST, none: ["Je zakken", "Your pockets"], pick: n => pockets.pick(n), icon: (item, i) => { const g = net.game(), m = g.men[g.pick[net.view().seat - 1]]; if (!item.children.length) item.append(el("b"), el("small")); item.firstElementChild.textContent = say(pockets.LIST[i]); const n = m ? pockets.countOf(m, i) : -1; item.lastElementChild.textContent = n >= 0 ? String(n) : ""; item.classList.toggle("is-empty", !m || !pockets.usable(g, m, i)); } })
 };
-const spinning = () => wheels.wheel.open() || wheels.dance.open();
-const shutWheels = () => { wheels.wheel.spin(false, true); wheels.dance.spin(false, true); };
+const spinning = () => wheels.wheel.open() || wheels.dance.open() || wheels.pocket.open();
+const shutWheels = () => { wheels.wheel.spin(false, true); wheels.dance.spin(false, true); wheels.pocket.spin(false, true); };
 
 /* The crosshair, and holding on to somebody --------------------------------------------------------- */
 const cross = $("sv-cross");
@@ -551,6 +561,7 @@ document.addEventListener("pointermove", event => {
 });
 const lift = event => { if (event.pointerId !== touch.id) return; touch.id = null; touch.x = touch.z = 0; stick.classList.remove("is-on"); stick.firstElementChild.style.translate = "0 0"; };
 document.addEventListener("pointerup", lift); document.addEventListener("pointercancel", lift);
+$("sv-pad").querySelectorAll("[data-do]").forEach(button => button.addEventListener("click", () => once(button.dataset.do)));
 const pad = Object.fromEntries([...$("sv-pad").querySelectorAll("[data-act]")].map(button => [button.dataset.act, button]));
 Object.entries(pad).forEach(([what, button]) => {
   const off = () => { touch[what] = false; button.classList.remove("is-down"); };
@@ -627,7 +638,7 @@ function read(g) {
     if (![...down, ...[...lately.keys()].filter(isDown)].some(code => !cupboard.still.has(code) && actionsOf(code).some(what => STOPS.includes(what))) && !touch.x && !touch.z && !PAD.some(what => touch[what])) return pack({ dance: cupboard.dance });
     cupboard.dance = 0;
   }
-  return pack({ x, z, pass: on("pass"), shoot: on("shoot"), lob: on("lob"), sprint: on("sprint"), tackle: on("tackle"), slide: on("slide"), jump: on("jump"), slap: on("slap") && !(seize && touch.slap), grab: key("grab") || seize && touch.slap, bare: key("bare"), van: key("van"), use: key("use") || touch.use, poop: key("poop") || touch.poop, puke: key("puke") || touch.puke, reset: key("reset") || touch.reset || now < renew, fire: armed && key("fire") && !toss && !hauling, reload: armed && key("reload"), gun: armed || 0, aim: aimed ?? undefined, tilt, ads: toss || eyes.ads && !!armed, semi: !!GUNS[armed]?.modes && !cupboard.auto[armed] });
+  return pack({ x, z, pass: on("pass"), shoot: on("shoot"), lob: on("lob"), sprint: on("sprint"), tackle: on("tackle"), slide: on("slide"), jump: on("jump"), slap: on("slap") && !(seize && touch.slap), grab: key("grab") || seize && touch.slap, bare: key("bare"), van: key("van"), use: key("use") || touch.use || pockets.sips(), poop: key("poop") || touch.poop, puke: key("puke") || touch.puke, reset: key("reset") || touch.reset || now < renew, fire: armed && key("fire") && !toss && !hauling, reload: armed && key("reload"), gun: armed || 0, aim: aimed ?? undefined, tilt, ads: toss || eyes.ads && !!armed, semi: !!GUNS[armed]?.modes && !cupboard.auto[armed] });
 }
 
 /* What happens in the match ------------------------------------------------------------------------- */
@@ -638,6 +649,8 @@ const voices = createVoices($("sv-says"), { duck: noise.duck, allowed: () => noi
 // Everything that has nothing to do with football: what you hear, who screams, and what the paper writes about it.
 function chaos(type, by, value, g, me) {
   const sound = noise.play, gory = settings.look.gore > 0, m = by >= 0 ? bodyOf(g, by) : null, own = g.men[me], d = m && own ? Math.hypot(m.x - own.x, m.z - own.z) : 25, loud = Math.max(.15, 1 - d / 40), now = Math.max(1, minute(g)), close2 = d < 26;
+  if (type === "wheel") { if (by === me) pockets.spin(!!value); return; }
+  if (type === "taxi" && by === me) pockets.ride();
   if (type !== "cough" && odd(type, by, value, { d, me, g })) return;
   const other = type === "boot" || type === "stamp" ? blowOf(value).who : value, talk = (i, kind, more) => { const b = i >= 0 ? bodyOf(g, i) : null; return b && own ? voices.speak(i, kind, { d: Math.hypot(b.x - own.x, b.z - own.z), ...more }) : false; };
   if (type === "boot") { const { power, fist } = blowOf(value); ledger.add("boot"); if (close2) { sound(power < .3 || fist ? "punch" : "boot", { power }); if (fist && power > .5) sound("boot", { power }); if (power > .5 && gory) { sound("crack"); if (other === me || by === me) splash(3); } if (Math.random() < .5) talk(other, "pain", { important: power > .5 ? 1 : 0 }); else if (Math.random() < .4) talk(by, "hit"); } }
@@ -874,7 +887,7 @@ function hint(g, me) {
 // What the buttons do right now depends on who has the ball.
 let legend = "";
 function paintKeys(g, me) {
-  const holder = owner(g), state = holder === me || g.to === me ? "ball" : holder >= 0 && teamOf(holder) !== teamOf(me) ? "defend" : "support", rest = g.rules.bus ? Math.ceil(g.called / RATE) : 0, own = g.men[me], fresh = own ? Math.ceil(own.fresh / RATE / 5) * 5 : 0, pocket = own ? `${own.beer ? `${say2("Bier", "Beer")} ${own.beer}` : ""}${own.beer && own.weed ? " · " : ""}${own.weed ? `${say2("Joint", "Joint")} ${own.weed}` : ""}` : "", key = `${pocket}${fresh}${g.rules.plain}${state}${g.bus.by === me}${rest}${!!g.bus.t}${english()}${cupboard.gun}${!!g.men[me]?.grip}${coarse.matches && inReach(g, me) >= 0}${settings.look.view}${JSON.stringify(settings.keys)}`;
+  const holder = owner(g), state = holder === me || g.to === me ? "ball" : holder >= 0 && teamOf(holder) !== teamOf(me) ? "defend" : "support", rest = g.rules.bus ? Math.ceil(g.called / RATE) : 0, own = g.men[me], fresh = own ? Math.ceil(own.fresh / RATE / 5) * 5 : 0, pocket = own ? `${own.beer ? `${say2("Bier", "Beer")} ${own.beer}` : ""}${own.beer && own.weed ? " · " : ""}${own.weed ? `${say2("Joint", "Joint")} ${own.weed}` : ""}${own.pill ? ` · ${say2("Pil", "Pill")} ${own.pill}` : ""}${own.powder ? ` · ${say2("Poeder", "Powder")} ${own.powder}` : ""}`.replace(/^ · /, "") : "", key = `${own?.need > 480}${pocket}${fresh}${g.rules.plain}${state}${g.bus.by === me}${rest}${!!g.bus.t}${english()}${cupboard.gun}${!!g.men[me]?.grip}${coarse.matches && inReach(g, me) >= 0}${settings.look.view}${JSON.stringify(settings.keys)}`;
   mode = state;
   if (key === legend) return;
   legend = key; put("sv-pocket", pocket); pad.use.classList.toggle("is-idle", !pocket);
@@ -887,7 +900,7 @@ function paintKeys(g, me) {
     ? [["fire", GUNS[cupboard.gun].kind === "blade" ? cupboard.toss && TOSS[cupboard.gun] ? say2("Gooien, vasthouden is harder", "Throw, hold for power") : say2("Slaan, vasthouden is harder", "Swing, hold for power") : say2("Vuren", "Fire")], ...(TOSS[cupboard.gun] ? [["ads", cupboard.gun === 9 ? say2("Gooien, vasthouden is harder", "Throw, hold for power") : say2("Vasthouden en gooien", "Hold and throw")]] : closeUp() && GUNS[cupboard.gun].kind !== "blade" ? [["ads", say2("Richten", "Aim")]] : []), ["mode", GUNS[cupboard.gun].modes ? say2("Semi of auto", "Semi or auto") : TOSS[cupboard.gun] ? say2("Slaan of gooien", "Slash or throw") : ""], ["reload", GUNS[cupboard.gun].clip ? say2("Herladen", "Reload") : ""], ["wheel", say2("Wapenwiel", "Weapon wheel")], ["grab", both ? say2("Oppakken, of doel vasthouden", "Grab, or lock on") : say2("Oppakken", "Grab")], ["lock", both ? "" : say2("Doel vasthouden", "Lock on")], ["holster", say2("Wapen weg", "Holster")]]
     : g.bus.by === me ? [["up", say2("Rijden", "Drive")], ["sprint", say2("Plankgas", "Floor it")], ["van", say2("Uitstappen", "Get out")]]
     : [["shoot", state === "ball" ? words[1] : say2("Schoppen", "Kick")], ["hit", state === "ball" ? words[0] : say2("Slaan", "Punch")], ["pass", state === "support" ? words[0] : ""], ["lob", state === "ball" ? words[2] : ""], ["tackle", state === "ball" ? "" : say2("Tackle", "Tackle")], ["slide", state === "ball" ? say2("Sliding met de bal", "Slide with the ball") : say2("Sliding", "Slide")], ["grab", say2("Iemand oppakken", "Grab somebody")], ["sprint", say2("Rennen", "Sprint")], ["jump", say2("Springen", "Jump")], ["slap", say2("Slap", "Go limp")], ["bare", say2("Streaken", "Streak")], ["van", !g.rules.bus ? "" : rest ? say2(`Knokploeg over ${rest} s`, `Heavies in ${rest} s`) : say2("Knokploeg bellen", "Call the heavies"), 1, rest], ["van", g.rules.bus && (!rest || g.bus.t) ? say2("Zelf de bus rijden", "Drive the van") : "", 2],
-      ["use", pocket ? say2(`Nemen: ${pocket}`, `Take: ${pocket}`) : ""], ["poop", say2("Poepen (vasthouden)", "Poo (hold)")], ["puke", say2("Kotsen (vasthouden)", "Throw up (hold)")], ["reset", fresh ? say2(`Nieuw lijf over ${fresh} s`, `New body in ${fresh} s`) : say2("Nieuw lijf", "New body"), 1, fresh]];
+      ["use", own?.beer ? say2("Bier drinken", "Drink a beer") : own?.weed ? say2("Joint roken", "Smoke a joint") : ""], ["pocket", say2("Zakken (vasthouden)", "Pockets (hold)")], ["pee", g.rules.runs && own?.need > 480 ? say2("Plassen", "Pee") : ""], ["poop", say2("Poepen (vasthouden)", "Poo (hold)")], ["puke", say2("Kotsen (vasthouden)", "Throw up (hold)")], ["reset", fresh ? say2(`Nieuw lijf over ${fresh} s`, `New body in ${fresh} s`) : say2("Nieuw lijf", "New body"), 1, fresh]];
   $("sv-keys").replaceChildren(...list.flatMap(([id, text, times = 1, wait = 0]) => { if (!text) return []; const row = el("li", wait ? "is-waiting" : ""); row.append(el("kbd", "", Array(times).fill(keyName(id)).join(" ")), el("span", "", text)); return [row]; }));
   stage.style.setProperty("--sv-keys", `${$("sv-keys").offsetHeight || 180}px`);
   [["pass", words[0], "Pass"], ["shoot", words[1], say2("Schot", "Shoot")], ["lob", words[2], say2("Hoog", "High")]].forEach(([what, text, rest]) => { pad[what].textContent = text || rest; pad[what].classList.toggle("is-idle", !text); });
@@ -896,7 +909,7 @@ function paintKeys(g, me) {
 }
 function paintHelp() {
   const rows = [[[keyName("up"), keyName("left"), keyName("down"), keyName("right")].join(" "), say2("Lopen", "Move")], [keyName("sprint"), say2("Rennen", "Sprint")], [keyName("shoot"), say2("Schieten en schoppen: vasthouden is harder", "Shoot and kick: hold for power")], [keyName("hit"), say2("Slaan: vasthouden is harder. Met de bal: pass", "Punch: hold for power. With the ball: pass")], [keyName("pass"), say2("Pass, of vraag om de bal", "Pass, or call for the ball")], [keyName("lob"), say2("Hoge bal of voorzet", "High ball or cross")], [keyName("tackle"), say2("Tackle", "Tackle")], [keyName("slide"), say2("Sliding, ook met de bal aan je voet. Vasthouden: doorglijden", "Slide, with the ball at your foot too. Hold to keep sliding")], [keyName("grab"), say2(`Oppakken en slepen, ook doden. ${keyName("shoot")} vasthouden laadt de worp, ${keyName("hit")} gooit. Nog eens is loslaten`, `Grab and drag, the dead too. Hold ${keyName("shoot")} to charge, ${keyName("hit")} throws. Press again to let go`)], [keyName("jump"), say2("Springen. Trap in de lucht voor een vliegende schop", "Jump. Kick in the air for a flying kick")], [keyName("slap"), say2("Slap over het veld (vasthouden)", "Go limp and flop along (hold)")], [keyName("bare"), say2("Streaken: eerst het shirt, dan de broek", "Streak: first the shirt, then the shorts")], ...(net?.view().rules.bus && !net.view().rules.plain ? [[keyName("van"), say2("Knokploeg bellen", "Call the heavies")], [`${keyName("van")} ${keyName("van")}`, say2("Dubbel drukken: zelf de bus het veld op rijden. Nog eens is uitstappen", "Press twice: drive the van onto the pitch yourself. Once more to get out")]] : []), ...(unarmed() ? [] : [[keyName("mode"), say2("Met een wapen: semi of auto. Met mes of katana: slaan of gooien", "With a weapon: semi or auto. With a knife or katana: slash or throw")]]),
-    [keyName("use"), say2("Drinken of roken wat je van het veld raapt", "Drink or smoke what you pick up from the pitch")], [`${keyName("poop")} ${keyName("puke")}`, say2("Poepen en kotsen (vasthouden). Anderen glijden erin uit", "Poo and throw up (hold). Others slip in it")], [keyName("reset"), say2("Nieuw lijf: alles zit er weer aan", "New body: everything attached again")], [keyName("view"), say2("Camera: schouder, eigen ogen of televisie", "Camera: shoulder, first person or television")]];
+    [keyName("use"), say2("Drinken of roken wat je van het veld raapt", "Drink or smoke what you pick up from the pitch")], [keyName("pocket"), say2("Zakken: drank, joint, pil, poeder, insuline, kroeg en taxi", "Pockets: drink, joint, pill, powder, insulin, pub and taxi")], [keyName("pee"), say2("Plassen", "Pee")], [keyName("jump"), say2("Reanimeren: druk op de maat, elke keer wordt het blok smaller", "Bring somebody round: press on the beat, the block shrinks every time")], [`${keyName("poop")} ${keyName("puke")}`, say2("Poepen en kotsen (vasthouden). Anderen glijden erin uit", "Poo and throw up (hold). Others slip in it")], [keyName("reset"), say2("Nieuw lijf: alles zit er weer aan", "New body: everything attached again")], [keyName("view"), say2("Camera: schouder, eigen ogen of televisie", "Camera: shoulder, first person or television")]];
   $("sv-help").replaceChildren(...rows.map(([key, text]) => { const row = el("div"), term = el("dt"); term.append(el("kbd", "", key)); row.append(term, el("dd", "", text)); return row; }));
 }
 // Health and breath: a number and a slanted bar. White is what you just lost.
@@ -964,7 +977,7 @@ window.addEventListener("resize", () => { boxSeen = -1e9; });
 let pace = null;
 function relook() { const look = graphics(settings.look); field?.setLook(look); field?.monitor(look.goalcam === "off" ? null : $("sv-goalcam")); }
 function lighter(tier) { relook(); if (tier !== "full") comment(say2("Beeld aangepast aan je apparaat, zodat het soepel blijft.", "Picture adjusted to your device, to keep it smooth."), 3600); }
-let slow = 0, tags = [];
+let slow = 0, tags = [], hunted = 0, plateWas = 0; const plate = stage.querySelector(".sv-me");
 function tick(time) {
   // With friends the match goes on behind the settings.
   if (!net || !field || !(playing() || (["settings", "pause"].includes(stage.dataset.screen) && net.view().status === "live" && !net.view().paused))) return;
@@ -979,6 +992,9 @@ function tick(time) {
   if (g.bus.t && time > faint) { faint = time + 330; const own = g.men[me], d = own ? Math.hypot(g.bus.x - own.x, g.bus.z - own.z) : 30; if (d < 45 && Math.hypot(g.bus.vx, g.bus.vz) > .5) noise.play("motorVan", { power: Math.max(.1, 1 - d / 45) }); }
   seekBall(g, me);
   paintGun(g.men[me]); paintCross(g, me, seconds);
+  const mine2 = g.men[me], stars = pockets.wanted(g, mine2); pockets.meters(g, mine2, seconds); if (playing()) pockets.pump(g, mine2); else pockets.stop();
+  stage.classList.toggle("is-trip", mine2?.trip > 0 && mine2.hp > 0); stage.classList.toggle("is-rush", mine2?.rush > 0 && mine2.hp > 0);
+  if (stars !== hunted) { hunted = stars; const sign = $("sv-wanted"); sign.classList.toggle("hidden", !stars); sign.firstElementChild.textContent = say2("Gezocht", "Wanted"); sign.querySelectorAll("i").forEach((star, i) => star.classList.toggle("is-on", i < stars)); }
   const step = g.men[me]?.dance ? Math.floor((performance.now() - cupboard.since) / 238) : -1;
   if (step !== danced) { danced = step; if (step >= 0) noise.play("beat", { step }); }
   if (g.men[me]) { const { hp } = g.men[me]; if (hp < health && hp > -1) splash(hp > 0 ? health - hp > 2 ? 3 : .5 : 9); health = hp; }
@@ -994,7 +1010,7 @@ function tick(time) {
     slow = time; ledger.watch(g, i => nameOf(i, g), Math.max(1, minute(g)));
     // Flies you only hear when you stand next to it.
     if (Math.random() < .12) { const own = g.men[me]; if (own && g.men.some(m => m.hp <= 0 && m.down <= 1 && Math.hypot(m.x - own.x, m.z - own.z) < 3.5)) noise.play("flies"); }
-    paintRadar(g, me); paintKeys(g, me);
+    paintRadar(g, me); paintKeys(g, me); const tall = plate.offsetHeight; if (tall !== plateWas) { plateWas = tall; stage.style.setProperty("--sv-plate", `${tall}px`); }
     const holder = owner(g);
     put("sv-ball", holder >= 0 ? `${holder % 11 + 1} ${nameOf(holder, g)}` : "");
     if (me >= 0) { put("sv-number", String(me % 11 + 1)); put("sv-name", nameOf(me, g)); put("sv-role", say2(...ROLES[me % 11])); }
@@ -1274,14 +1290,16 @@ export async function joinPitch(args) {
 let before = "play";
 function openSettings() {
   if (!net || stage.dataset.screen === "settings" || stage.dataset.screen === "loading") return;
-  if (playing() && net.view().humans === 1) askPause();
   before = stage.dataset.screen;
+  if (playing() && net.view().humans === 1) askPause();
   paintSettings($("sv-panel"), { onLook: look => { noise.setLevel(loudness()); voices.choose(look.voices); relook(); pace?.fresh(); if (field && net?.view().paused) field.draw(net.frame(0), 0, people, tags); }, onKeys: () => { legend = ""; } });
   screen("settings");
 }
 function closeSettings() {
   const { status, paused } = net?.view() || {};
   if (status === "live" && !paused) { play(session); return; }
+  // Straight back onto the pitch for whoever came from there.
+  if (before === "play" && status === "live") { screen("pause"); resume(); return; }
   screen(before === "play" ? "pause" : before);
 }
 $("sv-gear").addEventListener("click", () => (stage.dataset.screen === "settings" ? closeSettings() : openSettings()));
@@ -1327,7 +1345,7 @@ stage.querySelectorAll("[data-share]").forEach(button => button.addEventListener
 }));
 stage.addEventListener("keydown", event => {
   if (isListening()) return;
-  if (event.key === "Escape" && stage.dataset.screen !== "play") { event.preventDefault(); event.stopPropagation(); if (stage.dataset.screen === "settings") closeSettings(); else if (stage.dataset.screen === "pause") resume(); else leave(); return; }
+  if (event.key === "Escape" && stage.dataset.screen !== "play") { event.preventDefault(); event.stopPropagation(); if (event.repeat) return; if (stage.dataset.screen === "settings") closeSettings(); else if (stage.dataset.screen === "pause") resume(); else leave(); return; }
   // During the match Tab is a key like any other.
   if (event.key !== "Tab" || playing()) return;
   const list = [...stage.querySelectorAll("button:not([disabled]), input:not([disabled]), a[href]")].filter(node => node.getClientRects().length);
