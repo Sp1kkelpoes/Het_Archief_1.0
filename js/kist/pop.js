@@ -1,11 +1,11 @@
 // The doll in the wardrobe. It is your own footballer: it dances, laughs when you tickle it, comes apart
 // when you saw at it, and now and then a few hooligans drop by. It always grows back.
-import { open, shoot, PLAIN } from "./plaatjes.js?v=editie-24";
-import { kitsOf } from "../games/voetbal-veld.js?v=editie-24";
-import { createBlood } from "../games/voetbal-bloed.js?v=editie-24";
-import { createArsenal } from "../games/wapens.js?v=editie-24";
-import { DANCE } from "../games/lijf.js?v=editie-24";
-import { settings } from "../games/voetbal-instel.js?v=editie-24";
+import { open, shoot, PLAIN } from "./plaatjes.js?v=editie-25";
+import { kitsOf } from "../games/voetbal-veld.js?v=editie-25";
+import { createBlood } from "../games/voetbal-bloed.js?v=editie-25";
+import { createArsenal } from "../games/wapens.js?v=editie-25";
+import { DANCE } from "../games/lijf.js?v=editie-25";
+import { settings } from "../games/voetbal-instel.js?v=editie-25";
 
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
 const sound = (name, options) => window.ArchiveSound?.play(name, { force: true, ...options });
@@ -20,7 +20,8 @@ const SAYS = {
 const PARTS = [[0, 1, -1], [1, 2, -1], [2, 3, 4], [4, 6, 0], [5, 7, 1], [6, 8, 0], [7, 9, 1], [10, 12, 2], [11, 13, 3], [12, 14, 2], [13, 15, 3]];
 const RAID = { chance: .012, quiet: 40, start: 1, floor: 2.7, arm: 3.1, leg: 3.8, head: 4.7, cheer: 4.9, away: 6, over: 8 };
 
-export async function createDoll(canvas, balloon) {
+// safe: nobody drops by unasked.
+export async function createDoll(canvas, balloon, { safe = false } = {}) {
   const set = await open(), { THREE, bodies, renderer } = set, c = canvas.getContext("2d"), calm = window.matchMedia("(prefers-reduced-motion: reduce)"), touch = window.matchMedia("(pointer: coarse)").matches;
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), doll = bodies.figure({ number: 10, kit: PLAIN, kind: 0 }), act = new THREE.Group(); doll.detail(true); doll.gore(true); act.add(doll.root);
   const box = new THREE.Box3(), litter = [], flecks = [], v1 = V(), v2 = V(), belly = out => doll.belly(out);
@@ -183,7 +184,7 @@ export async function createDoll(canvas, balloon) {
     if (past(RAID.over)) { gang.forEach(g => { g.man.root.visible = false; g.man.wash(); }); raid = null; quiet = RAID.quiet; restore(); say("whole", true); }
   }
   function trouble(seconds, busy) {
-    quiet = Math.max(0, quiet - seconds); if (raid || busy || quiet || calm.matches || !gory() || mask) return;
+    quiet = Math.max(0, quiet - seconds); if (safe || raid || busy || quiet || calm.matches || !gory() || mask) return;
     if ((dice += seconds) < 1) return; dice = 0; if (Math.random() < RAID.chance) startRaid();
   }
 
@@ -240,7 +241,7 @@ export async function createDoll(canvas, balloon) {
     // ask: every frame, what he should be dancing: { dance, beat, foam, cut, knife } or nothing.
     follow: ask => { lead = ask; },
     // "", "feather" or "knife".
-    tool: grip, holding: () => holds, raid: () => { if (!raid) startRaid(); }, gory,
+    tool: grip, holding: () => holds, raid: () => { if (!raid) startRaid(); }, get raided() { return !!raid; }, gory,
     run(on) { cancelAnimationFrame(loop); if (on) { last = performance.now(); loop = requestAnimationFrame(frame); } else balloon.classList.add("hidden"); }
   };
 }

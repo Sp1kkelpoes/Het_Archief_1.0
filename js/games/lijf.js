@@ -2,7 +2,7 @@
 // put down on the grass and stay there, muscles pull eighteen points to where they should be, and
 // a knock makes those muscles let go for a moment. Flesh hangs on springs of its own.
 // The body itself (mens.bin) is made from the MakeHuman base model, which is free to use (CC0).
-import { lookOf, paintPattern } from "./cosmetica.js?v=editie-24";
+import { lookOf, paintPattern } from "./cosmetica.js?v=editie-25";
 
 const SKIN = ["#e0ab84", "#bd8156", "#74472d", "#e9bd98", "#4d2e1e", "#9d6540"], HAIR = ["#1a1411", "#3b2416", "#6b4226", "#1a1411", "#0e0b0a", "#a87a3c"];
 // Without a choice everybody still looks like somebody.
@@ -19,7 +19,7 @@ const SOLE = .084, TOES = .2, INSTEP = .06;
 let human = null;
 // Once, before the first createBodies.
 export function loadBodies() {
-  human ||= fetch(new URL("./mens.bin?v=editie-24", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
+  human ||= fetch(new URL("./mens.bin?v=editie-25", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
   return human;
 }
 function unpack(buffer) {

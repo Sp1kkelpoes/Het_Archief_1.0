@@ -1,9 +1,9 @@
 // Finds the beat of a song. Not a guess at a tempo but a list of marks: [which beat, at which second].
 // A song made by a machine needs two; one played by people gets as many as it takes.
-const RATE = 11025, SIZE = 512, HOP = 128, FRAMES = RATE / HOP;
+export const RATE = 11025, SIZE = 512, HOP = 128, FRAMES = RATE / HOP;
 
 // How much new sound begins in every slice: everything together, only the bass, only the snare and hats.
-function onsets(samples) {
+export function onsets(samples) {
   const half = SIZE / 2, bits = Math.log2(SIZE), turned = new Uint16Array(SIZE), cos = new Float32Array(half), sin = new Float32Array(half), shade = new Float32Array(SIZE);
   for (let i = 0; i < SIZE; i += 1) { let r = 0; for (let b = 0; b < bits; b += 1) r |= (i >> b & 1) << bits - 1 - b; turned[i] = r; shade[i] = .5 - .5 * Math.cos(2 * Math.PI * i / SIZE); }
   for (let i = 0; i < half; i += 1) { cos[i] = Math.cos(2 * Math.PI * i / SIZE); sin[i] = Math.sin(2 * Math.PI * i / SIZE); }
@@ -18,7 +18,7 @@ function onsets(samples) {
   return { all, low, high, loud };
 }
 // Only what sticks out above its surroundings counts.
-function sharpen(row) {
+export function sharpen(row) {
   const n = row.length, out = new Float32Array(n), wide = Math.round(FRAMES * .5); let sum = 0, square = 0;
   for (let i = 0; i < Math.min(n, wide); i += 1) sum += row[i];
   for (let i = 0; i < n; i += 1) { if (i + wide < n) sum += row[i + wide]; if (i - wide - 1 >= 0) sum -= row[i - wide - 1]; out[i] = Math.max(0, row[i] - sum / (Math.min(n, i + wide + 1) - Math.max(0, i - wide))); square += out[i] * out[i]; }
@@ -29,8 +29,8 @@ function sharpen(row) {
 function fit(row, period, from = 0, to = row.length) { let re = 0, im = 0; const w = 2 * Math.PI / period, c = Math.cos(w), s = Math.sin(w); let x = Math.cos(w * from), y = Math.sin(w * from); for (let i = from; i < to; i += 1) { re += row[i] * x; im += row[i] * y; const q = x * c - y * s; y = y * c + x * s; x = q; } return { size: Math.hypot(re, im), at: ((Math.atan2(im, re) / (2 * Math.PI)) % 1 + 1) % 1 * period }; }
 
 // samples: one channel at 11025 a second. Returns { marks, mood, sure } or nothing when there is no beat in it.
-export function analyse(samples) {
-  const { all, low, high, loud } = onsets(samples), env = sharpen(all), n = env.length, second = i => (i * HOP + SIZE / 2) / RATE;
+export function analyse(samples, parts = onsets(samples)) {
+  const { all, low, high, loud } = parts, env = sharpen(all), n = env.length, second = i => (i * HOP + SIZE / 2) / RATE;
   if (n < FRAMES * 6) return null;
   // The tempo: the pulse whose halves and quarters are in there as well, with a liking for what you can dance to.
   const piece = Math.round(FRAMES * 12), pieces = []; for (let at = 0; at + piece <= n; at += piece) pieces.push(at);
@@ -71,9 +71,9 @@ export function analyse(samples) {
   const keep = (a, b) => { let worst = .02, at = 0; for (let i = a + 1; i < b; i += 1) { const line = beats[a] + (beats[b] - beats[a]) * (i - a) / (b - a), off2 = Math.abs(line - beats[i]) / FRAMES; if (off2 > worst) { worst = off2; at = i; } } if (at) { keep(a, at); keep(at, b); } else marks.push(point(b)); };
   marks.push(point(0)); keep(0, beats.length - 1);
   // How wild it is, per sixteen beats: 0 to 9 against the loudest part.
-  const parts = []; beats.forEach((at, i) => { const part = Math.floor(Math.max(0, i - one) / 16); let v = 0; for (let j = Math.round(at); j < Math.min(n, at + period); j += 1) v += loud[j]; parts[part] = (parts[part] || 0) + v; });
-  const most = [...parts].sort((a, b) => b - a)[Math.floor(parts.length * .15)] || 1;
-  return { marks: marks.map(([i, t]) => [i, +t.toFixed(3)]), mood: parts.map(v => Math.min(9, Math.floor(Math.sqrt(v / most) * 9))).join(""), sure: +(on / (off || 1)).toFixed(2), steady };
+  const wild = []; beats.forEach((at, i) => { const part = Math.floor(Math.max(0, i - one) / 16); let v = 0; for (let j = Math.round(at); j < Math.min(n, at + period); j += 1) v += loud[j]; wild[part] = (wild[part] || 0) + v; });
+  const most = [...wild].sort((a, b) => b - a)[Math.floor(wild.length * .15)] || 1;
+  return { marks: marks.map(([i, t]) => [i, +t.toFixed(3)]), mood: wild.map(v => Math.min(9, Math.floor(Math.sqrt(v / most) * 9))).join(""), sure: +(on / (off || 1)).toFixed(2), steady };
 }
 // How many beats into the song, with everything after the comma.
 export function beatAt(marks, time) {

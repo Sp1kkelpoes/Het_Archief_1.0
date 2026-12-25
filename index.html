@@ -8,29 +8,30 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alegreya+Sans:wght@500;700;800;900&family=Anton&family=Archivo+Black&family=Barlow+Condensed:ital,wght@0,700;1,700;1,800;1,900&family=Bevan&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=editie-24">
-  <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=editie-24">
-  <link rel="stylesheet" href="css/playlists.css?v=editie-24">
+  <link rel="stylesheet" href="css/style.css?v=editie-25">
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=editie-25">
+  <link rel="stylesheet" href="css/playlists.css?v=editie-25">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="css/map.css?v=editie-24">
-  <link rel="stylesheet" href="css/theme.css?v=editie-24">
-  <link rel="stylesheet" href="css/motion.css?v=editie-24">
-  <link rel="stylesheet" href="css/takeover.css?v=editie-24">
-  <link rel="stylesheet" href="css/edition.css?v=editie-24">
-  <link rel="stylesheet" href="css/encore.css?v=editie-24">
-  <link rel="stylesheet" href="css/games.css?v=editie-24">
-  <link rel="stylesheet" href="css/schizo.css?v=editie-24">
-  <link rel="stylesheet" href="css/voetbal.css?v=editie-24">
-  <link rel="stylesheet" href="css/snijzaal.css?v=editie-24">
-  <link rel="stylesheet" href="css/kist.css?v=editie-24">
-  <link rel="stylesheet" href="css/huis.css?v=editie-24">
+  <link rel="stylesheet" href="css/map.css?v=editie-25">
+  <link rel="stylesheet" href="css/theme.css?v=editie-25">
+  <link rel="stylesheet" href="css/motion.css?v=editie-25">
+  <link rel="stylesheet" href="css/takeover.css?v=editie-25">
+  <link rel="stylesheet" href="css/edition.css?v=editie-25">
+  <link rel="stylesheet" href="css/encore.css?v=editie-25">
+  <link rel="stylesheet" href="css/games.css?v=editie-25">
+  <link rel="stylesheet" href="css/schizo.css?v=editie-25">
+  <link rel="stylesheet" href="css/voetbal.css?v=editie-25">
+  <link rel="stylesheet" href="css/snijzaal.css?v=editie-25">
+  <link rel="stylesheet" href="css/slag.css?v=editie-25">
+  <link rel="stylesheet" href="css/kist.css?v=editie-25">
+  <link rel="stylesheet" href="css/huis.css?v=editie-25">
   
-  <link rel="apple-touch-icon" href="./assets/brand/apple-touch-icon.png?v=editie-24">
+  <link rel="apple-touch-icon" href="./assets/brand/apple-touch-icon.png?v=editie-25">
 </head>
 <body>
   <div id="auth-screen" class="auth-screen">
     <div class="auth-card">
-      <div class="brand-mark"><img src="./assets/brand/mark-dark.svg?v=editie-24" alt="" width="44" height="44"></div>
+      <div class="brand-mark"><img src="./assets/brand/mark-dark.svg?v=editie-25" alt="" width="44" height="44"></div>
       <p class="eyebrow">JOUW MUZIEK. JOUW PLEK.</p>
       <h1>Het Archief</h1>
       <p class="muted">Log in of maak een account om mee te luisteren en te chatten.</p>
@@ -53,7 +54,7 @@
 
   <div id="capacity-screen" class="capacity-screen hidden">
     <div class="capacity-card">
-      <div class="capacity-symbol"><img src="./assets/brand/loader.svg?v=editie-24" alt="" width="72" height="72"></div>
+      <div class="capacity-symbol"><img src="./assets/brand/loader.svg?v=editie-25" alt="" width="72" height="72"></div>
       <p class="eyebrow">HET ARCHIEF · TOEGANGSCONTROLE</p>
       <h1>Even vol.</h1>
       <p id="capacity-message" class="muted">Het Archief heeft op dit moment het maximale aantal actieve gebruikers bereikt.</p>
@@ -64,19 +65,19 @@
 
   <div id="app" class="app hidden chat-collapsed">
     <aside class="sidebar">
-      <a class="brand" href="#"><img class="brand-logo" src="./assets/brand/logo-dark.svg?v=editie-24" alt="Het Archief"></a>
+      <a class="brand" href="#"><img class="brand-logo" src="./assets/brand/logo-dark.svg?v=editie-25" alt="Het Archief"></a>
       <nav>
-        <button class="nav-link active" data-view="library"><img class="nav-icon" src="./assets/icons/muziekbibliotheek.svg?v=editie-24" alt="" aria-hidden="true"> <span class="nav-label">Het Archief</span></button>
-        <button class="nav-link" data-view="radio"><img class="nav-icon" src="./assets/icons/gezamenlijke-radio.svg?v=editie-24" alt="" aria-hidden="true"> <span class="nav-label">Gezamenlijke Radio</span> <i class="live-dot"></i></button>
-        <button class="nav-link" data-view="watchroom"><img class="nav-icon" src="./assets/icons/watch-room.svg?v=editie-24" alt="" aria-hidden="true"> <span class="nav-label">Watchroom</span> <i class="live-dot"></i></button>
-        <button class="nav-link" data-view="games"><img class="nav-icon" src="./assets/icons/games.svg?v=editie-24" alt="" aria-hidden="true"> <span class="nav-label">Games</span></button>
-        <button class="nav-link" data-view="rewards"><img class="nav-icon" src="./assets/icons/rewards.svg?v=editie-24" alt="" aria-hidden="true"> <span class="nav-label">Rewards</span></button>
-        <button class="nav-link" data-view="house"><img class="nav-icon" src="./assets/icons/house.svg?v=editie-24" alt="" aria-hidden="true"> <span class="nav-label">House Games</span></button>
-        <button class="nav-link" data-view="people"><img class="nav-icon" src="./assets/icons/community.svg?v=editie-24" alt="" aria-hidden="true"> <span class="nav-label">Community</span></button>
-        <button class="nav-link" data-view="playlists"><img class="nav-icon" src="./assets/icons/playlist.svg?v=editie-24" alt="" aria-hidden="true"> <span class="nav-label">Playlists</span></button>
-        <button class="nav-link" data-view="map"><img class="nav-icon" src="./assets/icons/kaart.svg?v=editie-24" alt="" aria-hidden="true"> <span class="nav-label">Kaart</span></button>
-        <button class="nav-link" data-view="community-music"><img class="nav-icon" src="./assets/icons/muziek-toevoegen.svg?v=editie-24" alt="" aria-hidden="true"> <span class="nav-label">Community Muziek</span></button>
-        <button id="admin-nav" class="nav-link hidden" data-view="admin"><img class="nav-icon" src="./assets/icons/admin.svg?v=editie-24" alt="" aria-hidden="true"> <span class="nav-label">Admin Panel</span></button>
+        <button class="nav-link active" data-view="library"><img class="nav-icon" src="./assets/icons/muziekbibliotheek.svg?v=editie-25" alt="" aria-hidden="true"> <span class="nav-label">Het Archief</span></button>
+        <button class="nav-link" data-view="radio"><img class="nav-icon" src="./assets/icons/gezamenlijke-radio.svg?v=editie-25" alt="" aria-hidden="true"> <span class="nav-label">Gezamenlijke Radio</span> <i class="live-dot"></i></button>
+        <button class="nav-link" data-view="watchroom"><img class="nav-icon" src="./assets/icons/watch-room.svg?v=editie-25" alt="" aria-hidden="true"> <span class="nav-label">Watchroom</span> <i class="live-dot"></i></button>
+        <button class="nav-link" data-view="games"><img class="nav-icon" src="./assets/icons/games.svg?v=editie-25" alt="" aria-hidden="true"> <span class="nav-label">Games</span></button>
+        <button class="nav-link" data-view="rewards"><img class="nav-icon" src="./assets/icons/rewards.svg?v=editie-25" alt="" aria-hidden="true"> <span class="nav-label">Rewards</span></button>
+        <button class="nav-link" data-view="house"><img class="nav-icon" src="./assets/icons/house.svg?v=editie-25" alt="" aria-hidden="true"> <span class="nav-label">House Games</span></button>
+        <button class="nav-link" data-view="people"><img class="nav-icon" src="./assets/icons/community.svg?v=editie-25" alt="" aria-hidden="true"> <span class="nav-label">Community</span></button>
+        <button class="nav-link" data-view="playlists"><img class="nav-icon" src="./assets/icons/playlist.svg?v=editie-25" alt="" aria-hidden="true"> <span class="nav-label">Playlists</span></button>
+        <button class="nav-link" data-view="map"><img class="nav-icon" src="./assets/icons/kaart.svg?v=editie-25" alt="" aria-hidden="true"> <span class="nav-label">Kaart</span></button>
+        <button class="nav-link" data-view="community-music"><img class="nav-icon" src="./assets/icons/muziek-toevoegen.svg?v=editie-25" alt="" aria-hidden="true"> <span class="nav-label">Community Muziek</span></button>
+        <button id="admin-nav" class="nav-link hidden" data-view="admin"><img class="nav-icon" src="./assets/icons/admin.svg?v=editie-25" alt="" aria-hidden="true"> <span class="nav-label">Admin Panel</span></button>
         <button id="profile-settings-mobile" class="nav-link profile-settings-mobile" type="button" aria-label="Account en profiel instellingen" title="Account en profiel instellingen"><svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M10 1H14L14.7 4.8 17.9 3.4 20.6 6.1 19.2 9.3 23 10V14L19.2 14.7 20.6 17.9 17.9 20.6 14.7 19.2 14 23H10L9.3 19.2 6.1 20.6 3.4 17.9 4.8 14.7 1 14V10L4.8 9.3 3.4 6.1 6.1 3.4 9.3 4.8ZM12 7.8 16.2 12 12 16.2 7.8 12Z"/></svg></button>
         
         <button id="chat-nav-toggle-mobile" class="nav-link mobile-chat-button" type="button" aria-expanded="false" aria-controls="chat-panel" aria-label="Chat openen" title="Chat openen"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" d="M2 2.5 22.5 4 20.8 17 11.5 16.6 5 22.5 6.4 16.4 3.3 16.2ZM6 8.5V11.5H9V8.5ZM10.8 8.8V11.8H13.8V8.8ZM15.6 9V12H18.6V9Z"/></svg></button>
@@ -347,10 +348,46 @@
         <button id="football-resume" class="games-resume hidden" type="button">Je wedstrijd is nog bezig. Terug het veld op</button>
         <button id="games-resume" class="games-resume hidden" type="button">Je zit nog in een spel. Terug naar binnen</button>
 
-        <article class="game-feature" data-game="snijzaal">
+        <article class="game-feature" data-game="slagwerk">
           <div class="game-cover" aria-hidden="true"></div>
           <div class="game-intro">
             <p class="eyebrow">NIEUW</p>
+            <h2 class="game-title">Slagwerk</h2>
+            <p>Speel mee met elk nummer uit de bibliotheek. Ook met wat er morgen bij komt.</p>
+          </div>
+          <ol class="game-how">
+            <li>
+              <svg viewBox="0 0 120 70" aria-hidden="true"><path class="w" d="M44 4h32l34 62H10z"/><path class="r" d="m24 46 20-1-5 11-21 1zM76 45l20 1 6 11-21-1zM52 22h16l2 7H50z"/></svg>
+              <strong>Raken</strong>
+              <span class="keys for-keys"><kbd>Q</kbd><kbd>W</kbd><kbd>O</kbd><kbd>P</kbd> <span>druk als de noot op de streep ligt.</span></span>
+              <span class="for-touch">Tik op de baan als de noot op de streep ligt.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 120 70" aria-hidden="true"><path class="w" d="M50 4h20l4 44H46z"/><path class="r" d="M34 46h52l6 16H28z"/></svg>
+              <strong>Vasthouden</strong>
+              <span>Een staart houd je vast tot hij op is.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 120 70" aria-hidden="true"><path class="g" d="m60 3 9 21 23 2-18 15 6 23-20-13-20 13 6-23-18-15 23-2z"/></svg>
+              <strong>Extra Editie</strong>
+              <span class="keys for-keys"><kbd>Spatie</kbd> <span>dubbele punten, verdiend met goud.</span></span>
+              <span class="for-touch">De gele knop: dubbele punten, verdiend met goud.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 120 70" aria-hidden="true"><path class="w" d="M8 50h16v14H8zM30 40h16v24H30zM52 28h16v36H52z"/><path class="r" d="M74 16h16v48H74zM96 4h16v60H96z"/></svg>
+              <strong>Vijf niveaus</strong>
+              <span>Van Makkelijk tot Meester, met sterren en een ranglijst per nummer.</span>
+            </li>
+          </ol>
+          <div class="game-modes">
+            <button id="slagwerk-open" class="game-mode" type="button"><b aria-hidden="true">1</b><strong>Het podium op</strong><small>Kies een nummer en speel.</small></button>
+          </div>
+        </article>
+
+        <article class="game-feature" data-game="snijzaal">
+          <div class="game-cover" aria-hidden="true"></div>
+          <div class="game-intro">
+            <p class="eyebrow">BLOED</p>
             <h2 class="game-title">Snijzaal</h2>
             <p>Eén pop van vlees en een kast vol gereedschap. Snijd waar je wilt. Heel veel bloed.</p>
           </div>
@@ -864,7 +901,7 @@
       <canvas id="gs-canvas" class="gs-canvas"></canvas>
       <b id="gs-count" class="gs-count" aria-hidden="true"></b>
       <div id="gs-talk" class="gs-talk hidden">
-        <img class="tk-face" src="assets/art/gem-los.svg?v=editie-24" alt="">
+        <img class="tk-face" src="assets/art/gem-los.svg?v=editie-25" alt="">
         <div class="tk-box">
           <svg viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true"><path class="k" d="M74 16 588 3l9 141L98 124 82 140 54 92 40 101 3 56l41 14 7-15 20 13z"/><path class="w" d="M74 16 588 3l9 141L98 124 82 140 54 92 40 101 3 56l41 14 7-15 20 13z"/></svg>
           <p id="tk-words" aria-hidden="true"></p>
@@ -876,7 +913,7 @@
         <ul id="tk-others" class="tk-others"></ul>
         <p id="tk-live" class="gs-live" aria-live="polite"></p>
       </div>
-      <div id="gs-gem" class="gs-gem" aria-hidden="true"><img src="assets/art/gem.svg?v=editie-24" alt=""><p id="gm-words"></p></div>
+      <div id="gs-gem" class="gs-gem" aria-hidden="true"><img src="assets/art/gem.svg?v=editie-25" alt=""><p id="gm-words"></p></div>
       <ul id="gs-hex" class="gs-hex" aria-live="polite"></ul>
       <div id="gs-mash" class="gs-mash hidden">
         <div class="mb-foe"><div id="mb-foe" class="mb-faces"></div><b id="mb-foe-count" class="mb-count">0</b></div>
@@ -942,7 +979,7 @@
       <h2 id="gs-title" class="gs-title">Uitgedrukt</h2>
       <p class="gs-final"><b id="gs-final">0</b><small id="gs-versus-result" class="hidden"></small></p>
       <ul id="gs-rows" class="gs-rows"></ul>
-      <blockquote id="gs-quote" class="gs-quote hidden"><img src="assets/art/gem.svg?v=editie-24" alt="GEM"><p id="gq-words"></p></blockquote>
+      <blockquote id="gs-quote" class="gs-quote hidden"><img src="assets/art/gem.svg?v=editie-25" alt="GEM"><p id="gq-words"></p></blockquote>
       <strong id="gs-record" class="gs-record hidden">Nieuw record</strong>
       <p id="gs-note" class="gs-tip" role="status"></p>
       <div class="gs-actions"><button id="gs-again" class="primary" type="button" data-first>Nog een keer</button><button id="gs-change" class="secondary hidden" type="button">Regels of teams wijzigen</button><button id="gs-retry" class="secondary hidden" type="button">Opslaan opnieuw proberen</button><button class="secondary" type="button" data-leave>Terug naar Games</button></div>
@@ -951,24 +988,24 @@
   </div>
   <div id="toast" class="toast" role="status"></div>
   <script>document.addEventListener("DOMContentLoaded",()=>document.getElementById("capacity-retry")?.addEventListener("click",()=>location.reload()));</script>
-  <script src="js/i18n.js?v=editie-24"></script>
+  <script src="js/i18n.js?v=editie-25"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
-  <script src="js/cutout.js?v=editie-24"></script>
-  <script src="js/sound.js?v=editie-24"></script>
-  <script src="js/motion.js?v=editie-24"></script>
-  <script src="js/takeover.js?v=editie-24"></script>
+  <script src="js/cutout.js?v=editie-25"></script>
+  <script src="js/sound.js?v=editie-25"></script>
+  <script src="js/motion.js?v=editie-25"></script>
+  <script src="js/takeover.js?v=editie-25"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="module" src="js/community-music.js?v=editie-24"></script>
-  <script type="module" src="js/klipy-gifs.js?v=editie-24"></script>
-  <script type="module" src="js/app.js?v=editie-24"></script>
-  <script type="module" src="js/watchroom.js?v=editie-24"></script>
-  <script type="module" src="js/playlists.js?v=editie-24"></script>
-  <script type="module" src="js/games/games.js?v=editie-24"></script>
-  <script type="module" src="js/kist/kist.js?v=editie-24"></script>
-  <script type="module" src="js/huis/regen.js?v=editie-24"></script>
-  <script type="module" src="js/huis/huis.js?v=editie-24"></script>
-  <script type="module" src="js/schizo.js?v=editie-24"></script>
+<script type="module" src="js/community-music.js?v=editie-25"></script>
+  <script type="module" src="js/klipy-gifs.js?v=editie-25"></script>
+  <script type="module" src="js/app.js?v=editie-25"></script>
+  <script type="module" src="js/watchroom.js?v=editie-25"></script>
+  <script type="module" src="js/playlists.js?v=editie-25"></script>
+  <script type="module" src="js/games/games.js?v=editie-25"></script>
+  <script type="module" src="js/kist/kist.js?v=editie-25"></script>
+  <script type="module" src="js/huis/regen.js?v=editie-25"></script>
+  <script type="module" src="js/huis/huis.js?v=editie-25"></script>
+  <script type="module" src="js/schizo.js?v=editie-25"></script>
 <script type="module" src="js/map.js"></script>
 </body>
 </html>

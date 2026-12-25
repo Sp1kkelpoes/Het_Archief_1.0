@@ -1,18 +1,20 @@
 // Press play in the wardrobe, and your own player dances on the beat of a song from the library.
 // Only you hear it, and as long as it plays everything else on the site is silent for you.
-import { DANCE } from "../games/lijf.js?v=editie-24";
-import { settings } from "../games/voetbal-instel.js?v=editie-24";
-import { beatAt, listenTo } from "./maat.js?v=editie-24";
-import { MATEN, STIL } from "./maten.js?v=editie-24";
+import { DANCE } from "../games/lijf.js?v=editie-25";
+import { settings } from "../games/voetbal-instel.js?v=editie-25";
+import { beatAt, listenTo } from "./maat.js?v=editie-25";
+import { MATEN, STIL } from "./maten.js?v=editie-25";
 
 const VOLUME = .75, calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 export const STYLES = [["mix", "Alles"], ["step", "Stap"], ["roof", "Dak eraf"], ["kick", "Schop"], ["wave", "Golf"], ["spin", "Helikopter"], ["fit", "Spasme + schuim"], ["heart", "Hartaanval"], ["gore", "Gore"], ["knife", "Botermes"]];
 
 /* Songs ------------------------------------------------------------------------------------------------------- */
 const rank = new Map(Object.keys(MATEN).map((name, i) => [name, i])), fileOf = song => song.path.replace(/^music\//, "");
-const titleOf = song => MATEN[fileOf(song)]?.[0] || (song.name || fileOf(song)).replace(/\.\w+$/, "").replace(/^\d{9,}-[0-9a-f]+-/, "").replace(/-+/g, " ").trim();
+export const titleOf = song => MATEN[fileOf(song)]?.[0] || (song.name || fileOf(song)).replace(/\.\w+$/, "").replace(/^\d{9,}-[0-9a-f]+-/, "").replace(/-+/g, " ").trim();
 // Jealousy first, then what is best to dance to, then whatever was added since.
 export const songs = () => (window.ArchiveApp?.getSongs() || []).filter(song => !STIL.has(fileOf(song))).sort((a, b) => (rank.get(fileOf(a)) ?? 999) - (rank.get(fileOf(b)) ?? 999)).map(song => ({ path: song.path, url: song.url, title: titleOf(song) }));
+// All of them, also what nobody dances to (js/games: SLAGWERK plays anything).
+export const library = () => (window.ArchiveApp?.getSongs() || []).map(song => ({ path: song.path, url: song.url, title: titleOf(song), odd: STIL.has(fileOf(song)), rank: rank.get(fileOf(song)) ?? 999 })).sort((a, b) => a.odd - b.odd || a.rank - b.rank || a.title.localeCompare(b.title));
 const heard = new Map();
 async function beatOf(song) {
   const known = MATEN[fileOf(song)];

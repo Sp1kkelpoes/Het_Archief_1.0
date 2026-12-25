@@ -1,6 +1,6 @@
 // What a player sets up for football: which key does what, and how the match looks. Kept in
 // this browser only. The panel paints itself into whatever element it gets.
-import { device } from "./voetbal-apparaat.js?v=editie-24";
+import { device } from "./voetbal-apparaat.js?v=editie-25";
 const SAVED = "ha-voetbal-instellingen";
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
 export const say = ([nl, en]) => (english() ? en ?? nl : nl);
