@@ -1,6 +1,6 @@
 # Rewards: credits, boxen, kleedkamer en battles
 
-Credits zijn speelgeld. Je kunt ze niet kopen, niet uitbetalen en niet aan een ander geven. Er is geen koppeling met echt geld.
+Credits zijn speelgeld. Je kunt ze niet kopen en niet uitbetalen. Er is geen koppeling met echt geld.
 
 ## Verdienen
 
@@ -11,7 +11,8 @@ Credits zijn speelgeld. Je kunt ze niet kopen, niet uitbetalen en niet aan een a
 | TEGENSLAG | winst 25, tegen mensen 50; verlies levert ook iets op | 500 |
 | Eindeloos | naar je score | 400 |
 | Voetbal | winst 50, minder bij gelijk of verlies | 300 |
-| Dubbel uit een box | de helft van de waarde | geen |
+| Een level omhoog | 20 plus 2 per level; elk vijfde level ook een voorwerp | geen |
+| Een voorwerp verkopen | de volle waarde | geen |
 
 Een admin kan in het Admin Panel credits geven of weghalen.
 
@@ -23,6 +24,22 @@ De database trekt het voorwerp, en pas daarna gaat de roulette draaien. De brows
 
 Onder "Geopend" staan je laatste veertig openingen.
 
+## Levels
+
+Alles wat je inzet telt mee. Je level is de wortel van je totale inzet gedeeld door 100. Kom je weer uit een battle voordat hij begint, dan gaat die inzet er ook weer af.
+
+## Houden, verkopen en de shop
+
+Wat uit een box komt is van jou, ook dubbel. Je verkoopt het voor de volle waarde, of je houdt het. Na een gewonnen battle kun je in plaats van credits ook spullen uit de pot nemen; hun waarde gaat van je winst af. In de shop liggen elke dag tien andere voorwerpen voor 5% boven hun waarde. De rest kost 30% extra.
+
+## Eigen boxen
+
+Iedereen kan twaalf eigen boxen maken met 2 tot 24 bestaande voorwerpen en zelfgekozen kansen (samen 100%). De database rekent de prijs uit: de gemiddelde inhoud gedeeld door 0,95. Een box weghalen verbergt hem alleen, zodat oude battles blijven kloppen.
+
+## Controleren
+
+Elke speler heeft een geheime serversleutel, een eigen sleutel en een teller. Je ziet vooraf de SHA-256 van de serversleutel. Een trekking is `HMAC-SHA256(serversleutel, "eigen sleutel:teller:blok")`; elke vier bytes zijn een getal tussen 0 en 1. Vervang je de sleutel, dan wordt de oude zichtbaar en kun je alles narekenen. Een battle heeft een eigen sleutel die na afloop zichtbaar wordt; de knop "Controleren" rekent hem in je browser na.
+
 ## Kleedkamer
 
 - **Voetbal:** shirt, schoenen, kapsel en armen.
@@ -32,7 +49,7 @@ Een ander ziet wat je draagt. In TEGENSLAG verandert de maat van plaat en bal no
 
 ## Battles
 
-Iedereen betaalt hetzelfde en opent dezelfde boxen. De hoogste waarde wint de pot, in credits. Mogelijk zijn 1 vs 1, 1 vs 1 vs 1, 1 vs 1 vs 1 vs 1 en 2 vs 2, met mensen of bots.
+Iedereen opent dezelfde boxen, hooguit 48. De hoogste waarde wint de pot. In 2 vs 2 delen de twee winnaars hem: ieder de helft. Mogelijk zijn 1 vs 1, 1 vs 1 vs 1, 1 vs 1 vs 1 vs 1 en 2 vs 2, met mensen of bots.
 
 | Regel | Wat |
 |---|---|
@@ -46,7 +63,7 @@ Iedereen betaalt hetzelfde en opent dezelfde boxen. De hoogste waarde wint de po
 
 De database rekent de hele battle in één keer uit zodra hij vol is. Daarna spelen alle browsers dezelfde film af. Besloten battles staan nergens in een lijst; meedoen kan met de code of een link (`?battle=CODE`). Wie een lobby verlaat, krijgt zijn inleg terug.
 
-Geld lenen en andermans inleg betalen zitten er bewust niet in.
+**Lenen:** je kunt tot 90% van je inleg lenen. Met 90% kost een battle van 90 credits er 9, en van een winst van 900 krijg je 90. Afgelopen battles kun je nog twee uur terugkijken.
 
 ## Bestanden
 
@@ -67,6 +84,6 @@ Browsers kunnen de tabellen niet lezen of beschrijven, behalve wat iemand draagt
 
 ## Getest (25 december 2026)
 
-471 controles op trekking, kansen, uitbetaling, rechten en dubbele aanvragen. In de browser met een nagemaakte server: openen (1 en 5 tegelijk), een gouden vondst, te weinig credits, geschiedenis, kleden, dagelijkse beloning, credits geven als admin, alle battleregels en een battle tussen twee vensters.
+586 controles op trekking, kansen, uitbetaling, lenen, delen, verkopen, eigen boxen, rechten en dubbele aanvragen. In de browser met een nagemaakte server: openen (1 en 5 tegelijk), een gouden vondst, te weinig credits, geschiedenis, kleden, dagelijkse beloning, credits geven als admin, alle battleregels, een battle tussen twee vensters, een battle van 42 boxen met lening, een eigen box maken, kopen, verkopen en een level ophalen.
 
 Niet getest: een echte telefoon en battles met vier echte mensen.

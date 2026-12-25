@@ -2,7 +2,7 @@
 // has, so they cannot do anything a person could not. Only the browser that runs the match
 // lets them think (see voetbal-net.js); the others keep pressing what a bot pressed last
 // until they hear more.
-import { PITCH, PHASE, KINDS, HOLD, IDLE, MEN, PLACES, ACT, pack, teamOf, isKeeper, dirOf, line, owner, seatOf, passSpeed, alive } from "./voetbal-engine.js?v=editie-16";
+import { PITCH, PHASE, KINDS, HOLD, IDLE, MEN, PLACES, ACT, pack, teamOf, isKeeper, dirOf, line, owner, seatOf, passSpeed, alive } from "./voetbal-engine.js?v=editie-17";
 
 // pace, ticks between thoughts, aim error, tackles, how well they judge a situation
 const LEVELS = [null,
@@ -24,9 +24,9 @@ export function createMinds(random = Math.random) {
     const { ball } = g, m = g.men[i], late = m.down / 60 + (m.slide ? .4 : 0) + (m.reel ? .2 : 0), flat = Math.hypot(ball.vx, ball.vz) || 1;
     for (let t = 0; t < 3.2; t += .14) {
       const rolled = Math.max(0, flat * t - 1.3 * t * t) / flat, x = ball.x + ball.vx * rolled, z = ball.z + ball.vz * rolled, y = ball.y + ball.vy * t - 6 * t * t;
-      if (y < 2.1 && Math.hypot(x - m.x, z - m.z) < 7 * pace * Math.max(0, t - late - .1) + .9) return { t, x, z };
+      if (y < 2.1 && Math.hypot(x - m.x, z - m.z) < 8.4 * pace * Math.max(0, t - late - .1) + .9) return { t, x, z };
     }
-    return { t: 3.2 + far(ball, m) / 7 + late, x: ball.x, z: ball.z };
+    return { t: 3.2 + far(ball, m) / 8.4 + late, x: ball.x, z: ball.z };
   }
   // Per team: who goes for the ball, who covers behind him.
   function assign(g, levels) {

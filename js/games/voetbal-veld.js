@@ -1,13 +1,13 @@
 // Draws the football match in 3D: the stadium, the footballers, the ball and the replay of a
 // goal. Knows nothing about rules; it shows what the engine says.
-import { PITCH, PHASE, KINDS, MEN, MOB, SORT, REF, LAWS, HOLD, ACT, GUNS, BARREL, TALL, shotOf, teamOf, isKeeper, taking, preview, POCKET, blowOf, planeX } from "./voetbal-engine.js?v=editie-16";
-import { createTailor } from "./speler.js?v=editie-16";
-import { createBodies } from "./lijf.js?v=editie-16";
-import { createArsenal } from "./wapens.js?v=editie-16";
-import { lookOf } from "./cosmetica.js?v=editie-16";
-import { createBlood } from "./voetbal-bloed.js?v=editie-16";
-import { createGrass } from "./voetbal-gras.js?v=editie-16";
-import { createLens } from "./voetbal-shader.js?v=editie-16";
+import { PITCH, PHASE, KINDS, MEN, MOB, SORT, REF, thugAt, LAWS, HOLD, ACT, GUNS, BARREL, TALL, shotOf, teamOf, isKeeper, taking, preview, EYE, POCKET, skyAt, blowOf, planeX } from "./voetbal-engine.js?v=editie-17";
+import { createTailor } from "./speler.js?v=editie-17";
+import { createBodies } from "./lijf.js?v=editie-17";
+import { createArsenal } from "./wapens.js?v=editie-17";
+import { lookOf } from "./cosmetica.js?v=editie-17";
+import { createBlood } from "./voetbal-bloed.js?v=editie-17";
+import { createGrass } from "./voetbal-gras.js?v=editie-17";
+import { createLens } from "./voetbal-shader.js?v=editie-17";
 
 const WHITE = "#f7f5ee";
 // Home, away, and what the away team wears when the two look too much alike.
@@ -35,17 +35,19 @@ const QUALITY = { auto: { ratio: 1.75, shadow: 2048, adapt: true }, low: { ratio
 const CROWD = { full: 1, half: .5, none: 0 }, ZOOM = { far: 1.28, mid: .84, near: .6 }, FLOPPY = { off: 0, on: 1, extra: 2 };
 
 // The model for each number in GUNS, and how much bigger than life a loose grenade is.
-const MODELS = [null, "ak", "shotgun", "minigun", "sniper", "deagle", "katana", "grenade", "bazooka", "knife", "bat", "axe", "zakmes"], BIG = 1.35;
+const MODELS = [null, "ak", "shotgun", "minigun", "sniper", "deagle", "katana", "grenade", "bazooka", "knife", "bat", "axe", "eye", "zakmes"], BIG = 1.35;
 // Where a weapon sits when you look over it yourself: right, down, away, and where the other hand holds it.
-const HELD = [null, [.15, -.17, -.34, .27, .0], [.15, -.17, -.34, .33, -.01], [.2, -.3, -.42, .28, .12], [.13, -.165, -.32, .31, -.01], [.1, -.15, -.5, .0, -.03], [.2, -.24, -.44, -.13, -.0], [.22, -.2, -.42], [.17, -.2, -.24, .21, -.01], [.2, -.2, -.42], [.2, -.24, -.44, -.1, 0], [.2, -.24, -.44, -.14, 0]];
+const HELD = [null, [.15, -.17, -.34, .27, .0], [.15, -.17, -.34, .33, -.01], [.2, -.3, -.42, .28, .12], [.13, -.165, -.32, .31, -.01], [.1, -.15, -.5, .0, -.03], [.2, -.24, -.44, -.13, -.0], [.22, -.2, -.42], [.17, -.2, -.24, .21, -.01], [.2, -.2, -.42], [.2, -.24, -.44, -.1, 0], [.2, -.24, -.44, -.14, 0], [.2, -.14, -.36], [.2, -.2, -.42]];
 // What you swing or throw instead of pointing it, and what takes both hands.
 const SWUNG = new Set([6, 7, 9, 10, 11]), TWO = new Set([6, 10, 11]);
 // The others on the pitch: men from the van, people from the stands, medics, the referee and, afterwards, the cleaners.
 const plainKit = (shirt, shorts, socks, sleeve) => ({ shirt: { pattern: "plain", colors: [shirt, shirt] }, shorts, socks, ink: "#111", trim: sleeve || shirt, sleeve: sleeve || shirt });
-const CREW = { [SORT.thug]: plainKit("#16171b", "#101114", "#101114"), [SORT.medic]: plainKit("#dbe41c", "#1d2c4d", "#1d2c4d", "#e2571c"), [SORT.ref]: plainKit("#e9df1f", "#131313", "#131313", "#131313"), [SORT.front]: plainKit("#6a35a8", "#2a1740", "#ffd400", "#ffd400"), [SORT.shade]: plainKit("#07080a", "#07080a", "#07080a", "#1c1f26"), 5: plainKit("#ff6a13", "#2b2f36", "#2b2f36", "#dfe3e8") };
+const CREW = { [SORT.thug]: plainKit("#16171b", "#101114", "#101114"), [SORT.medic]: plainKit("#dbe41c", "#1d2c4d", "#1d2c4d", "#e2571c"), [SORT.ref]: plainKit("#e9df1f", "#131313", "#131313", "#131313"), [SORT.front]: plainKit("#6a35a8", "#2a1740", "#ffd400", "#ffd400"), [SORT.shade]: plainKit("#07080a", "#07080a", "#07080a", "#1c1f26"), [SORT.para]: plainKit("#0d0d10", "#0d0d10", "#d8a512", "#d8a512"), 5: plainKit("#ff6a13", "#2b2f36", "#2b2f36", "#dfe3e8") };
 
 // Down the sights: how high the line of sight runs over the grip, how far away you hold it, and how
 // much of the pitch is left in the picture. The sniper has glass.
+// The same from over the shoulder: closer behind him, and a bit of zoom.
+const NEARER = { 1: 40, 2: 46, 3: 52, 4: 17, 5: 44, 7: 50, 8: 46 };
 const SIGHTS = { 1: [.0985, -.2, 40], 2: [.0785, -.17, 48], 3: [.24, -.44, 52], 4: [.108, -.1, 11], 5: [.0815, -.42, 46], 8: [.225, -.34, 46] };
 
 // human: the body from loadBodies in lijf.js.
@@ -277,7 +279,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   const JUNK = { 2: () => tailor.build([["cyl", [.09, .09, .3], "#c8102e", [0, 0, 0]], ["cyl", [.092, .092, .06], "#f4f4f1", [0, .05, 0]], ["cyl", [.008, .008, .12], "#d8c48a", [0, .2, 0], [.3, 0, 0]]]), 3: () => arsenal.weapon("knife"), 4: () => tailor.build([["box", [.07, .13, .03], "#2a7de1", [0, 0, 0]], ["box", [.07, .04, .032], "#c9ccd2", [0, .08, 0]]]), 5: () => tailor.build([["cyl", [.05, .05, .26], "#1546b8", [0, 0, 0], [0, 0, 1.5708]], ["cone", [.06, .12, 10], "#ffe14d", [.19, 0, 0], [0, 0, -1.5708]], ["cyl", [.008, .008, .7], "#caa76a", [-.3, -.05, 0], [0, 0, 1.5708]]]) };
   const junk = Array.from({ length: 10 }, () => ({}));
   function junkAt(i, item) {
-    const own = junk[i], sort = item && item[8] > 1 ? item[8] : 0;
+    const own = junk[i], sort = item && item[8] > 1 && item[8] < 10 ? item[8] : 0;
     for (const key in own) own[key].visible = Number(key) === sort;
     if (!sort) return;
     if (!own[sort]) { own[sort] = JUNK[sort](); own[sort].scale.setScalar(sort === 4 ? 2.1 : 1.6); scene.add(own[sort]); }
@@ -311,10 +313,11 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     Object.assign(item, { figure, shadow: shadow(), dead: 0, burnt: 0, rigid: false, foam: 0, pool: 0, bleed: 0, cutWas: 0, pulp: 0, limp: false, fallen: 0, armed: 0, lies: false, px: undefined, pz: undefined });
   }
   function tidy() { remains.splice(0).forEach(old => scene.remove(old.root, old.shadow)); }
+  const drawEye = (c, x, y, r) => { c.save(); c.translate(x, y); c.lineJoin = "round"; c.beginPath(); c.moveTo(0, -r); c.lineTo(r * .98, r * .72); c.lineTo(-r * .98, r * .72); c.closePath(); c.fillStyle = "#f6f3ec"; c.fill(); c.lineWidth = r * .1; c.strokeStyle = "#d8a512"; c.stroke(); c.beginPath(); c.moveTo(-r * .5, r * .2); c.quadraticCurveTo(0, -r * .28, r * .5, r * .2); c.quadraticCurveTo(0, r * .6, -r * .5, r * .2); c.fillStyle = "#050505"; c.fill(); c.beginPath(); c.arc(0, r * .17, r * .19, 0, 7); c.fillStyle = "#e5000f"; c.fill(); c.beginPath(); c.arc(r * .05, r * .11, r * .06, 0, 7); c.fillStyle = "#fff"; c.fill(); c.restore(); };
   function domeAt(i, m, x, y, z) {
     let dome = domes[i]; if (!m.chute || y < .3) { if (dome) dome.visible = false; return; }
     if (!dome) {
-      dome = domes[i] = new THREE.Group(); scene.add(dome); const [one, two] = teamOf(i) === 1 ? ["#c8102e", "#f4f4f1"] : ["#f4f4f1", "#1b2a4a"];
+      dome = domes[i] = new THREE.Group(); scene.add(dome); const [one, two] = i >= MEN ? ["#0d0d10", "#d8a512"] : teamOf(i) === 1 ? ["#c8102e", "#f4f4f1"] : ["#f4f4f1", "#1b2a4a"];
       for (let n = 0; n < 8; n += 1) { const part = add(new THREE.SphereGeometry(1.75, 4, 6, n / 8 * Math.PI * 2, Math.PI / 4, 0, 1.25), new THREE.MeshStandardMaterial({ color: n % 2 ? one : two, roughness: .8, side: THREE.DoubleSide }), 0, 2.6, 0, dome); part.castShadow = true; }
       const line = []; for (let n = 0; n < 8; n += 1) line.push(0, 1.35, 0, Math.cos(n / 4 * Math.PI) * 1.66, 3.15, Math.sin(n / 4 * Math.PI) * 1.66); const cords = new THREE.BufferGeometry(); cords.setAttribute("position", new THREE.Float32BufferAttribute(line, 3)); dome.add(new THREE.LineSegments(cords, new THREE.LineBasicMaterial({ color: "#d8dbe2" })));
     }
@@ -337,6 +340,8 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   }
   function vanAt(bus, seconds) {
     if (!bus?.t) { if (van) van.visible = false; return; }
+    // Still on their way: one body a frame, so nobody notices that sixty of them are being made.
+    for (let n = 0; n < bus.size; n += 1) if (!crew[thugAt(n)]) { const item = hire(thugAt(n), SORT.thug); item.figure.root.visible = item.shadow.visible = false; break; }
     if (!van) {
       van = new THREE.Group(); scene.add(van);
       const paint = new THREE.MeshStandardMaterial({ color: "#1a1c21", roughness: .42, metalness: .35, envMap: arsenal.envMap, envMapIntensity: .6 }), glassy = new THREE.MeshStandardMaterial({ color: "#0a0e14", roughness: .08, metalness: .6, envMap: arsenal.envMap }), rubber = matte("#0b0b0c"), steel = matte("#9aa0a8");
@@ -360,7 +365,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     if (!t || t < 120) { if (stake) stake.visible = false; return; }
     if (!stake) { stake = new THREE.Group(); scene.add(stake); const wood = matte("#5b3a20"); add(new THREE.CylinderGeometry(.045, .06, 2.15, 9), wood, 0, 1.07, 0, stake).castShadow = true; add(new THREE.ConeGeometry(.045, .28, 9), wood, 0, 2.28, 0, stake); for (let i = 0; i < 6; i += 1) { const log = add(new THREE.CylinderGeometry(.06, .07, .9, 7), wood, Math.cos(i) * .2, .16, Math.sin(i) * .2, stake); log.rotation.set(1.1, 0, i * 1.05); } }
     stake.visible = true;
-    if (!trophy) { const figure = hire(MOB - 1, SORT.ref).figure; trophy = figure.cut(0) && figure.cut(16)[0]; if (trophy) trophy.userData.limb = 4; }
+    if (!trophy) { const figure = hire(REF - MEN, SORT.ref).figure; trophy = figure.cut(0) && figure.cut(16)[0]; if (trophy) trophy.userData.limb = 4; }
     if (trophy && trophy.parent !== stake) { stake.add(trophy); trophy.position.set(0, 2.24, 0); trophy.rotation.set(0, 0, .12); trophy.scale.setScalar(1.15); }
     if (blood && Math.random() < seconds * 5) gush((Math.random() - .5) * .08, 2.1, (Math.random() - .5) * .08, 1, .3);
     if (t >= 260) { stakeLight.position.set(0, 2.6, 0); stakeLight.intensity = 26 + Math.sin(clock * 23) * 7 + Math.sin(clock * 37) * 5; if (Math.random() < seconds * 70) flame((Math.random() - .5) * .22, 2.05 + Math.random() * .4, (Math.random() - .5) * .22, .55 + Math.random() * .4, .55); if (Math.random() < seconds * 40) flame((Math.random() - .5) * .5, .2, (Math.random() - .5) * .5, .6, .7); }
@@ -479,10 +484,10 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   const BITS = calm ? 30 : 320, bits = new THREE.InstancedMesh(new THREE.PlaneGeometry(.13, .09), flat("#fff", { side: THREE.DoubleSide }), BITS), live = Array.from({ length: BITS }, () => ({ t: 0 }));
   bits.frustumCulled = false; for (let i = 0; i < BITS; i += 1) bits.setColorAt(i, tint.set("#fff")); scene.add(bits);
   let nextBit = 0;
-  function burst(x, y, z, count, force, colors, fall = 14, life = .6) {
+  function burst(x, y, z, count, force, colors, fall = 14, life = .6, big = 1) {
     for (let i = 0; i < (calm ? count / 6 : count); i += 1) {
       const q = Math.random() * 6.28, up = Math.random();
-      Object.assign(live[nextBit], { x, y, z, vx: Math.cos(q) * force * (1 - up * .6), vy: up * force + 1, vz: Math.sin(q) * force * (1 - up * .6), t: life * (.6 + Math.random() * .8), s: .6 + Math.random(), r: Math.random() * 9, fall });
+      Object.assign(live[nextBit], { x, y, z, vx: Math.cos(q) * force * (1 - up * .6), vy: up * force + 1, vz: Math.sin(q) * force * (1 - up * .6), t: life * (.6 + Math.random() * .8), s: (.6 + Math.random()) * big, r: Math.random() * 9, fall });
       bits.setColorAt(nextBit, tint.set(colors[i % colors.length]));
       nextBit = (nextBit + 1) % BITS;
     }
@@ -544,9 +549,12 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     else if (type === "header" && m) item.nod = 1;
     else if (type === "thrown" && m) { item.kick = 1; item.thrown = .5; }
     else if (type === "post") jolt = Math.max(jolt, .18);
+    else if (type === "yeet" && m) { burst(m.x, .1, m.z, 26, 5, TURF); jolt = Math.max(jolt, by === viewer.self || value === viewer.self ? .14 : .05); }
     else if ((type === "slide" || type === "tackle" || type === "knock" || type === "jab") && m) burst(m.x, .08, m.z, 12, 3, TURF);
     else if (type === "gun" && item) { item.aimAt = shotOf(value).tilt; shotLine(by, value); }
     else if (type === "boom" || type === "bang") explode(value, type === "bang");
+    else if (type === "pyro") firework(value);
+    else if (type === "nitrate") nitrate(value);
     else if (type === "dead" && m && blood) { gush(m.x, 1, m.z, 40, 3.6, 0, .8, 0, .8); item.pool = 7; item.bleed = 7; item.figure.soak(1.2 * mess);
       // The heavier the weapon, the more comes out.
       const open = [.35, .3, .9, .45, .4, .35, .85, 1, 1, .8, .5, .95][(value >= 0 && bodyIn(g, value)?.gun) || 0] || .4;
@@ -575,7 +583,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   function fillHands(gun, skin) {
     const key = gun + skin; if (key === handsKey) return; handsKey = key; carry.clear(); viewer.drawn = 0;
     if (!gun) return;
-    const [, , , lx, ly] = HELD[gun], fist = bodies.forearm(false, skin, gun === 7 ? [.8, .6, -.1] : [.82, .5, -.22], [0, .1, -1]); fist.position.set(gun === 7 ? 0 : -.012, SWUNG.has(gun) ? 0 : -.045, 0); carry.add(arsenal.weapon(MODELS[gun]), fist);
+    const [, , , lx, ly] = HELD[gun], fist = bodies.forearm(false, skin, gun === 7 ? [.8, .6, -.1] : [.82, .5, -.22], [0, .1, -1]); fist.position.set(gun === 7 ? 0 : -.012, SWUNG.has(gun) ? 0 : -.045, 0); carry.add(armOf(gun), fist);
     if (lx !== undefined) { const pistol = gun === 5, blade = TWO.has(gun), top = gun === 3, left = bodies.forearm(true, skin, blade ? [.8, .5, .3] : pistol ? [.8, .42, .42] : top ? [.6, -.2, .7] : [.62, .5, .6], blade || pistol ? [0, .1, 1] : top ? [0, -1, .2] : [0, 1, .25]); left.position.set(pistol ? .012 : lx, pistol ? -.055 : blade ? 0 : top ? ly + .03 : ly - .012, pistol ? -.014 : 0); carry.add(left); }
     carry.traverse(node => { node.castShadow = false; node.receiveShadow = false; node.frustumCulled = false; if (node.isMesh && node.material.envMap === null) { node.material.envMap = arsenal.envMap; node.material.envMapIntensity = .4; } });
   }
@@ -600,15 +608,15 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   }
   const dirAt = new THREE.Vector3();
   function ownEyes(g, self, seconds) {
-    const m = g.men[self], item = men[self], { figure } = item, out = figure.limp() || m.hp <= 0 || m.down > 0 || m.slide > 0, armed = !!m.gun, k = 1 - Math.exp(-seconds * 9), can = viewer.ads && !!SIGHTS[m.gun] && !out && !m.dance && !m.load;
+    const m = g.men[self], item = men[self], { figure } = item, out = figure.limp() || m.hp <= 0 || m.down > 0 || m.slide > 0, armed = !!m.gun, k = 1 - Math.exp(-seconds * 9), can = viewer.ads && !!(viewer.view === "first" ? SIGHTS : NEARER)[m.gun] && !out && !m.dance && !m.load;
     viewer.aim = clamp(viewer.aim + (can ? seconds : -seconds) * 6.5, 0, 1);
-    // Whoever looks down his sights does that through his own eyes, also from over the shoulder.
-    const riding = g.bus?.t && g.bus.by === self; if (riding) viewer.aim = 0; viewer.first = !riding && (viewer.view === "first" || viewer.aim > .35) && !out && !m.dance;
+    // Through his eyes you look down the sights; from over the shoulder you stay behind that shoulder.
+    const riding = g.bus?.t && g.bus.by === self; if (riding) viewer.aim = 0; viewer.first = !riding && viewer.view === "first" && !out && !m.dance;
     viewer.rush = mix(viewer.rush || 0, m.slap ? 12 : m.slide > 6 ? 10 : (m.run || 0) / 60 * 9, Math.min(1, seconds * 5)); if (!calm && (m.run > 45 || m.slap) && !m.y) jolt = Math.max(jolt, .006 + .004 * Math.abs(Math.sin(clock * 11))); if (item.fell > .5 && !(m.y > .02)) jolt = Math.max(jolt, .07); item.fell = m.y || 0;
     const breath = calm ? 0 : viewer.aim * (m.gun === 4 ? .0022 : .0007), yaw = viewer.yaw + Math.sin(clock * .83) * breath, tilt = viewer.tilt + Math.sin(clock * 1.31) * breath;
     const cp = Math.cos(tilt), dx = Math.cos(yaw) * cp, dy = Math.sin(tilt), dz = Math.sin(yaw) * cp, rx = -Math.sin(yaw), rz = Math.cos(yaw); let base = m.y || 0;
     if (out) { figure.belly(dirAt); base = dirAt.y - 1.35; }
-    viewer.high = mix(viewer.high, viewer.first ? 1.98 : riding ? 3.7 : Math.max(.9, base + (armed ? 1.98 : 2.02)), viewer.first ? 1 : k); viewer.pull = mix(viewer.pull, viewer.first ? 0 : riding ? 10.5 : armed && !out ? 2.5 - viewer.aim * 1.6 : m.dance ? 4.6 : 4, viewer.first ? 1 : k); viewer.side = mix(viewer.side, viewer.first ? 0 : riding ? 0 : armed ? .72 : m.dance ? 0 : .8, viewer.first ? 1 : k);
+    viewer.high = mix(viewer.high, viewer.first ? 1.98 : riding ? 3.7 : Math.max(.9, base + (armed ? 1.98 : 2.02)), viewer.first ? 1 : k); viewer.pull = mix(viewer.pull, viewer.first ? 0 : riding ? 10.5 : armed && !out ? 2.6 - viewer.aim * 1.25 : m.dance ? 4.6 : 4, viewer.first ? 1 : k); viewer.side = mix(viewer.side, viewer.first ? 0 : riding ? 0 : armed ? .74 - viewer.aim * .1 : m.dance ? 0 : .8, viewer.first ? 1 : k);
     const bob = viewer.first && !calm ? Math.sin(viewer.walk * 2) * .02 * Math.min(1, Math.hypot(m.vx, m.vz) / 7) : 0, near = viewer.first ? .16 : 0; if (viewer.first && !armed) viewer.walk += seconds * (2 + Math.hypot(m.vx, m.vz) * 1.35);
     let x = item.x + rx * viewer.side - dx * viewer.pull + Math.cos(yaw) * near, y = viewer.high + (viewer.first ? base : 0) - dy * viewer.pull + bob, z = item.z + rz * viewer.side - dz * viewer.pull + Math.sin(yaw) * near;
     // Never through the grass, a board or the stand.
@@ -616,7 +624,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     x = clamp(x, .5 - PITCH.edgeX, PITCH.edgeX - .5); z = clamp(z, .5 - PITCH.edgeZ, PITCH.edgeZ - .5);
     figure.veil(viewer.first ? 19 : 0); viewer.scope = viewer.first && m.gun === 4 && viewer.aim > .85; hands.visible = viewer.first && armed && !viewer.scope;
     if (hands.visible) { fillHands(m.gun, "#" + figure.skin); moveHands(g, m, seconds); }
-    return { x, y, z, tx: x + dx * 10, ty: y + dy * 10, tz: z + dz * 10, fov: viewer.fov = (calm ? 0 : viewer.rush * (1 - viewer.aim)) + mix(viewer.first ? 72 : armed ? 58 : 62, SIGHTS[m.gun]?.[2] || 60, m.gun === 4 ? (viewer.aim > .85 ? 1 : viewer.aim * .5) : viewer.aim) * (camera.aspect < 1 ? 1.25 : 1) };
+    return { x, y, z, tx: x + dx * 10, ty: y + dy * 10, tz: z + dz * 10, fov: viewer.fov = (calm ? 0 : viewer.rush * (1 - viewer.aim)) + mix(viewer.first ? 72 : armed ? 58 : 62, (viewer.first ? SIGHTS[m.gun]?.[2] : NEARER[m.gun]) || 60, viewer.first && m.gun === 4 ? (viewer.aim > .85 ? 1 : viewer.aim * .5) : viewer.aim) * (camera.aspect < 1 ? 1.25 : 1) };
   }
   // What the middle of the screen points at: a man, the grass or the far distance, seen from his barrel.
   function sight(g, self) {
@@ -654,6 +662,9 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
       if (!again.turn) { shot = 5; to = netEye(again.end, g.ball); } else { shot = 3; to = { x: again.end * (PITCH.x + 9), y: 4.4, z: bz * .35 + 7, tx: bx, ty: 1, tz: bz, fov: portrait ? 50 : 32 }; }
     } else if (g.phase === PHASE.goal && hero >= 0 && !calm) {
       const m = men[hero]; shot = 2; to = { x: m.x + 2, y: 3.4, z: m.z + 11, tx: m.x, ty: 1.35, tz: m.z, fov: portrait ? 44 : 30 };
+    } else if (g.skyT && g.skyBy === g.pick[seat] && g.people[seat]) {
+      // Up there, through the floor of the thing.
+      const at = skyAt(g.skyT), yaw = viewer.sky?.yaw || 0, tilt = viewer.sky?.tilt ?? -.9, cp = Math.cos(tilt); shot = 6; to = { x: at.x, y: at.y, z: at.z, tx: at.x + Math.cos(yaw) * cp * 10, ty: at.y + Math.sin(tilt) * 10, tz: at.z + Math.sin(yaw) * cp * 10, fov: viewer.fov = portrait ? 66 : 48 };
     } else if (penalty && !(viewer.view !== "tv" && g.people[seat] && g.men[g.pick[seat]]?.gun)) {
       const d = g.set.dir; shot = 1; to = { x: g.set.x - d * (portrait ? 13 : 9), y: portrait ? 4.6 : 2.9, z: 1.5, tx: d * PITCH.x, ty: portrait ? .8 : 1.2, tz: 0, fov: portrait ? 52 : 36 };
     } else if (viewer.view !== "tv" && g.people[seat] && g.men[g.pick[seat]]?.on) {
@@ -670,7 +681,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     if (shot !== 4) { viewer.first = viewer.scope = false; viewer.aim = 0; hands.visible = false; men[viewer.self]?.figure.veil(0); }
     south.forEach(item => { item.visible = shot !== 0; });
     const close = shot === 4 ? viewer.first ? .06 : .12 : .3; if (camera.near !== close) camera.near = close;
-    const part = shot !== cut || shot === 4 ? 1 : 1 - Math.exp(-seconds * (shot === 0 ? 2.8 : 4));
+    const part = shot !== cut || shot === 4 || shot === 6 ? 1 : 1 - Math.exp(-seconds * (shot === 0 ? 2.8 : 4));
     cut = shot;
     for (const key in to) view[key] = mix(view[key], to[key], part);
     jolt *= Math.exp(-seconds * 6);
@@ -730,7 +741,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   // One body: how it stands, falls, crawls, burns and comes apart.
   function show(g, item, m, i, [x, y, z], seconds, people) {
     const { figure } = item, one = i < MEN; item.on = 1; figure.root.visible = item.shadow.visible = true;
-    const moved = seconds > 0 ? Math.min(9.5, Math.hypot(x - item.x, z - item.z) / seconds) : 0;
+    const moved = seconds > 0 ? Math.min(13, Math.hypot(x - item.x, z - item.z) / seconds) : 0;
     item.x = x; item.z = z;
     figure.root.position.set(x, 0, z); item.show = mix(item.show || 0, m.dance && viewer.view === "tv" ? 1 : 0, Math.min(1, seconds * 9)); figure.root.rotation.y = -(m.a + Math.atan2(Math.cos(m.a), Math.sin(m.a)) * item.show);
     item.shadow.position.set(x, .015, z); item.shadow.scale.setScalar(.46);
@@ -744,7 +755,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     // Not dead yet, and nobody helps him: he crawls over the grass on his belly.
     const crawl = !calm && !dead && !m.fit && m.down > 60 && m.bleed > 0 && m.hp < 45 && item.fallen > 1.5 && !((m.cut & 3) === 3) && i !== viewer.self ? 1 : 0;
     item.limp = !calm && !crawl && (dead || m.down > 26 || (item.limp && m.down > 12)); item.recoil = Math.max(0, item.recoil - seconds * (TWO.has(m.gun) ? 3 : SWUNG.has(m.gun) ? 4.2 : 9));
-    const gun = m.gun || 0; if (gun !== item.armed) { item.armed = gun; figure.hold(gun, gun ? m.tool ? broomOf() : gun === POCKET ? pocket() : arsenal.weapon(MODELS[gun]) : null); }
+    const gun = m.gun || 0; if (gun !== item.armed) { item.armed = gun; figure.hold(gun, gun ? m.tool ? broomOf() : armOf(gun) : null); }
     figureOn[i] = 1;
     const off = figure.cut(blood ? m.cut || 0 : 0);
     if (off.length) { if (!g.film) off.forEach(piece => { if (i === REF && piece.userData.limb === 4) { trophy = piece; release(piece, m); } else if (piece.userData.limb === 4 && Math.random() < .65) pop(piece.position.x, piece.position.y, piece.position.z, m); else release(piece, m); }); if (blood && !g.film) { gush(x, 1.1, z, 34, 4.4, 0, .7, 0, .9); scraps(x, 1, z, 3 * off.length, 2.6); } }
@@ -754,25 +765,31 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     if (m.burn) { item.burnt = Math.min(1, (item.burnt || 0) + seconds * .22); if (Math.random() < seconds * 38) { const p = figure.points[Math.floor(Math.random() * 14)]; flame(x + p.x * 1.2, p.y * 1.2, z + p.z * 1.2, .55 + Math.random() * .3, .5); } }
     const pulp = dead ? clamp(-m.hp / 330, 0, 1) : 0, mad = m.fit > 0 && m.fit < 500; if (mad || (dead && item.rigid)) item.foam = 1; else if (!dead) { item.foam = 0; item.rigid = false; }
     if (blood && dead && !g.film && Math.floor(pulp * 5) > (item.pulp || 0)) { item.pulp = Math.floor(pulp * 5); fluid.guts(x, .3, z, (Math.random() - .5) * 3, (Math.random() - .5) * 3, figure.belly); scraps(x, .3, z, 6, 3.4); gush(x, .3, z, 34, 3.6, 0, 1, 0, 1); } if (!dead) item.pulp = 0;
-    figure.shape({ body: blood ? pulp * .95 : 0, skull: blood ? clamp((-m.hp - 110) / 190, 0, 1) : 0, foam: item.foam || 0, bare: m.bare || 0, hood: m.kind === SORT.thug || m.kind === SORT.front || m.kind === SORT.shade || (m.kind === SORT.fan && i % 3 === 0) ? 1 : 0, long: one || m.kind === SORT.ref ? 0 : 1, burnt: item.burnt || 0 });
+    figure.shape({ body: blood ? pulp * .95 : 0, skull: blood ? clamp((-m.hp - 110) / 190, 0, 1) : 0, foam: item.foam || 0, bare: m.bare || 0, hood: m.kind === SORT.thug || m.kind === SORT.front || m.kind === SORT.shade || m.kind === SORT.para || (m.kind === SORT.fan && i % 3 === 0) ? 1 : 0, long: one || m.kind === SORT.ref ? 0 : 1, burnt: item.burnt || 0 });
     if (mad && !calm && Math.random() < seconds * 14) { figure.face(under); burst(under.x, Math.max(.12, under.y), under.z, 2, .8, ["#fff", "#eef2ea"], 7, .5); }
     // Every now and then all of it jerks: hard at first, and later only a twitch.
     const beat2 = Math.max(0, Math.sin(clock * 1.9 + i * 1.3) * Math.sin(clock * .83 + i)), spasm = calm ? 0 : mad && m.fit > 60 ? 1.15 : dead && !item.rigid ? beat2 * 1.5 * Math.max(0, 1 - gone2 / 14) : m.down && m.hp < 40 && m.bleed ? beat2 * .7 : m.burn ? .25 : 0;
     if (g.men && gone2 > 0 && !m.down) item.dead = 0; item.combo = ((m.ammo || 0) + 2) % 3;
-    figure.gore(blood); figure.pose({ eye: item.chat && clock < item.chat.until ? item.chat.to : g.ball, tilt: i === viewer.self && gun ? viewer.tilt : item.aimAt || 0, punch: item.punch, hand: item.hand || 0, kneel: (m.kind === SORT.medic || m.cry) && Math.hypot(m.vx, m.vz) < 1 ? 1 : 0, neck: m.neck && !dead ? 1 : 0, sweep: m.tool && !m.down && Math.hypot(m.vx, m.vz) < 2 ? clock + i * .7 : 0, ninja: m.run > 14 && !m.down && !m.slide && !y ? Math.min(1, (m.run - 14) / 16) : 0, stomp: item.stomp, slap: m.slap || 0, air: !m.down && !m.slide && y > .18 ? 1 : 0, spasm, stiff: item.rigid && (dead || m.fit < 90) ? 1 : 0, crawl, broke: m.broke || 0, combo: item.combo, low: item.under || 0, tired: one && m.fuel < 0 && !m.down ? clamp(-m.fuel / 110, 0, 1) : 0, limp: item.limp, floppy: calm ? 0 : floppy, jelly: soft, dance: m.dance || 0, beat: danceTime(item, m), push: { x: m.vx || 0, y: m.vy || 0, z: m.vz || 0 }, reel: Math.max(m.reel && !(m.neck && !dead) ? Math.min(1, m.reel / 14) : 0, item.stuck * 2.6), weapon: gun === POCKET ? 9 : gun, recoil: item.recoil, reload: m.load && GUNS[gun] ? m.load / GUNS[gun].load : 0, speed: item.speed = mix(item.speed, moved, .25), seconds, time: clock + i, hold: throwing ? 0 : m.hold / HOLD, lift: item.limp ? 0 : y + jump, kick: item.kick, soft: item.soft, head: item.nod, slide: !keeper && m.slide ? 1 : 0, jab: m.jab > 6 ? 1 : 0, down: crawl ? 0 : keeper && m.down && m.down <= 26 && !item.limp && !figure.limp() ? 0 : m.down, dive: keeper && (m.slide || (m.down && m.down <= 26 && !(m.hp <= 0))) ? item.side : 0, joy: scorer ? 1 : 0, throwing: throwing ? 1 : 0, holding: g.hands === i ? 1 : 0, stance: danger && item.speed < 4.5 ? 1 : 0 });
+    // Up when he uses it, and otherwise it just hangs there.
+    item.raise = gun && (m.load || item.recoil > .02 || m.tool || i === viewer.self && (viewer.ads || viewer.busy)) ? 1.2 : Math.max(0, (item.raise || 0) - seconds);
+    figure.gore(blood); figure.pose({ eye: item.chat && clock < item.chat.until ? item.chat.to : g.ball, tilt: i === viewer.self && gun ? viewer.tilt : item.aimAt || 0, punch: item.punch, hand: item.hand || 0, kneel: (m.kind === SORT.medic || m.cry) && Math.hypot(m.vx, m.vz) < 1 ? 1 : 0, neck: m.neck && !dead ? 1 : 0, rough: item.rough ? .017 : 0, slack: gun && !item.raise ? 1 : 0, guard: m.box > 0 && !m.down && !m.slide && item.speed < 5 ? 1 : 0, sweep: m.tool && !m.down && Math.hypot(m.vx, m.vz) < 2 ? clock + i * .7 : 0, ninja: m.run > 14 && !m.down && !m.slide && !y ? Math.min(1, (m.run - 14) / 16) : 0, stomp: item.stomp, slap: m.slap || 0, air: !m.down && !m.slide && y > .18 ? 1 : 0, spasm, stiff: item.rigid && (dead || m.fit < 90) ? 1 : 0, crawl, broke: m.broke || 0, combo: item.combo, low: item.under || 0, tired: one && m.fuel < 0 && !m.down ? clamp(-m.fuel / 110, 0, 1) : 0, limp: item.limp, floppy: calm ? 0 : floppy, jelly: item.rough ? 0 : soft, dance: m.dance || 0, beat: danceTime(item, m), push: { x: m.vx || 0, y: m.vy || 0, z: m.vz || 0 }, reel: Math.max(m.reel && !(m.neck && !dead) ? Math.min(1, m.reel / 14) : 0, item.stuck * 2.6), phone: gun === EYE && g.skyBy === i ? 1 : 0, weapon: gun === EYE ? 0 : gun === POCKET ? 9 : gun, recoil: item.recoil, reload: m.load && GUNS[gun] ? m.load / GUNS[gun].load : 0, speed: item.speed = mix(item.speed, moved, .25), seconds, time: clock + i, hold: throwing ? 0 : m.hold / HOLD, lift: item.limp ? 0 : y + jump, kick: item.kick, soft: item.soft, head: item.nod, slide: !keeper && m.slide ? 1 : 0, jab: m.jab > 6 ? 1 : 0, down: crawl ? 0 : keeper && m.down && m.down <= 26 && !item.limp && !figure.limp() ? 0 : m.down, dive: keeper && (m.slide || (m.down && m.down <= 26 && !(m.hp <= 0))) ? item.side : 0, joy: scorer ? 1 : 0, throwing: throwing ? 1 : 0, holding: g.hands === i ? 1 : 0, stance: danger && item.speed < 4.5 ? 1 : 0 });
     if (!one) return;
     const s = g.pick.findIndex((own, seat) => own === i && g.people[seat]);
     figure.dress(s >= 0 ? people[s]?.outfit : null);
   }
 
+  let beatOf = 0;
   // Everybody and the ball at one moment: now, or a picture from the tape.
   function stage(g, at, seconds, people) {
     // Whoever sits in the van is not seen: that is no mistake this time.
     const driver = g.bus?.t ? g.bus.by ?? -1 : -1;
     g.men.forEach((m, i) => { figureOn[i] = m.on ? 1 : 0; if (m.on && !g.film) { if (men[i].gone && m.hp > 0) { if (m.chute) renew(i); else tidy(); } men[i].gone = m.hp <= 0; } if (m.on) show(g, men[i], m, i, at(m, i + 1), seconds, people), men[i].figure.root.visible = i !== driver, i === driver && (men[i].shadow.visible = false); else leaving(men[i], m, i, seconds); });
     crew.forEach((item, j) => { if (item && !g.mob?.[j]?.on) { item.on = 0; item.figure.root.visible = item.shadow.visible = false; } });
-    g.mob?.forEach((m, j) => { if (!m.on) return; const item = hire(j, m.kind, g.riot || 1); if (!item.on) { item.figure.cut(0); item.figure.wash(); Object.assign(item, { on: 1, x: m.x, z: m.z, burnt: 0, dead: 0, rigid: false, pool: 0, bleed: 0, limp: false }); } show(g, item, m, MEN + j, at(m, MEN + j + 1), seconds, people); });
-    g.men.forEach((m, i) => domeAt(i, m, men[i].x, m.on ? at(m, i + 1)[1] : 0, men[i].z)); planeAt(g.film ? 0 : g.plane, g.lane || 0, seconds); vanAt(g.bus, seconds); poleAt(g.pole || 0, seconds); if (!g.pole) stakeLight.intensity = 0;
+    // In a big crowd whoever is far away moves a little less often. Nobody sees that from there.
+    const many = !g.film && (g.mob?.reduce((n, m) => n + m.on, 0) || 0) > 14; beatOf += 1;
+    g.mob?.forEach((m, j) => { if (!m.on) return; const item = hire(j, m.kind, g.riot || 1); const away = many ? Math.hypot(m.x - camera.position.x, m.z - camera.position.z) : 0; item.figure.mesh.castShadow = away < 24;
+      item.owed = (item.owed || 0) + seconds; if (item.on && !m.y && away > 11 && (beatOf + j) % (away > 26 ? 4 : 2)) { const [x, , z] = at(m, MEN + j + 1); item.figure.root.position.set(x, 0, z); item.shadow.position.set(x, .015, z); item.figure.root.visible = item.shadow.visible = true; return; } const seconds2 = item.owed; item.owed = 0; item.rough = many && away > 5; if (!item.on) { item.figure.cut(0); item.figure.wash(); Object.assign(item, { on: 1, x: m.x, z: m.z, burnt: 0, dead: 0, rigid: false, pool: 0, bleed: 0, limp: false }); } show(g, item, m, MEN + j, at(m, MEN + j + 1), seconds2, people); if (m.chute || domes[MEN + j]?.visible) domeAt(MEN + j, m, item.x, m.y, item.z); });
+    g.men.forEach((m, i) => domeAt(i, m, men[i].x, m.on ? at(m, i + 1)[1] : 0, men[i].z)); planeAt(g.film ? 0 : g.plane, g.lane || 0, seconds); vanAt(g.bus, seconds); shipAt(g, viewer.self >= 0 && g.skyBy === viewer.self); poleAt(g.pole || 0, seconds); if (!g.pole) stakeLight.intensity = 0;
     const [bx, by, bz] = at(g.ball, 0), r = g.ball.r * 1.25;
     ballBody.position.set(bx, Math.max(r, by), bz);
     dent.v += (-dent.at * 520 - dent.v * 11) * Math.min(.03, seconds); dent.at += dent.v * Math.min(.03, seconds);
@@ -818,8 +835,58 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   /* When it is over: somebody has to clean this up ------------------------------------------------------ */
   // step(seconds) draws the next picture and tells what is heard and said; done when it is dark.
   const pocket = () => { const mesh = arsenal.weapon("knife"); mesh.scale.setScalar(.46); return mesh; };
+  // The phone: black, with one eye in a triangle on it.
+  let phone = null; const eyeArt = (w = 256, h = 256, back = "#0b0b0d") => tailor.canvasTexture(w, h, c => { c.fillStyle = back; c.fillRect(0, 0, w, h); drawEye(c, w / 2, h * .54, Math.min(w, h) * .42); });
+  function phoneOf() { if (!phone) { phone = new THREE.Group(); const body = new THREE.Mesh(new THREE.BoxGeometry(.17, .09, .014), matte("#0b0b0d")), face = new THREE.Mesh(new THREE.PlaneGeometry(.15, .075), new THREE.MeshBasicMaterial({ map: eyeArt(256, 128, "#e5000f") })); face.position.z = .0076; phone.add(body, face); } return phone.clone(); }
+  const armOf = gun => (gun === EYE ? phoneOf() : gun === POCKET ? pocket() : arsenal.weapon(MODELS[gun]));
+  // What hangs over the pitch when somebody made that call: a black triangle that looks back.
+  let ship = null;
+  function shipAt(g, inside) {
+    if (!g.skyT || g.film) { if (ship) ship.visible = false; return; }
+    if (!ship) { ship = new THREE.Group(); scene.add(ship); const side = eyeArt(512, 512), hull = new THREE.Mesh(new THREE.CylinderGeometry(6.4, 6.4, 1.1, 3), [matte("#17171b"), new THREE.MeshBasicMaterial({ color: "#0b0b0d" }), new THREE.MeshBasicMaterial({ map: side, fog: false })]); const rim = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 6.8, .3, 3), new THREE.MeshBasicMaterial({ color: "#d8a512", fog: false })); const belly = new THREE.Mesh(new THREE.CircleGeometry(4.6, 3), new THREE.MeshBasicMaterial({ map: side, fog: false })); belly.rotation.set(Math.PI / 2, 0, Math.PI / 6); belly.position.y = -.62; ship.add(hull, rim, belly); }
+    const at = skyAt(g.skyT); ship.visible = !inside; ship.position.set(at.x, at.y + 2 + Math.sin(clock * 1.3) * .5, at.z); ship.rotation.y = clock * .35; ship.rotation.z = Math.sin(clock * .8) * .05;
+  }
+  // What is on its way down, and the clouds that stay.
+  const crates = Array.from({ length: 8 }, () => null), clouds = Array.from({ length: 5 }, () => null);
+  function cargoAt(g) {
+    let c = 0, s = 0;
+    for (const item of g.rockets) {
+      const sort = item[8]; if (sort < 10) continue;
+      if (sort === 13) { if (!calm || Math.random() < .3) burst(item[0], item[1], item[2], 2, .8, SPARKS[Math.abs(Math.round(item[3] * 7)) % SPARKS.length], 2, .55); flame(item[0], item[1], item[2], .3, .2); continue; }
+      if (sort === 14) { if (s >= clouds.length) continue; const cloud = clouds[s] ||= Array.from({ length: small ? 9 : 16 }, (_, n) => { const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: n % 3 ? "#d9dce2" : "#aeb3bd", transparent: true, depthWrite: false, opacity: 0 })); scene.add(sprite); return sprite; }); s += 1;
+        const age = item[7] / 60, fat = Math.min(1, age / 1.6), thin = clamp((15 - age) / 3, 0, 1); cloud.forEach((sprite, n) => { const q = n * 2.4 + clock * .12 * (n % 2 ? 1 : -1), r = fat * (1 + n % 5 * 1.3); sprite.visible = true; sprite.position.set(item[0] + Math.cos(q) * r, .7 + (n % 4) * .85 * fat + Math.sin(clock * .6 + n) * .15, item[2] + Math.sin(q) * r); sprite.scale.setScalar((3 + n % 3 * 1.4) * (.35 + fat)); sprite.material.opacity = .62 * thin * fat; }); continue; }
+      if (c >= crates.length) continue;
+      const crate = crates[c] ||= (() => { const box = new THREE.Group(); add(new THREE.CapsuleGeometry(.42, 1.1, 4, 12), matte("#1b1b20"), 0, 0, 0, box); const band = add(new THREE.CylinderGeometry(.45, .45, .3, 12), flat("#e5000f"), 0, .1, 0, box); box.userData.band = band; for (const q of [0, 1.57]) { const fin = add(new THREE.BoxGeometry(1.1, .5, .05), matte("#d8a512"), 0, .95, 0, box); fin.rotation.y = q; } scene.add(box); return box; })(); c += 1;
+      crate.visible = true; crate.position.set(item[0], item[1], item[2]); crate.rotation.set(Math.sin(clock * 3) * .15, clock * 2, .1); crate.userData.band.material.color.set(sort === 10 ? "#e5000f" : sort === 11 ? "#ffe14d" : "#f4f4f1"); if (!calm) burst(item[0], item[1] + 1, item[2], 1, .5, ["#fff", "#c9ced8"], .4, .5);
+    }
+    for (; c < crates.length; c += 1) if (crates[c]) crates[c].visible = false;
+    for (; s < clouds.length; s += 1) clouds[s]?.forEach(sprite => { sprite.visible = false; });
+  }
+  const SPARKS = [["#ff3b3b", "#fff"], ["#ffe14d", "#fff2c8"], ["#19e3ff", "#fff"], ["#ff6ad5", "#fff"], ["#8dff7a", "#fff"]];
+  function firework(value) { const x = Math.floor(value / 1e4) / 10 - 60, z = value % 1e4 / 10 - 60, inks = SPARKS[Math.floor(value) % 5]; shine(x, 3, z, 13, .45, inks[0]); shine(x, 3, z, 6, .7, "#fff"); for (let n = 0; n < 3; n += 1) burst(x, 1.5 + n * 1.8, z, 40, 10 + n * 4, inks, 5, 1.5, 2.6); }
+  // The big one: a ball of fire that rolls upwards, and a ring of dirt.
+  function nitrate(value) { const x = Math.floor(value / 1e4) / 10 - 60, z = value % 1e4 / 10 - 60; explode(value); shine(x, 2, z, 30, .5, "#ffb04a"); shine(x, 3, z, 17, .8, "#fff2c8"); for (let i = 0; i < 46; i += 1) { const q = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 5.5; flame(x + Math.cos(q) * r, .4 + Math.random() * 4.5, z + Math.sin(q) * r, 3 + Math.random() * 3.4, .9 + Math.random() * .9); } burst(x, .6, z, 70, 19, ["#ffb04a", "#ff5a2a", "#fff2c8", "#2a2d33"], 13, 1.3, 2.8); burst(x, .1, z, 50, 15, TURF, 16, 1.3, 2.6); jolt = Math.max(jolt, .9); }
+
+  /* Health over their heads -------------------------------------------------------------------- */
+  // A slanted strip with a white edge: cyan is healthy, red is nearly gone.
+  const slab = (w, h, lean) => { const s = new THREE.Shape(); s.moveTo(-w / 2 - lean, -h / 2); s.lineTo(w / 2 - lean, -h / 2); s.lineTo(w / 2 + lean, h / 2); s.lineTo(-w / 2 + lean, h / 2); return new THREE.ShapeGeometry(s); };
+  const edgeShape = slab(1.16, .2, .045), backShape = slab(1.08, .13, .03), fillShape = slab(1, .09, .022); fillShape.translate(.5, 0, 0);
+  const lives = Array.from({ length: small ? 8 : 18 }, () => { const node = new THREE.Group(), plate = (shape, ink, order) => { const mesh = new THREE.Mesh(shape, flat(ink, { depthTest: false, transparent: true, fog: false })); mesh.renderOrder = order; mesh.layers.set(1); node.add(mesh); return mesh; }; plate(edgeShape, "#fff", 6); plate(backShape, "#050505", 7); node.userData.lost = plate(fillShape, "#fff", 8); node.userData.fill = plate(fillShape, "#00a8e0", 9); node.userData.lost.position.x = node.userData.fill.position.x = -.5; node.visible = false; scene.add(node); return node; });
+  function livesAt(g, plain, self) {
+    let n = 0; const from = cut === 6 ? view : men[self] || camera.position, reach = cut === 6 ? 70 : 15;
+    if (plain && names !== "off") for (const [, i] of nearest) {
+      if (n >= lives.length) break; const m = bodyIn(g, i), item = who(i); if (i === self && cut === 4 || !m?.on || m.hp <= 0 || !item.on && i >= MEN) continue;
+      const d = cut === 6 ? 0 : Math.hypot(item.x - from.x, item.z - from.z); if (d > reach) continue;
+      const node = lives[n++], part = clamp(m.hp / 100, 0, 1), far = Math.hypot(item.x - camera.position.x, item.z - camera.position.z), k = cut === 4 ? clamp(far / 10, .16, 1.4) : cut === 6 ? 2.3 : 1.35;
+      item.seen = item.seen === undefined || m.hp > item.seen ? m.hp : mix(item.seen, m.hp, .06);
+      node.visible = true; node.scale.setScalar(k); node.position.set(item.x, (m.down ? 1.1 : 2.34) + (m.y || 0) + (cut === 4 ? 0 : .1), item.z); node.quaternion.copy(camera.quaternion);
+      node.userData.fill.scale.x = Math.max(.001, part); node.userData.lost.scale.x = clamp(item.seen / 100, .001, 1); node.userData.fill.material.color.set(part > .5 ? "#00a8e0" : part > .25 ? "#ffc400" : "#e5000f");
+    }
+    for (; n < lives.length; n += 1) lives[n].visible = false;
+  }
   let broom = null;
   const broomOf = () => { broom ||= tailor.build([["cyl", [.016, .016, 1.35], "#caa76a", [.22, 0, 0], [0, 0, 1.5708]], ["box", [.09, .07, .42], "#7a4a24", [.9, 0, 0]], ["box", [.12, .05, .4], "#e2c15a", [.99, 0, 0]]]); return broom.clone(); };
+  const eyeCard = () => { const canvas = Object.assign(document.createElement("canvas"), { width: 250, height: 130 }); drawEye(canvas.getContext("2d"), 125, 74, 58); return canvas; };
   function epilogue(g) {
     // Where most of them lie together. That is where the brooms go.
     const e = film(g), dead = e.men.filter(m => m.on && m.hp <= 0 && Math.abs(m.x) < 40 && Math.abs(m.z) < 24), close = m => dead.filter(o => Math.hypot(o.x - m.x, o.z - m.z) < 6).length, first = dead.slice().sort((a, b) => close(b) - close(a))[0], x0 = first?.x || 0, z0 = first?.z || 0;
@@ -827,7 +894,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     // The living go home. The dead do not.
     e.men.forEach(m => { if (m.hp > 0) m.away = 1; m.gun = 0; }); e.men = e.men.map(m => (m.away ? { ...m, on: 0 } : m)); e.phase = PHASE.over; e.bus = { t: 0 }; e.hands = -1; e.set = { by: -1, kind: 0, team: 1, dir: 1, x: 0, z: 0 }; e.ball = { ...g.ball, vx: 0, vy: 0, vz: 0 }; e.pick = []; e.people = [];
     const spots = [[-1.1, -.2], [1.2, -.5], [-.5, -1.7], [.7, 1.3]].map(([x, z]) => [x0 + x, z0 + z]), crewNow = spots.map(([x, z], i) => Object.assign(start(), { x: x - 5.5 - i * .9, z: z - 1.5 + i * .3 })), killer = Object.assign(start(), { on: 0, kind: SORT.thug, tool: 0, gun: 1, ammo: 30, x: x0 + 9, z: z0 + 2.4 });
-    e.mob = Array.from({ length: MOB }, (_, j) => (j < 4 ? crewNow[j] : j === 4 ? killer : OFF)); if (e.pole) e.mob[MOB - 1] = { ...g.mob[MOB - 1] };
+    e.mob = Array.from({ length: MOB }, (_, j) => (j < 4 ? crewNow[j] : j === 4 ? killer : OFF)); if (e.pole) e.mob[REF - MEN] = { ...g.mob[REF - MEN] };
     let t = 0, shots = 0, swept = 0; const SHOTS = [8.4, 9.5, 10.5, 11.6], END = 14.4, told = new Set();
     south.forEach(item => { item.visible = true; }); hands.visible = false; men.forEach(item => { item.figure.veil(0); if (item.tag) item.tag.visible = false; }); [arrow, bar, aim, guide, landing, arrowhead, target, pointer, sights].forEach(node => { node.visible = false; }); seats.forEach(item => { item.ring.visible = false; }); rockets.concat(bombs).forEach(mesh => { mesh.visible = false; }); for (let i = 0; i < 10; i += 1) junkAt(i, null); replay = null; tape = [];
     // The living are not walked to the side here: they are simply gone.
@@ -902,7 +969,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
       const { name, tag } = tags[i], key = name + tag;
       if (item.tagKey !== key) { item.tag?.removeFromParent(); item.tag?.material.map.dispose(); item.tag?.material.dispose(); item.tagKey = key; item.tag = label(name.slice(0, 18), tag); }
       item.tag.visible = true; { const k = near ? clamp(Math.hypot(item.x - camera.position.x, item.z - camera.position.z) / 26, .13, 1) : 1; item.tag.scale.set(5.2 * k, .78 * k, 1); }
-      item.tag.position.set(item.x, (near ? 2.5 : 2.78) + (g.men[i].down ? -.9 : 0), item.z);
+      item.tag.position.set(item.x, (near ? 2.38 + Math.min(20, Math.hypot(item.x - camera.position.x, item.z - camera.position.z)) * .027 : 2.98) + (g.men[i].down ? -.9 : 0), item.z);
       item.tag.material.opacity = names === "all" || tag === "PLAYER" ? 1 : clamp((13 - d) / 2.5, 0, 1);
     });
     // Whoever your pass is meant for, or who is asking you for it.
@@ -922,6 +989,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     sights.visible = plain && !cut && !!own?.gun && !own.down && point !== null;
     if (sights.visible) { const far = Math.min(26, GUNS[own.gun].far); sights.scale.set(far, 1, 1); sights.position.set(mine.x + Math.cos(point) * (far / 2 + 1.4), .06, mine.z + Math.sin(point) * (far / 2 + 1.4)); sights.rotation.set(-Math.PI / 2, 0, -point); }
     if (!again) for (let i = 0; i < 10; i += 1) junkAt(i, g.rockets[i]);
+    if (!again) cargoAt(g); livesAt(g, plain, g.people[seat] ? g.pick[seat] : -1);
     bombs.forEach((mesh, i) => { const bomb = !again && g.rockets[i]?.[8] === 1 ? g.rockets[i] : null; mesh.visible = !!bomb; if (bomb) { mesh.position.set(bomb[0], bomb[1], bomb[2]); mesh.rotation.set(clock * 7, 0, clock * 9); } });
     rockets.forEach((mesh, i) => { const rocket = again || g.rockets[i]?.[8] ? null : g.rockets[i]; mesh.visible = !!rocket; if (rocket) { mesh.position.set(rocket[0], rocket[1], rocket[2]); mesh.rotation.set(clock * 9, -Math.atan2(rocket[5], rocket[3]), Math.atan2(rocket[4], Math.hypot(rocket[3], rocket[5])), "YZX"); if (!calm) burst(rocket[0], rocket[1], rocket[2], 1, .8, ["#fff", "#c9ced8", "#ffb04a"], .5, .5); } });
 
@@ -951,7 +1019,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   return {
     draw, react, resize, sight, epilogue, van: () => van, monitor(node) { monitor = node; screenOf = node?.getContext("2d") || null; }, skip() { if (replay && replay.at) replay = null; },
     // Two people talk: they look at each other instead of at the ball.
-    talk(i, j, ms) { const a = who(i), b = who(j); if (!a || !b) return; const until = clock + ms / 1000; a.chat = { to: b.figure.root.position, until }; b.chat = { to: a.figure.root.position, until }; }, pictures: kinds => arsenal.portraits(kinds || MODELS.slice(1, POCKET), 250, 130), first: () => viewer.first, scope: () => !!viewer.scope, aiming: () => viewer.aim, lens: () => viewer.fov, setLook, pick, figuresExtra: () => crew, limp: () => men.filter(item => item.figure.limp()).length, shot: () => cut, project, figures: () => men, mended: () => men.reduce((all, item) => all + item.figure.mended(), 0), blood: () => ({ ...fluid.state(), loose: loose.length }), kits: () => kits, info: () => renderer.info.render,
+    talk(i, j, ms) { const a = who(i), b = who(j); if (!a || !b) return; const until = clock + ms / 1000; a.chat = { to: b.figure.root.position, until }; b.chat = { to: a.figure.root.position, until }; }, pictures: kinds => ({ ...arsenal.portraits(kinds || MODELS.slice(1, EYE), 250, 130), ...(kinds ? {} : { eye: eyeCard() }) }), first: () => viewer.first, scope: () => !!viewer.scope, aiming: () => viewer.aim, lens: () => viewer.fov, setLook, pick, figuresExtra: () => crew, limp: () => men.filter(item => item.figure.limp()).length, shot: () => cut, project, figures: () => men, mended: () => men.reduce((all, item) => all + item.figure.mended(), 0), blood: () => ({ ...fluid.state(), loose: loose.length }), kits: () => kits, info: () => renderer.info.render,
     free() { watcher.disconnect(); lensGlass.free(); fluid.free(); bodies.free(); arsenal.free(); tailor.free(); scene.traverse(node => { node.geometry?.dispose?.(); const list = node.material ? [node.material].flat() : []; list.forEach(item => { item.map?.dispose?.(); item.dispose(); }); }); renderer.dispose(); renderer.forceContextLoss?.(); }
   };
 }

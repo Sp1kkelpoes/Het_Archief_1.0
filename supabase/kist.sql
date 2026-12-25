@@ -2,8 +2,10 @@
 -- Run after games-kamers.sql and voetbal.sql; safe to run again.
 --
 -- Credits are play money. They cannot be bought, sold or paid out, and there is no code
--- here that could do so. Every draw happens in this file, with the database's
--- cryptographic random numbers; a browser only says "open" and is told what came out.
+-- here that could do so. Every draw happens in this file; a browser only says "open" and is
+-- told what came out. Draws follow from a secret server seed (its hash is shown beforehand),
+-- a client seed the player chooses and a counter, so everybody can check them afterwards
+-- (js/huis/eerlijk.js does exactly the same sums).
 begin;
 
 create table if not exists public.kist_items (
@@ -13,12 +15,27 @@ create table if not exists public.kist_items (
 create table if not exists public.kist_boxes (
   id text primary key, place smallint not null, price integer not null check (price > 0), odds integer[] not null, slots text[]
 );
+-- Some boxes hold a few chosen things, each with its own weight (together 100000). kind:
+-- 'shop' for everybody, 'level' only as a reward, 'own' made by a player.
+alter table public.kist_boxes add column if not exists kind text not null default 'shop';
+alter table public.kist_boxes add column if not exists items text[];
+alter table public.kist_boxes add column if not exists weights integer[];
+alter table public.kist_boxes add column if not exists owner uuid references public.profiles(id) on delete set null;
+alter table public.kist_boxes add column if not exists name text;
+alter table public.kist_boxes add column if not exists color text;
+alter table public.kist_boxes add column if not exists opened integer not null default 0;
+alter table public.kist_boxes add column if not exists gone boolean not null default false;
+alter table public.kist_boxes add column if not exists made_at timestamptz not null default now();
+create index if not exists kist_boxes_owner on public.kist_boxes (owner);
 create table if not exists public.kist_wallets (
   user_id uuid primary key references public.profiles(id) on delete cascade,
   credits integer not null default 0 check (credits >= 0),
   streak integer not null default 0,
   daily_on date
 );
+-- wager: everything ever staked, which makes the level. claimed: the last level rewarded.
+alter table public.kist_wallets add column if not exists wager bigint not null default 0;
+alter table public.kist_wallets add column if not exists claimed integer not null default 0;
 -- Every credit that comes or goes. The same event can never count twice.
 create table if not exists public.kist_ledger (
   id bigint generated always as identity primary key,
@@ -37,6 +54,7 @@ create table if not exists public.kist_inventory (
   got_at timestamptz not null default now(),
   primary key (user_id, item)
 );
+alter table public.kist_inventory add column if not exists count integer not null default 1 check (count > 0);
 create index if not exists kist_inventory_item on public.kist_inventory (item);
 create table if not exists public.kist_outfits (
   user_id uuid primary key references public.profiles(id) on delete cascade,
@@ -58,11 +76,31 @@ create table if not exists public.kist_battles (
   created_at timestamptz not null default now(),
   started_at timestamptz
 );
+-- loans: the part of the price somebody borrows, in percent; that part of a win goes back.
+-- kept: which finds of the winner were taken as things instead of credits.
+alter table public.kist_battles add column if not exists loans smallint[];
+alter table public.kist_battles add column if not exists server text;
+alter table public.kist_battles add column if not exists kept integer[] not null default '{}';
 create unique index if not exists kist_battles_code on public.kist_battles (code);
 create index if not exists kist_battles_users on public.kist_battles using gin (users);
 create index if not exists kist_battles_host on public.kist_battles (host);
 create index if not exists kist_battles_status on public.kist_battles (status, created_at desc);
 
+-- The seeds behind somebody's draws. The server seed stays secret until it is replaced.
+create table if not exists public.kist_seeds (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  server text not null, client text not null, nonce integer not null default 0, at timestamptz not null default now()
+);
+create table if not exists public.kist_seeds_old (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  server text not null, client text not null, nonce integer not null, ended_at timestamptz not null default now()
+);
+create index if not exists kist_seeds_old_user on public.kist_seeds_old (user_id, id desc);
+
+alter table public.kist_seeds enable row level security;
+alter table public.kist_seeds_old enable row level security;
+revoke all on public.kist_seeds, public.kist_seeds_old from public, anon, authenticated;
 alter table public.kist_items enable row level security;
 alter table public.kist_boxes enable row level security;
 alter table public.kist_wallets enable row level security;
@@ -186,17 +224,122 @@ insert into public.kist_items (id, slot, rarity, value) values
   ('nietmachine', 'mascotte', 4, 490),
   ('jetpack', 'mascotte', 4, 510),
   ('vleugels', 'mascotte', 5, 1600),
-  ('armen', 'mascotte', 6, 8500)
+  ('armen', 'mascotte', 6, 8500),
+  ('kit-wijn', 'shirt', 1, 12),
+  ('kit-geel', 'shirt', 1, 13),
+  ('kit-grijs', 'shirt', 1, 10),
+  ('kit-wesp', 'shirt', 2, 44),
+  ('kit-suiker', 'shirt', 2, 40),
+  ('kit-inkt', 'shirt', 2, 47),
+  ('kit-tape', 'shirt', 2, 42),
+  ('kit-bloed', 'shirt', 3, 140),
+  ('kit-gif', 'shirt', 3, 128),
+  ('kit-nacht', 'shirt', 3, 132),
+  ('kit-plank', 'shirt', 3, 122),
+  ('kit-lava', 'shirt', 4, 455),
+  ('kit-neon', 'shirt', 4, 440),
+  ('kit-kermis', 'shirt', 4, 425),
+  ('kit-zilver', 'shirt', 5, 1450),
+  ('kit-gifgoud', 'shirt', 5, 1700),
+  ('kit-robijn', 'shirt', 6, 8800),
+  ('schoen-bruin', 'schoenen', 1, 11),
+  ('schoen-grijs', 'schoenen', 1, 10),
+  ('schoen-oranje', 'schoenen', 2, 42),
+  ('schoen-groen', 'schoenen', 2, 38),
+  ('schoen-turkoois', 'schoenen', 3, 128),
+  ('schoen-bloed', 'schoenen', 3, 145),
+  ('schoen-gif', 'schoenen', 4, 460),
+  ('schoen-inkt', 'schoenen', 4, 430),
+  ('schoen-ijs', 'schoenen', 5, 1550),
+  ('schoen-robijn', 'schoenen', 6, 8300),
+  ('haar-blond', 'haar', 1, 13),
+  ('haar-rood', 'haar', 2, 43),
+  ('haar-grijs', 'haar', 2, 38),
+  ('haar-blondlang', 'haar', 3, 132),
+  ('haar-zilverknot', 'haar', 3, 126),
+  ('haar-roze', 'haar', 4, 420),
+  ('haar-groen', 'haar', 4, 450),
+  ('haar-inkt', 'haar', 4, 435),
+  ('haar-goud', 'haar', 5, 1600),
+  ('haar-vuur', 'haar', 6, 7600),
+  ('arm-rood', 'armen', 1, 12),
+  ('arm-blauw', 'armen', 2, 40),
+  ('arm-afwas', 'armen', 3, 120),
+  ('arm-bloed', 'armen', 4, 445),
+  ('arm-zilver', 'armen', 5, 1400),
+  ('plaat-groen', 'plaat', 1, 12),
+  ('plaat-blauw', 'plaat', 1, 13),
+  ('plaat-wesp', 'plaat', 2, 42),
+  ('plaat-suiker', 'plaat', 2, 38),
+  ('plaat-gif', 'plaat', 3, 130),
+  ('plaat-dusk', 'plaat', 3, 125),
+  ('plaat-lava', 'plaat', 4, 440),
+  ('plaat-ijs', 'plaat', 4, 455),
+  ('plaat-zilver', 'plaat', 5, 1400),
+  ('plaat-bloed', 'plaat', 5, 1650),
+  ('prop-blauw', 'prop', 1, 12),
+  ('prop-geel', 'prop', 1, 13),
+  ('prop-tennis', 'prop', 2, 41),
+  ('prop-schimmel', 'prop', 3, 128),
+  ('prop-kater', 'prop', 3, 140),
+  ('prop-maan', 'prop', 4, 450),
+  ('prop-goudprop', 'prop', 5, 1450),
+  ('prop-zwart', 'prop', 6, 8200),
+  ('spoor-groen', 'spoor', 1, 13),
+  ('spoor-roze', 'spoor', 2, 40),
+  ('spoor-gif', 'spoor', 3, 132),
+  ('spoor-bloed', 'spoor', 4, 460),
+  ('spoor-nacht', 'spoor', 5, 1500),
+  ('spoor-alles', 'spoor', 6, 7900),
+  ('pet-zwart', 'mascotte', 1, 13),
+  ('muts-rood', 'mascotte', 1, 15),
+  ('emmer-rood', 'mascotte', 1, 12),
+  ('klomp-rood', 'mascotte', 2, 44),
+  ('helm-wit', 'mascotte', 2, 46),
+  ('ballon-zwart', 'mascotte', 3, 125),
+  ('hoge-wit', 'mascotte', 3, 150),
+  ('lamp-rood', 'mascotte', 3, 128),
+  ('slof-zwart', 'mascotte', 3, 135),
+  ('vis-goud', 'mascotte', 4, 480),
+  ('masker-rood', 'mascotte', 4, 500),
+  ('pot-goud', 'mascotte', 4, 430),
+  ('hoorns-goud', 'mascotte', 5, 1500),
+  ('hoge-goud', 'mascotte', 5, 1650),
+  ('vleugels-zwart', 'mascotte', 5, 1700),
+  ('kroon-zwart', 'mascotte', 6, 8800),
+  ('vleugels-goud', 'mascotte', 6, 9500)
 on conflict (id) do update set slot = excluded.slot, rarity = excluded.rarity, value = excluded.value;
--- The price is a little above what is in a box on average.
-insert into public.kist_boxes (id, place, price, odds, slots) values
-  ('bananendoos', 1, 26, '{80000,16500,3000,450,50,0}', null),
-  ('kleedhok', 2, 75, '{46000,34000,15500,3900,560,40}', '{shirt,schoenen,haar,armen}'),
-  ('drukkerij', 3, 75, '{46000,34000,15500,3900,560,40}', '{plaat,prop,spoor,mascotte}'),
-  ('alles-of-niets', 4, 100, '{96000,0,0,0,3700,300}', null),
-  ('var-kluis', 5, 240, '{0,42000,38000,16000,3700,300}', null),
-  ('demiurg', 6, 610, '{0,0,46000,38000,14500,1500}', null)
-on conflict (id) do update set place = excluded.place, price = excluded.price, odds = excluded.odds, slots = excluded.slots;
+-- The price is a little above what is in a box on average: about 95% comes back.
+insert into public.kist_boxes (id, kind, place, price, odds, slots, items, weights) values
+  ('vuilniszak', 'shop', 1, 16, '{0,0,0,0,0,0}', null, '{kit-grijs,schoen-grijs,pet-wit,emmer-rood,krant,ballon-zwart,duif,kroon-zwart}', '{24000,24000,24000,24000,3000,800,180,20}'),
+  ('bananendoos', 'shop', 2, 25, '{80000,16500,3000,450,50,0}', null, null, null),
+  ('schoenendoos', 'shop', 3, 50, '{62000,27000,8600,2050,320,30}', '{schoenen}', null, null),
+  ('kapsalon', 'shop', 4, 55, '{58000,29000,10000,2600,370,30}', '{haar}', null, null),
+  ('ballenbak', 'shop', 5, 60, '{55000,31000,10800,2700,460,40}', '{prop,spoor}', null, null),
+  ('snackbar', 'shop', 6, 90, '{0,0,0,0,0,0}', null, '{prop-kaas,pot,plaat-friet,vis,frikandel,prop-schimmel,frituur,prop-gehakt,rooster,brood-schoen,pot-goud}', '{34000,26000,14000,11000,8000,4000,1500,900,350,200,50}'),
+  ('kleedhok', 'shop', 7, 75, '{46000,34000,15500,3900,560,40}', '{shirt,schoenen,haar,armen}', null, null),
+  ('drukkerij', 'shop', 8, 75, '{46000,34000,15500,3900,560,40}', '{plaat,prop,spoor,mascotte}', null, null),
+  ('mutsenmand', 'shop', 9, 85, '{38000,40000,17000,4300,640,60}', '{mascotte}', null, null),
+  ('kruitvat', 'shop', 10, 65, '{0,0,0,0,0,0}', null, '{pet-rood,spoor-rood,muts-rood,spoor-vuur,kit-lava,plaat-lava,haar-vuur}', '{50000,25000,15000,6000,2300,1400,300}'),
+  ('muntje', 'shop', 11, 90, '{0,0,0,0,0,0}', null, '{pet-wit,folie}', '{50000,50000}'),
+  ('alles-of-niets', 'shop', 12, 100, '{96000,0,0,0,3700,300}', null, null, null),
+  ('tien-procent', 'shop', 13, 180, '{0,0,0,0,0,0}', null, '{emmer-blauw,tv,kroon}', '{90000,5000,5000}'),
+  ('slagerij', 'shop', 14, 205, '{0,0,0,0,0,0}', null, '{schoen-bloed,kit-bloed,lamp-rood,prop-gehakt,spoor-bloed,arm-bloed,plaat-bloed,kit-robijn}', '{34000,30000,24000,5000,3000,3000,900,100}'),
+  ('tenuekist', 'shop', 15, 150, '{0,62000,27000,9200,1650,150}', '{shirt}', null, null),
+  ('platenkoffer', 'shop', 16, 150, '{0,60000,28000,10000,1850,150}', '{plaat}', null, null),
+  ('var-kluis', 'shop', 17, 240, '{0,42000,38000,16000,3700,300}', null, null, null),
+  ('duiventil', 'shop', 18, 390, '{0,0,0,0,0,0}', null, '{prop-duif,prop-maan,duif,vleugels,vleugels-zwart,vleugels-goud}', '{62000,18000,14000,3200,2200,600}'),
+  ('gifkast', 'shop', 19, 210, '{0,0,0,0,0,0}', null, '{kit-gif,plaat-gif,spoor-gif,prop-kater,schoen-gif,haar-groen,kit-gifgoud}', '{25000,25000,25000,12000,6000,5000,2000}'),
+  ('gemaskerd-bal', 'shop', 20, 320, '{0,0,0,0,0,0}', null, '{hoge-wit,hoge-hoed,dievenmasker,masker-rood,hoge-goud,hoorns-goud}', '{40000,30000,13000,13000,3000,1000}'),
+  ('demiurg', 'shop', 21, 610, '{0,0,46000,38000,14500,1500}', null, null, null),
+  ('goudkoorts', 'shop', 22, 570, '{0,0,0,0,0,0}', null, '{pot,pot-goud,kit-goudbies,kit-wit-goud,schoen-goud,arm-goud,plaat-goud,spoor-goud,kit-gifgoud,haar-goud,prop-goudprop,hoorns-goud,hoge-goud,kit-kampioen,vleugels-goud}', '{52000,26000,1910,1909,1909,1909,1909,1909,1909,1909,1909,1909,1909,700,300}'),
+  ('bankkluis', 'shop', 23, 1040, '{0,0,0,72000,24500,3500}', null, null, null),
+  ('laatste-oordeel', 'shop', 24, 950, '{0,0,0,0,0,0}', null, '{pet-wit,jaldabaoth,armen,kroon-zwart,vleugels-goud}', '{90000,2500,2500,2500,2500}'),
+  ('miljonair', 'shop', 25, 3450, '{0,0,0,0,74000,26000}', null, null, null),
+  ('level-1', 'level', 26, 85, '{20000,55000,20000,4500,490,10}', null, null, null),
+  ('level-2', 'level', 27, 230, '{0,30000,50000,17000,2800,200}', null, null, null),
+  ('level-3', 'level', 28, 620, '{0,0,40000,45000,13500,1500}', null, null, null)
+on conflict (id) do update set kind = excluded.kind, place = excluded.place, price = excluded.price, odds = excluded.odds, slots = excluded.slots, items = excluded.items, weights = excluded.weights;
 
 /* Chance ------------------------------------------------------------------------------- */
 -- A whole number from 0 up to n, from 48 unpredictable bits.
@@ -204,17 +347,49 @@ create or replace function public.kist__roll(n bigint) returns bigint
 language sql volatile set search_path = '' as $$
   select ('x' || left(replace(gen_random_uuid()::text, '-', ''), 12))::bit(48)::bigint % n
 $$;
-create or replace function public.kist__pull(p_box public.kist_boxes) returns public.kist_items
+drop function if exists public.kist__pull(public.kist_boxes);
+-- n numbers from 0 up to 1 out of the seeds: HMAC-SHA256 with the server seed as key over
+-- "client:nonce:0", ":1" and so on; every 4 bytes are one number.
+create or replace function public.kist__draw(p_server text, p_client text, p_nonce integer, p_count integer) returns double precision[]
+language sql immutable set search_path = '' as $$
+  select array_agg((get_byte(h.h, i * 4)::bigint * 16777216 + get_byte(h.h, i * 4 + 1) * 65536 + get_byte(h.h, i * 4 + 2) * 256 + get_byte(h.h, i * 4 + 3))::double precision / 4294967296 order by c, i)
+  from generate_series(0, (p_count - 1) / 8) c, lateral (select extensions.hmac(convert_to(p_client || ':' || p_nonce || ':' || c, 'UTF8'), convert_to(p_server, 'UTF8'), 'sha256') h offset 0) h, generate_series(0, 7) i
+  where c * 8 + i < p_count
+$$;
+create or replace function public.kist__hash(p_text text) returns text
+language sql immutable set search_path = '' as $$ select encode(sha256(convert_to(p_text, 'UTF8')), 'hex') $$;
+create or replace function public.kist__secret() returns text
+language sql volatile set search_path = '' as $$ select encode(extensions.gen_random_bytes(32), 'hex') $$;
+-- Somebody's seeds, locked. Made the first time.
+create or replace function public.kist__seeds(p_user uuid) returns public.kist_seeds
 language plpgsql volatile set search_path = '' as $$
-declare roll integer := public.kist__roll(100000); level integer := 0; pool public.kist_items[];
+declare s public.kist_seeds;
 begin
-  loop
-    level := level + 1;
-    roll := roll - p_box.odds[level];
-    exit when roll < 0;
-  end loop;
-  select array_agg(i order by i.id) into pool from public.kist_items i where i.rarity = level and (p_box.slots is null or i.slot = any(p_box.slots));
-  return pool[1 + public.kist__roll(cardinality(pool))];
+  insert into public.kist_seeds (user_id, server, client) values (p_user, public.kist__secret(), left(public.kist__secret(), 12)) on conflict do nothing;
+  select * into s from public.kist_seeds where user_id = p_user for update;
+  return s;
+end $$;
+-- The next draw of somebody: counts one further. The seeds with the nonce that was used.
+create or replace function public.kist__next(p_user uuid) returns public.kist_seeds
+language plpgsql volatile set search_path = '' as $$
+declare s public.kist_seeds := public.kist__seeds(p_user);
+begin
+  update public.kist_seeds set nonce = nonce + 1 where user_id = p_user;
+  return s;
+end $$;
+-- The first number says how rare (or which thing, in a box with weights), the second which one.
+create or replace function public.kist__pull(p_box public.kist_boxes, p_first double precision, p_second double precision) returns public.kist_items
+language plpgsql stable set search_path = '' as $$
+declare roll integer := floor(p_first * 100000); level integer := 0; pool public.kist_items[]; it public.kist_items;
+begin
+  if p_box.items is not null then
+    loop level := level + 1; roll := roll - p_box.weights[level]; exit when roll < 0; end loop;
+    select * into it from public.kist_items where id = p_box.items[level];
+    return it;
+  end if;
+  loop level := level + 1; roll := roll - p_box.odds[level]; exit when roll < 0; end loop;
+  select array_agg(i order by i.id collate "C") into pool from public.kist_items i where i.rarity = level and (p_box.slots is null or i.slot = any(p_box.slots));
+  return pool[1 + floor(p_second * cardinality(pool))::int];
 end $$;
 
 /* The wallet --------------------------------------------------------------------------- */
@@ -241,6 +416,33 @@ begin
   insert into public.kist_ledger (user_id, amount, why, ref, more) values (p_user, p_amount, p_why, p_ref, p_more) on conflict do nothing;
   if not found then return false; end if;
   update public.kist_wallets set credits = credits + p_amount where user_id = p_user;
+  return true;
+end $$;
+
+-- Staking: costs credits and counts for the level.
+create or replace function public.kist__stake(p_user uuid, p_amount integer, p_why text, p_ref text, p_more jsonb default null, p_net integer default null) returns void
+language plpgsql volatile set search_path = '' as $$
+begin
+  if public.kist__book(p_user, coalesce(p_net, -p_amount), p_why, p_ref, p_more) then update public.kist_wallets set wager = wager + p_amount where user_id = p_user; end if;
+end $$;
+-- Level n takes 100 x n x n staked.
+create or replace function public.kist__level(p_wager bigint) returns integer
+language sql immutable set search_path = '' as $$ select floor(sqrt(p_wager / 100.0))::int $$;
+create or replace function public.kist__gain(p_user uuid, p_item text) returns boolean
+language sql volatile set search_path = '' as $$
+  insert into public.kist_inventory as v (user_id, item) values (p_user, p_item)
+    on conflict (user_id, item) do update set count = v.count + 1, got_at = now() returning count > 1
+$$;
+-- Takes things away; false when there are not that many. What is gone is no longer worn.
+create or replace function public.kist__lose(p_user uuid, p_item text, p_count integer) returns boolean
+language plpgsql volatile set search_path = '' as $$
+declare had integer;
+begin
+  select count into had from public.kist_inventory where user_id = p_user and item = p_item for update;
+  if had is null or p_count is null or p_count < 1 or had < p_count then return false; end if;
+  if had > p_count then update public.kist_inventory set count = count - p_count where user_id = p_user and item = p_item; return true; end if;
+  delete from public.kist_inventory where user_id = p_user and item = p_item;
+  update public.kist_outfits o set outfit = coalesce((select jsonb_object_agg(k, v) from jsonb_each(o.outfit) e(k, v) where v <> to_jsonb(p_item)), '{}') where o.user_id = p_user;
   return true;
 end $$;
 
@@ -305,30 +507,140 @@ create trigger kist_on_voetbal after insert on public.voetbal_results for each r
 /* Boxes, clothes and the daily reward --------------------------------------------------- */
 create or replace function public.kist_open(p_box text, p_count integer, p_key uuid) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
-declare me uuid := public.duel__me(); b public.kist_boxes; w public.kist_wallets; it public.kist_items; got jsonb := '[]'; back integer := 0; twice boolean; before jsonb;
+declare me uuid := public.duel__me(); b public.kist_boxes; w public.kist_wallets; it public.kist_items; got jsonb := '[]'; before jsonb; s public.kist_seeds; f double precision[];
 begin
-  select * into b from public.kist_boxes where id = p_box;
+  select * into b from public.kist_boxes where id = p_box and not gone and kind <> 'level';
   if b.id is null or p_key is null or p_count is null or p_count not between 1 and 5 then return jsonb_build_object('error', 'invalid'); end if;
   w := public.kist__wallet(me);
   -- Asked again after a lost connection: the same answer, not a second box.
   select more into before from public.kist_ledger where user_id = me and why = 'box' and ref = p_key::text;
   if found then return before || jsonb_build_object('credits', w.credits); end if;
   if w.credits < b.price * p_count then return jsonb_build_object('error', 'poor'); end if;
+  s := public.kist__next(me); f := public.kist__draw(s.server, s.client, s.nonce, p_count * 2);
   for i in 1..p_count loop
-    it := public.kist__pull(b);
-    insert into public.kist_inventory (user_id, item) values (me, it.id) on conflict do nothing;
-    twice := not found;
-    if twice then back := back + it.value / 2; end if;
-    got := got || jsonb_build_array(jsonb_build_object('id', it.id, 'twice', twice, 'back', case when twice then it.value / 2 else 0 end));
+    it := public.kist__pull(b, f[i * 2 - 1], f[i * 2]);
+    got := got || jsonb_build_array(jsonb_build_object('id', it.id, 'twice', public.kist__gain(me, it.id), 'back', 0));
   end loop;
-  perform public.kist__book(me, back - b.price * p_count, 'box', p_key::text, jsonb_build_object('box', b.id, 'got', got, 'back', back));
-  return jsonb_build_object('box', b.id, 'got', got, 'back', back, 'credits', w.credits + back - b.price * p_count);
+  before := jsonb_build_object('box', b.id, 'name', b.name, 'got', got, 'back', 0, 'nonce', s.nonce, 'hash', public.kist__hash(s.server));
+  perform public.kist__stake(me, b.price * p_count, 'box', p_key::text, before);
+  update public.kist_boxes set opened = opened + p_count where id = b.id;
+  return before || jsonb_build_object('credits', w.credits - b.price * p_count);
+end $$;
+
+-- Selling: { item: how many }, for the full value. Either everything goes, or nothing.
+create or replace function public.kist_sell(p_items jsonb, p_key uuid) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me uuid := public.duel__me(); w public.kist_wallets; r record; total bigint := 0;
+begin
+  if p_key is null or jsonb_typeof(p_items) is distinct from 'object' then return jsonb_build_object('error', 'invalid'); end if;
+  w := public.kist__wallet(me);
+  if exists (select 1 from public.kist_ledger where user_id = me and why = 'verkocht' and ref = p_key::text) then return jsonb_build_object('credits', w.credits); end if;
+  begin
+    for r in select e.key, case when e.value ~ '^[0-9]{1,6}$' then e.value::int end as n, i.value as worth from jsonb_each_text(p_items) e left join public.kist_items i on i.id = e.key order by e.key loop
+      if r.worth is null or not public.kist__lose(me, r.key, r.n) then raise exception 'not_yours'; end if;
+      total := total + r.worth::bigint * r.n;
+    end loop;
+    if total = 0 then raise exception 'not_yours'; end if;
+    perform public.kist__book(me, total::int, 'verkocht', p_key::text, jsonb_build_object('items', p_items));
+  exception when raise_exception then return jsonb_build_object('error', 'not_yours');
+  end;
+  return jsonb_build_object('credits', w.credits + total, 'got', total);
+end $$;
+
+/* The shop: ten things a day on the shelf for 105% of their value, the rest for 130% ------- */
+create or replace function public.kist__shelf() returns text[]
+language sql stable set search_path = '' as $$
+  select array_agg(id) from (select id from public.kist_items where rarity > 1 order by md5(public.kist__today()::text || id), id limit 10) x
+$$;
+create or replace function public.kist__price(p_item public.kist_items) returns integer
+language sql stable set search_path = '' as $$ select ceil(p_item.value * case when p_item.id = any(public.kist__shelf()) then 105 else 130 end / 100.0)::int $$;
+create or replace function public.kist_buy(p_item text, p_key uuid) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me uuid := public.duel__me(); w public.kist_wallets; it public.kist_items; cost integer;
+begin
+  select * into it from public.kist_items where id = p_item;
+  if it.id is null or p_key is null then return jsonb_build_object('error', 'invalid'); end if;
+  w := public.kist__wallet(me); cost := public.kist__price(it);
+  if exists (select 1 from public.kist_ledger where user_id = me and why = 'gekocht' and ref = p_key::text) then return jsonb_build_object('credits', w.credits, 'item', it.id); end if;
+  if w.credits < cost then return jsonb_build_object('error', 'poor'); end if;
+  perform public.kist__book(me, -cost, 'gekocht', p_key::text, jsonb_build_object('item', it.id));
+  perform public.kist__gain(me, it.id);
+  return jsonb_build_object('credits', w.credits - cost, 'item', it.id);
+end $$;
+
+/* Boxes made by players: things that exist, with the chances they choose ------------------- */
+create or replace function public.kist_box_make(p_name text, p_color text, p_items text[], p_weights integer[]) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me uuid := public.duel__me(); n integer := coalesce(cardinality(p_items), 0); worth double precision; title text := regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g'); made text;
+begin
+  if n not between 2 and 24 or cardinality(p_weights) is distinct from n or char_length(title) not between 2 and 28 or p_color !~ '^#[0-9a-f]{6}$' or p_color is null
+    or (select count(distinct x) from unnest(p_items) x) <> n or exists (select 1 from unnest(p_weights) x where x is null or x < 1) or (select sum(x::bigint) from unnest(p_weights) x) <> 100000 then return jsonb_build_object('error', 'invalid'); end if;
+  select sum(i.value * x.w / 100000.0) into worth from unnest(p_items, p_weights) x(id, w) join public.kist_items i on i.id = x.id having count(*) = n;
+  if worth is null then return jsonb_build_object('error', 'invalid'); end if;
+  perform public.kist__wallet(me);
+  if (select count(*) from public.kist_boxes where owner = me and not gone) >= 12 then return jsonb_build_object('error', 'full'); end if;
+  made := 'u-' || left(public.kist__secret(), 10);
+  insert into public.kist_boxes (id, kind, place, price, odds, items, weights, owner, name, color) values (made, 'own', 1000, greatest(1, ceil(worth / 0.95)), '{0,0,0,0,0,0}', p_items, p_weights, me, title, p_color);
+  return jsonb_build_object('id', made);
+end $$;
+-- Battles that used it still need it, so it only disappears from sight.
+create or replace function public.kist_box_drop(p_box text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  update public.kist_boxes set gone = true where id = p_box and kind = 'own' and (owner = public.duel__me() or public.archive_is_admin());
+  return case when found then jsonb_build_object('ok', true) else jsonb_build_object('error', 'not_found') end;
+end $$;
+create or replace function public.kist__box(b public.kist_boxes) returns jsonb
+language sql stable set search_path = '' as $$
+  select jsonb_strip_nulls(jsonb_build_object('id', b.id, 'kind', b.kind, 'price', b.price, 'odds', to_jsonb(b.odds), 'slots', to_jsonb(b.slots), 'items', to_jsonb(b.items), 'weights', to_jsonb(b.weights), 'name', b.name, 'color', b.color, 'opened', b.opened,
+    'owner', b.owner, 'maker', (select username from public.profiles where id = b.owner)))
+$$;
+
+/* Levels: a reward for each, and a thing for every fifth ------------------------------------ */
+create or replace function public.kist_level() returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me uuid := public.duel__me(); w public.kist_wallets; level integer; sum integer; it public.kist_items; s public.kist_seeds; f double precision[]; b public.kist_boxes;
+begin
+  w := public.kist__wallet(me); level := w.claimed + 1;
+  if public.kist__level(w.wager) < level then return jsonb_build_object('error', 'already'); end if;
+  sum := 20 + 2 * level;
+  update public.kist_wallets set claimed = level where user_id = me;
+  if level % 5 = 0 then
+    select * into b from public.kist_boxes where id = case when level < 20 then 'level-1' when level < 50 then 'level-2' else 'level-3' end;
+    s := public.kist__next(me); f := public.kist__draw(s.server, s.client, s.nonce, 2);
+    it := public.kist__pull(b, f[1], f[2]);
+    perform public.kist__gain(me, it.id);
+  end if;
+  perform public.kist__book(me, sum, 'level', level::text, jsonb_build_object('note', 'Level ' || level, 'item', it.id));
+  return jsonb_strip_nulls(jsonb_build_object('level', level, 'sum', sum, 'item', it.id, 'credits', w.credits + sum, 'more', public.kist__level(w.wager) - level));
+end $$;
+
+/* Seeds: look, and replace ------------------------------------------------------------------- */
+create or replace function public.kist_seed() returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me uuid := public.duel__me(); s public.kist_seeds := public.kist__seeds(me);
+begin
+  return jsonb_build_object('hash', public.kist__hash(s.server), 'client', s.client, 'nonce', s.nonce,
+    'old', coalesce((select jsonb_agg(jsonb_build_object('server', x.server, 'client', x.client, 'nonce', x.nonce, 'hash', public.kist__hash(x.server), 'at', x.ended_at) order by x.id desc) from (select * from public.kist_seeds_old where user_id = me order by id desc limit 10) x), '[]'));
+end $$;
+create or replace function public.kist_seed_new(p_client text default null) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me uuid := public.duel__me(); s public.kist_seeds := public.kist__seeds(me); mine text := left(regexp_replace(coalesce(p_client, ''), '[^A-Za-z0-9_-]', '', 'g'), 32);
+begin
+  -- A running game still hides things that follow from this seed.
+  if to_regclass('public.huis_games') is not null then
+    if exists (select 1 from public.huis_games where user_id = me) then return jsonb_build_object('error', 'running'); end if;
+  end if;
+  insert into public.kist_seeds_old (user_id, server, client, nonce) values (me, s.server, s.client, s.nonce);
+  delete from public.kist_seeds_old where user_id = me and id < (select min(id) from (select id from public.kist_seeds_old where user_id = me order by id desc limit 50) x);
+  update public.kist_seeds set server = public.kist__secret(), client = case when mine = '' then left(public.kist__secret(), 12) else mine end, nonce = 0, at = now() where user_id = me;
+  return public.kist_seed();
 end $$;
 
 -- Everything you opened lately: which box, what it cost and what came out.
 create or replace function public.kist_history() returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('at', x.at, 'box', x.more->>'box', 'got', x.more->'got', 'paid', (x.more->>'back')::int - x.amount) order by x.id desc), '[]')
+  select coalesce(jsonb_agg(jsonb_build_object('at', x.at, 'box', x.more->>'box', 'name', x.more->>'name', 'nonce', x.more->'nonce', 'hash', x.more->>'hash', 'got', x.more->'got', 'paid', (x.more->>'back')::int - x.amount) order by x.id desc), '[]')
   from (select id, at, amount, more from public.kist_ledger where user_id = public.duel__me() and why = 'box' order by id desc limit 40) x
 $$;
 
@@ -388,6 +700,9 @@ $$;
 create or replace function public.kist__battle(b public.kist_battles) returns jsonb
 language sql volatile set search_path = '' as $$
   select jsonb_build_object('id', b.id, 'private', b.is_private, 'status', b.status, 'host', b.host, 'sides', b.sides, 'size', b.size, 'modes', b.modes, 'boxes', to_jsonb(b.boxes), 'price', b.price,
+    'loans', to_jsonb(coalesce(b.loans, array_fill(0::smallint, array[cardinality(b.users)]))), 'kept', to_jsonb(b.kept), 'hash', public.kist__hash(b.server), 'seed', case when b.status = 'done' then b.server end,
+    -- What the boxes look like, for those that are gone or not on the page.
+    'kit', (select jsonb_object_agg(k.id, public.kist__box(k)) from public.kist_boxes k where k.id = any(b.boxes)),
     'users', to_jsonb(b.users), 'bots', to_jsonb(b.bots), 'result', b.result, 'started', extract(epoch from b.started_at) * 1000, 'now', public.duel__now(),
     'people', coalesce((select jsonb_object_agg(p.id, jsonb_build_object('name', p.username, 'face', p.avatar_url, 'position', p.avatar_position)) from public.profiles p where p.id = any(b.users)), '{}'))
 $$;
@@ -399,14 +714,20 @@ end $$;
 create or replace function public.kist__mine(b public.kist_battles, p_user uuid) returns jsonb
 language sql volatile set search_path = '' as $$ select public.kist__battle(b) || case when p_user = any(b.users) then jsonb_build_object('code', b.code) else '{}' end $$;
 
+-- What somebody pays with a loan: with 90% borrowed a tenth, rounded up. A win shrinks the same.
+create or replace function public.kist__part(p_price integer, p_loan integer) returns integer
+language sql immutable set search_path = '' as $$ select ceil(p_price::bigint * (100 - coalesce(p_loan, 0)) / 100.0)::int $$;
 -- Everybody gets their money back.
 create or replace function public.kist__cancel(p_id uuid) returns void
 language plpgsql volatile set search_path = '' as $$
-declare b public.kist_battles; u uuid;
+declare b public.kist_battles; u record;
 begin
   update public.kist_battles set status = 'gone' where id = p_id and status = 'lobby' returning * into b;
   if b.id is null then return; end if;
-  for u in select x from unnest(b.users) x where x is not null order by x loop perform public.kist__book(u, b.price, 'battle-terug', b.id || ':' || public.duel__now()); end loop;
+  for u in select x, i from unnest(b.users) with ordinality q(x, i) where x is not null order by x loop
+    perform public.kist__book(u.x, public.kist__part(b.price, b.loans[u.i]), 'battle-terug', b.id || ':' || public.duel__now());
+    update public.kist_wallets set wager = greatest(0, wager - public.kist__part(b.price, b.loans[u.i])) where user_id = u.x;
+  end loop;
   perform public.kist__tell(b);
 end $$;
 create or replace function public.kist__sweep() returns void
@@ -423,13 +744,18 @@ create or replace function public.kist__fight(b public.kist_battles) returns pub
 language plpgsql volatile set search_path = '' as $$
 declare seats integer := b.sides * b.size; rounds integer := cardinality(b.boxes); crazy boolean := b.modes->>'crazy' = 'true'; finale text := b.modes->>'finale';
   pulls jsonb := '[]'; line jsonb; it public.kist_items; pot integer := 0; score integer[] := array_fill(0, array[b.sides::int]); this integer[]; box public.kist_boxes;
-  alive boolean[] := array_fill(true, array[b.sides::int]); fallen jsonb := '[]'; falls integer; side integer; s integer; winner integer; weight double precision[]; total double precision; roll double precision; pay integer[]; best integer[]; people integer;
+  alive boolean[] := array_fill(true, array[b.sides::int]); fallen jsonb := '[]'; falls integer; side integer; s integer; winner integer; weight double precision[]; total double precision; roll double precision; pay integer[]; best integer[]; people integer; share integer; client text; f double precision[];
 begin
+  -- The seed was fixed when the battle was made; who takes part is the other half. Round r uses
+  -- nonce r (two numbers per seat), a tie in it 1000 + r, a tie at the end 2000, the coin or wheel 2001.
+  b.server := coalesce(b.server, public.kist__secret());
+  client := b.id || ':' || (select string_agg(coalesce(u::text, 'bot'), ',' order by i) from unnest(b.users) with ordinality q(u, i));
   for r in 1..rounds loop
+    f := public.kist__draw(b.server, client, r, seats * 2);
     select * into box from public.kist_boxes where id = b.boxes[r];
     line := '[]'; this := array_fill(0, array[b.sides::int]);
     for s in 1..seats loop
-      it := public.kist__pull(box); side := (s - 1) / b.size + 1;
+      it := public.kist__pull(box, f[s * 2 - 1], f[s * 2]); side := (s - 1) / b.size + 1;
       line := line || to_jsonb(it.id); this[side] := this[side] + it.value; pot := pot + it.value;
     end loop;
     pulls := pulls || jsonb_build_array(line);
@@ -438,27 +764,30 @@ begin
     falls := null;
     if finale = 'reaper' and r > rounds - (b.sides - 1) then
       -- The lowest of this round falls (with Crazy the highest); a tie is drawn.
-      select i into falls from generate_series(1, b.sides) i where alive[i] order by case when crazy then -this[i] else this[i] end, gen_random_uuid() limit 1;
+      f := public.kist__draw(b.server, client, 1000 + r, b.sides);
+      select i into falls from generate_series(1, b.sides) i where alive[i] order by case when crazy then -this[i] else this[i] end, f[i] limit 1;
       alive[falls] := false;
     end if;
     fallen := fallen || to_jsonb(array[falls]);
   end loop;
   -- Best first; a tie is drawn.
-  select array_agg(i order by case when crazy then score[i] else -score[i] end, gen_random_uuid()) into best from generate_series(1, b.sides) i;
+  f := public.kist__draw(b.server, client, 2000, b.sides);
+  select array_agg(i order by case when crazy then score[i] else -score[i] end, f[i]) into best from generate_series(1, b.sides) i;
   if b.modes->>'group' = 'true' then winner := 0;
   elsif finale = 'reaper' then winner := array_position(alive, true);
-  elsif finale = 'coinflip' then winner := best[1 + public.kist__roll(2)];
+  elsif finale = 'coinflip' then winner := best[1 + floor((public.kist__draw(b.server, client, 2001, 1))[1] * 2)::int];
   elsif finale = 'jackpot' then
     -- A wheel: your share of it is your share of the value. With Crazy it is upside down.
     select array_agg(case when crazy then 1.0 / score[i] else score[i] end order by i) into weight from generate_series(1, b.sides) i;
     select sum(x) into total from unnest(weight) x;
     select array_agg(x / total order by o) into weight from unnest(weight) with ordinality q(x, o);
-    roll := public.kist__roll(1000000000) / 1000000000.0; total := 0; winner := b.sides;
+    roll := (public.kist__draw(b.server, client, 2001, 1))[1]; total := 0; winner := b.sides;
     for i in 1..b.sides loop total := total + weight[i]; if roll < total then winner := i; exit; end if; end loop;
   else winner := best[1]; end if;
-  people := case when winner = 0 then seats else b.size end;
-  select array_agg(case when winner = 0 or (k - 1) / b.size + 1 = winner then pot / people else 0 end order by k) into pay from generate_series(1, seats) k;
-  b.result := jsonb_strip_nulls(jsonb_build_object('pulls', pulls, 'scores', to_jsonb(score), 'winner', winner, 'pot', pot, 'pay', to_jsonb(pay),
+  -- The winning side shares: in 2 vs 2 each gets half. Who borrowed gives that part back.
+  people := case when winner = 0 then seats else b.size end; share := pot / people;
+  select array_agg(case when winner = 0 or (k - 1) / b.size + 1 = winner then floor(share::bigint * (100 - coalesce(b.loans[k], 0)) / 100.0)::int else 0 end order by k) into pay from generate_series(1, seats) k;
+  b.result := jsonb_strip_nulls(jsonb_build_object('pulls', pulls, 'scores', to_jsonb(score), 'winner', winner, 'pot', pot, 'share', share, 'pay', to_jsonb(pay),
     'pair', case when finale = 'coinflip' then to_jsonb(best[1:2]) end, 'chance', to_jsonb(weight), 'roll', case when finale = 'jackpot' then roll end)) || jsonb_build_object('fallen', fallen);
   b.status := 'done'; b.started_at := now();
   for s in select i from generate_series(1, seats) i where b.users[i] is not null and pay[i] > 0 order by b.users[i] loop
@@ -468,28 +797,30 @@ begin
 end $$;
 create or replace function public.kist__store(b public.kist_battles) returns void
 language sql volatile set search_path = '' as $$
-  update public.kist_battles set status = b.status, users = b.users, bots = b.bots, result = b.result, started_at = b.started_at where id = b.id
+  update public.kist_battles set status = b.status, users = b.users, bots = b.bots, loans = b.loans, server = b.server, result = b.result, started_at = b.started_at where id = b.id
 $$;
 create or replace function public.kist__in_lobby(p_user uuid) returns uuid
 language sql stable set search_path = '' as $$ select id from public.kist_battles where status = 'lobby' and users @> array[p_user] limit 1 $$;
 
-create or replace function public.kist_battle_make(p_boxes text[], p_sides integer, p_size integer, p_modes jsonb, p_private boolean) returns jsonb
+drop function if exists public.kist_battle_make(text[], integer, integer, jsonb, boolean);
+create or replace function public.kist_battle_make(p_boxes text[], p_sides integer, p_size integer, p_modes jsonb, p_private boolean, p_loan integer default 0) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
-declare me uuid := public.duel__me(); w public.kist_wallets; b public.kist_battles; cost integer; rounds integer := coalesce(cardinality(p_boxes), 0);
+declare me uuid := public.duel__me(); w public.kist_wallets; b public.kist_battles; cost integer; rounds integer := coalesce(cardinality(p_boxes), 0); mine integer;
 begin
   perform public.kist__sweep();
-  if rounds not between 1 and 10 or (p_sides, p_size) not in ((2, 1), (3, 1), (4, 1), (2, 2)) or p_sides is null or p_size is null then return jsonb_build_object('error', 'invalid'); end if;
-  select sum(k.price) into cost from unnest(p_boxes) x join public.kist_boxes k on k.id = x having count(*) = rounds;
-  if cost is null then return jsonb_build_object('error', 'invalid'); end if;
+  if rounds not between 1 and 48 or p_loan is null or p_loan not between 0 and 90 or (p_sides, p_size) not in ((2, 1), (3, 1), (4, 1), (2, 2)) or p_sides is null or p_size is null then return jsonb_build_object('error', 'invalid'); end if;
+  select sum(k.price) into cost from unnest(p_boxes) x join public.kist_boxes k on k.id = x and not k.gone and k.kind <> 'level' having count(*) = rounds;
+  if cost is null or cost > 5000000 then return jsonb_build_object('error', 'invalid'); end if;
+  mine := public.kist__part(cost, p_loan);
   w := public.kist__wallet(me);
   if public.kist__in_lobby(me) is not null then return jsonb_build_object('error', 'busy'); end if;
-  if w.credits < cost then return jsonb_build_object('error', 'poor'); end if;
+  if w.credits < mine then return jsonb_build_object('error', 'poor'); end if;
   for attempt in 1..8 loop
     begin
-      insert into public.kist_battles (code, is_private, host, sides, size, modes, boxes, price, users, bots)
+      insert into public.kist_battles (code, is_private, host, sides, size, modes, boxes, price, users, bots, loans, server)
         values (public.party__code(), coalesce(p_private, false), me, p_sides, p_size, public.kist__modes(coalesce(p_modes, '{}'), p_sides, rounds), p_boxes, cost,
-          array[me] || array_fill(null::uuid, array[p_sides * p_size - 1]), array_fill(false, array[p_sides * p_size])) returning * into b;
-      perform public.kist__book(me, -cost, 'battle', b.id || ':' || public.duel__now());
+          array[me] || array_fill(null::uuid, array[p_sides * p_size - 1]), array_fill(false, array[p_sides * p_size]), array[p_loan::smallint] || array_fill(0::smallint, array[p_sides * p_size - 1]), public.kist__secret()) returning * into b;
+      perform public.kist__stake(me, mine, 'battle', b.id || ':' || public.duel__now());
       return public.kist__mine(b, me);
     exception when unique_violation then null;
     end;
@@ -497,10 +828,12 @@ begin
   raise exception 'try_again';
 end $$;
 
-create or replace function public.kist_battle_join(p_battle uuid default null, p_code text default null) returns jsonb
+drop function if exists public.kist_battle_join(uuid, text);
+create or replace function public.kist_battle_join(p_battle uuid default null, p_code text default null, p_loan integer default 0) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
-declare me uuid := public.duel__me(); b public.kist_battles; w public.kist_wallets; tries integer; seat integer;
+declare me uuid := public.duel__me(); b public.kist_battles; w public.kist_wallets; tries integer; seat integer; mine integer;
 begin
+  if p_loan is null or p_loan not between 0 and 90 then return jsonb_build_object('error', 'invalid'); end if;
   if p_battle is null then
     insert into public.duel_code_attempts as a (user_id, attempts) values (me, 1)
     on conflict (user_id) do update set
@@ -517,13 +850,15 @@ begin
   if b.status <> 'lobby' or b.created_at < now() - interval '10 minutes' then return jsonb_build_object('error', 'too_late'); end if;
   w := public.kist__wallet(me);
   if public.kist__in_lobby(me) is not null then return jsonb_build_object('error', 'busy'); end if;
-  if w.credits < b.price then return jsonb_build_object('error', 'poor'); end if;
+  mine := public.kist__part(b.price, p_loan);
+  if w.credits < mine then return jsonb_build_object('error', 'poor'); end if;
   -- The emptiest side first, so two friends face each other.
   select i into seat from generate_series(1, cardinality(b.users)) i where b.users[i] is null and not b.bots[i]
     order by (select count(*) from generate_series(1, cardinality(b.users)) k where (k - 1) / b.size = (i - 1) / b.size and (b.users[k] is not null or b.bots[k])), i limit 1;
   if seat is null then return jsonb_build_object('error', 'too_late'); end if;
   b.users[seat] := me;
-  perform public.kist__book(me, -b.price, 'battle', b.id || ':' || public.duel__now());
+  b.loans := coalesce(b.loans, array_fill(0::smallint, array[cardinality(b.users)])); b.loans[seat] := p_loan;
+  perform public.kist__stake(me, mine, 'battle', b.id || ':' || public.duel__now());
   if not exists (select 1 from generate_series(1, cardinality(b.users)) i where b.users[i] is null and not b.bots[i]) then b := public.kist__fight(b); end if;
   perform public.kist__store(b); perform public.kist__tell(b);
   return public.kist__mine(b, me);
@@ -547,15 +882,38 @@ end $$;
 
 create or replace function public.kist_battle_leave(p_battle uuid) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
-declare me uuid := public.duel__me(); b public.kist_battles;
+declare me uuid := public.duel__me(); b public.kist_battles; seat integer;
 begin
   select * into b from public.kist_battles where id = p_battle and users @> array[me] for update;
   if b.id is null or b.status <> 'lobby' then return jsonb_build_object('error', 'too_late'); end if;
   if b.host = me then perform public.kist__cancel(b.id); return jsonb_build_object('ok', true); end if;
-  b.users[array_position(b.users, me)] := null;
-  perform public.kist__book(me, b.price, 'battle-terug', b.id || ':' || public.duel__now());
+  seat := array_position(b.users, me);
+  perform public.kist__book(me, public.kist__part(b.price, b.loans[seat]), 'battle-terug', b.id || ':' || public.duel__now());
+  update public.kist_wallets set wager = greatest(0, wager - public.kist__part(b.price, b.loans[seat])) where user_id = me;
+  b.users[seat] := null; b.loans[seat] := 0;
   perform public.kist__store(b); perform public.kist__tell(b);
   return jsonb_build_object('ok', true);
+end $$;
+
+-- The winner may take finds out of the pot instead of credits: their value is paid back, up to
+-- what was won. A find is its place in the film: (round - 1) x seats + seat - 1.
+create or replace function public.kist_battle_keep(p_battle uuid, p_picks integer[]) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me uuid := public.duel__me(); b public.kist_battles; w public.kist_wallets; seats integer; won integer; used integer; cost integer; got text[]; x text;
+begin
+  select * into b from public.kist_battles where id = p_battle and status = 'done' and users @> array[me] for update;
+  if b.id is null then return jsonb_build_object('error', 'not_found'); end if;
+  seats := cardinality(b.users); won := (b.result->'pay'->>(array_position(b.users, me) - 1))::int;
+  if coalesce(cardinality(p_picks), 0) = 0 or p_picks && b.kept or (select count(distinct p) from unnest(p_picks) p where p between 0 and seats * cardinality(b.boxes) - 1) <> cardinality(p_picks) then return jsonb_build_object('error', 'invalid'); end if;
+  select array_agg(i.id order by p), sum(i.value) into got, cost from unnest(p_picks) p join public.kist_items i on i.id = b.result->'pulls'->(p / seats)->>(p % seats);
+  select coalesce(-sum(amount), 0) into used from public.kist_ledger where user_id = me and why = 'battle-houden' and more->>'battle' = b.id::text;
+  if cost is null or used + cost > won then return jsonb_build_object('error', 'too_much'); end if;
+  w := public.kist__wallet(me);
+  if w.credits < cost then return jsonb_build_object('error', 'poor'); end if;
+  perform public.kist__book(me, -cost, 'battle-houden', b.id || ':' || (select min(p) from unnest(p_picks) p), jsonb_build_object('battle', b.id));
+  foreach x in array got loop perform public.kist__gain(me, x); end loop;
+  update public.kist_battles set kept = kept || p_picks where id = b.id;
+  return jsonb_build_object('ok', true, 'cost', cost, 'left', won - used - cost, 'kept', to_jsonb(b.kept || p_picks), 'credits', w.credits - cost);
 end $$;
 
 create or replace function public.kist_battle_get(p_battle uuid) returns jsonb
@@ -570,16 +928,20 @@ declare me uuid := public.duel__me(); w public.kist_wallets;
 begin
   perform public.kist__sweep();
   w := public.kist__wallet(me);
-  return jsonb_build_object('credits', w.credits, 'daily', w.daily_on is distinct from public.kist__today(),
+  return jsonb_build_object('credits', w.credits, 'wager', w.wager, 'level', public.kist__level(w.wager), 'claimed', w.claimed, 'shelf', to_jsonb(public.kist__shelf()), 'daily', w.daily_on is distinct from public.kist__today(),
     'streak', case when w.daily_on >= public.kist__today() - 1 then w.streak else 0 end,
     'items', coalesce((select jsonb_agg(item order by got_at desc) from public.kist_inventory where user_id = me), '[]'),
+    'counts', coalesce((select jsonb_object_agg(item, count) from public.kist_inventory where user_id = me), '{}'),
     'outfit', coalesce((select outfit from public.kist_outfits where user_id = me), '{}'),
-    'boxes', (select jsonb_agg(jsonb_build_object('id', id, 'price', price, 'odds', to_jsonb(odds), 'slots', to_jsonb(slots)) order by place) from public.kist_boxes),
+    'boxes', (select jsonb_agg(public.kist__box(b) order by b.price, b.place) from public.kist_boxes b where b.kind = 'shop' and not b.gone),
+    'own', coalesce((select jsonb_agg(public.kist__box(b) order by b.owner = me desc, b.opened desc, b.made_at desc) from (select * from public.kist_boxes where kind = 'own' and not gone order by owner = me desc, opened desc, made_at desc limit 60) b), '[]'),
     'earned', (select jsonb_object_agg(k, jsonb_build_array(public.kist__earned(me, k), public.kist__limit(k))) from unnest(array['potje', 'eindeloos', 'voetbal']) k),
-    'ledger', coalesce((select jsonb_agg(to_jsonb(x)) from (select at, amount, why, more->>'box' as box, more->>'note' as note from public.kist_ledger where user_id = me order by id desc limit 12) x), '[]'),
+    'ledger', coalesce((select jsonb_agg(to_jsonb(x)) from (select at, amount, why, more->>'box' as box, more->>'note' as note from public.kist_ledger where user_id = me and why <> 'huis' order by id desc limit 14) x), '[]'),
     'mine', public.kist__in_lobby(me),
     'battles', coalesce((select jsonb_agg(public.kist__battle(b) - 'result' order by b.created_at desc) from (select * from public.kist_battles where status = 'lobby' and not is_private and created_at > now() - interval '10 minutes' order by created_at desc limit 12) b), '[]'),
-    'past', coalesce((select jsonb_agg(jsonb_build_object('id', b.id, 'sides', b.sides, 'size', b.size, 'modes', b.modes, 'price', b.price, 'at', b.started_at, 'pay', b.result->'pay'->(array_position(b.users, me) - 1)) order by b.started_at desc)
+    -- Finished battles of others, to watch.
+    'live', coalesce((select jsonb_agg(public.kist__battle(b) - 'result' - 'seed' - 'kit' order by b.started_at desc) from (select * from public.kist_battles where status = 'done' and not is_private and started_at > now() - interval '2 hours' order by started_at desc limit 10) b), '[]'),
+    'past', coalesce((select jsonb_agg(jsonb_build_object('id', b.id, 'sides', b.sides, 'size', b.size, 'modes', b.modes, 'price', public.kist__part(b.price, b.loans[array_position(b.users, me)]), 'at', b.started_at, 'pay', b.result->'pay'->(array_position(b.users, me) - 1)) order by b.started_at desc)
       from (select * from public.kist_battles where status = 'done' and users @> array[me] order by started_at desc limit 5) b), '[]'));
 end $$;
 
@@ -594,6 +956,9 @@ end $$;
 drop policy if exists "Members watch battles" on realtime.messages;
 create policy "Members watch battles" on realtime.messages for select to authenticated
   using (extension = 'broadcast' and public.kist_may_join((select realtime.topic())));
+
+-- What was staked before there were levels still counts, once.
+update public.kist_wallets w set wager = x.sum from (select user_id, -sum(amount) as sum from public.kist_ledger where why in ('box', 'battle') and amount < 0 group by user_id) x where x.user_id = w.user_id and w.wager = 0;
 
 /* Rights ------------------------------------------------------------------------------------- */
 do $$

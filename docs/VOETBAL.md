@@ -8,7 +8,7 @@ Een 3D-voetbalspel op de Games-pagina, elf tegen elf, dat begint met gewone voet
 - **Wedstrijd:** normaal, alleen strafschoppen, of beide (gelijkspel wordt een strafschoppenserie). Twee helften, van kant wisselen in de rust.
 - **Regels:** aftrap, inworpen, corners, doeltrappen, buitenspel (uit te zetten), vrije trappen, strafschoppen, voordeel, geel, twee keer geel en rood. De strengheid van de scheidsrechter is instelbaar.
 - **Samen spelen:** tot acht mensen, vier per team. De rest zijn bots, of GEM (Gemini) als trainer. Meedoen kan met een code, een link (`?voetbal=CODE`) of een open kamer, ook halverwege.
-- **Besturing:** lopen met WASD of de pijlen, Shift is rennen (armen naar achteren). Rechtermuis of E schiet en schopt, linkermuis slaat en passt als je de bal hebt, T vraagt de bal, Q is een hoge bal (langer ingedrukt is harder of verder). F tackelt. Ctrl of C is een sliding: vasthouden glijdt door tot je adem op is, er is geen andere wachttijd. Spatie springt, Z is slap over het veld, N is uitkleden (shirt, dan broek; de onderbroek blijft aan), K belt de knokploeg en dubbel K rijdt de bus zelf het veld op. De muis bepaalt de richting; tijdens het laden laat een lijn met pijltjes zien waar de bal heen gaat. Op een telefoon: links op het scherm slepen, rechts de knoppen.
+- **Besturing:** lopen met WASD of de pijlen, Shift is rennen (armen naar achteren). Rechtermuis of E schiet en schopt, linkermuis slaat en passt als je de bal hebt, T vraagt de bal, Q is een hoge bal (langer ingedrukt is harder of verder). F tackelt. Ctrl of C is een sliding: vasthouden glijdt door tot je adem op is (30 seconden), er is geen andere wachttijd. Spatie springt, Z is slap over het veld, N is uitkleden (shirt, dan broek; de onderbroek blijft aan), K belt de knokploeg en dubbel K rijdt de bus zelf het veld op. De muis bepaalt de richting; tijdens het laden laat een lijn met pijltjes zien waar de bal heen gaat. Op een telefoon: links op het scherm slepen, rechts de knoppen.
 - **Dansjes:** Tab vasthouden, aanwijzen, loslaten. Lopen of schieten stopt het dansje. Floss is een bekende dansstap, de andere bewegingen zijn zelf bedacht of algemeen.
 - **Instellingen:** tandwiel of O. Elke actie heeft twee eigen toetsen. Verder kwaliteit, schaduw, publiek, shader, camera, slappe spelers, softbody, gore (0 tot 10), namen en richten. Alles blijft in de eigen browser staan.
 - **Ctrl + W** sluit in een gewoon venster het tabblad. Op volledig scherm vangt het spel die toets in Chrome en Edge op.
@@ -24,14 +24,16 @@ Typ 666 tijdens de wedstrijd en je krijgt een wapen; nog een keer 666 of G doet 
 - Linkermuis vuurt, R herlaadt, een leeg magazijn herlaadt vanzelf. De middelste muisknop houdt een doel vast en springt door als dat is uitgeschakeld.
 - De rechtermuisknop richt over de korrel, de sniper heeft een scope. Dan is de spreiding 28% van normaal en loop je op 60% snelheid; dat zit in de spelregels, dus iedereen rekent ermee.
 - In de eigen camera's telt hoogte mee: hoofd, romp en benen zijn aparte treffers.
-- Iedereen heeft 100 levens. Dood blijft dood tot de wedstrijd voorbij is; lijken blijven liggen, bloeden na en zijn te vertrappen. Zonder het vliegtuig is de wedstrijd klaar als een heel team is uitgeschakeld.
+- Iedereen heeft 100 levens. Je eigen leven en adem staan linksonder; boven iedereen dichtbij hangt een levensbalk. Dood blijft dood tot de wedstrijd voorbij is; lijken blijven liggen, bloeden na en zijn te vertrappen. Zonder het vliegtuig is de wedstrijd klaar als een heel team is uitgeschakeld.
 - Wapens werken voor iedereen in de wedstrijd. Schade en verloren ledematen rekent de runner uit; bloed, darmen en resten maakt elke browser zelf. Ook schoppen, slaan en stampen doet schade: een volle uithaal gooit iemand meters weg of doodt hem.
 - Bloed op het gras is een laag op de grafische kaart: het vloeit uit, blijft in het gras hangen, droogt op en wordt meegesleept door lichamen, schoenen en de bal. Het kost niets tot de eerste druppel.
 - Bij `prefers-reduced-motion` zijn er geen slappe lichamen, geen darmen, weinig druppels en geen bloed op het scherm.
 
 ## Chaos
 
-- **Knokploeg:** om de paar minuten, of als iemand belt (daarna 50 seconden wachten). De bus rijdt bots omver, laat vijf man met knuppels, bijlen en geweren uit en haalt ze weer op. Uit zichzelf raakt de knokploeg nooit een mens. Zit er een speler achter het stuur, dan is niemand veilig.
+- **Knokploeg:** om de paar minuten, of als iemand belt (daarna 50 seconden wachten). De bus rijdt bots omver, laat 10 tot 60 man met knuppels, bijlen en geweren uit en haalt de rest weer op. Wie belt, stuurt ze op de tegenstander af. Uit zichzelf raakt de knokploeg nooit een mens. Zit er een speler achter het stuur, dan is niemand veilig.
+- **Knokpartijen:** na een overtreding, een botsing of een harde schop gaan twee man met de vuisten omhoog op elkaar af. Anderen doen soms mee.
+- **Illuminati-luchtaanval:** het twaalfde wapen in het wiel, een telefoon. Klikken belt. Je kijkt dan 22 seconden uit een vliegende driehoek en laat acht ladingen vallen: een knokploeg aan parachutes, een nitraatbom, vuurwerk of een rookbom. Daarna neemt niemand 60 seconden op. Je eigen man blijft staan bellen en vangt een derde van de schade; gaat hij dood, dan is het voorbij.
 - **Publiek:** gooit vuurwerk, messen en aanstekers. Staat een team ver achter, dan is er een grote kans op een bestorming. Soms verliest de scheidsrechter zijn hoofd.
 - **Front voor de Vierkante Bal:** een verzonnen terreurgroep met zwaarden. Wie zij doden is zijn hoofd kwijt. Bewust zonder land, geloof of echte organisatie; laat dat zo.
 - **Schaduwagenten:** met knuppels vanaf de tribune, sneller als er rellen zijn. Ze slaan iedereen, ook hooligans en de knokploeg.
@@ -75,8 +77,8 @@ De lichamen komen van het basismodel van [MakeHuman](https://github.com/makehuma
 
 ## Getest (25 december 2026)
 
-116 controles op de spelregels, 549 op wapens, dansjes, hoogte en momentopnamen, 401 op richten, 53 op chaos, 18 op bus rijden, slaan en zakmes, 13 op bendes, vliegtuig en keel (in negen hele wedstrijden), 6 op doorglijden, 4 op het lezen van Gemini's antwoord, en 81 op database en rechten.
+96 controles op de luchtaanval, 116 op de spelregels, 551 op wapens, dansjes, hoogte en momentopnamen, 401 op richten, 53 op chaos, 18 op bus rijden, slaan en zakmes, 13 op bendes, vliegtuig en keel (in negen hele wedstrijden), 6 op doorglijden, 4 op het lezen van Gemini's antwoord, en 81 op database en rechten.
 
-In de browser met een nagemaakte server: bus bellen en rijden, uitkleden, naruto-run, doorglijden, strafschoppen met wapens, doelcamera en herhaling, instorten, bestorming, de opruimploeg, de krant, en gesprekken met een nagemaakte Gemini.
+In de browser met een nagemaakte server: de luchtaanval met alle ladingen, een bende van 60, richten in de eerste en derde persoon, bus bellen en rijden, uitkleden, naruto-run, doorglijden, strafschoppen met wapens, doelcamera en herhaling, instorten, bestorming, de opruimploeg, de krant, en gesprekken met een nagemaakte Gemini.
 
 Niet getest: het geluid op het gehoor, een echte telefoon, meer dan twee mensen tegelijk, en het vasthouden van de muis in een gewoon browservenster (het testvenster weigert dat; daar werkt de reserve zonder vasthouden).

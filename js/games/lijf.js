@@ -2,7 +2,7 @@
 // put down on the grass and stay there, muscles pull eighteen points to where they should be, and
 // a knock makes those muscles let go for a moment. Flesh hangs on springs of its own.
 // The body itself (mens.bin) is made from the MakeHuman base model, which is free to use (CC0).
-import { lookOf, paintPattern } from "./cosmetica.js?v=editie-16";
+import { lookOf, paintPattern } from "./cosmetica.js?v=editie-17";
 
 const SKIN = ["#e0ab84", "#bd8156", "#74472d", "#e9bd98", "#4d2e1e", "#9d6540"], HAIR = ["#1a1411", "#3b2416", "#6b4226", "#1a1411", "#0e0b0a", "#a87a3c"];
 // Without a choice everybody still looks like somebody.
@@ -17,7 +17,7 @@ const SOLE = .084, TOES = .2, INSTEP = .06;
 let human = null;
 // Once, before the first createBodies.
 export function loadBodies() {
-  human ||= fetch(new URL("./mens.bin?v=editie-16", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
+  human ||= fetch(new URL("./mens.bin?v=editie-17", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
   return human;
 }
 function unpack(buffer) {
@@ -406,7 +406,7 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
 
     /* The body itself: every point has weight, and muscles pull -------------------------------------------------------- */
     function live(seconds, floppy, quick, armedNow, broke, slap, spasm, stiff) {
-      const parts = Math.min(7, Math.max(1, Math.ceil(seconds / .0085))), dt = Math.min(.06, seconds) / parts, loose = floppy > 1 ? .5 : .82;
+      const parts = Math.min(grain ? 4 : 7, Math.max(1, Math.ceil(seconds / (grain || .0085)))), dt = Math.min(.06, seconds) / parts, loose = floppy > 1 ? .5 : .82;
       for (let i = 0; i < POINTS; i += 1) move[i].subVectors(aim[i], was[i]).divideScalar(Math.max(.004, seconds)).clampLength(0, 14);
       for (let k = 0; k < parts; k += 1) {
         const all = limp ? stiff * .8 : tone, part = (k + 1) / parts;
@@ -419,10 +419,11 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
           v3.copy(was[i]).lerp(aim[i], part);
           v.x += ((v3.x - p.x) * force - (v.x - move[i].x) * 2 * b * w * firm - rush.x * (limp ? 1 : .62)) * dt; v.y += ((v3.y - p.y) * force - (v.y - move[i].y) * 2 * b * w * firm - 9.8 * (1 - firm * .88) - rush.y * .5) * dt; v.z += ((v3.z - p.z) * force - (v.z - move[i].z) * 2 * b * w * firm - rush.z * (limp ? 1 : .62)) * dt;
           if (limp) { const h = at[PELVIS], far = Math.hypot(h.x, h.z), pull = far > .25 ? (far - .25) / far * 22 * dt : 0; v.x -= h.x * pull + v.x * Math.min(.5, pull * .12); v.z -= h.z * pull + v.z * Math.min(.5, pull * .12); }
+          if (whirl && i !== PELVIS) { const h = at[PELVIS], hv = old[PELVIS], g2 = Math.min(1, dt * 11), rx = p.x - h.x, ry = p.y - h.y, rz = p.z - h.z, out3 = splay && i >= ELBOW ? 5 : 0; v.x += (hv.x + spin.y * rz - spin.z * ry + rx * out3 - v.x) * g2; v.y += (hv.y + spin.z * rx - spin.x * rz + ry * out3 - v.y) * g2; v.z += (hv.z + spin.x * ry - spin.y * rx + rz * out3 - v.z) * g2; }
           p.addScaledVector(v, dt); held[i].copy(v4);
         }
         for (let n = 0; n < 4; n += 1) {
-          for (const [a, b, long, firmness] of LINKS) { const p = at[a], q = at[b]; v1.subVectors(q, p); const d = v1.length() || 1e-4; v1.multiplyScalar((d - long) / d * .5 * firmness); p.add(v1); q.sub(v1); }
+          for (const [a, b, short, firmness] of LINKS) { const p = at[a], q = at[b], long = b >= ELBOW && b !== HIP && b !== HIP + 1 || b === HEAD2 ? short * rubber : short; v1.subVectors(q, p); const d = v1.length() || 1e-4; v1.multiplyScalar((d - long) / d * .5 * firmness); p.add(v1); q.sub(v1); }
           for (const [a, b, long] of APART) { const p = at[a], q = at[b]; v1.subVectors(q, p); const d = v1.length() || 1e-4; if (d >= long) continue; v1.multiplyScalar((d - long) / d * .5); p.add(v1); q.sub(v1); }
           if ((limp || tone < .8 || slap) && !broke) hinges();
           for (let i = 0; i < POINTS; i += 1) if (at[i].y < RADIUS[i]) at[i].y = RADIUS[i];
@@ -435,7 +436,7 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
         }
       }
     }
-    const held = Array.from({ length: POINTS }, V);
+    const held = Array.from({ length: POINTS }, V), spin = V(), HEAD2 = 3; let grain = 0, whirl = 0, splay = 0, stretchy = 1, rubber = 1;
     // Knees bend backwards and elbows forwards, whatever happens.
     function hinges() {
       v2.subVectors(at[HIP + 1], at[HIP]); v1.subVectors(at[SPINE], at[PELVIS]); v3.crossVectors(v1, v2).normalize();
@@ -480,12 +481,14 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
 
     // Every frame. speed in metres a second; the rest is 0 to 1 unless noted.
     // floppy: 0 stiff, 1 loose, 2 jelly. limp: no muscle at all, push is how he is thrown.
-    function pose({ reel = 0, floppy = 1, limp: out = false, push = null, weapon = 0, reload = 0, recoil = 0, jelly = 0, dance = 0, beat = 0, speed: pace0 = 0, seconds = 0, time = 0, hold = 0, lift = 0, kick = 0, soft: gentle = false, head: nod = 0, slide = 0, jab = 0, down = 0, dive = 0, joy = 0, throwing = 0, holding = 0, stance = 0, still: fixed = false, tilt: aimTilt = 0, eye = null, punch = 0, hand = 0, neck = 0, kneel = 0, ninja = 0, sweep = 0, stomp = 0, slap = 0, air = 0, spasm = 0, stiff = 0, crawl = 0, broke = 0, combo = 0, low: under = 0, tired = 0 }) {
-      clock = time; rootOf.copy(root.quaternion); turnOf.copy(rootOf).invert();
+    function pose({ reel = 0, floppy = 1, limp: out = false, push = null, weapon = 0, reload = 0, recoil = 0, jelly = 0, dance = 0, beat = 0, speed: pace0 = 0, seconds = 0, time = 0, hold = 0, lift = 0, kick = 0, soft: gentle = false, head: nod = 0, slide = 0, jab = 0, down = 0, dive = 0, joy = 0, throwing = 0, holding = 0, stance = 0, still: fixed = false, tilt: aimTilt = 0, eye = null, punch = 0, hand = 0, neck = 0, kneel = 0, guard = 0, slack = 0, rough = 0, phone = 0, ninja = 0, sweep = 0, stomp = 0, slap = 0, air = 0, spasm = 0, stiff = 0, crawl = 0, broke = 0, combo = 0, low: under = 0, tired = 0 }) {
+      // Nobody to point it at: it dangles from his hand like a wet fish.
+      loose2 = slack && weapon && !reload && !recoil ? 1 : 0; if (loose2) weapon = 0;
+      grain = rough; clock = time; rootOf.copy(root.quaternion); turnOf.copy(rootOf).invert();
       // How he moves over the pitch, and what that does to him.
       before.copy(place); place.copy(root.position).divideScalar(SIZE); place.y = 0; v1.subVectors(place, before);
       if (!started || v1.length() > 1.5) { v1.set(0, 0, 0); started = started && v1.length() < 1; speed.set(0, 0, 0); }
-      const steady = seconds > 0 ? 1 - Math.exp(-seconds * 16) : 0; jerk.copy(speed); if (seconds > 0) speed.lerp(v2.copy(v1).divideScalar(seconds).clampLength(0, 11), steady);
+      const steady = seconds > 0 ? 1 - Math.exp(-seconds * 16) : 0; jerk.copy(speed); if (seconds > 0) speed.lerp(v2.copy(v1).divideScalar(seconds).clampLength(0, 14), steady);
       if (seconds > 0) rush.lerp(v2.subVectors(speed, jerk).divideScalar(seconds).clampLength(0, 34), .5); else rush.set(0, 0, 0);
       const fast = Math.hypot(speed.x, speed.z), run = Math.min(1, fast / 6.2), moving = Math.min(1, fast / 1.1); facing.copy(speed).applyQuaternion(turnOf); const swing = Math.sin(step * 6.283), bias = clamp(facing.x / (fast || 1), -1, 1);
       v4.copy(rush).applyQuaternion(turnOf); bounce += (-press * 230 - bounce * 15) * Math.min(.03, seconds); press = clamp(press + bounce * Math.min(.03, seconds), -.16, .1);
@@ -498,6 +501,8 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
       if (nod) { goal[1] = .28 - nod * .75; goal[9] = .7; goal[12] = -.7; }
       // A fist, left and right in turn, with the whole trunk behind it.
       if (punch) { const k = Math.sin(Math.min(1, (1 - punch) * 1.5) * 3.14), o = 9 + (hand ? 3 : 0), q = 9 + (hand ? 0 : 3), way = hand ? 1 : -1; goal[o] = way * .1; goal[o + 1] = .5 + k * 1.15; goal[o + 2] = 2 - k * 1.95; goal[q] = -way * .15; goal[q + 1] = .75; goal[q + 2] = 2.1; twist = way * (k * .75 - .3); goal[1] = -.12 - k * .22; goal[2] = .9; low = .3; }
+      // Fists up in front of his chin, dancing from one foot to the other.
+      else if (guard && !weapon) { const hop = Math.sin(time * 8); for (const s of [0, 1]) { goal[9 + s * 3] = (s ? 1 : -1) * .14; goal[10 + s * 3] = .85 + (s ? .1 : -.05) + hop * .06; goal[11 + s * 3] = 2.15; } goal[1] = -.2; goal[2] = .92 + Math.abs(hop) * .03; twist = -.35; low = .3; }
       // On his knees next to somebody, both hands on a chest, pushing.
       if (kneel) { legs = 1; const push2 = Math.sin(time * 11) * .5 + .5; goal[2] = .53 - push2 * .02; goal[1] = -.62 - push2 * .12; for (const s of [0, 1]) { goal[3 + s * 3] = s ? .16 : -.16; goal[4 + s * 3] = .35 + s * .5; goal[5 + s * 3] = -2.1; goal[9 + s * 3] = s ? -.22 : .22; goal[10 + s * 3] = .95 + push2 * .15; goal[11 + s * 3] = .12; } }
       // The heel: knee up to the chest, and down with everything he weighs.
@@ -523,6 +528,8 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
       if (reel) { const sway = Math.sin(time * 13) * reel; goal[0] = sway * .42; goal[1] = -.34 * reel + Math.cos(time * 9) * .22 * reel; goal[9] = .5 + reel * .8; goal[12] = -.5 - reel * .8; goal[10] = Math.sin(time * 17) * 1.1 * reel; goal[13] = Math.cos(time * 15) * 1.1 * reel; goal[15] = Math.sin(time * 11) * .5 * reel; tone = Math.min(tone, 1 - reel * .5); }
       if (weapon && !slide && !down) { goal[1] = goal[1] * .5 - .05 + recoil * .1; goal[15] = -.04; const wide = weapon === 6 || weapon > 9, k = recoil ? 1 - recoil : 0; twist = twist * .3 + (wide && recoil && combo !== 2 && !under ? (combo ? 1 : -1) * mix(-.75, .85, smooth(.12, .62, k)) : wide ? .12 : weapon === 7 || weapon === 9 ? -.12 : weapon === 5 ? -.25 : -.5);
         if (wide && recoil && (combo === 2 || under)) { const fall = smooth(.25, .62, k); goal[1] = .16 - fall * (under ? .95 : .5); goal[2] -= fall * (under ? .2 : .07); } }
+      // On the phone. He looks up while he waits.
+      if (phone) { goal[12] = -.32; goal[13] = 1.15; goal[14] = 2.55; goal[15] = .3; }
       if (sweep) { goal[1] = -.24; goal[15] = -.2; twist = Math.sin(sweep * 4.2) * .16; }
       if (flail > .02) { goal[9] += .9 * flail; goal[12] -= .9 * flail; goal[10] += Math.sin(time * 15) * flail; goal[13] += Math.cos(time * 14) * flail; }
       // Both hands on his throat, and it does not help.
@@ -540,7 +547,10 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
       const wasLimp = limp; limp = out && !!floppy && !crawl; if (stiff && limp) stretch();
       if (fixed || !floppy || !started) { for (let i = 0; i < POINTS; i += 1) { at[i].copy(aim[i]); old[i].set(0, 0, 0); was[i].copy(aim[i]); } started = true; }
       else if (seconds > 0) {
-        if (limp && !wasLimp) { const { x = 0, y = 0, z = 0 } = push || {}, wild = floppy; for (let i = 0; i < POINTS; i += 1) { const high = at[i].y - .5, any = i >= ELBOW ? 1.8 * wild : .4; old[i].x += x * high * .8 + (Math.random() - .5) * any; old[i].y += y * .8 + (Math.random() - .5) * any; old[i].z += z * high * .8 + (Math.random() - .5) * any; } }
+        if (limp && !wasLimp) { const { x = 0, y = 0, z = 0 } = push || {}, wild = floppy; for (let i = 0; i < POINTS; i += 1) { const high = at[i].y - .5, any = i >= ELBOW ? 1.8 * wild : .4; old[i].x += x * high * .8 + (Math.random() - .5) * any; old[i].y += y * .8 + (Math.random() - .5) * any; old[i].z += z * high * .8 + (Math.random() - .5) * any; }
+          // Sent flying: now and then the body does something no body should do.
+          const might = Math.hypot(x, y, z); whirl = 0; rubber = 1; if (might > 8 && Math.random() < (might > 15 ? .95 : .5)) { const flat = Math.hypot(x, z) || 1, kind2 = Math.floor(Math.random() * 5), hard = 9 + Math.random() * 11; whirl = 1.1 + Math.random() * .7; spin.set(z / flat * hard, 0, -x / flat * hard); if (kind2 === 1) spin.set(0, hard * 1.5 * (Math.random() < .5 ? -1 : 1), 0); else if (kind2 === 2) spin.set(x / flat * hard * 1.3, 0, z / flat * hard * 1.3); splay = kind2 === 1 || kind2 === 3 ? 1 : 0; if (kind2 === 4 || might > 15 && Math.random() < .5) stretchy = 1.55 + Math.random() * .75; else stretchy = 1; } }
+        if (!limp) { whirl = 0; stretchy = 1; } whirl = Math.max(0, whirl - seconds); rubber = whirl ? 1 + (stretchy - 1) * (.65 + .35 * Math.sin(time * 19)) * Math.min(1, whirl * 2.5) : 1;
         if (limp) tone = .04; else if (slap) tone = .8; else tone += ((weak ? .62 : 1) - tone) * Math.min(1, seconds * (wasLimp || tone < .35 ? 2.1 : 3.6)); flail = Math.max(0, flail - seconds * 1.7);
         live(seconds, floppy, !!(kick || jab || dive || dance || slide || punch || stomp || air), !!weapon && !slide && !down && !slap, broke, slap, spasm, stiff);
       }
@@ -552,7 +562,14 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
       { const busy = weapon && !slide && !down && !dive && !slap && !limp; gripping = busy ? [6, 10, 11].includes(weapon) || ![7, 9].includes(weapon) ? 3 : 2 : 0; }
       wear2(); jiggle(seconds, fixed ? 0 : jelly);
       const grip = paint.uGrip.value, tight = (weapon && !slide && !down) || punch ? 1 : fast > 4 ? .62 : keeper || dive || holding || throwing ? .05 : .26; grip.x += ((weapon === 7 || weapon === 9 ? .5 : tight) - grip.x) * Math.min(1, seconds * 12 + (fixed ? 1 : 0)); grip.y += (tight - grip.y) * Math.min(1, seconds * 12 + (fixed ? 1 : 0));
-      if (gun) { const s = local[WRIST + 1], way = weapon ? gunWay : v2.set(0, -1, 0); const real = gripping & 2; if (real) { v1.copy(way); v2.copy(gunUp); q2.setFromRotationMatrix(frame.makeBasis(v1, v2, v3.crossVectors(v1, v2))); } else q2.setFromUnitVectors(v3.set(1, 0, 0), way); gun.quaternion.copy(q2); if (real) gun.position.copy(s).addScaledVector(reach2[1], .078).addScaledVector(palms[1], .022).addScaledVector(gunUp, [6, 7, 9, 10, 11].includes(weapon) ? 0 : .045); else gun.position.copy(s).addScaledVector(way, .075); if (reload) gun.rotateX(Math.sin(reload * 3.14) * .6); gun.visible = !(lost >> 1 & 1 || hidden & 2); }
+      if (gun) { const s = local[WRIST + 1], way = weapon ? gunWay : phone ? v2.set(.15, 1, 0).normalize() : dangle(seconds, s); const real = gripping & 2; if (real) { v1.copy(way); v2.copy(gunUp); q2.setFromRotationMatrix(frame.makeBasis(v1, v2, v3.crossVectors(v1, v2))); } else q2.setFromUnitVectors(v3.set(1, 0, 0), way); if (weapon) hung = false; gun.quaternion.copy(q2); if (real) gun.position.copy(s).addScaledVector(reach2[1], .078).addScaledVector(palms[1], .022).addScaledVector(gunUp, [6, 7, 9, 10, 11].includes(weapon) ? 0 : .045); else gun.position.copy(s).addScaledVector(way, .075); if (reload) gun.rotateX(Math.sin(reload * 3.14) * .6); gun.visible = !(lost >> 1 & 1 || hidden & 2); }
+    }
+    // A weight on a string: it hangs straight down, and it swings along with everything he does.
+    const tip = V(), tipV = V(), tipWas = V(), wayOf = V(); let loose2 = 0, hung = false;
+    function dangle(seconds, hand) {
+      const h = v1.copy(hand).applyQuaternion(rootOf).add(place), dt = Math.min(.05, seconds); if (!hung || tip.distanceTo(h) > 1.5) { tip.copy(h); tip.y -= .4; tipV.set(0, 0, 0); hung = true; }
+      if (dt > 0) { tipV.y -= 13 * dt; tipV.multiplyScalar(Math.exp(-dt * 1.5)); tipWas.copy(tip); tip.addScaledVector(tipV, dt); v2.subVectors(tip, h).setLength(.4); tip.copy(h).add(v2); tipV.subVectors(tip, tipWas).divideScalar(dt).clampLength(0, 9); }
+      return gunWay.copy(wayOf.subVectors(tip, h).normalize().applyQuaternion(turnOf));
     }
     let bounce = 0, legsNow = 0;
     // One number that is no number any more spreads through the whole body and never leaves it:
@@ -618,7 +635,7 @@ if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.
     const detail = yes => { if (close === yes) return; close = yes; mesh.geometry = geometry(yes ? 0 : 1, face); if (style) top.geometry = locks(style, face, yes); };
     const spotOf = (i, out2 = where) => out2.copy(local[i]).applyMatrix4(root.matrixWorld);
     pose({ still: true });
-    return { skin: new THREE.Color(skin).getHexString(), shape: shapeOf, sleeve: () => paint.uSleeve.value.getHexString(), root, team, dress, pose, hold, hit, shove, wound, cut, wounds, soak, wash, veil, detail, gore: goreOn, mesh, limp: () => limp, mended: () => mended, dirt, points: at, face: out2 => spotOf(FACE, out2), belly: v => spotOf(PELVIS, v).add(v4.set(0, .1, 0)), muzzle: (v, long) => v.copy(local[WRIST + 1]).addScaledVector(gunWay, long).applyMatrix4(root.matrixWorld) };
+    return { skin: new THREE.Color(skin).getHexString(), shape: shapeOf, sleeve: () => paint.uSleeve.value.getHexString(), root, team, dress, pose, hold, hit, shove, wound, cut, wounds, soak, wash, veil, detail, gore: goreOn, mesh, limp: () => limp, mended: () => mended, dirt, points: at, face: out2 => spotOf(FACE, out2), belly: v => spotOf(PELVIS, v).add(v4.set(0, .1, 0)), muzzle: (v, long) => (loose2 ? v.copy(local[SHOULDER + 1]).add(v4.set(.3 + long, -.1, 0)) : v.copy(local[WRIST + 1]).addScaledVector(gunWay, long)).applyMatrix4(root.matrixWorld) };
   }
   // A real forearm with its hand closed, to hold in front of your own eyes. The middle of the fist is
   // the origin. way: from elbow to hand, palm: where the inside of the hand looks.

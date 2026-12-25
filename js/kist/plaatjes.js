@@ -1,9 +1,9 @@
 // Pictures of everything you can win, and the doll in the wardrobe. One hidden 3D studio
 // makes them all; every picture is made once.
-import { ITEM, MASCOTS, lookOf, paintPattern, paintBall } from "../games/cosmetica.js?v=editie-16";
-import { kitsOf } from "../games/voetbal-veld.js?v=editie-16";
-import { loadThree, createTailor } from "../games/speler.js?v=editie-16";
-import { loadBodies, createBodies } from "../games/lijf.js?v=editie-16";
+import { ITEM, MASCOTS, lookOf, paintPattern, paintBall } from "../games/cosmetica.js?v=editie-17";
+import { kitsOf } from "../games/voetbal-veld.js?v=editie-17";
+import { loadThree, createTailor } from "../games/speler.js?v=editie-17";
+import { loadBodies, createBodies } from "../games/lijf.js?v=editie-17";
 
 const SIZE = 192;
 let studio = null;
@@ -67,7 +67,9 @@ const PLAIN = { shirt: { pattern: "plain", colors: ["#c8102e", "#fff"] }, shorts
 function shootWorn(set, slot, id) {
   const { THREE, renderer, bodies } = set, model = set.model ||= bodies.figure({ number: 10, kit: PLAIN, kind: 0 }), feet = slot === "schoenen";
   model.dress({ [slot]: id }); model.detail(true); model.root.rotation.y = feet ? -1.05 : -.35;
-  for (let i = 0; i < 40; i += 1) model.pose({ time: 0, seconds: .02, still: true });
+  // The first time he still has to come to rest.
+  for (let i = 0; i < (set.stood ? 3 : 40); i += 1) model.pose({ time: 0, seconds: .02, still: true });
+  set.stood = true;
   renderer.clippingPlanes = [feet ? new THREE.Plane(new THREE.Vector3(0, -1, 0), .2) : new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.66)];
   shoot(set, model.root, SIZE, SIZE, feet ? new THREE.Box3(new THREE.Vector3(-.16, -.03, -.3), new THREE.Vector3(.2, .23, .3)) : new THREE.Box3(new THREE.Vector3(-.13, 1.66, -.15), new THREE.Vector3(.13, 2.16, .15)), feet ? [6, 3.4, 1.2] : undefined);
   renderer.clippingPlanes = [];
@@ -109,7 +111,11 @@ async function work() {
 }
 // urgent: before everything else that is still waiting, for something that was just won.
 export function picture(id, urgent = false) {
-  if (!made.has(id)) { made.set(id, new Promise(done => queue.push({ id, done }))); queueMicrotask(work); }
+  if (!made.has(id)) {
+    // What is flat needs no studio, and whatever was asked for last is what you are looking at.
+    if (FLAT[ITEM[id].slot]) made.set(id, make({ ...ITEM[id], id }).catch(() => { made.delete(id); return ""; }));
+    else { made.set(id, new Promise(done => queue.unshift({ id, done }))); queueMicrotask(work); }
+  }
   if (urgent) { const at = queue.findIndex(job => job.id === id); if (at > 0) queue.unshift(...queue.splice(at, 1)); }
   return made.get(id);
 }
