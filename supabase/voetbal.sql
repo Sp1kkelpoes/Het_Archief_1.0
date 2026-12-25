@@ -67,7 +67,10 @@ language sql immutable set search_path = '' as $$
     'mode', case when p->>'mode' in ('match', 'pens', 'both') then p->>'mode' else 'both' end,
     'minutes', case when p->>'minutes' in ('2', '4', '6', '10') then (p->>'minutes')::int else 4 end,
     'ref', case when p->>'ref' in ('0', '1', '2') then (p->>'ref')::int else 1 end,
-    'offside', coalesce(p->>'offside' <> 'false', true))
+    'offside', coalesce(p->>'offside' <> 'false', true),
+    -- The van, the stands, the rules nobody asked for, and people who just drop.
+    'bus', coalesce(p->>'bus' <> 'false', true), 'riot', coalesce(p->>'riot' <> 'false', true),
+    'laws', coalesce(p->>'laws' <> 'false', true), 'fits', coalesce(p->>'fits' <> 'false', true))
 $$;
 
 create or replace function public.voetbal__state(r public.voetbal_rooms) returns jsonb
@@ -326,7 +329,8 @@ begin
     from (select e, o from jsonb_array_elements(case when jsonb_typeof(p->'log') = 'array' then p->'log' else '[]' end) with ordinality q(e, o)
       where jsonb_typeof(e) = 'array' and e->>0 ~ '^\d{1,3}$' and e->>1 in ('goal', 'own', 'yellow', 'red', 'penalty') and e->>2 ~ '^-?\d{1,2}$' and e->>3 ~ '^-?\d{1,2}$' order by o limit 60) q;
   r.s1 := a; r.s2 := b; r.p1 := c; r.p2 := d; r.minute := least(120, (p->>'minute')::int); r.log := moments;
-  if p->'over' = 'true' and since > (case when r.rules->>'mode' = 'pens' then 12 else (r.rules->>'minutes')::int * 60 end) then
+  -- When nobody of a team is left standing it stops sooner, but never within three quarters of a minute.
+  if p->'over' = 'true' and since > (case when r.rules->>'mode' = 'pens' then 12 when p->'wiped' = 'true' then 45 else (r.rules->>'minutes')::int * 60 end) then
     r.status := 'done'; r.ended_at := now();
     r.winner := case when a + c * .01 > b + d * .01 then 1 when b + d * .01 > a + c * .01 then 2 else 0 end;
     insert into public.voetbal_results (room, round, users, fill, mode, s1, s2, p1, p2, winner, log)
@@ -421,6 +425,54 @@ begin
   return true;
 end $$;
 
+/* What they say to each other ------------------------------------------------------------- */
+-- Only the server function voetbal-praat calls these two. The browser that runs the match asks, with
+-- nothing but numbers. Shares the limits above, and always leaves something for GEM itself.
+alter table public.voetbal_rooms add column if not exists talk_at double precision not null default 0;
+create or replace function public.voetbal__talk_ask(p_room uuid, p_user uuid, p_facts jsonb) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare r public.voetbal_rooms; clock double precision := public.duel__now(); facts jsonb := '{}'; k text;
+begin
+  select * into r from public.voetbal_rooms d where d.id = p_room and d.users @> array[p_user] for update;
+  if r.id is null or r.status <> 'live' or r.runner is null or r.users[r.runner] is distinct from p_user or clock < r.talk_at + 55000 then return null; end if;
+  perform pg_advisory_xact_lock(724402);
+  delete from public.party_gem_calls where at < now() - interval '1 day';
+  if (select count(*) from public.party_gem_calls where at > now() - interval '1 minute') >= 8
+    or (select count(*) from public.party_gem_calls) >= 320
+    or (select count(*) from public.party_gem_calls where user_id = p_user) >= 110 then return null; end if;
+  insert into public.party_gem_calls (user_id) values (p_user);
+  update public.voetbal_rooms set talk_at = clock where id = r.id;
+  foreach k in array array['dead', 'broken', 'limbs', 'law'] loop
+    if jsonb_typeof(p_facts->k) = 'number' then facts := facts || jsonb_build_object(k, least(greatest(floor((p_facts->>k)::numeric), 0), case k when 'law' then 6 else 99 end)); end if;
+  end loop;
+  foreach k in array array['van', 'riot', 'pole', 'bare', 'fit', 'knife', 'own'] loop facts := facts || jsonb_build_object(k, coalesce(p_facts->k = 'true'::jsonb, false)); end loop;
+  return facts || jsonb_build_object('round', r.round, 'minute', r.minute, 's1', r.s1, 's2', r.s2, 'dice', floor(random() * 1000));
+end $$;
+
+create or replace function public.voetbal__talk_say(p_room uuid, p_round integer, p_talk jsonb) returns boolean
+language plpgsql volatile security definer set search_path = '' as $$
+declare r public.voetbal_rooms; item jsonb; line jsonb; lines jsonb; talk jsonb := '[]'; nl text; en text;
+begin
+  select * into r from public.voetbal_rooms d where d.id = p_room;
+  if r.id is null or r.status <> 'live' or r.round is distinct from p_round or jsonb_typeof(p_talk) is distinct from 'array' then return false; end if;
+  for item in select value from jsonb_array_elements(p_talk) limit 12 loop
+    continue when jsonb_typeof(item) <> 'object' or jsonb_typeof(item->'lines') is distinct from 'array'
+      or coalesce(item->>'kind', '') not in ('maten', 'rivalen', 'sterven', 'moord', 'hoofd', 'knokploeg', 'hooligans', 'dokters', 'scheids', 'doelpunt');
+    lines := '[]';
+    for line in select value from jsonb_array_elements(item->'lines') limit 6 loop
+      continue when jsonb_typeof(line) <> 'array';
+      nl := nullif(btrim(left(regexp_replace(coalesce(line->>1, ''), '[[:cntrl:][:space:]<>]+', ' ', 'g'), 110)), '');
+      en := nullif(btrim(left(regexp_replace(coalesce(line->>2, ''), '[[:cntrl:][:space:]<>]+', ' ', 'g'), 110)), '');
+      continue when coalesce(nl, en) is null;
+      lines := lines || jsonb_build_array(jsonb_build_array(case when line->>0 = '1' then 1 else 0 end, coalesce(nl, en), coalesce(en, nl)));
+    end loop;
+    if jsonb_array_length(lines) > 1 then talk := talk || jsonb_build_array(jsonb_build_object('kind', item->>'kind', 'lines', lines)); end if;
+  end loop;
+  if jsonb_array_length(talk) = 0 then return false; end if;
+  perform realtime.send(jsonb_build_object('round', r.round, 'talk', talk), 'talk', 'voetbal:' || r.id, true);
+  return true;
+end $$;
+
 /* Realtime ---------------------------------------------------------------------------------------- */
 -- voetbal:<room> is the database speaking. voetbal:<room>:<round>:<seat> is one player
 -- speaking, and nobody else: so nobody can play for somebody else.
@@ -448,6 +500,7 @@ begin
     if f.proname not like 'voetbal\_\_%' then execute format('grant execute on function %s to authenticated', f.signature); end if;
   end loop;
 end $$;
-grant execute on function public.voetbal__gem_ask(uuid, uuid), public.voetbal__gem_say(uuid, text, jsonb) to service_role;
+grant execute on function public.voetbal__gem_ask(uuid, uuid), public.voetbal__gem_say(uuid, text, jsonb),
+  public.voetbal__talk_ask(uuid, uuid, jsonb), public.voetbal__talk_say(uuid, integer, jsonb) to service_role;
 
 commit;

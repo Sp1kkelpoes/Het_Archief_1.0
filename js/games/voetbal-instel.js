@@ -8,13 +8,13 @@ const el = (tag, className, text) => Object.assign(document.createElement(tag), 
 /* Keys --------------------------------------------------------------------------------- */
 // Two keys for everything. Mouse0 is the left button, Mouse2 the right one.
 // In the order of GUNS in the engine.
-export const ARMS = [["Kalasjnikov", "Kalashnikov"], ["Shotgun"], ["Minigun"], ["Sniper"], ["Desert Eagle"], ["Katana"], ["Granaten", "Grenades"], ["Bazooka"], ["Mes", "Knife"]];
+export const ARMS = [["Kalasjnikov", "Kalashnikov"], ["Shotgun"], ["Minigun"], ["Sniper"], ["Desert Eagle"], ["Katana"], ["Granaten", "Grenades"], ["Bazooka"], ["Mes", "Knife"], ["Knuppel", "Bat"], ["Bijl", "Axe"]];
 // In the order of dancing() in lijf.js.
 export const DANCES = [["Floss"], ["Vruchtenpers", "Juice press"], ["Hurken en trappen", "Squat kicks"], ["Robot"], ["Helikopter", "Helicopter"], ["Worm"], ["Dab"], ["Buiging", "Bow"]];
 const ACTIONS = [
-  { title: ["Lopen", "Movement"], list: [["up", ["Omhoog", "Up"], "KeyW", "ArrowUp"], ["down", ["Omlaag", "Down"], "KeyS", "ArrowDown"], ["left", ["Links", "Left"], "KeyA", "ArrowLeft"], ["right", ["Rechts", "Right"], "KeyD", "ArrowRight"], ["sprint", ["Rennen", "Sprint"], "ShiftLeft", ""]] },
-  { title: ["Voetbal", "Football"], list: [["shoot", ["Schieten (vasthouden is harder)", "Shoot (hold for power)"], "Mouse0", "KeyE"], ["pass", ["Pass, of vraag de bal", "Pass, or call for it"], "Mouse2", "Space"], ["lob", ["Hoge bal of voorzet", "High ball or cross"], "KeyQ", ""], ["tackle", ["Tackle", "Tackle"], "KeyF", ""], ["slide", ["Sliding", "Slide"], "ControlLeft", "KeyC"]] },
-  { title: ["Wapens", "Weapons"], list: [["fire", ["Vuren", "Fire"], "Mouse0", ""], ["ads", ["Richten over de korrel", "Aim down sights"], "Mouse2", ""], ["reload", ["Herladen", "Reload"], "KeyR", ""], ["holster", ["Wapen weg of pakken", "Holster or draw"], "KeyG", ""], ["wheel", ["Wapenwiel (vasthouden)", "Weapon wheel (hold)"], "KeyB", ""], ["lock", ["Doel vasthouden", "Lock on"], "Mouse1", ""], ["next", ["Volgend wapen", "Next weapon"], "KeyX", ""], ...ARMS.map((name, i) => [`gun${i + 1}`, name, `Digit${i + 1}`, ""])] },
+  { title: ["Lopen", "Movement"], list: [["up", ["Omhoog", "Up"], "KeyW", "ArrowUp"], ["down", ["Omlaag", "Down"], "KeyS", "ArrowDown"], ["left", ["Links", "Left"], "KeyA", "ArrowLeft"], ["right", ["Rechts", "Right"], "KeyD", "ArrowRight"], ["sprint", ["Rennen", "Sprint"], "ShiftLeft", ""], ["jump", ["Springen", "Jump"], "Space", ""], ["slap", ["Slap over het veld (vasthouden)", "Go limp (hold)"], "KeyZ", ""], ["bare", ["Streaken", "Streak"], "KeyN", ""], ["van", ["Knokploeg bellen (dubbel: zelf rijden)", "Call the heavies (twice: drive)"], "KeyK", ""]] },
+  { title: ["Voetbal", "Football"], list: [["shoot", ["Schieten of schoppen (vasthouden is harder)", "Shoot or kick (hold for power)"], "Mouse2", "KeyE"], ["hit", ["Slaan (vasthouden is harder), met de bal een pass", "Punch (hold for power), or pass with the ball"], "Mouse0", ""], ["pass", ["Pass, of vraag de bal", "Pass, or call for it"], "KeyT", ""], ["lob", ["Hoge bal of voorzet", "High ball or cross"], "KeyQ", ""], ["tackle", ["Tackle", "Tackle"], "KeyF", ""], ["slide", ["Sliding", "Slide"], "ControlLeft", "KeyC"]] },
+  { title: ["Wapens", "Weapons"], list: [["fire", ["Vuren", "Fire"], "Mouse0", ""], ["ads", ["Richten over de korrel", "Aim down sights"], "Mouse2", ""], ["reload", ["Herladen", "Reload"], "KeyR", ""], ["holster", ["Wapen weg of pakken", "Holster or draw"], "KeyG", ""], ["wheel", ["Wapenwiel (vasthouden)", "Weapon wheel (hold)"], "KeyB", ""], ["lock", ["Doel vasthouden", "Lock on"], "Mouse1", ""], ["next", ["Volgend wapen", "Next weapon"], "KeyX", ""], ...ARMS.map((name, i) => [`gun${i + 1}`, name, i < 9 ? `Digit${i + 1}` : i === 9 ? "Digit0" : "Minus", ""])] },
   { title: ["Menu", "Menu"], list: [["dance", ["Dansjes (vasthouden)", "Dances (hold)"], "Tab", ""], ["view", ["Camera wisselen", "Change camera"], "KeyV", ""], ["settings", ["Instellingen", "Settings"], "KeyO", ""], ["full", ["Volledig scherm", "Full screen"], "KeyP", ""]] }
 ];
 const EACH = ACTIONS.flatMap(group => group.list), STANDARD_KEYS = Object.fromEntries(EACH.map(([id, , a, b]) => [id, [a, b]]));
@@ -33,17 +33,19 @@ const LOOKS = [
   ["quality", ["Kwaliteit", "Quality"], [["auto", ["Automatisch", "Automatic"]], ["low", ["Laag", "Low"]], ["mid", ["Normaal", "Normal"]], ["high", ["Hoog", "High"]]]],
   ["shadow", ["Schaduw", "Shadows"], [["on", ["Aan", "On"]], ["off", ["Uit", "Off"]]]],
   ["crowd", ["Publiek", "Crowd"], [["full", ["Vol", "Full"]], ["half", ["Half", "Half"]], ["none", ["Leeg", "Empty"]]]],
-  ["shader", ["Shader", "Shader"], [["none", ["Uit", "Off"]], ["film", ["Film", "Film"]], ["strip", ["Strip", "Comic"]], ["retro", ["Retro", "Retro"]], ["night", ["Nacht", "Night"]]]],
+  ["shader", ["Shader", "Shader"], [["cel", ["Cel-shading", "Cel shading"]], ["none", ["Uit", "Off"]], ["film", ["Film", "Film"]], ["strip", ["Strip", "Comic"]], ["retro", ["Retro", "Retro"]], ["night", ["Nacht", "Night"]]]],
   ["view", ["Camera", "Camera"], [["shoulder", ["Over de schouder", "Over the shoulder"]], ["first", ["Eigen ogen", "First person"]], ["tv", ["Televisie", "Television"]]]],
   ["turn", ["Muisgevoeligheid", "Mouse speed"], [["slow", ["Traag", "Slow"]], ["mid", ["Normaal", "Normal"]], ["fast", ["Snel", "Fast"]]]],
   ["zoom", ["Televisiecamera", "Television camera"], [["far", ["Ver", "Far"]], ["mid", ["Normaal", "Normal"]], ["near", ["Dichtbij", "Close"]]]],
   ["floppy", ["Slappe spelers", "Floppy players"], [["off", ["Uit", "Off"]], ["on", ["Slap", "Floppy"]], ["extra", ["Pudding", "Jelly"]]]],
   ["soft", ["Softbody", "Soft bodies"], [["off", ["Uit", "Off"]], ["on", ["Zacht", "Soft"]], ["extra", ["Drilpudding", "Wobbly"]]]],
   ["gore", ["Gore", "Gore"], 10],
+  ["goalcam", ["Doelcamera", "Goal camera"], [["on", ["Aan", "On"]], ["off", ["Uit", "Off"]]]],
   ["names", ["Namen", "Names"], [["near", ["Dichtbij", "Nearby"]], ["all", ["Altijd", "Always"]], ["off", ["Uit", "Off"]]]],
+  ["voices", ["Stemmen", "Voices"], [["on", ["Aan", "On"]], ["text", ["Alleen tekst", "Text only"]], ["off", ["Uit", "Off"]]]],
   ["aim", ["Richten op televisie", "Aiming on television"], [["mouse", ["Met de muis", "With the mouse"]], ["run", ["Waar je loopt", "Where you run"]]]]
 ];
-const STANDARD_LOOK = { quality: "auto", shadow: "on", crowd: "full", shader: "none", view: window.matchMedia("(pointer: coarse)").matches ? "tv" : "shoulder", turn: "mid", zoom: "mid", floppy: "on", soft: "on", gore: 5, names: "near", aim: "mouse" };
+const STANDARD_LOOK = { quality: "auto", shadow: "on", crowd: "full", shader: "cel", voices: "on", view: window.matchMedia("(pointer: coarse)").matches ? "tv" : "shoulder", turn: "mid", zoom: "mid", floppy: "on", soft: "on", gore: 5, names: "near", aim: "mouse" };
 
 function load() {
   let data = {};
@@ -51,6 +53,11 @@ function load() {
   const keys = {}, look = {};
   for (const id in STANDARD_KEYS) { const own = data.keys?.[id]; keys[id] = Array.isArray(own) && own.length === 2 && own.every(code => typeof code === "string" && code.length < 20) ? own.slice() : STANDARD_KEYS[id].slice(); }
   for (const [id, , options] of LOOKS) look[id] = typeof options === "number" ? (Number.isInteger(data.look?.[id]) && data.look[id] >= 0 && data.look[id] <= options ? data.look[id] : STANDARD_LOOK[id]) : options.some(([value]) => value === data.look?.[id]) ? data.look[id] : STANDARD_LOOK[id];
+  // From before there was a jump: the space bar is not for passing any more. And the new look for whoever never chose one.
+  if (data.keys && !data.keys.jump) for (const id in keys) if (id !== "jump") keys[id] = keys[id].map(code => (code === "Space" ? id === "pass" ? "KeyT" : "" : code));
+  // From before the left button was for hitting: kicking moved to the right one.
+  if (data.keys && !data.keys.hit) { keys.shoot = keys.shoot.map(code => (code === "Mouse0" ? "Mouse2" : code)); for (const id of ["pass", "lob", "tackle", "slide"]) keys[id] = keys[id].map(code => (code === "Mouse2" || code === "Mouse0" ? "" : code)); if (!keys.pass.some(Boolean)) keys.pass[0] = "KeyT"; }
+  if (data.look && !data.look.voices && data.look.shader === "none") look.shader = STANDARD_LOOK.shader;
   return { keys, look };
 }
 export const settings = load();

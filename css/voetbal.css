@@ -118,7 +118,7 @@
 .is-stale[data-screen=play] .sv-lost { display: block; }
 
 /* 2. Banners: goal, cards, half time ------------------------------------------------ */
-.sv-banner { position: absolute; left: 50%; bottom: 176px; translate: -50% 0; display: none; align-items: stretch; min-width: min(560px, 88cqw); max-width: 92cqw; background: #0c1018; color: #fff; border-left: 14px solid var(--team, #fff); pointer-events: none; }
+.sv-banner { position: absolute; left: 50%; bottom: 176px; translate: -50% 0; display: none; align-items: stretch; min-width: min(560px, 88cqw); width: max-content; max-width: 92cqw; background: #0c1018; color: #fff; border-left: 14px solid var(--team, #fff); pointer-events: none; }
 .sv-banner.is-on { display: flex; animation: sv-in .26s cubic-bezier(.1, .9, .3, 1) backwards; }
 @keyframes sv-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 .sv-banner > div { padding: 12px 34px 15px 22px; }
@@ -147,6 +147,61 @@
   .sv-stick.is-on { display: block; }
   .sv-keys { display: none; }
 }
+
+/* 3b. What they say, the rule of the moment, what sticks to the glass, and the end of the day ---- */
+.sv-says { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+.sv-say { position: absolute; left: 0; top: 0; width: max-content; max-width: 270px; margin: 0; padding: 7px 13px 8px; background: #fff; color: #0c0c0c; border: 3px solid #0c0c0c; font: 700 19px/1.15 var(--f-body, sans-serif); text-align: center; transform: translate(-50%, -100%) rotate(-1.4deg); clip-path: none; animation: sv-say .16s cubic-bezier(.2, 1.7, .5, 1); }
+.sv-say::after { content: ""; position: absolute; left: 46%; top: 100%; border: 9px solid transparent; border-top: 13px solid #0c0c0c; border-bottom: 0; }
+.sv-say.is-off { visibility: hidden; }
+#sv-keys .is-waiting { opacity: .5; }
+.sv-say:is(.is-beg, .is-pain, .is-plot, .is-burn) { background: #7d0a10; color: #fff; border-color: #fff; }
+.sv-say:is(.is-kill, .is-hit, .is-thug, .is-fan) { background: #0c0c0c; color: #fff; border-color: #fff; }
+.sv-say.is-head1 { background: rgba(8, 8, 10, .82); color: #ff5c5c; border: 0; font-style: italic; }
+.sv-say.is-head2 { background: rgba(240, 240, 236, .86); color: #14308f; border: 0; font-style: italic; rotate: 2deg; }
+.sv-say:is(.is-head1, .is-head2) { max-width: 230px; animation: sv-shiver .19s steps(2) infinite; }
+.sv-say:is(.is-head1, .is-head2)::after { display: none; }
+@keyframes sv-say { from { scale: .5; opacity: 0; } }
+@keyframes sv-shiver { 50% { margin-left: 2px; margin-top: -2px; } }
+.sv-law { position: absolute; z-index: 4; left: 50%; top: 14px; display: none; margin: 0; padding: 5px 18px 7px; background: #ffe14d; color: #0c0c0c; font: 400 22px/1.1 var(--f-stamp); font-size-adjust: none; text-transform: uppercase; translate: -50% 0; rotate: -1.5deg; }
+.sv-law.is-on { display: block; animation: gs-stamp .24s var(--ease-punch); }
+.sv-goalcam { position: absolute; z-index: 2; right: 18px; top: 74px; display: none; margin: 0; border: 4px solid #fff; background: #000; pointer-events: none; }
+.sv-goalcam.is-on { display: block; animation: gs-stamp .2s var(--ease-punch); }
+.sv-goalcam canvas { display: block; width: 256px; height: 144px; }
+.sv-goalcam figcaption { position: absolute; left: 0; bottom: 0; padding: 2px 10px 3px; background: #fff; color: #0c0c0c; font: 400 17px/1.1 var(--f-stamp); font-size-adjust: none; text-transform: uppercase; }
+.is-replay .sv-goalcam { display: none; }
+.sv-dried { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }
+.sv-dried i { position: absolute; translate: -50% -50%; opacity: .9; }
+.sv-end { position: absolute; inset: 0; z-index: 8; display: none; pointer-events: none; background: linear-gradient(#000 0 9%, transparent 9% 91%, #000 91%); }
+.sv-end.is-on { display: block; }
+.sv-end::after { content: ""; position: absolute; inset: 0; background: #000; opacity: var(--dark, 0); }
+.sv-end.is-slow { box-shadow: inset 0 0 180px rgba(120, 0, 8, .75); }
+.sv-end p { position: absolute; left: 50%; bottom: 12%; width: max-content; max-width: 92%; margin: 0; padding: 6px 22px 9px; background: #0c0c0c; color: #fff; font: 400 clamp(24px, 3.2vw, 42px)/1.15 var(--f-stamp); font-size-adjust: none; translate: -50% 0; }
+.sv-end p:empty { display: none; }
+.sv-end p.is-new { animation: gs-stamp .24s var(--ease-punch); }
+.sv-end small { position: absolute; right: 24px; bottom: calc(4.5% - 10px); color: #bbb; font-size: 17px; font-weight: 700; }
+.is-scene :is(.sv-goalcam, .sv-bug, .sv-me, .sv-gun, .sv-radar, .sv-keys, .sv-cross, .sv-line, .sv-law, .sv-seek, .sv-hint, .sv-banner, .sv-replay, .sv-pad, .sv-scope, .sv-says) { display: none; }
+
+/* the paper of the morning after */
+.sv-krant { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 0 26px; width: min(1000px, 92vw); padding: 24px 32px 28px; background: #efe9da; color: #16130e; font: 400 18px/1.45 Georgia, "Times New Roman", serif; rotate: -.6deg; box-shadow: 0 0 0 1px #cfc6b0; }
+.sv-krant header { grid-column: 1 / -1; border-bottom: 4px double #16130e; text-align: center; }
+.sv-krant p { margin: 0 0 11px; }
+.sv-krant .sv-krant-naam { margin: 0; font: 700 clamp(32px, 5vw, 58px)/1.05 Georgia, "Times New Roman", serif; letter-spacing: -.02em; }
+.sv-krant .sv-krant-dag { margin: 5px 0 9px; font-size: 16px; }
+.sv-krant h3 { grid-column: 1 / -1; margin: 14px 0 15px; font: 400 clamp(30px, 4.7vw, 58px)/1.05 var(--f-stamp); font-size-adjust: none; text-align: center; text-wrap: balance; }
+.sv-krant-tekst { columns: 2; column-gap: 26px; column-rule: 1px solid #a89f88; }
+.sv-krant .sv-krant-lead { font-size: 20px; font-weight: 700; line-height: 1.35; }
+.sv-krant blockquote { margin: 5px 0 14px; padding: 10px 0; border-block: 3px solid #16130e; font-size: 23px; font-style: italic; line-height: 1.25; break-inside: avoid; }
+.sv-krant blockquote p { margin: 0 0 4px; }
+.sv-krant cite { font-size: 16px; font-style: normal; }
+.sv-krant-kant { align-self: start; padding: 12px 16px; border: 3px solid #16130e; }
+.sv-krant h4 { margin: 0 0 8px; font: 400 23px/1.1 var(--f-stamp); font-size-adjust: none; text-transform: uppercase; }
+.sv-krant dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; margin: 0 0 12px; font-size: 16px; line-height: 1.25; }
+.sv-krant dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sv-krant .sv-krant-gezocht { padding: 7px 10px; background: #16130e; color: #efe9da; font-weight: 700; }
+.sv-krant .sv-krant-ad { margin: 0; padding-top: 10px; border-top: 1px solid #a89f88; font-size: 16px; font-style: italic; }
+.sv-stage .gs-result { align-content: start; }
+@media (max-width: 760px) { .sv-krant { grid-template-columns: minmax(0, 1fr); padding: 18px 16px; font-size: 17px; } .sv-krant-tekst { columns: 1; } .sv-say { max-width: 190px; font-size: 16px; } .sv-law { top: 92px; font-size: 18px; } .sv-goalcam { top: 142px; right: 10px; border-width: 3px; } .sv-goalcam canvas { width: 150px; height: 84px; } }
+@media (prefers-reduced-motion: reduce) { .sv-say { animation: none !important; } }
 
 /* 4. Room ------------------------------------------------------------------------------ */
 .sv-stage .gs-screen { inset: 74px 0 0; }

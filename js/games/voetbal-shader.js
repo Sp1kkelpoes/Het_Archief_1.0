@@ -1,6 +1,13 @@
 // The glass in front of the camera: draws the match into a picture first and then once more
 // through a small shader. "none" costs nothing, because then there is no second picture.
 const LOOKS = {
+  // Drawn: light in a few clear steps with a soft edge, blue shade, warm lamps, and a line of ink
+  // where one thing stands in front of another (that comes from the depth, so grass stays grass).
+  cel: `float l = lum(uv), e = sqrt(max(l, 0.)), n = 6., b = e * n, f = floor(b), w = fwidth(b) * .8 + .06; e = (f + smoothstep(.5 - w, .5 + w, b - f)) / n;
+    vec3 tone = c / max(l, .002); float lit = e * e; c = tone * lit; c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, 1.28);
+    c *= mix(vec3(.72, .82, 1.22), vec3(1.07, 1.02, .94), smoothstep(.03, .42, l)); c += vec3(1., .93, .8) * smoothstep(.75, 1.5, l) * .1;
+    float d = far_(uv), o = dot_ * clamp(9. / d, .6, 1.7); vec2 s = o / size; float a = far_(uv + vec2(s.x, 0.)) + far_(uv - vec2(s.x, 0.)) + far_(uv + vec2(0., s.y)) + far_(uv - vec2(0., s.y)) - 4. * d;
+    float ink = smoothstep(.035, .09, abs(a) / d) * smoothstep(90., 40., d); c = mix(c, vec3(.012, .008, .014), ink * .92); c *= 1. - .34 * pow(length(at) * 1.25, 3.);`,
   // Warmer light, darker corners, a glow around everything bright and a little grain.
   film: `vec3 bright = vec3(0.); for (int i = 0; i < 12; i++) { float q = float(i) * 2.4, r = (1. + float(i)) * 1.7; bright += max(texture2D(map, uv + vec2(cos(q), sin(q)) * r / size).rgb - .8, 0.); }
     c += bright * .11; float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.16); c *= mix(vec3(.92, .98, 1.1), vec3(1.08, 1.01, .9), smoothstep(0., .7, l));
@@ -21,17 +28,19 @@ export function createLens(renderer, THREE) {
   let kind = "none", target = null, material = null, wide = 1, high = 1;
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   quad.frustumCulled = false; scene.add(quad);
-  const uniforms = { map: { value: null }, size: { value: new THREE.Vector2(1, 1) }, time: { value: 0 }, dot_: { value: 1 } };
-  function drop() { target?.dispose(); material?.dispose(); target = material = null; }
+  const uniforms = { map: { value: null }, size: { value: new THREE.Vector2(1, 1) }, time: { value: 0 }, dot_: { value: 1 }, deep: { value: null }, range: { value: new THREE.Vector2(.1, 500) } };
+  function drop() { target?.depthTexture?.dispose(); target?.dispose(); material?.dispose(); target = material = null; }
   function make() {
     drop();
     if (!LOOKS[kind]) return;
     target = new THREE.WebGLRenderTarget(wide, high, { type: THREE.HalfFloatType, samples: 4 });
-    uniforms.map.value = target.texture;
+    uniforms.map.value = target.texture; uniforms.deep.value = null;
+    if (kind === "cel") { target.depthTexture = new THREE.DepthTexture(wide, high); target.depthTexture.type = THREE.UnsignedIntType; uniforms.deep.value = target.depthTexture; }
     material = new THREE.ShaderMaterial({
       uniforms, depthTest: false, depthWrite: false,
       vertexShader: "varying vec2 at; void main() { at = position.xy * .5; gl_Position = vec4(position.xy, 0., 1.); }",
-      fragmentShader: `uniform sampler2D map; uniform vec2 size; uniform float time, dot_; varying vec2 at;
+      fragmentShader: `uniform sampler2D map; uniform vec2 size; uniform float time, dot_; uniform sampler2D deep; uniform vec2 range; varying vec2 at;
+        float far_(vec2 p) { float z = texture2D(deep, p).r * 2. - 1.; return 2. * range.x * range.y / (range.y + range.x - z * (range.y - range.x)); }
         float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         float lum(vec2 p) { return dot(min(texture2D(map, p).rgb, 1.5), vec3(.3, .59, .11)); }
         void main() { vec2 uv = at + .5; vec3 c = texture2D(map, uv).rgb; ${LOOKS[kind]}
@@ -49,7 +58,7 @@ export function createLens(renderer, THREE) {
     render(world, eye, time) {
       if (!target) { eye.layers.enable(1); renderer.render(world, eye); return; }
       uniforms.time.value = uniforms.time.still ? 0 : time % 7;
-      eye.layers.set(0); renderer.setRenderTarget(target); renderer.render(world, eye); renderer.setRenderTarget(null);
+      eye.layers.set(0); uniforms.range.value.set(eye.near, eye.far); renderer.setRenderTarget(target); renderer.render(world, eye); renderer.setRenderTarget(null);
       renderer.render(scene, camera);
       // The names (layer 1) go on top of the glass, so that they stay readable.
       const { background } = world, { shadowMap } = renderer, shadows = shadowMap.autoUpdate;

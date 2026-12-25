@@ -1,6 +1,6 @@
 # Voetbal
 
-Een 3D-voetbalspel op de Games-pagina, elf tegen elf, met gewone voetbalregels. De grappen en sabotage zitten in TEGENSLAG, niet hier.
+Een 3D-voetbalspel op de Games-pagina, elf tegen elf, dat begint met gewone voetbalregels en eindigt als chaos-simulatie. Alles in de categorie Chaos is per kamer uit te zetten.
 
 ## Het spel
 
@@ -8,7 +8,7 @@ Een 3D-voetbalspel op de Games-pagina, elf tegen elf, met gewone voetbalregels. 
 - **Wedstrijd:** normaal, alleen strafschoppen, of beide (gelijkspel wordt een strafschoppenserie). Twee helften, van kant wisselen in de rust.
 - **Regels:** aftrap, inworpen, corners, doeltrappen, buitenspel (uit te zetten), vrije trappen, strafschoppen, voordeel, geel, twee keer geel en rood. De strengheid van de scheidsrechter is instelbaar.
 - **Samen spelen:** tot acht mensen, vier per team. De rest zijn bots, of GEM (Gemini) als trainer. Meedoen kan met een code, een link (`?voetbal=CODE`) of een open kamer, ook halverwege.
-- **Besturing:** lopen met WASD of de pijlen, Shift is rennen. Linkermuis schiet, rechtermuis passt of vraagt de bal, Q is een hoge bal (langer ingedrukt is harder of verder). F tackelt, Ctrl of C is een sliding. De muis bepaalt de richting; tijdens het laden laat een lijn met pijltjes zien waar de bal heen gaat. Op een telefoon: links op het scherm slepen, rechts de knoppen.
+- **Besturing:** lopen met WASD of de pijlen, Shift is rennen (armen naar achteren). Rechtermuis of E schiet en schopt, linkermuis slaat en passt als je de bal hebt, T vraagt de bal, Q is een hoge bal (langer ingedrukt is harder of verder). F tackelt. Ctrl of C is een sliding: vasthouden glijdt door tot je adem op is, er is geen andere wachttijd. Spatie springt, Z is slap over het veld, N is uitkleden (shirt, dan broek; de onderbroek blijft aan), K belt de knokploeg en dubbel K rijdt de bus zelf het veld op. De muis bepaalt de richting; tijdens het laden laat een lijn met pijltjes zien waar de bal heen gaat. Op een telefoon: links op het scherm slepen, rechts de knoppen.
 - **Dansjes:** Tab vasthouden, aanwijzen, loslaten. Lopen of schieten stopt het dansje. Floss is een bekende dansstap, de andere bewegingen zijn zelf bedacht of algemeen.
 - **Instellingen:** tandwiel of O. Elke actie heeft twee eigen toetsen. Verder kwaliteit, schaduw, publiek, shader, camera, slappe spelers, softbody, gore (0 tot 10), namen en richten. Alles blijft in de eigen browser staan.
 - **Ctrl + W** sluit in een gewoon venster het tabblad. Op volledig scherm vangt het spel die toets in Chrome en Edge op.
@@ -24,10 +24,20 @@ Typ 666 tijdens de wedstrijd en je krijgt een wapen; nog een keer 666 of G doet 
 - Linkermuis vuurt, R herlaadt, een leeg magazijn herlaadt vanzelf. De middelste muisknop houdt een doel vast en springt door als dat is uitgeschakeld.
 - De rechtermuisknop richt over de korrel, de sniper heeft een scope. Dan is de spreiding 28% van normaal en loop je op 60% snelheid; dat zit in de spelregels, dus iedereen rekent ermee.
 - In de eigen camera's telt hoogte mee: hoofd, romp en benen zijn aparte treffers.
-- Iedereen heeft 100 levens. Wie op nul staat ligt er als bot 10 seconden uit en als mens 4,5 seconde, en staat daarna heel weer op. Een aftrap maakt iedereen weer heel.
-- Wapens werken voor iedereen in de wedstrijd. Schade en verloren ledematen rekent de runner uit; bloed, darmen en resten maakt elke browser zelf. Zonder wapens blijft het voetbal bloedeloos.
+- Iedereen heeft 100 levens. Dood blijft dood tot de wedstrijd voorbij is; lijken blijven liggen, bloeden na en zijn te vertrappen. Is een heel team uitgeschakeld, dan is de wedstrijd klaar.
+- Wapens werken voor iedereen in de wedstrijd. Schade en verloren ledematen rekent de runner uit; bloed, darmen en resten maakt elke browser zelf. Ook schoppen, slaan en stampen doet schade: een volle uithaal gooit iemand meters weg of doodt hem.
 - Bloed op het gras is een laag op de grafische kaart: het vloeit uit, blijft in het gras hangen, droogt op en wordt meegesleept door lichamen, schoenen en de bal. Het kost niets tot de eerste druppel.
 - Bij `prefers-reduced-motion` zijn er geen slappe lichamen, geen darmen, weinig druppels en geen bloed op het scherm.
+
+## Chaos
+
+- **Knokploeg:** om de paar minuten, of als iemand belt (daarna 50 seconden wachten). De bus rijdt bots omver, laat vijf man met knuppels, bijlen en geweren uit en haalt ze weer op. Uit zichzelf raakt de knokploeg nooit een mens. Zit er een speler achter het stuur, dan is niemand veilig.
+- **Publiek:** gooit vuurwerk, messen en aanstekers. Staat een team ver achter, dan is er een grote kans op een bestorming. Soms verliest de scheidsrechter zijn hoofd.
+- **Instorten:** een bot heeft 0,1% kans per seconde om neer te vallen. De ambulance krijgt hem overeind, en daarna gaat het alsnog mis.
+- **Onzinregels:** wisselen elke paar minuten (dubbele doelpunten, reuzenbal, maan, ijs, corner is strafschop, bal ontploft).
+- **Stemmen:** de browser spreekt zelf (`speechSynthesis`), er gaat niets naar een spraakdienst. De muziek zakt weg zolang iemand praat. Zinnen worden ter plekke gemaakt; wie pijn heeft geeft een complot de schuld. Gesprekken tussen spelers schrijft Gemini via `voetbal-praat`, hooguit eens per 55 seconden per kamer. Gemini krijgt alleen aantallen, nooit namen of tekst van spelers.
+- **Na afloop:** de opruimploeg (te slaan met een klik) en De Archiefbode, een krant uit wat er in jouw browser gebeurde.
+- **Doelcamera:** een klein scherm als de bal bij het doel komt, en de herhaling begint in het doel. Uit te zetten.
 
 ## Hoe het online werkt
 
@@ -51,6 +61,8 @@ De uitslag komt dus uit de browser van een speler. De database weigert onmogelij
 | `js/games/voetbal-instel.js` | toetsen, grafische keuzes, namen van wapens en dansjes |
 | `js/games/voetbal.js`, `css/voetbal.css` | schermen en besturing |
 | `supabase/voetbal.sql` | kamers, rechten, uitslagen; na `games-kamers.sql`, kan opnieuw |
+| `js/games/voetbal-stem.js`, `voetbal-krant.js` | wat ze roepen, en de krant |
+| `supabase/functions/voetbal-praat/` | gesprekken tussen spelers, geschreven door Gemini |
 | `supabase/functions/voetbal-gem/` | wat GEM als trainer zegt en kiest |
 
 ## Het mensmodel
@@ -59,8 +71,8 @@ De lichamen komen van het basismodel van [MakeHuman](https://github.com/makehuma
 
 ## Getest (25 december 2026)
 
-116 controles op de spelregels, 543 op wapens, dansjes, hoogte en momentopnamen, 401 op richten, en 74 op database en rechten.
+116 controles op de spelregels, 549 op wapens, dansjes, hoogte en momentopnamen, 401 op richten, 53 op chaos, 18 op bus rijden, slaan en zakmes, 6 op doorglijden, 4 op het lezen van Gemini's antwoord, en 81 op database en rechten.
 
-In de browser met een nagemaakte server: de drie camera's, alle wapens in de hand, richten en de scope, raken en uitschakelen, wapenwiel, schieten op doel, strafschoppen, telefoonformaat, de kleedkamer, en twee mensen in één wedstrijd die elkaar neerschieten (levens, kogels en ledematen gelijk aan beide kanten).
+In de browser met een nagemaakte server: bus bellen en rijden, uitkleden, naruto-run, doorglijden, strafschoppen met wapens, doelcamera en herhaling, instorten, bestorming, de opruimploeg, de krant, en gesprekken met een nagemaakte Gemini.
 
-Niet getest: een echte telefoon, meer dan twee mensen tegelijk, antwoorden van de echte Gemini, en het vasthouden van de muis in een gewoon browservenster (het testvenster weigert dat; daar werkt de reserve zonder vasthouden).
+Niet getest: het geluid op het gehoor, een echte telefoon, meer dan twee mensen tegelijk, en het vasthouden van de muis in een gewoon browservenster (het testvenster weigert dat; daar werkt de reserve zonder vasthouden).

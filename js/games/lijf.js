@@ -2,7 +2,7 @@
 // put down on the grass and stay there, muscles pull eighteen points to where they should be, and
 // a knock makes those muscles let go for a moment. Flesh hangs on springs of its own.
 // The body itself (mens.bin) is made from the MakeHuman base model, which is free to use (CC0).
-import { lookOf, paintPattern } from "./cosmetica.js?v=editie-14";
+import { lookOf, paintPattern } from "./cosmetica.js?v=editie-15";
 
 const SKIN = ["#e0ab84", "#bd8156", "#74472d", "#e9bd98", "#4d2e1e", "#9d6540"], HAIR = ["#1a1411", "#3b2416", "#6b4226", "#1a1411", "#0e0b0a", "#a87a3c"];
 // Without a choice everybody still looks like somebody.
@@ -17,7 +17,7 @@ const SOLE = .084, TOES = .2, INSTEP = .06;
 let human = null;
 // Once, before the first createBodies.
 export function loadBodies() {
-  human ||= fetch(new URL("./mens.bin?v=editie-14", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
+  human ||= fetch(new URL("./mens.bin?v=editie-15", import.meta.url)).then(answer => { if (!answer.ok) throw new Error(`mens.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpack).catch(error => { human = null; throw error; });
   return human;
 }
 function unpack(buffer) {
@@ -43,13 +43,23 @@ const HURT = 8, HEM = { sleeve: .165 };
 const SKIN_PAINT = `
   if(vPart>.5&&vPart<1.5) if(uBare.x>.5) discard;
   vec3 r=vRest; vec3 q=vec3(r.x,r.y,abs(r.z)); float u=vArm; bool onArm=u>.0; float wide1=clamp(r.z/.235,-1.,1.)*1.5708; float round1=r.x>.028?wide1:3.14159-wide1; vec2 slip=vec2(.94,1.61);
+  // Clothes off: skin everywhere, down to the pants with hearts. Those stay on.
+  float nude=step(.5,uMash.w)*step(2.5,vPart)*step(vPart,3.5)+step(1.5,uMash.w)*step(3.5,vPart)*step(vPart,5.5); bool pants=uMash.w>1.5&&vPart>2.5&&vPart<4.5&&u<=0.&&r.y>-.175+q.z*.3&&r.y<.062;
+  // Hems hang loose from the body. Without the clothes there is an arm and a leg under there already.
+  if(nude>.5&&((vPart<3.5&&(u>.127||(!onArm&&r.y<.018)))||(vPart>3.5&&vPart<4.5&&r.y<-.212))) discard;
   vec3 ink=uSkin; float gloss=.56; float bump=0.; float cloth=0.; float hairy=0.; float flesh=0.; float grain=noise3(r*420.);
-  if(vPart<2.5){
+  if(vPart<2.5||(nude>.5&&!pants)){
     flesh=1.; ink=uSkin*mix(.74,1.1,smoothstep(.12,.72,vDark));
-    if(vPart>1.5){ ink=mix(ink,uGlove*(.8+.4*vDark),uWear.x); flesh=1.-uWear.x; gloss=mix(.55,.8,uWear.x); bump=uWear.x*noise3(r*160.)*.0009; }
+    if(uBare.y>.5&&r.y<-.2&&abs(r.z)<.32&&vPart<.5){ ink=uShorts; cloth=1.; flesh=0.; }
+    else if(nude>.5){ ink=uSkin*(.86+.2*clouds(r*9.)); }
+    else if(vPart>1.5){ ink=mix(ink,uGlove*(.8+.4*vDark),uWear.x); flesh=1.-uWear.x; gloss=mix(.55,.8,uWear.x); bump=uWear.x*noise3(r*160.)*.0009; }
     else if(vPart>.5){ PAINT_FACE }
     else if(onArm){ ink=mix(ink,uUnder,uWear.w); cloth=uWear.w*.4; flesh=1.-uWear.w; if(uWear.z>.5&&uWear.z<1.5&&u>.46&&u<.51){ ink=uBandA; cloth=1.; flesh=0.; } }
+
+    // A black hood with a slit for the eyes.
+    if(uMore.x>.5&&vPart>.5&&vPart<1.5&&!(r.y>.676&&r.y<.712&&r.x>.03)){ ink=vec3(.022,.022,.026)*(.7+.6*noise3(r*320.)); cloth=1.; flesh=0.; gloss=.92; bump=noise3(r*vec3(160.,420.,160.))*.0012; }
   }
+  else if(pants){ cloth=1.; vec2 at=vec2(round1/6.28318*18.,r.y/.052); at.x+=step(1.,mod(at.y,2.))*.5; vec2 h=(fract(at)-.5)*3.1; h.y+=.12; float k=h.x*h.x+h.y*h.y-1.; ink=k*k*k-h.x*h.x*h.y*h.y*h.y<0.?vec3(.72,.012,.03):vec3(.86,.84,.8); if(r.y>.042||r.y<-.162+q.z*.3) ink=vec3(.72,.012,.03); }
   else if(vPart<3.5){
     cloth=1.; float raglan=q.z-(.07+max(0.,.54-r.y)*.62);
     if(onArm||raglan>0.){ ink=uSleeve; if(u>${(HEM.sleeve - .013).toFixed(3)}||(raglan<.007&&r.y>.33&&u<.05)) ink=uTrim; if(uWear.z>1.5&&r.z<0.&&u>.075&&u<.135) ink=(u>.098&&u<.112)?uBandB:uBandA; }
@@ -57,7 +67,7 @@ const SKIN_PAINT = `
     if(r.y-(.55-.62*r.x+.9*max(0.,q.z-.03))>0.&&q.z<.13) ink=uTrim;
   }
   else if(vPart<4.5){ cloth=1.; ink=r.y>.022?uTrim:uShorts; float side=atan(q.z-.11,r.x-.03); if(q.z>.11&&abs(side-1.5708)<.12) ink=uTrim; if(r.y<-.257) ink=uTrim; }
-  else if(vPart<5.5){ cloth=.7; ink=uSocks; if(r.y>-.56&&r.y<-.535) ink=uTrim; bump=abs(sin(atan(q.z-.17,r.x)*26.))*.0007; }
+  else if(vPart<5.5){ cloth=.7; ink=uBare.y>.5?uShorts:uSocks; if(uBare.y<.5&&r.y>-.56&&r.y<-.535) ink=uTrim; bump=abs(sin(atan(q.z-.17,r.x)*26.))*.0007; }
   else if(vPart<6.5){ ink=r.y<-.947?uBootB:uBootA; float lace=abs(q.z-.185); if(r.x>.05&&r.x<.14&&lace<.024&&r.y>-.925) ink=mix(uBootA,uBootB,step(.5,fract(r.x*56.))); if(q.z>.2&&r.x>.02&&r.x<.11&&fract(r.x*24.+r.y*9.)<.4&&r.y>-.94) ink=uBootB; gloss=.36; }
   else { if(r.y<.693||fract(abs(r.z)*1700.+r.y*160.)>.36) discard; ink=vec3(.012,.008,.006); gloss=.8; }
   if(cloth>.5&&vPart<4.5){ float fold=clouds(vec3(r.x*13.,r.y*7.,r.z*13.)); bump+=fold*.011+noise3(r*700.)*.00035; ink*=.84+fold*.28; gloss=.86; }
@@ -76,8 +86,12 @@ const SKIN_PAINT = `
   // Blood: a spray over all of him, and what runs down from every wound.
   float red=smoothstep(0.,.1,uDirt.y*.72+clouds(r*17.+5.)-1.03)+(1.-smoothstep(0.,.02,abs(noise3(vec3(r.x*30.,r.y*4.,r.z*30.))-.5)))*smoothstep(.75,1.4,uDirt.y+clouds(r*6.)*.5)*.8; float pit=0.;
   for(int i=0;i<${HURT};i++){ vec4 h=uHurt[i]; if(h.w<=0.) continue; vec3 d=r-h.xyz; float drip=noise3(vec3(d.x*42.+float(i)*9.,2.,d.z*42.)); vec3 e=d; if(d.y<0.) e.y*=mix(.75,.16,drip); float l=length(e); red=max(red,smoothstep(1.,.72,l/h.w+(noise3(r*55.)-.5)*.42)); pit=max(pit,smoothstep(.017,.009,length(d))); }
+  // Beaten to a pulp: raw all over, and the head first.
+  red=max(red,smoothstep(.0,.22,uMash.x*1.35+clouds(r*8.)-.98)); if(vPart>.5&&vPart<1.5) red=max(red,smoothstep(0.,.25,uMash.y*1.5+clouds(r*13.)-.95));
   red=clamp(red,0.,1.)*uDirt.w; pit*=uDirt.w;
   vec3 blood=mix(vec3(.2,.005,.006),vec3(.06,.002,.002),clamp(red*.75+noise3(r*24.)*.5-.25,0.,1.)); ink=mix(ink,blood,red*.96); gloss=mix(gloss,mix(.4,.13,red),red); bump+=red*(.0012+.0008*noise3(r*110.)); ink=mix(ink,vec3(.03,.0,.0),pit); bump-=pit*.006;
+  if(uMash.z>0.&&vPart>.5&&vPart<1.5&&r.x>.06){ float f=smoothstep(.02,.0,length(vec2(r.z*.8,(r.y-.612)*(r.y<.612?.55:1.4)))-.019*uMash.z*(.6+.8*noise3(r*90.))); ink=mix(ink,vec3(.93,.94,.9)*(.7+.4*noise3(r*300.)),f); gloss=mix(gloss,.22,f); }
+  ink=mix(ink,vec3(.012,.01,.009)*(.5+noise3(r*60.)),clamp(uMore.y*1.5+clouds(r*7.)-.95,0.,1.)*.95);
   diffuseColor.rgb=ink; float alive=flesh*(1.-red)*(1.-dirt)*(1.-hairy);`;
 // On the head: the painted face, and stubble where the hair grows.
 const FACE_PAINT = `vec3 face=texture2D(uFace,vec2(r.z/.18+.5,(r.y-.56)/.24)).rgb; ink=mix(ink,min(ink*face*4.63,vec3(1.)),smoothstep(.05,.1,r.x));
@@ -189,15 +203,22 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
     const skin = SKIN[kind * 5 % SKIN.length], hairColor = HAIR[(kind * 7 + 1) % HAIR.length], own = { kind: STYLES[kind * 3 % STYLES.length], colors: [hairColor] };
     const paint = {
       uShirt: { value: null }, uInk: { value: null }, uFace: { value: null }, ...Object.fromEntries(["uSkin", "uShorts", "uSocks", "uSleeve", "uTrim", "uBootA", "uBootB", "uHair", "uGlove", "uBandA", "uBandB", "uUnder"].map(name => [name, { value: new THREE.Color("#fff") }])),
-      uWear: { value: new THREE.Vector4() }, uBare: { value: new THREE.Vector2() }, uGrip: { value: new THREE.Vector2(.25, .25) }, uDirt: { value: new THREE.Vector4(0, 0, 0, 1) }, uHurt: { value: Array.from({ length: HURT }, () => new THREE.Vector4(0, 0, 0, 0)) }
+      uWear: { value: new THREE.Vector4() }, uBare: { value: new THREE.Vector2() }, uGrip: { value: new THREE.Vector2(.25, .25) }, uMash: { value: new THREE.Vector4(0, 0, 0, 0) }, uMore: { value: new THREE.Vector2() }, uDirt: { value: new THREE.Vector4(0, 0, 0, 1) }, uHurt: { value: Array.from({ length: HURT }, () => new THREE.Vector4(0, 0, 0, 0)) }
     };
     paint.uSkin.value.set(skin);
-    const { value: dirt } = paint.uDirt, { value: wear } = paint.uWear, { value: hurt } = paint.uHurt;
+    const { value: mashed } = paint.uMash, { value: more2 } = paint.uMore, { value: dirt } = paint.uDirt, { value: wear } = paint.uWear, { value: hurt } = paint.uHurt;
     const material = keep(new THREE.MeshStandardMaterial({ color: "#fff", roughness: .7, envMapIntensity: .8 }));
     material.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, paint);
-      shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float part,dark,arm; attribute vec3 rest,fist; uniform vec2 uGrip; varying vec3 vRest; varying float vPart,vDark,vArm;").replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed+=fist*(position.z>0.?uGrip.y:uGrip.x); vRest=rest; vPart=part; vDark=dark; vArm=arm;");
-      shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vRest; varying float vPart,vDark,vArm; uniform vec2 uBare; uniform sampler2D uShirt,uInk,uFace; uniform vec3 uSkin,uShorts,uSocks,uSleeve,uTrim,uBootA,uBootB,uHair,uGlove,uBandA,uBandB,uUnder; uniform vec4 uWear,uDirt; uniform vec4 uHurt[${HURT}];${NOISE}${SCALP}`)
+      shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float part,dark,arm; attribute vec3 rest,fist; uniform vec2 uGrip; uniform vec4 uMash; varying vec3 vRest; varying float vPart,vDark,vArm;").replace("#include <begin_vertex>", `#include <begin_vertex>
+transformed+=fist*(position.z>0.?uGrip.y:uGrip.x); vRest=rest; vPart=part; vDark=dark; vArm=arm;
+// Without a shirt what is left is thinner than the shirt was, most of all at the sleeves.
+if(uMash.w>.5&&part>2.5&&part<3.5) transformed-=normal*(.007+.017*smoothstep(0.,.06,arm)+.012*smoothstep(.06,.12,arm)+.01*(1.-smoothstep(.02,.12,rest.y))*(1.-step(.001,arm)));
+if(uMash.w>1.5&&part>3.5&&part<4.5) transformed-=normal*(.004+.026*smoothstep(-.07,-.2,rest.y));
+{ float lumps=sin(rest.x*37.+rest.y*19.)*sin(rest.z*31.+rest.y*23.)+.5*sin(rest.y*71.+rest.z*53.);
+  if(uMash.x>0.){ float mid=smoothstep(.27,.2,abs(rest.z))*smoothstep(-.3,-.1,rest.y)*smoothstep(.62,.5,rest.y); transformed.x*=1.-.5*uMash.x*mid; transformed.z*=1.+.24*uMash.x*mid; transformed.y+=.03*lumps*uMash.x*mid; transformed+=normal*lumps*.017*uMash.x*(1.-smoothstep(.5,.6,rest.y)); }
+  if(uMash.y>0.&&rest.y>.55){ float c=uMash.y*smoothstep(.55,.63,rest.y); transformed.y=mix(transformed.y,.6+(rest.y-.6)*.3+lumps*.012,c); transformed.x=mix(transformed.x,(rest.x-.03)*1.4+.02+lumps*.014,c); transformed.z=mix(transformed.z,rest.z*1.5+lumps*.012,c); } }`);
+      shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vRest; varying float vPart,vDark,vArm; uniform vec2 uBare; uniform sampler2D uShirt,uInk,uFace; uniform vec3 uSkin,uShorts,uSocks,uSleeve,uTrim,uBootA,uBootB,uHair,uGlove,uBandA,uBandB,uUnder; uniform vec4 uWear,uDirt,uMash; uniform vec2 uMore; uniform vec4 uHurt[${HURT}];${NOISE}${SCALP}`)
         .replace("#include <color_fragment>", SKIN_PAINT.replace("PAINT_FACE", FACE_PAINT)).replace("#include <roughnessmap_fragment>", "float roughnessFactor=gloss;")
         .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=ink*vec3(.085,.026,.017)*alive;").replace("#include <normal_fragment_maps>", "{ vec3 sx=dFdx(vViewPosition), sy=dFdy(vViewPosition); vec3 r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1); vec2 dh=clamp(vec2(dFdx(bump),dFdy(bump)),-.004,.004); vec3 g=sign(det)*(dh.x*r1+dh.y*r2); normal=normalize(abs(det)*normal+g*1.4); }");
     };
@@ -210,7 +231,7 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
     const crown = new THREE.Group(); crown.add(top, ...eyes); bones[N.head].add(crown);
     const ring = keep(new THREE.TorusGeometry(.0905, .0046, 8, 36)), headband = new THREE.Mesh(ring, keep(new THREE.MeshStandardMaterial({ roughness: .9 }))); headband.scale.set(1.12, .88, 3); headband.rotation.x = Math.PI / 2; headband.rotation.y = .16; headband.position.set(.043, .742, 0); crown.add(headband);
 
-    let worn = null, close = false, style = "kort", gun = null, armed = 0, lost = 0, hidden = 0;
+    let hooded = false, worn = null, close = false, style = "kort", gun = null, armed = 0, lost = 0, hidden = 0;
     function team(next) {
       kit = next; const [first, second = kit.ink] = kit.shirt.colors;
       paint.uShirt.value = shirtOf(kit.shirt); paint.uInk.value = inkOf(number, kit.ink); paint.uShorts.value.set(kit.shorts); paint.uSocks.value.set(kit.socks); paint.uSleeve.value.set(kit.sleeve || first); paint.uTrim.value.set(kit.trim || (second === first ? kit.ink : second)); worn = null;
@@ -220,13 +241,18 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
       const key = JSON.stringify(outfit || {}); if (key === worn) return; worn = key;
       const look = lookOf(outfit, "haar") || own, color = look.colors[0] || hairColor, bald = look.kind === "kaal";
       hairInk.color.set(color); paint.uHair.value.set(color); paint.uFace.value = faceOf(bald ? hairColor : color, kind);
-      top.visible = !bald; if (!bald) { style = LOCKS[look.kind] ? look.kind : "kort"; top.geometry = locks(style, face, close); } headband.visible = look.kind === "band"; headband.material.color.set(look.colors[1] || "#fff");
+      top.visible = !bald && !hooded; if (!bald) { style = LOCKS[look.kind] ? look.kind : "kort"; top.geometry = locks(style, face, close); } headband.visible = look.kind === "band" && !hooded; headband.material.color.set(look.colors[1] || "#fff");
       const [a, b] = lookOf(outfit, "schoenen")?.colors || ["#151515", "#f2f2f2"]; paint.uBootA.value.set(a); paint.uBootB.value.set(b);
       const on = lookOf(outfit, "armen"), gloves = keeper ? "#f4f4f4" : on?.kind === "handschoenen" ? on.colors[0] : null, long = on?.kind === "ondershirt" ? on.colors[0] : keeper ? kit.shirt.colors[0] : null;
       paint.uGlove.value.set(gloves || "#fff"); paint.uUnder.value.set(long || "#fff"); paint.uBandA.value.set(on?.colors[0] || "#fff"); paint.uBandB.value.set(on?.colors[1] || "#fff");
       wear.set(gloves ? 1 : 0, bald ? 0 : ["fade", "hanenkam", "kuif"].includes(look.kind) ? .8 : 1, on?.kind === "polsband" ? 1 : on?.kind === "aanvoerder" ? 2 : 0, long ? 1 : 0);
     }
     team(kit); dress(null);
+    // What he has turned into. Body and head from 0 to 1; foam at his mouth, nothing on, a hood, long trousers, burnt.
+    function shapeOf({ body = 0, skull = 0, foam = 0, bare = 0, hood = 0, long = 0, burnt = 0 }) {
+      mashed.set(clamp(body), clamp(skull), foam, bare); more2.set(hood, burnt); paint.uBare.value.y = long;
+      const flat = clamp(skull); crown.scale.set(1 + flat * .4, 1 - flat * .68, 1 + flat * .45); crown.position.set(0, flat * .41, 0); eyes.forEach(eye => { eye.visible = flat < .4; }); hooded = hood > 0; if (hooded) top.visible = headband.visible = false;
+    }
 
     /* Where everything wants to be ------------------------------------------------------------------------------ */
     // 0 lean, 1 bow, 2 height; per leg out, forward, knee; per arm out, forward, elbow; head.
@@ -308,7 +334,7 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
 
     // From angles to eighteen points.
     const HANDS = [V(), V()], POLE = V();
-    function shape({ weapon, reload, recoil, yaw, lift, legs, aimTilt, stuck }) {
+    function shape({ sweep = 0, weapon, combo, under, reload, recoil, yaw, lift, legs, aimTilt, stuck }) {
       hipsQ.setFromEuler(e1.set(now[0] * .55, yaw, now[1] * .5)); chestQ.setFromEuler(e1.set(now[0], yaw * (weapon ? 0 : .8) + twist, now[1]));
       const flat = Math.abs(now[1]) > .8 || Math.abs(now[0]) > .8; if (flat) hipsQ.setFromEuler(e1.set(now[0], yaw, now[1]));
       const high = now[2] + lift, base = aim[PELVIS].set(0, high, 0);
@@ -333,29 +359,62 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
       }
       if (weapon) {
         // Hands go to the weapon and the elbows follow.
-        const { x, y, z, lx = .3, ly = -.03, long } = GRIPS[weapon] || GRIPS[1], dip = reload ? Math.sin(reload * 3.14) : 0; v4.set(Math.cos(aimTilt), Math.sin(aimTilt), 0);
+        const { x, y, z, lx = .3, ly = -.03, long } = GRIPS[weapon] || GRIPS[1], dip = reload ? Math.sin(reload * 3.14) : 0, two = weapon === 6 || weapon > 9, level = aim[SHOULDER + 1].y; v4.set(Math.cos(aimTilt), Math.sin(aimTilt), 0);
         gunWay.set(v4.x, v4.y - dip * .55 + recoil * (long ? .1 : .3), -dip * .3).normalize();
         const right = HANDS[1].copy(aim[SHOULDER + 1]).add(v3.set(x, y, z)).addScaledVector(v4, -recoil * (long ? .06 : .09)); right.y -= dip * .1;
-        if (weapon === 6) { const swing = recoil ? 1 - recoil : 0, q = recoil ? mix(-1.9, 1.5, Math.min(1, swing * 1.7)) : -.35; right.set(.42 * Math.cos(q * .7), aim[SHOULDER + 1].y - .02 + Math.cos(q) * .22, .14 - q * .2); gunWay.set(Math.cos(q * .8), .75 - Math.abs(q) * .3, -Math.sin(q)).normalize(); }
-        if (weapon === 9) { const out = recoil ? Math.sin(Math.min(1, (1 - recoil) * 1.9) * 3.14) : 0; right.set(.2 + out * .42, aim[SHOULDER + 1].y - .22 + out * .1, .2 - out * .12); gunWay.set(1, .28 - out * .3 + aimTilt, -.12 + out * .1).normalize(); }
-        if (weapon === 7) { const out = recoil ? Math.sin(Math.min(1, (1 - recoil) * 1.6) * 3.14) : 0; right.set(-.12 + out * .62, aim[SHOULDER + 1].y + .12 + out * .22, .24 - out * .1); gunWay.set(1, 1, 0).normalize(); }
-        aim[WRIST + 1].copy(right).addScaledVector(gunWay, -.05); POLE.set(-.25, -1, .75); bend(aim[SHOULDER + 1], aim[WRIST + 1], ARM.upper, ARM.lower, POLE, aim[ELBOW + 1]);
-        if (![6, 7, 9].includes(weapon)) { const left = HANDS[0].copy(right).addScaledVector(gunWay, lx - dip * .16); left.y += ly - dip * .1; left.z -= .03; aim[WRIST].copy(left).addScaledVector(gunWay, -.05); POLE.set(-.1, -1, -.7); bend(aim[SHOULDER], aim[WRIST], ARM.upper, ARM.lower, POLE, aim[ELBOW]); }
-        else if (weapon === 6) { aim[WRIST].copy(aim[WRIST + 1]).addScaledVector(gunWay, -.13); POLE.set(-.1, -1, -.7); bend(aim[SHOULDER], aim[WRIST], ARM.upper, ARM.lower, POLE, aim[ELBOW]); }
+        if (sweep) { const q = Math.sin(sweep * 4.2), out = Math.cos(sweep * 4.2); right.set(.24 + out * .05, level - .44, .1 + q * .1); gunWay.set(.42 + out * .12, -1, q * .4).normalize(); }
+        else if (two) swingAt(right, level, recoil, combo, under, weapon);
+        if (weapon === 9) { const k = recoil ? 1 - recoil : 0, out = recoil ? k < .22 ? -k / .22 * .5 : Math.sin(Math.min(1, (k - .22) / .5) * 3.14) : 0; if (under) { right.set(.3 + out * .06, level - .28 - out * .34, .1); gunWay.set(.35, -1, -.08).normalize(); } else { right.set(.24 + out * .4, level - .24 + out * .1, .17 - out * .1); gunWay.set(1, .34 - Math.max(0, out) * .34 + aimTilt, -.16 + out * .12).normalize(); } }
+        if (weapon === 7) { const out = recoil ? Math.sin(Math.min(1, (1 - recoil) * 1.6) * 3.14) : 0; right.set(-.12 + out * .62, level + .12 + out * .22, .24 - out * .1); gunWay.set(1, 1, 0).normalize(); }
+        // The middle of the fist goes to the grip, and the wrist behind it, in line with the forearm.
+        const blade = two || weapon === 9 || weapon === 7; upOf.set(0, 1, 0).addScaledVector(gunWay, -gunWay.y).normalize();
+        thumbs[1].copy(blade ? gunWay : v1.copy(upOf).addScaledVector(gunWay, .28).normalize()); POLE.set(-.25, -1, blade ? .5 : .55); grab(1, right, blade ? null : gunWay);
+        if (two) { // Both fists around the handle, under each other.
+          thumbs[0].copy(gunWay); HANDS[0].copy(right).addScaledVector(gunWay, sweep ? -.38 : weapon === 11 ? -.135 : -.098); POLE.set(-.1, -1, -.6); grab(0, HANDS[0], null);
+        } else if (!blade) {
+          const pistol = weapon === 5, top = weapon === 3, left = HANDS[0].copy(right).addScaledVector(gunWay, lx - dip * .16).addScaledVector(upOf, ly - dip * .1);
+          if (pistol) { left.addScaledVector(upOf, -.012); left.z -= .03; thumbs[0].copy(thumbs[1]); } else if (!top) palmUp = true; else thumbs[0].copy(gunWay);
+          POLE.set(-.1, -1, -.7); grab(0, left, pistol ? gunWay : null); palmUp = false;
+        } else { goalHand.set(.24, level - .2, -.16); POLE.set(-.2, -1, -.5); aim[WRIST].copy(goalHand); bend(aim[SHOULDER], aim[WRIST], ARM.upper, ARM.lower, POLE, aim[ELBOW]); }
+        gunUp.copy(upOf);
       }
     }
+    // One hand around something: forearm first, then the hand at the end of it. ahead: the way the hand should rather look.
+    const thumbs = [V(), V()], palms = [V(), V()], reach2 = [V(), V()], upOf = V(), goalHand = V(), gunUp = V(), gripAt = V(), poleKept = V(); let palmUp = false;
+    function grab(s, to, ahead) {
+      const f = reach2[s], n = palms[s]; f.subVectors(to, aim[SHOULDER + s]).normalize(); poleKept.copy(POLE);
+      for (let k = 0; k < 2; k += 1) {
+        if (ahead) f.lerp(ahead, .45);
+        if (palmUp) { n.copy(upOf); f.addScaledVector(n, -f.dot(n)).normalize(); thumbs[s].crossVectors(n, f).multiplyScalar(s ? -1 : 1); } else { f.addScaledVector(thumbs[s], -f.dot(thumbs[s])).normalize(); if (s) n.crossVectors(thumbs[s], f); else n.crossVectors(f, thumbs[s]); }
+        aim[WRIST + s].copy(to).addScaledVector(f, -.078).addScaledVector(n, -.022); bend(aim[SHOULDER + s], aim[WRIST + s], ARM.upper, ARM.lower, poleKept, aim[ELBOW + s]);
+        if (!k) f.subVectors(aim[WRIST + s], aim[ELBOW + s]).normalize();
+      }
+    }
+    // A long thing in two hands: from the right, back from the left, and then from over the head.
+    // Somebody on the ground always gets it from above.
+    function swingAt(right, level, recoil, combo, under, weapon) {
+      const k = recoil ? 1 - recoil : 0, go = smooth(.2, .56, k), back = smooth(.72, 1, k), wind = smooth(0, .2, k);
+      if (!recoil) { right.set(.24, level - .27, .13); gunWay.set(weapon === 6 ? .8 : -.1, weapon === 6 ? .62 : 1, weapon === 6 ? -.12 : .42).normalize(); return; }
+      if (combo === 2 || under) { const q = mix(2.35, under ? -1.05 : -.55, go) * (1 - back * .3); right.set(.1 + Math.cos(q) * .4, level - .1 + Math.sin(q) * (under ? .5 : .42) + (under ? -.16 * go : 0), .07); gunWay.set(Math.cos(q - .1 + (1 - go) * .75), Math.sin(q - .1 + (1 - go) * .75), .03).normalize(); }
+      else { const way = combo ? -1 : 1, q = way * mix(1.5, -1.35, go) * (.6 + .4 * wind); right.set(.16 + Math.cos(q) * .36, level - .2 - Math.sin(go * 3.14) * .05, .04 + Math.sin(q) * .34); gunWay.set(Math.cos(q + way * (1 - go) * .9), .22 - go * .2 + aimLow, Math.sin(q + way * (1 - go) * .9)).normalize(); }
+      right.lerp(v1.set(.24, level - .27, .13), back * .8);
+    }
+    let aimLow = 0;
     // Per weapon: the right hand seen from the shoulder, and how far ahead of it the left hand is.
-    const GRIPS = [null, { x: .2, y: -.1, z: -.1, lx: .29, ly: .02, long: 1 }, { x: .2, y: -.1, z: -.1, lx: .34, ly: .0, long: 1 }, { x: .16, y: -.32, z: .02, lx: .3, ly: .13, long: 1 }, { x: .2, y: -.09, z: -.1, lx: .32, ly: .0, long: 1 }, { x: .46, y: -.01, z: -.15, lx: .0, ly: -.02 }, {}, {}, { x: .16, y: -.08, z: -.02, lx: .22, ly: .0, long: 1 }, {}], gunWay = V();
+    const GRIPS = [null, { x: .24, y: -.1, z: -.09, lx: .26, ly: .02, long: 1 }, { x: .24, y: -.1, z: -.09, lx: .3, ly: .0, long: 1 }, { x: .16, y: -.32, z: .02, lx: .3, ly: .13, long: 1 }, { x: .24, y: -.09, z: -.09, lx: .28, ly: .0, long: 1 }, { x: .46, y: -.01, z: -.15, lx: .0, ly: -.02 }, {}, {}, { x: .16, y: -.08, z: -.02, lx: .22, ly: .0, long: 1 }, {}, {}, {}], gunWay = V();
     let twist = 0;
 
     /* The body itself: every point has weight, and muscles pull -------------------------------------------------------- */
-    function live(seconds, floppy, quick, armedNow) {
+    function live(seconds, floppy, quick, armedNow, broke, slap, spasm, stiff) {
       const parts = Math.min(7, Math.max(1, Math.ceil(seconds / .0085))), dt = Math.min(.06, seconds) / parts, loose = floppy > 1 ? .5 : .82;
       for (let i = 0; i < POINTS; i += 1) move[i].subVectors(aim[i], was[i]).divideScalar(Math.max(.004, seconds)).clampLength(0, 14);
       for (let k = 0; k < parts; k += 1) {
-        const firm = limp ? 0 : tone, part = (k + 1) / parts;
+        const all = limp ? stiff * .8 : tone, part = (k + 1) / parts;
         for (let i = 0; i < POINTS; i += 1) {
           const p = at[i], v = old[i], isArm = i >= ELBOW && i < HIP, isLeg = i >= HIP; v4.copy(p);
+          // A broken limb only hangs on; without any bones at all only the hips are still carried.
+          const snapped = broke && (isArm && broke >> (i & 1) & 1 || i >= KNEE && broke >> 2 + (i & 1) & 1), firm = all * (snapped ? .1 : 1) * (slap ? i === PELVIS ? 1 : i === SPINE ? .62 : i < SHOULDER ? .34 : .07 : 1);
+          if (spasm) { const jerk2 = Math.max(0, Math.sin(clock * 31 + i * 2.4) * Math.sin(clock * 7.3 + i)) * spasm; v.x += Math.sin(clock * 57 + i * 5) * jerk2 * 95 * dt; v.y += Math.sin(clock * 63 + i * 3) * jerk2 * 80 * dt + jerk2 * 12 * dt; v.z += Math.cos(clock * 53 + i * 4) * jerk2 * 95 * dt; }
           const w = PULL[i] * (isArm ? armedNow ? 2.7 : quick ? 1.9 : loose : isLeg ? quick ? 1.25 : 1 : armedNow ? 1.25 : mix(1, loose, .5)), b = armedNow && !isLeg ? .9 : quick ? Math.max(.62, BRAKE[i]) : BRAKE[i] * (floppy > 1 ? .7 : 1), force = w * w * firm * firm;
           v3.copy(was[i]).lerp(aim[i], part);
           v.x += ((v3.x - p.x) * force - (v.x - move[i].x) * 2 * b * w * firm - rush.x * (limp ? 1 : .62)) * dt; v.y += ((v3.y - p.y) * force - (v.y - move[i].y) * 2 * b * w * firm - 9.8 * (1 - firm * .88) - rush.y * .5) * dt; v.z += ((v3.z - p.z) * force - (v.z - move[i].z) * 2 * b * w * firm - rush.z * (limp ? 1 : .62)) * dt;
@@ -365,7 +424,7 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
         for (let n = 0; n < 4; n += 1) {
           for (const [a, b, long, firmness] of LINKS) { const p = at[a], q = at[b]; v1.subVectors(q, p); const d = v1.length() || 1e-4; v1.multiplyScalar((d - long) / d * .5 * firmness); p.add(v1); q.sub(v1); }
           for (const [a, b, long] of APART) { const p = at[a], q = at[b]; v1.subVectors(q, p); const d = v1.length() || 1e-4; if (d >= long) continue; v1.multiplyScalar((d - long) / d * .5); p.add(v1); q.sub(v1); }
-          if (limp || tone < .8) hinges();
+          if ((limp || tone < .8 || slap) && !broke) hinges();
           for (let i = 0; i < POINTS; i += 1) if (at[i].y < RADIUS[i]) at[i].y = RADIUS[i];
         }
         for (let i = 0; i < POINTS; i += 1) {
@@ -387,6 +446,7 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
 
     // Skin over the points: every bone turns to where its points are.
     const turnBone = BONES.map(Q), local = Array.from({ length: POINTS }, V), lookQ = Q(), GONE = [["armL", "foreL", "fistL"], ["armR", "foreR", "fistR"], ["thighL", "shinL", "footL"], ["thighR", "shinR", "footR"], ["head"]].map(list => list.map(name => N[name])), OWNER = FLESH.map(([, , , , , bone]) => GONE.findIndex(list => list.includes(N[bone]))), JOINT = [SHOULDER, SHOULDER + 1, HIP, HIP + 1, THROAT], PIVOT = [PELVIS, SPINE, THROAT, SHOULDER, SHOULDER + 1, ELBOW, ELBOW + 1, WRIST, WRIST + 1, HIP, HIP + 1, KNEE, KNEE + 1, ANKLE, ANKLE + 1];
+    let gripping = 0; const handRest = [0, 1].map(s => { const f = dirs.fore[s].clone(), n = new THREE.Vector3(0, 0, s ? -1 : 1); n.addScaledVector(f, -n.dot(f)).normalize(); return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(f, n, new THREE.Vector3().crossVectors(f, n))).invert(); });
     const setBone = (i, q, p, from, size = ONE) => { v4.copy(from).multiply(size).applyQuaternion(q); bones[i].matrix.compose(v3.copy(p).sub(v4), q, size); };
     function wear2() {
       for (let i = 0; i < POINTS; i += 1) local[i].copy(at[i]).applyQuaternion(turnOf);
@@ -395,6 +455,8 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
       point(N.head, turnBone[N.chest], THROAT, FACE, dirs.neck).multiply(lookQ);
       for (const s of [0, 1]) {
         point(N.armL + s, turnBone[N.chest], SHOULDER + s, ELBOW + s, dirs.arm[s]); point(N.foreL + s, turnBone[N.armL + s], ELBOW + s, WRIST + s, dirs.fore[s]); turnBone[N.fistL + s].copy(turnBone[N.foreL + s]);
+        // Around a weapon the hand turns to it, and the forearm turns along halfway: skin does not wring.
+        if (gripping & 1 + s) { v1.copy(reach2[s]); v2.copy(palms[s]); q2.setFromRotationMatrix(frame.makeBasis(v1, v2, v3.crossVectors(v1, v2))).multiply(handRest[s]); turnBone[N.fistL + s].slerp(q2, .92); q1.copy(turnBone[N.foreL + s]).slerp(q2, .5); v1.copy(dirs.fore[s]).applyQuaternion(q1); v2.subVectors(local[WRIST + s], local[ELBOW + s]).normalize(); turnBone[N.foreL + s].copy(q1).premultiply(q2.setFromUnitVectors(v1, v2)); }
         point(N.thighL + s, turnBone[N.pelvis], HIP + s, KNEE + s, dirs.thigh[s]); point(N.shinL + s, turnBone[N.thighL + s], KNEE + s, ANKLE + s, dirs.shin[s]); point(N.footL + s, turnBone[N.shinL + s], ANKLE + s, TOE + s, dirs.toe[s]);
       }
       const off = lost | hidden;
@@ -407,9 +469,9 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
       soft.forEach((item, k) => {
         const bone = bones[item.bone], target = v1.copy(item.home).applyMatrix4(bone.matrixWorld), out = bones[BONES.length + k];
         if (!amount || item.at.distanceToSquared(target) > 1.2) { item.at.copy(target); item.v.set(0, 0, 0); }
-        const stiff = 330 / (.6 + item.loose * .75) / (amount > 1 ? 1.9 : 1), brake = amount > 1 ? 4.2 : 7.5;
+        const stiff = 330 / (.6 + item.loose * 1.05) / (amount > 1 ? 2.4 : 1.15), brake = amount > 1 ? 3 : 5.2;
         for (let n = 0; n < parts; n += 1) { item.v.x += ((target.x - item.at.x) * stiff - item.v.x * brake) * dt; item.v.y += ((target.y - item.at.y) * stiff - item.v.y * brake) * dt; item.v.z += ((target.z - item.at.z) * stiff - item.v.z * brake) * dt; item.at.addScaledVector(item.v, dt); }
-        item.off.subVectors(item.at, target); const most = item.wide * (amount > 1 ? 1.15 : .72) * SIZE; if (item.off.length() > most) { item.off.setLength(most); item.at.copy(target).add(item.off); }
+        item.off.subVectors(item.at, target); const most = item.wide * (amount > 1 ? 1.4 : .95) * SIZE; if (item.off.length() > most) { item.off.setLength(most); item.at.copy(target).add(item.off); }
         const floor = item.wide * .55 - target.y - item.off.y; if (floor > 0) { item.off.y += Math.min(floor, most); item.v.y = Math.max(0, item.v.y); }
         if (OWNER[k] >= 0 && (lost | hidden) >> OWNER[k] & 1) { out.matrix.copy(bone.matrix); return; }
         v2.copy(item.off).applyQuaternion(turnOf).divideScalar(SIZE); out.matrix.copy(bone.matrix); out.matrix.elements[12] += v2.x; out.matrix.elements[13] += v2.y; out.matrix.elements[14] += v2.z;
@@ -418,7 +480,7 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
 
     // Every frame. speed in metres a second; the rest is 0 to 1 unless noted.
     // floppy: 0 stiff, 1 loose, 2 jelly. limp: no muscle at all, push is how he is thrown.
-    function pose({ reel = 0, floppy = 1, limp: out = false, push = null, weapon = 0, reload = 0, recoil = 0, jelly = 0, dance = 0, beat = 0, speed: pace0 = 0, seconds = 0, time = 0, hold = 0, lift = 0, kick = 0, soft: gentle = false, head: nod = 0, slide = 0, jab = 0, down = 0, dive = 0, joy = 0, throwing = 0, holding = 0, stance = 0, still: fixed = false, tilt: aimTilt = 0, eye = null }) {
+    function pose({ reel = 0, floppy = 1, limp: out = false, push = null, weapon = 0, reload = 0, recoil = 0, jelly = 0, dance = 0, beat = 0, speed: pace0 = 0, seconds = 0, time = 0, hold = 0, lift = 0, kick = 0, soft: gentle = false, head: nod = 0, slide = 0, jab = 0, down = 0, dive = 0, joy = 0, throwing = 0, holding = 0, stance = 0, still: fixed = false, tilt: aimTilt = 0, eye = null, punch = 0, hand = 0, kneel = 0, ninja = 0, sweep = 0, stomp = 0, slap = 0, air = 0, spasm = 0, stiff = 0, crawl = 0, broke = 0, combo = 0, low: under = 0, tired = 0 }) {
       clock = time; rootOf.copy(root.quaternion); turnOf.copy(rootOf).invert();
       // How he moves over the pitch, and what that does to him.
       before.copy(place); place.copy(root.position).divideScalar(SIZE); place.y = 0; v1.subVectors(place, before);
@@ -434,6 +496,19 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
       if (hold) { legOne = 1; goal[6] = 0; goal[7] = -.35 - hold * .7; goal[8] = -.5 - hold * 1.15; goal[1] = -.1 + hold * .16; goal[9] = .3 + hold * .6; goal[10] = .55 * hold; goal[13] = -.75 * hold; twist = hold * .3; }
       if (kick && !nod) { const k = Math.sin(kick * 3.14) * .3 + kick; legOne = 1; goal[7] = (gentle ? .8 : 1.5) * k; goal[8] = -.08; goal[6] = gentle ? -.25 : 0; goal[1] = gentle ? -.05 : .14; goal[10] = .9 * kick; goal[13] = -.9 * kick; goal[9] = .6; twist = -kick * .35; }
       if (nod) { goal[1] = .28 - nod * .75; goal[9] = .7; goal[12] = -.7; }
+      // A fist, left and right in turn, with the whole trunk behind it.
+      if (punch) { const k = Math.sin(Math.min(1, (1 - punch) * 1.5) * 3.14), o = 9 + (hand ? 3 : 0), q = 9 + (hand ? 0 : 3), way = hand ? 1 : -1; goal[o] = way * .1; goal[o + 1] = .5 + k * 1.15; goal[o + 2] = 2 - k * 1.95; goal[q] = -way * .15; goal[q + 1] = .75; goal[q + 2] = 2.1; twist = way * (k * .75 - .3); goal[1] = -.12 - k * .22; goal[2] = .9; low = .3; }
+      // On his knees next to somebody, both hands on a chest, pushing.
+      if (kneel) { legs = 1; const push2 = Math.sin(time * 11) * .5 + .5; goal[2] = .53 - push2 * .02; goal[1] = -.62 - push2 * .12; for (const s of [0, 1]) { goal[3 + s * 3] = s ? .16 : -.16; goal[4 + s * 3] = .35 + s * .5; goal[5 + s * 3] = -2.1; goal[9 + s * 3] = s ? -.22 : .22; goal[10 + s * 3] = .95 + push2 * .15; goal[11 + s * 3] = .12; } }
+      // The heel: knee up to the chest, and down with everything he weighs.
+      if (stomp) { const k = 1 - stomp, high = k < .4 ? k / .4 : Math.max(0, 1 - (k - .4) / .14); legOne = 1; goal[6] = -.05; goal[7] = .35 + high * 1.1; goal[8] = -.35 - high * 1.75; goal[2] = .97 - (1 - high) * .16; goal[1] = -.1 - (1 - high) * .32; goal[9] = .7 + high * .4; goal[12] = -.7 - high * .4; goal[10] = goal[13] = .3 + high * .9; }
+      if (air && !kick) { legs = 1; goal[4] = 1.05; goal[5] = -1.6; goal[7] = -.15; goal[8] = -1.3; goal[9] = 1.15; goal[12] = -1.15; goal[10] = .9; goal[13] = .5; goal[1] = -.12; }
+      if (air && kick) { legs = 1; goal[7] = 1.62; goal[8] = -.04; goal[4] = .7; goal[5] = -1.9; goal[1] = .62; goal[9] = 1; goal[12] = -1; goal[10] = .5; goal[13] = -.6; }
+      if (tired && !weapon && !kick && !hold && !punch && !stomp) { const puff = Math.sin(time * 5.2); goal[1] -= (.52 + puff * .06) * tired; goal[2] -= .05 * tired; goal[15] = -.3 * tired; if (moving < .3) { for (const s of [0, 1]) { goal[10 + s * 3] = .3 * tired; goal[11 + s * 3] = .2; } } }
+      if (broke & 12) { goal[0] += (broke & 4 ? -.2 : .2) * (.6 + Math.abs(swing) * .8); goal[2] -= .05; }
+      // Flat out: bent forward, with both arms straight out behind him.
+      if (ninja && !kick && !punch && !hold) { goal[1] = goal[1] * .4 - .5 * ninja; goal[2] -= .05 * ninja; goal[15] = .12; twist *= .35; if (!weapon) for (const s of [0, 1]) { goal[9 + s * 3] = (s ? -1 : 1) * .2; goal[10 + s * 3] = -.98 + swing * (s ? -.06 : .06); goal[11 + s * 3] = .06; } }
+      if (slap) { goal[1] = -.35 * run + Math.sin(time * 9) * .3; goal[0] = Math.sin(time * 6.3) * .34; goal[2] = .66 + Math.abs(Math.sin(time * 9)) * .16; legs = .85; goal[4] = -.5 * run; goal[7] = -.75 * run; goal[5] = -.5; goal[8] = -.7; twist = Math.sin(time * 7) * .5; }
       if (jab) { legs = 1; goal[7] = .95; goal[8] = -.2; goal[4] = -.25; goal[5] = -.7; goal[2] = .85; goal[1] = .08; goal[9] = .6; goal[12] = -.6; }
       if (joy) { const high = 2.55 + Math.sin(time * 9) * .25; goal[10] = goal[13] = high; goal[9] = .35; goal[12] = -.35; goal[11] = goal[14] = .15; if (fast < 1) lift += Math.abs(Math.sin(time * 7)) * .2; }
       if (throwing) { goal[10] = goal[13] = kick ? 1.6 : 2.75; goal[11] = goal[14] = kick ? .1 : 1.1; goal[9] = -.12; goal[12] = .12; goal[1] = kick ? -.2 : .14; }
@@ -442,39 +517,58 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
       if (dive) { legs = 1; goal[0] = dive * 1.32; goal[1] = 0; goal[2] = .62; goal[10] = goal[13] = 2.9; goal[9] = goal[12] = 0; goal[11] = goal[14] = .1; goal[4] = .25; goal[5] = -.5; goal[7] = -.15; goal[8] = -.25; }
       // Getting up again: over one knee.
       if (down && !dive) { const flat = clamp(down / 14); legs = flat > .5 ? 1 : flat * 2; goal[0] = .3 * flat; goal[1] = -1.2 * flat; goal[2] = mix(.8, .2, flat); goal[4] = 1.3 * flat; goal[5] = -1.9 * flat; goal[7] = .2; goal[8] = -1.3 * flat; goal[10] = goal[13] = 1.5 * flat; goal[9] = .3; goal[12] = -.3; goal[11] = goal[14] = .5; }
+      // On his belly over the grass, one arm reaching out in front of him.
+      if (crawl) { const w = time * 2.6, a = Math.sin(w), b = Math.sin(w + 3.14); legs = 1; goal[0] = a * .14; goal[1] = -1.42; goal[2] = .17; goal[15] = .75 + Math.sin(time * 1.7) * .2; goal[9] = .3; goal[12] = -.3; goal[10] = 2.35 + a * .55; goal[13] = 2.35 + b * .55; goal[11] = .5 - a * .4; goal[14] = .5 - b * .4; goal[3] = .25; goal[6] = -.25; goal[4] = Math.max(0, b) * .7; goal[7] = Math.max(0, a) * .7; goal[5] = -Math.max(0, b) * 1.2; goal[8] = -Math.max(0, a) * 1.2; twist = a * .2; }
       const yaw = dance && !down && !slide ? dancing(dance, beat) : 0; if (dance && !down && !slide) { legs = 1; twist = 0; }
       if (reel) { const sway = Math.sin(time * 13) * reel; goal[0] = sway * .42; goal[1] = -.34 * reel + Math.cos(time * 9) * .22 * reel; goal[9] = .5 + reel * .8; goal[12] = -.5 - reel * .8; goal[10] = Math.sin(time * 17) * 1.1 * reel; goal[13] = Math.cos(time * 15) * 1.1 * reel; goal[15] = Math.sin(time * 11) * .5 * reel; tone = Math.min(tone, 1 - reel * .5); }
-      if (weapon && !slide && !down) { goal[1] = goal[1] * .5 - .05 + recoil * .1; goal[15] = -.04; twist = twist * .3 + (weapon === 6 ? (recoil - .4) * .7 * (recoil > 0) : -.12); }
+      if (weapon && !slide && !down) { goal[1] = goal[1] * .5 - .05 + recoil * .1; goal[15] = -.04; const wide = weapon === 6 || weapon > 9, k = recoil ? 1 - recoil : 0; twist = twist * .3 + (wide && recoil && combo !== 2 && !under ? (combo ? 1 : -1) * mix(-.75, .85, smooth(.12, .62, k)) : wide ? .12 : weapon === 7 || weapon === 9 ? -.12 : weapon === 5 ? -.25 : -.5);
+        if (wide && recoil && (combo === 2 || under)) { const fall = smooth(.25, .62, k); goal[1] = .16 - fall * (under ? .95 : .5); goal[2] -= fall * (under ? .2 : .07); } }
+      if (sweep) { goal[1] = -.24; goal[15] = -.2; twist = Math.sin(sweep * 4.2) * .16; }
       if (flail > .02) { goal[9] += .9 * flail; goal[12] -= .9 * flail; goal[10] += Math.sin(time * 15) * flail; goal[13] += Math.cos(time * 14) * flail; }
-      const weak = reel || flail > .1, part = fixed ? 1 : 1 - Math.exp(-seconds * (kick || jab || dive || dance ? 26 : slide ? 18 : 13)); for (let i = 0; i < 16; i += 1) now[i] += (goal[i] - now[i]) * (i > 2 && i < 9 && (legs || legOne) && !dance ? Math.max(part, 1 - Math.exp(-seconds * 34)) : part);
+      const weak = reel || flail > .1, part = fixed ? 1 : 1 - Math.exp(-seconds * (kick || jab || dive || dance || punch || stomp ? 26 : slide ? 18 : 13)); for (let i = 0; i < 16; i += 1) now[i] += (goal[i] - now[i]) * (i > 2 && i < 9 && (legs || legOne) && !dance && !crawl ? Math.max(part, 1 - Math.exp(-seconds * 34)) : part);
       crouch = mix(crouch, low, Math.min(1, seconds * 8)); legsNow = fixed ? legs : mix(legsNow, legs, Math.min(1, seconds * 14)); kickLeg = fixed ? 0 : mix(kickLeg, legOne, Math.min(1, seconds * (legOne ? 30 : 10)));
       for (let i = 0; i < POINTS; i += 1) was[i].copy(aim[i]);
-      walk(seconds, 0); shape({ weapon: slide || down || dive ? 0 : weapon, reload, recoil, yaw, lift: lift / SIZE, legs: legsNow, aimTilt });
+      walk(seconds, 0); shape({ sweep, weapon: slide || down || dive || slap ? 0 : weapon, combo, under, reload, recoil, yaw, lift: lift / SIZE, legs: legsNow, aimTilt });
       for (let i = 0; i < POINTS; i += 1) aim[i].applyQuaternion(rootOf);
       // Watching the ball, or whatever he is asked to look at.
       let lookTo = 0, nodTo = 0; if (eye && !out && !dance) { v1.set(eye.x - root.position.x, eye.y - 1.7 * SIZE * .95, eye.z - root.position.z).applyQuaternion(turnOf); lookTo = clamp(-Math.atan2(v1.z, v1.x), -1.15, 1.15) * (Math.abs(Math.atan2(v1.z, v1.x)) > 2.5 ? 0 : 1); nodTo = clamp(Math.atan2(v1.y, Math.hypot(v1.x, v1.z)), -.6, .7); }
-      look += (lookTo - look) * Math.min(1, seconds * 7); tilt += (nodTo - tilt) * Math.min(1, seconds * 7); lookQ.setFromEuler(e1.set(0, look * .85, tilt * .8, "YZX")); e1.order = "XYZ"; eyes.forEach(item => { item.rotation.set(0, clamp(lookTo * .35, -.4, .4), clamp(nodTo * .3, -.3, .3)); });
+      look += (lookTo - look) * Math.min(1, seconds * 7); tilt += (nodTo - tilt) * Math.min(1, seconds * 7); lookQ.setFromEuler(e1.set(0, look * .85 - twist * .8, tilt * .8, "YZX")); e1.order = "XYZ"; eyes.forEach(item => { item.rotation.set(0, clamp(lookTo * .35, -.4, .4), clamp(nodTo * .3, -.3, .3)); });
 
-      const wasLimp = limp; limp = out && !!floppy;
+      mend();
+      const wasLimp = limp; limp = out && !!floppy && !crawl; if (stiff && limp) stretch();
       if (fixed || !floppy || !started) { for (let i = 0; i < POINTS; i += 1) { at[i].copy(aim[i]); old[i].set(0, 0, 0); was[i].copy(aim[i]); } started = true; }
       else if (seconds > 0) {
         if (limp && !wasLimp) { const { x = 0, y = 0, z = 0 } = push || {}, wild = floppy; for (let i = 0; i < POINTS; i += 1) { const high = at[i].y - .5, any = i >= ELBOW ? 1.8 * wild : .4; old[i].x += x * high * .8 + (Math.random() - .5) * any; old[i].y += y * .8 + (Math.random() - .5) * any; old[i].z += z * high * .8 + (Math.random() - .5) * any; } }
-        if (limp) tone = .04; else tone += ((weak ? .62 : 1) - tone) * Math.min(1, seconds * (wasLimp || tone < .35 ? 2.1 : 3.6)); flail = Math.max(0, flail - seconds * 1.7);
-        live(seconds, floppy, !!(kick || jab || dive || dance || slide), !!weapon && !slide && !down);
+        if (limp) tone = .04; else if (slap) tone = .8; else tone += ((weak ? .62 : 1) - tone) * Math.min(1, seconds * (wasLimp || tone < .35 ? 2.1 : 3.6)); flail = Math.max(0, flail - seconds * 1.7);
+        live(seconds, floppy, !!(kick || jab || dive || dance || slide || punch || stomp || air), !!weapon && !slide && !down && !slap, broke, slap, spasm, stiff);
       }
       // Dirt comes by itself.
       if (seconds > 0) {
         if (limp || slide || (down && at[PELVIS].y < .3)) dirt.x = Math.min(1.25, dirt.x + seconds * (.16 + fast * .11)); else dirt.x = Math.min(1.25, dirt.x + seconds * fast * .0011);
         dirt.z = clamp(dirt.z + seconds * (fast > 4 ? .012 : -.004)); dirt.y = Math.max(0, dirt.y - seconds * .004);
       }
+      { const busy = weapon && !slide && !down && !dive && !slap && !limp; gripping = busy ? [6, 10, 11].includes(weapon) || ![7, 9].includes(weapon) ? 3 : 2 : 0; }
       wear2(); jiggle(seconds, fixed ? 0 : jelly);
-      const grip = paint.uGrip.value, tight = weapon && !slide && !down ? 1 : fast > 4 ? .62 : keeper || dive || holding || throwing ? .05 : .26; grip.x += ((weapon === 7 || weapon === 9 ? .5 : tight) - grip.x) * Math.min(1, seconds * 12 + (fixed ? 1 : 0)); grip.y += (tight - grip.y) * Math.min(1, seconds * 12 + (fixed ? 1 : 0));
-      if (gun) { const s = local[WRIST + 1], way = weapon ? gunWay : v2.set(0, -1, 0); q2.setFromUnitVectors(v3.set(1, 0, 0), way); q1.copy(turnBone[N.chest]); gun.quaternion.copy(q2); gun.position.copy(s).addScaledVector(way, .075); if (reload) gun.rotateX(Math.sin(reload * 3.14) * .6); gun.visible = !(lost >> 1 & 1 || hidden & 2); }
+      const grip = paint.uGrip.value, tight = (weapon && !slide && !down) || punch ? 1 : fast > 4 ? .62 : keeper || dive || holding || throwing ? .05 : .26; grip.x += ((weapon === 7 || weapon === 9 ? .5 : tight) - grip.x) * Math.min(1, seconds * 12 + (fixed ? 1 : 0)); grip.y += (tight - grip.y) * Math.min(1, seconds * 12 + (fixed ? 1 : 0));
+      if (gun) { const s = local[WRIST + 1], way = weapon ? gunWay : v2.set(0, -1, 0); const real = gripping & 2; if (real) { v1.copy(way); v2.copy(gunUp); q2.setFromRotationMatrix(frame.makeBasis(v1, v2, v3.crossVectors(v1, v2))); } else q2.setFromUnitVectors(v3.set(1, 0, 0), way); gun.quaternion.copy(q2); if (real) gun.position.copy(s).addScaledVector(reach2[1], .078).addScaledVector(palms[1], .022).addScaledVector(gunUp, [6, 7, 9, 10, 11].includes(weapon) ? 0 : .045); else gun.position.copy(s).addScaledVector(way, .075); if (reload) gun.rotateX(Math.sin(reload * 3.14) * .6); gun.visible = !(lost >> 1 & 1 || hidden & 2); }
     }
     let bounce = 0, legsNow = 0;
+    // One number that is no number any more spreads through the whole body and never leaves it:
+    // that is a man who stays invisible. Whoever has one starts again from how he should stand.
+    let mended = 0;
+    // Rigid: flat on his back, arms bent up to his chest, everything hard.
+    function stretch() { v1.subVectors(at[THROAT], at[PELVIS]).setY(0); if (v1.lengthSq() < .01) v1.set(1, 0, 0); v1.normalize(); v2.set(-v1.z, 0, v1.x); const mid = at[PELVIS]; for (let i = 0; i < POINTS; i += 1) { const p = rest[i], arm = i >= ELBOW && i < HIP; aim[i].copy(mid).addScaledVector(v1, arm ? (i < WRIST ? .3 : .42) : p.y).addScaledVector(v2, arm ? Math.sign(p.z) * (i < WRIST ? .27 : .08) : p.z); aim[i].y = arm && i >= WRIST ? .34 : .14; } }
+    const whole = v => Number.isFinite(v.x + v.y + v.z);
+    function mend() {
+      if (at.every(whole) && old.every(whole) && aim.every(whole) && soft.every(item => whole(item.at) && whole(item.v)) && now.every(Number.isFinite) && whole(speed) && whole(rush) && Number.isFinite(tone + flail + bounce + press + look + tilt + step + legsNow + kickLeg + crouch + twist)) return;
+      mended += 1; tone = 1; flail = bounce = press = look = tilt = step = legsNow = kickLeg = crouch = twist = 0; limp = started = false;
+      speed.set(0, 0, 0); rush.set(0, 0, 0); jerk.set(0, 0, 0); lookQ.identity(); now.fill(0); now[2] = .955;
+      for (let i = 0; i < POINTS; i += 1) { aim[i].copy(rest[i]).applyQuaternion(rootOf); at[i].copy(aim[i]); was[i].copy(aim[i]); old[i].set(0, 0, 0); }
+      soft.forEach(item => { item.at.set(0, -99, 0); item.v.set(0, 0, 0); });
+    }
 
     // A blow: the points around it get the push, the muscles let go for a moment.
-    function hit(x, y, z, high = .25) { const force = Math.hypot(x, y, z); if (force < .01) return; const middle = at[PELVIS].y + high; for (let i = 0; i < POINTS; i += 1) { const near2 = Math.exp(-((at[i].y - middle) ** 2) * 9) * .8; old[i].x += x * near2; old[i].y += y * near2; old[i].z += z * near2; } tone = Math.min(tone, Math.max(.16, 1 - force * .12)); flail = Math.min(1, flail + force * .07); soft.forEach(item => { const near2 = item.home.y > -.2 ? .3 : .12; item.v.x += x * near2; item.v.y += y * near2 + (Math.random() - .5) * force * .1; item.v.z += z * near2; }); }
+    function hit(x, y, z, high = .25) { const force = Math.hypot(x, y, z); if (force < .01) return; const middle = at[PELVIS].y + high; for (let i = 0; i < POINTS; i += 1) { const near2 = Math.exp(-((at[i].y - middle) ** 2) * 9) * .8; old[i].x += x * near2; old[i].y += y * near2; old[i].z += z * near2; } tone = Math.min(tone, Math.max(.16, 1 - force * .12)); flail = Math.min(1, flail + force * .07); soft.forEach(item => { const near2 = item.home.y > -.2 ? .3 : .12; item.v.x += x * near2 * 1.9; item.v.y += y * near2 * 1.7 + (Math.random() - .5) * force * .28; item.v.z += z * near2 * 1.9; }); }
     function shove(x, y, z) { for (let i = 0; i < POINTS; i += 1) { const k = i < ELBOW ? 1 : .6; old[i].x += x * k; old[i].y += y * k; old[i].z += z * k; } }
     // A hole in him, from the side the shot came from (x, z: the way it went, in the world).
     function wound(x, z, high = .3, size = .1) {
@@ -519,10 +613,10 @@ export function createBodies(THREE, data, { fine = 1 } = {}) {
     function hold(kind3, model) { if (kind3 === armed) return; armed = kind3; gun?.removeFromParent(); gun = kind3 && model ? new THREE.Group() : null; if (gun) { gun.add(model); root.add(gun); } }
     // What you do not want to see of yourself, as the same bits as cut.
     function veil(mask) { if (mask === hidden) return; hidden = mask; crown.visible = !((lost | hidden) >> 4 & 1); }
-    const detail = yes => { if (close === yes) return; close = yes; mesh.geometry = geometry(yes ? 0 : 1, face); if (top.visible) top.geometry = locks(style, face, yes); };
+    const detail = yes => { if (close === yes) return; close = yes; mesh.geometry = geometry(yes ? 0 : 1, face); if (style) top.geometry = locks(style, face, yes); };
     const spotOf = (i, out2 = where) => out2.copy(local[i]).applyMatrix4(root.matrixWorld);
     pose({ still: true });
-    return { skin: new THREE.Color(skin).getHexString(), sleeve: () => paint.uSleeve.value.getHexString(), root, team, dress, pose, hold, hit, shove, wound, cut, wounds, soak, wash, veil, detail, gore: goreOn, mesh, limp: () => limp, dirt, points: at, face: out2 => spotOf(FACE, out2), belly: v => spotOf(PELVIS, v).add(v4.set(0, .1, 0)), muzzle: (v, long) => v.copy(local[WRIST + 1]).addScaledVector(gunWay, long).applyMatrix4(root.matrixWorld) };
+    return { skin: new THREE.Color(skin).getHexString(), shape: shapeOf, sleeve: () => paint.uSleeve.value.getHexString(), root, team, dress, pose, hold, hit, shove, wound, cut, wounds, soak, wash, veil, detail, gore: goreOn, mesh, limp: () => limp, mended: () => mended, dirt, points: at, face: out2 => spotOf(FACE, out2), belly: v => spotOf(PELVIS, v).add(v4.set(0, .1, 0)), muzzle: (v, long) => v.copy(local[WRIST + 1]).addScaledVector(gunWay, long).applyMatrix4(root.matrixWorld) };
   }
   // A real forearm with its hand closed, to hold in front of your own eyes. The middle of the fist is
   // the origin. way: from elbow to hand, palm: where the inside of the hand looks.

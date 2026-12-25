@@ -2,8 +2,8 @@
 // everybody presses, lets the bots think, and tells the others how things stand a few times
 // a second. The others work ahead with the same engine, so your own man reacts at once, and
 // slide gently to what the runner says. When the runner leaves, the next one simply goes on.
-import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, copy, step, freeze, thaw, valid, pressed, minute, seatTeam } from "./voetbal-engine.js?v=editie-14";
-import { createMinds } from "./voetbal-bots.js?v=editie-14";
+import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, copy, step, freeze, thaw, valid, pressed, minute, seatTeam } from "./voetbal-engine.js?v=editie-15";
+import { createMinds } from "./voetbal-bots.js?v=editie-15";
 
 const TICK = 1000 / RATE;
 // Realtime allows a limited number of messages a second, so more people means fewer each.
@@ -13,7 +13,7 @@ const pace = people => (people <= 1 ? 1e9 : people <= 3 ? 90 : people <= 5 ? 130
 export const levelsOf = fill => Array.from({ length: MEN }, (_, i) => { const level = fill[i < 11 ? 0 : 1]; return level === 6 ? (i % 2 ? 5 : 3) : level; });
 export const isGemMan = (fill, i) => levelsOf(fill)[i] === 5;
 
-export function createFootball({ supabase, me, onState, onEvent, onGone }) {
+export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk = () => {} }) {
   let state = null, seat = 0, closed = false;
   let game = null, think = null, levels = [], round = 0;
   let input = IDLE, sentInput = -1, sentAt = 0, heard = Array(SEATS).fill(IDLE), toldAt = 0, seenEvents = 0;
@@ -123,7 +123,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone }) {
     for (let k = 0; k < ahead; k += 1) step(next, seats, null);
     // What was drawn and what is true may differ a bit; that difference melts away.
     const gap = (from, to, old) => { const d = [from.x + (old?.[0] || 0) - to.x, from.y + (old?.[1] || 0) - to.y, from.z + (old?.[2] || 0) - to.z]; return Math.hypot(...d) > 5 ? [0, 0, 0] : d; };
-    drift = [gap(game.ball, next.ball, drift[0]), ...next.men.map((m, i) => gap(game.men[i], m, drift[i + 1]))];
+    drift = [gap(game.ball, next.ball, drift[0]), ...next.men.map((m, i) => gap(game.men[i], m, drift[i + 1])), ...next.mob.map((m, i) => (m.on && game.mob[i].on ? gap(game.mob[i], m, drift[i + 23]) : [0, 0, 0]))];
     game = next;
     clock = now();
   }
@@ -165,7 +165,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone }) {
     if (key === reported && !(done && now() - toldEnd > 1500)) return;
     reported = key;
     if (done) toldEnd = now();
-    const round4 = state.round, body = { s1: game.s1, s2: game.s2, p1: game.so.a, p2: game.so.b, minute: at, log, over: done };
+    const round4 = state.round, body = { s1: game.s1, s2: game.s2, p1: game.so.a, p2: game.so.b, minute: at, log, over: done, wiped: game.wipe > 0 };
     const again = tries => act("voetbal_score", { p_round: round4, p: body })
       .catch(() => { if (tries && !closed && state.round === round4) setTimeout(() => again(tries - 1), 900); });
     again(done ? 0 : 2);
@@ -235,7 +235,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone }) {
       timer();
       try { await supabase.realtime?.setAuth?.(); } catch { /* the heartbeat also works alone */ }
       if (closed) return;
-      main = supabase.channel(`voetbal:${first.id}`, { config: { private: true } }).on("broadcast", { event: "state" }, message => apply(message.payload)).subscribe();
+      main = supabase.channel(`voetbal:${first.id}`, { config: { private: true } }).on("broadcast", { event: "state" }, message => apply(message.payload)).on("broadcast", { event: "talk" }, ({ payload }) => { if (!closed && payload?.round === state?.round) onTalk(payload.talk); }).subscribe();
       beat();
     },
     frame, view, game: () => game, log: () => log, copy: () => copy(game),

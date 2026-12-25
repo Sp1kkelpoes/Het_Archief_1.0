@@ -135,7 +135,9 @@ export function createArsenal(THREE, renderer) {
   };
   const models = new Map();
   // One model of each kind; ask for copies, they share their shapes.
-  function weapon(kind) { if (!models.has(kind)) { const k = kit(); PLANS[kind](k); models.set(kind, k.done()); } return models.get(kind).clone(); }
+  // These lie against a shoulder, and the shoulder is where the body begins: a shorter stock, not one through the back.
+  const SHORT = new Set(["ak", "shotgun", "sniper"]), shorten = model => model.traverse(node => { const at = node.geometry?.attributes.position; if (!at) return; for (let i = 0; i < at.count; i += 1) if (at.getX(i) < -.07) at.setX(i, -.07 + (at.getX(i) + .07) * .58); });
+  function weapon(kind) { if (!models.has(kind)) { const k = kit(); PLANS[kind](k); const model = k.done(); if (SHORT.has(kind)) shorten(model); models.set(kind, model); } return models.get(kind).clone(); }
 
   // A hand that holds something, seen from close by: palm, four curled fingers, thumb and a sleeve.
   function hand(skin = "#d9a27c", sleeve = "#c8102e", left = false) {

@@ -34,7 +34,7 @@ function load() {
     gain.gain.value = .6;
     out.connect(gain).connect(context.destination);
   }
-  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-14", import.meta.url))
+  loading = fetch(new URL("../../assets/sounds/tegenslag.mp3?v=editie-15", import.meta.url))
     .then(answer => { if (!answer.ok) throw new Error(`HTTP ${answer.status}`); return answer.arrayBuffer(); })
     .then(data => context.decodeAudioData(data))
     .then(buffer => { sheet = buffer; })
@@ -74,9 +74,15 @@ function align() {
 }
 // A song that begins halfway comes up slowly.
 let rising = 0;
+// Somebody on the pitch talks: the music goes far down until he is done, quickly but without a jump.
+let under = 1, sink = 1, sinking = 0;
+function duck(yes) {
+  sink = yes ? .12 : 1; if (sinking) return;
+  sinking = setInterval(() => { under += (sink - under) * (sink < under ? .4 : .09); if (Math.abs(sink - under) < .02) { under = sink; clearInterval(sinking); sinking = 0; } if (song) quiet(); }, 40);
+}
 function quiet() {
   const { at, from } = due(), part = from ? Math.min(1, .02 + at / 5) : 1;
-  song.volume = SONG_VOLUME * (speaking ? .45 : 1) * part * part;
+  song.volume = SONG_VOLUME * (speaking ? .45 : 1) * under * part * part;
   clearTimeout(rising); if (part < 1) rising = setTimeout(() => { if (song) quiet(); }, 80);
 }
 let missed = 0;
@@ -117,14 +123,15 @@ export const noise = {
   // songs: part of a file name, or a list of [part of a file name, seconds, from which second].
   open(songs = SONG, voices = true, onSong = () => {}) { list = typeof songs === "string" ? [[songs, 0]] : songs; told = onSong; ahead = 0; if (voices) load(); app()?.setGameAudio?.(true); wanted = true; roll(); clearInterval(drift); drift = setInterval(align, 8000); },
   next() { if (list.length < 2) return; ahead += due().left + .01; if (musicOn) roll(); else noise.setMusic(true); },
-  close() { wanted = false; clearTimeout(turn); playing = ""; noise.stand(0); clearInterval(drift); song?.pause(); noise.hush(); app()?.setGameAudio?.(false); },
+  close() { wanted = false; duck(false); clearTimeout(turn); playing = ""; noise.stand(0); clearInterval(drift); song?.pause(); noise.hush(); app()?.setGameAudio?.(false); },
   // Sounds from the file; anything else is made on the spot by js/sound.js.
   play(name, options) {
     if (!soundOn) return;
     if (SHEET[`fx_${name}`]) { if (start(`fx_${name}`, options)) return; }
     window.ArchiveSound?.play(name, { ...options, force: true });
   },
-  stand(level) { window.ArchiveSound?.atmosphere?.(soundOn ? level : 0); },
+  stand(level) { window.ArchiveSound?.atmosphere?.(soundOn ? level * (.4 + under * .6) : 0); },
+  duck,
   // One voice at a time. Returns how long the line takes, also without sound.
   speak(name) {
     noise.hush();

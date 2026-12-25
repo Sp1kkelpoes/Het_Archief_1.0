@@ -1,0 +1,60 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { answer, question, SYSTEM } from "./write.js";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// The men on the pitch talk to each other, and Gemini writes it. A browser only says what happened, in
+// numbers. The database decides whether it is time, keeps only those numbers (no names, no text typed
+// by players), and checks and sends round what comes back.
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "method" }, 405);
+  try {
+    const geminiKey = Deno.env.get("GEMINI_API_KEY");
+    if (!geminiKey) return json({ error: "not_configured" }, 503);
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const { data: { user }, error: authError } = await admin.auth.getUser(token);
+    if (authError || !user) return json({ error: "not_signed_in" }, 401);
+
+    const { room, facts: seen } = await req.json().catch(() => ({}));
+    if (typeof room !== "string" || !UUID.test(room)) return json({ error: "invalid" }, 400);
+    const { data: facts, error } = await admin.rpc("voetbal__talk_ask", { p_room: room, p_user: user.id, p_facts: seen && typeof seen === "object" ? seen : {} });
+    if (error) throw error;
+    if (!facts) return json({ ok: false });
+
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+      signal: AbortSignal.timeout(25000),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: "user", parts: [{ text: question(facts) }] }],
+        generationConfig: { temperature: 1.1, topP: 0.95, maxOutputTokens: 4000, responseMimeType: "application/json" },
+      }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error("voetbal-praat gemini", response.status, String(result?.error?.message || "").slice(0, 300));
+      return json({ ok: false });
+    }
+    const plan = answer((result?.candidates?.[0]?.content?.parts || []).map((part: { text?: string }) => part.text || "").join(""));
+    if (!plan) { console.error("voetbal-praat: unreadable answer", result?.candidates?.[0]?.finishReason); return json({ ok: false }); }
+    const { data: told, error: sayError } = await admin.rpc("voetbal__talk_say", { p_room: room, p_round: facts.round, p_talk: plan });
+    if (sayError) throw sayError;
+    return json({ ok: !!told });
+  } catch (error) {
+    console.error("voetbal-praat", error instanceof Error ? error.message : "unknown");
+    return json({ error: "server" }, 500);
+  }
+});

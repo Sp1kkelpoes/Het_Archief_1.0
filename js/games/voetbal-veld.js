@@ -1,13 +1,13 @@
 // Draws the football match in 3D: the stadium, the footballers, the ball and the replay of a
 // goal. Knows nothing about rules; it shows what the engine says.
-import { PITCH, PHASE, KINDS, MEN, HOLD, ACT, GUNS, BARREL, TALL, shotOf, teamOf, isKeeper, taking, preview } from "./voetbal-engine.js?v=editie-14";
-import { createTailor } from "./speler.js?v=editie-14";
-import { createBodies } from "./lijf.js?v=editie-14";
-import { createArsenal } from "./wapens.js?v=editie-14";
-import { lookOf } from "./cosmetica.js?v=editie-14";
-import { createBlood } from "./voetbal-bloed.js?v=editie-14";
-import { createGrass } from "./voetbal-gras.js?v=editie-14";
-import { createLens } from "./voetbal-shader.js?v=editie-14";
+import { PITCH, PHASE, KINDS, MEN, MOB, SORT, REF, LAWS, HOLD, ACT, GUNS, BARREL, TALL, shotOf, teamOf, isKeeper, taking, preview, POCKET, blowOf } from "./voetbal-engine.js?v=editie-15";
+import { createTailor } from "./speler.js?v=editie-15";
+import { createBodies } from "./lijf.js?v=editie-15";
+import { createArsenal } from "./wapens.js?v=editie-15";
+import { lookOf } from "./cosmetica.js?v=editie-15";
+import { createBlood } from "./voetbal-bloed.js?v=editie-15";
+import { createGrass } from "./voetbal-gras.js?v=editie-15";
+import { createLens } from "./voetbal-shader.js?v=editie-15";
 
 const WHITE = "#f7f5ee";
 // Home, away, and what the away team wears when the two look too much alike.
@@ -35,9 +35,14 @@ const QUALITY = { auto: { ratio: 1.75, shadow: 2048, adapt: true }, low: { ratio
 const CROWD = { full: 1, half: .5, none: 0 }, ZOOM = { far: 1.28, mid: .84, near: .6 }, FLOPPY = { off: 0, on: 1, extra: 2 };
 
 // The model for each number in GUNS, and how much bigger than life a loose grenade is.
-const MODELS = [null, "ak", "shotgun", "minigun", "sniper", "deagle", "katana", "grenade", "bazooka", "knife"], BIG = 1.35;
+const MODELS = [null, "ak", "shotgun", "minigun", "sniper", "deagle", "katana", "grenade", "bazooka", "knife", "bat", "axe", "zakmes"], BIG = 1.35;
 // Where a weapon sits when you look over it yourself: right, down, away, and where the other hand holds it.
-const HELD = [null, [.15, -.17, -.34, .27, .0], [.15, -.17, -.34, .33, -.01], [.2, -.3, -.42, .28, .12], [.13, -.165, -.32, .31, -.01], [.1, -.15, -.5, .0, -.03], [.2, -.24, -.44, -.13, -.0], [.22, -.2, -.42], [.17, -.2, -.24, .21, -.01], [.2, -.2, -.42]];
+const HELD = [null, [.15, -.17, -.34, .27, .0], [.15, -.17, -.34, .33, -.01], [.2, -.3, -.42, .28, .12], [.13, -.165, -.32, .31, -.01], [.1, -.15, -.5, .0, -.03], [.2, -.24, -.44, -.13, -.0], [.22, -.2, -.42], [.17, -.2, -.24, .21, -.01], [.2, -.2, -.42], [.2, -.24, -.44, -.1, 0], [.2, -.24, -.44, -.14, 0]];
+// What you swing or throw instead of pointing it, and what takes both hands.
+const SWUNG = new Set([6, 7, 9, 10, 11]), TWO = new Set([6, 10, 11]);
+// The others on the pitch: men from the van, people from the stands, medics, the referee and, afterwards, the cleaners.
+const plainKit = (shirt, shorts, socks, sleeve) => ({ shirt: { pattern: "plain", colors: [shirt, shirt] }, shorts, socks, ink: "#111", trim: sleeve || shirt, sleeve: sleeve || shirt });
+const CREW = { [SORT.thug]: plainKit("#16171b", "#101114", "#101114"), [SORT.medic]: plainKit("#dbe41c", "#1d2c4d", "#1d2c4d", "#e2571c"), [SORT.ref]: plainKit("#e9df1f", "#131313", "#131313", "#131313"), 5: plainKit("#ff6a13", "#2b2f36", "#2b2f36", "#dfe3e8") };
 
 // Down the sights: how high the line of sight runs over the grip, how far away you hold it, and how
 // much of the pitch is left in the picture. The sniper has glass.
@@ -204,6 +209,15 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     figure.mesh.material.envMap = arsenal.envMap; figure.mesh.material.envMapIntensity = .42;
     return { figure, shadow: shadow(), x: 0, z: 0, kick: 0, soft: false, nod: 0, speed: 0, side: 1, thrown: 0, limp: false, recoil: 0, armed: 0, tag: null, tagKey: "" };
   });
+  const crew = Array.from({ length: MOB }, () => null), who = i => (i < 0 ? null : i < MEN ? men[i] : crew[i - MEN]), bodyIn = (g, i) => (i < MEN ? g.men[i] : g.mob?.[i - MEN]), everyone = fn => { men.forEach(fn); crew.forEach((item, j) => { if (item) fn(item, MEN + j); }); };
+  const all = () => [...men, ...crew.filter(Boolean)];
+  // Made the first time somebody like that shows up.
+  function hire(j, kind, team) {
+    const old = crew[j], key = `${kind}${kind === SORT.fan ? team : ""}`, colors = kits[team || 1]?.shirt.colors || ["#c8102e", "#fff"], kit = CREW[kind] || { shirt: { pattern: "stripes", colors }, shorts: ["#27374f", "#3a3f47", "#20242b"][j % 3], socks: "#222", ink: "#111", sleeve: colors[1] || colors[0] };
+    if (old) { if (old.key !== key) { old.key = key; old.figure.team(kit); old.figure.dress(null); } return old; }
+    const figure = bodies.figure({ kit, number: "", kind: j * 5 + 1, keeper: false }); scene.add(figure.root); figure.mesh.material.envMap = arsenal.envMap; figure.mesh.material.envMapIntensity = .42; figure.dress(null);
+    return crew[j] = { figure, shadow: shadow(), key, x: 0, z: 0, kick: 0, soft: false, nod: 0, speed: 0, side: 1, thrown: 0, limp: false, recoil: 0, armed: 0, tag: null, tagKey: "", on: 0 };
+  }
   // "Kees (BOT)": the name in white, what he is in a colour.
   const TAGS = { BOT: "#b9c0cc", PLAYER: "#ffe14d", GEM: "#7fd4ff" };
   function label(name, tag) {
@@ -257,8 +271,68 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   /* Shooting: a flash, a line of light, rockets and a ball of fire -------------------------------- */
   const LINES = 24, beam = new THREE.BoxGeometry(1, .035, .035), tracers = Array.from({ length: LINES }, () => { const mesh = add(beam, flat("#fff3b0", { transparent: true, depthWrite: false, fog: false })); mesh.visible = false; return { mesh, t: 0 }; });
   const flash = new THREE.SpriteMaterial({ map: glow, fog: false, transparent: true, depthWrite: false, color: "#ffd873", blending: THREE.AdditiveBlending }), flashes = Array.from({ length: 10 }, () => { const sprite = new THREE.Sprite(flash.clone()); sprite.visible = false; scene.add(sprite); return { sprite, t: 0, long: 1, size: 1 }; });
-  const bombs = Array.from({ length: 8 }, () => { const mesh = arsenal.weapon("grenade"); mesh.visible = false; mesh.scale.setScalar(BIG); scene.add(mesh); return mesh; }), rockets = Array.from({ length: 8 }, () => { const mesh = tailor.build([["cyl", [.085, .085, .5], "#e8e8e4", [0, 0, 0], [0, 0, 1.5708]], ["cone", [.1, .24, 10], "#e60012", [.36, 0, 0], [0, 0, -1.5708]], ["box", [.14, .02, .34], "#22252b", [-.22, 0, 0]], ["box", [.14, .34, .02], "#22252b", [-.22, 0, 0]]]); mesh.visible = false; mesh.scale.setScalar(1.5); scene.add(mesh); return mesh; });
+  const bombs = Array.from({ length: 10 }, () => { const mesh = arsenal.weapon("grenade"); mesh.visible = false; mesh.scale.setScalar(BIG); scene.add(mesh); return mesh; }), rockets = Array.from({ length: 10 }, () => { const mesh = tailor.build([["cyl", [.085, .085, .5], "#e8e8e4", [0, 0, 0], [0, 0, 1.5708]], ["cone", [.1, .24, 10], "#e60012", [.36, 0, 0], [0, 0, -1.5708]], ["box", [.14, .02, .34], "#22252b", [-.22, 0, 0]], ["box", [.14, .34, .02], "#22252b", [-.22, 0, 0]]]); mesh.visible = false; mesh.scale.setScalar(1.5); scene.add(mesh); return mesh; });
   const sights = add(new THREE.PlaneGeometry(1, .05), flat("#ff3b30", { transparent: true, opacity: .5, depthWrite: false, fog: false })); sights.visible = false; sights.renderOrder = 3;
+  // What comes out of the stands: 2 a firework bomb, 3 a knife, 4 a lighter, 5 a rocket.
+  const JUNK = { 2: () => tailor.build([["cyl", [.09, .09, .3], "#c8102e", [0, 0, 0]], ["cyl", [.092, .092, .06], "#f4f4f1", [0, .05, 0]], ["cyl", [.008, .008, .12], "#d8c48a", [0, .2, 0], [.3, 0, 0]]]), 3: () => arsenal.weapon("knife"), 4: () => tailor.build([["box", [.07, .13, .03], "#2a7de1", [0, 0, 0]], ["box", [.07, .04, .032], "#c9ccd2", [0, .08, 0]]]), 5: () => tailor.build([["cyl", [.05, .05, .26], "#1546b8", [0, 0, 0], [0, 0, 1.5708]], ["cone", [.06, .12, 10], "#ffe14d", [.19, 0, 0], [0, 0, -1.5708]], ["cyl", [.008, .008, .7], "#caa76a", [-.3, -.05, 0], [0, 0, 1.5708]]]) };
+  const junk = Array.from({ length: 10 }, () => ({}));
+  function junkAt(i, item) {
+    const own = junk[i], sort = item && item[8] > 1 ? item[8] : 0;
+    for (const key in own) own[key].visible = Number(key) === sort;
+    if (!sort) return;
+    if (!own[sort]) { own[sort] = JUNK[sort](); own[sort].scale.setScalar(sort === 4 ? 2.1 : 1.6); scene.add(own[sort]); }
+    own[sort].position.set(item[0], item[1], item[2]); own[sort].rotation.set(clock * 9 + i, clock * 4, clock * 12);
+    if (sort !== 3) flame(item[0], item[1], item[2], sort === 4 ? .22 : .34, .22);
+    if (sort === 5 && !calm) burst(item[0], item[1], item[2], 1, .9, ["#ffe14d", "#ff5a2a", "#7fd4ff"], 1.5, .5);
+  }
+  /* Fire: soft lights that rise and go out. Flies, over whatever has been lying there for a while. */
+  const FIRE = small ? 60 : 150, fireMap = glow, fires = Array.from({ length: FIRE }, () => { const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireMap, fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sprite.visible = false; scene.add(sprite); return { sprite, t: 0, long: 1, size: 1, x: 0, y: 0, z: 0, up: 1 }; });
+  let nextFire = 0;
+  function flame(x, y, z, size = .5, long = .5) { const item = fires[nextFire = (nextFire + 1) % FIRE]; Object.assign(item, { t: long, long, size, x: x + (Math.random() - .5) * size * .5, y, z: z + (Math.random() - .5) * size * .5, up: .8 + Math.random() * 1.5 }); }
+  const HOT = ["#fff3c4", "#ffb52e", "#ff5a14", "#5a0f05"].map(c => new THREE.Color(c));
+  function burnOn(seconds) { for (const item of fires) { if (item.t <= 0) continue; item.t -= seconds; const part = clamp(1 - item.t / item.long, 0, .999), k = part * 3, n = Math.floor(k); item.sprite.visible = item.t > 0; item.y += item.up * seconds; item.sprite.position.set(item.x, item.y, item.z); item.sprite.scale.setScalar(item.size * (.7 + part * .9)); item.sprite.material.color.copy(HOT[n]).lerp(HOT[n + 1], k - n); item.sprite.material.opacity = (1 - part) * .85; } }
+  const FLIES = calm ? 0 : small ? 40 : 130, flies = new THREE.InstancedMesh(new THREE.PlaneGeometry(.035, .022), flat("#07080a", { side: THREE.DoubleSide }), Math.max(1, FLIES)); flies.frustumCulled = false; scene.add(flies);
+  const stink = Array.from({ length: 8 }, () => { const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: "#5d7a1e", transparent: true, depthWrite: false, opacity: 0 })); sprite.visible = false; scene.add(sprite); return sprite; });
+  function rot(seconds) {
+    const old = all().filter(item => item.on && item.dead > 9).slice(-13); flies.visible = old.length > 0;
+    for (let i = 0; i < FLIES; i += 1) { const item = old[i % Math.max(1, old.length)]; if (item) { const q = clock * (2.2 + i % 7 * .4) + i * 1.7, wide = .3 + (i % 5) * .11; place3.position.set(item.px + Math.cos(q) * wide, .25 + Math.abs(Math.sin(q * .73 + i)) * .8, item.pz + Math.sin(q * 1.13) * wide); place3.rotation.set(q * 3, q * 2, 0); place3.scale.setScalar(clamp((item.dead - 9) / 6, 0, 1)); } else place3.scale.setScalar(0); place3.updateMatrix(); flies.setMatrixAt(i, place3.matrix); }
+    place3.rotation.set(0, 0, 0); if (FLIES) flies.instanceMatrix.needsUpdate = true;
+    stink.forEach((sprite, i) => { const item = blood ? old[i] : null; sprite.visible = !!item; if (!item) return; const p = (clock * .22 + i * .37) % 1; sprite.position.set(item.px + Math.sin(clock + i) * .2, .3 + p * 1.7, item.pz); sprite.scale.set(1.1 + p, .8 + p * 1.2, 1); sprite.material.opacity = Math.sin(p * 3.14) * .17; });
+  }
+
+  /* The van, and the pole on the centre spot ------------------------------------------------------- */
+  let van = null, stake = null, trophy = null;
+  function vanAt(bus, seconds) {
+    if (!bus?.t) { if (van) van.visible = false; return; }
+    if (!van) {
+      van = new THREE.Group(); scene.add(van);
+      const paint = new THREE.MeshStandardMaterial({ color: "#1a1c21", roughness: .42, metalness: .35, envMap: arsenal.envMap, envMapIntensity: .6 }), glassy = new THREE.MeshStandardMaterial({ color: "#0a0e14", roughness: .08, metalness: .6, envMap: arsenal.envMap }), rubber = matte("#0b0b0c"), steel = matte("#9aa0a8");
+      const side = new THREE.Shape(); side.moveTo(-3, .45); side.lineTo(2.55, .45); side.quadraticCurveTo(3.05, .5, 3.02, .95); side.lineTo(2.9, 1.32); side.lineTo(1.95, 1.62); side.lineTo(1.35, 2.62); side.quadraticCurveTo(1.25, 2.78, .95, 2.78); side.lineTo(-2.85, 2.78); side.quadraticCurveTo(-3.05, 2.76, -3.05, 2.5);
+      const shell = new THREE.ExtrudeGeometry(side, { depth: 2.02, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 3 }); shell.translate(0, 0, -1.01); add(shell, paint, 0, 0, 0, van).castShadow = true;
+      const pane = (pts, z) => { const p = new THREE.Shape(); pts.forEach(([x, y], i) => p[i ? "lineTo" : "moveTo"](x, y)); const mesh = add(new THREE.ShapeGeometry(p), new THREE.MeshStandardMaterial({ color: "#0a0e14", roughness: .08, metalness: .6, envMap: arsenal.envMap, side: THREE.DoubleSide }), 0, 0, z, van); return mesh; };
+      for (const z of [-1.078, 1.078]) { pane([[.45, 1.62], [1.78, 1.62], [1.24, 2.5], [.45, 2.5]], z); const words = tailor.canvasTexture(1024, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = "#f4f4f1"; c.font = "400 150px Anton, Impact, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("KNOKPLOEG", w / 2, h * .42, w - 60); c.fillStyle = "#c8102e"; c.font = "400 52px Anton, Impact, sans-serif"; c.fillText("KOMT OOK BIJ U THUIS", w / 2, h * .82, w - 120); }); const text = add(new THREE.PlaneGeometry(2.9, .72), new THREE.MeshBasicMaterial({ map: words, transparent: true }), -1.35, 1.72, z * 1.004, van); if (z < 0) text.rotation.y = Math.PI; }
+      const front = add(new THREE.PlaneGeometry(1.78, 1.02), glassy, 1.72, 2.12, 0, van); front.rotation.set(0, Math.PI / 2, 0); front.rotation.order = "YXZ"; front.rotation.set(-.53, Math.PI / 2, 0); front.position.x = 1.73;
+      add(new THREE.BoxGeometry(.18, .28, 2.2), steel, 3.08, .6, 0, van); for (const x of [-.8, -.3, .3, .8]) add(new THREE.BoxGeometry(.06, .8, .06), steel, 3.2, .95, x, van); add(new THREE.BoxGeometry(.07, .07, 1.9), steel, 3.2, 1.3, 0, van);
+      van.userData.wheels = [[-1.95, -.98], [-1.95, .98], [1.95, -.98], [1.95, .98]].map(([x, z]) => { const wheel = new THREE.Group(); wheel.position.set(x, .42, z); van.add(wheel); const tyre = add(new THREE.CylinderGeometry(.42, .42, .28, 22), rubber, 0, 0, 0, wheel); tyre.rotation.x = Math.PI / 2; for (let i = 0; i < 5; i += 1) { const spoke = add(new THREE.BoxGeometry(.5, .07, .3), steel, 0, 0, 0, wheel); spoke.rotation.z = i / 5 * Math.PI; } return wheel; });
+      van.userData.lights = [-.72, .72].map(z => { add(new THREE.CircleGeometry(.15, 16), flat("#fff6d8", { fog: false }), 3.05, 1.02, z, van).rotation.y = Math.PI / 2; const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: "#ffe9b0", transparent: true, depthWrite: false, opacity: .8, blending: THREE.AdditiveBlending })); halo.scale.set(1.9, 1.9, 1); halo.position.set(3.15, 1.02, z); van.add(halo); return halo; });
+      for (const z of [-.8, .8]) add(new THREE.PlaneGeometry(.12, .3), flat("#e01420"), -3.13, 1.2, z, van).rotation.y = -Math.PI / 2;
+    }
+    van.visible = true; van.position.set(bus.x, Math.abs(Math.sin(clock * 21)) * Math.min(.03, Math.abs(bus.vx) * .002), bus.z); const pace = Math.hypot(bus.vx, bus.vz || 0); { const to = -(bus.a || 0); van.rotation.y += Math.atan2(Math.sin(to - van.rotation.y), Math.cos(to - van.rotation.y)) * Math.min(1, seconds * (Math.abs(bus.x) > 66 ? 60 : 12)); } van.rotation.z = clamp((van.userData.was || 0) - pace, -.5, .5) * -.12; van.userData.was = mix(van.userData.was || 0, pace, Math.min(1, seconds * 5));
+    van.userData.wheels.forEach(wheel => { wheel.rotation.z -= pace * seconds / .42; });
+    if (!calm && pace > 3 && Math.random() < seconds * 40) { burst(bus.x - Math.cos(bus.a) * 2, .1, bus.z + (Math.random() < .5 ? 1 : -1), 3, 2.6, TURF, 13, .6); }
+    if (blood && pace > 2) for (const side of [-1, 1]) { const wx = bus.x - Math.sin(bus.a) * side, wz = bus.z + Math.cos(bus.a) * side; if (fluid.wetAt(wx, wz) > .1) fluid.smear(wx, wz, bus.vx * seconds, bus.vz * seconds, .24); }
+  }
+  // t: the count of the engine. From 120 the pole stands there, from 260 it burns.
+  function poleAt(t, seconds) {
+    if (!t || t < 120) { if (stake) stake.visible = false; return; }
+    if (!stake) { stake = new THREE.Group(); scene.add(stake); const wood = matte("#5b3a20"); add(new THREE.CylinderGeometry(.045, .06, 2.15, 9), wood, 0, 1.07, 0, stake).castShadow = true; add(new THREE.ConeGeometry(.045, .28, 9), wood, 0, 2.28, 0, stake); for (let i = 0; i < 6; i += 1) { const log = add(new THREE.CylinderGeometry(.06, .07, .9, 7), wood, Math.cos(i) * .2, .16, Math.sin(i) * .2, stake); log.rotation.set(1.1, 0, i * 1.05); } }
+    stake.visible = true;
+    if (!trophy) { const figure = hire(MOB - 1, SORT.ref).figure; trophy = figure.cut(0) && figure.cut(16)[0]; if (trophy) trophy.userData.limb = 4; }
+    if (trophy && trophy.parent !== stake) { stake.add(trophy); trophy.position.set(0, 2.24, 0); trophy.rotation.set(0, 0, .12); trophy.scale.setScalar(1.15); }
+    if (blood && Math.random() < seconds * 5) gush((Math.random() - .5) * .08, 2.1, (Math.random() - .5) * .08, 1, .3);
+    if (t >= 260) { stakeLight.position.set(0, 2.6, 0); stakeLight.intensity = 26 + Math.sin(clock * 23) * 7 + Math.sin(clock * 37) * 5; if (Math.random() < seconds * 70) flame((Math.random() - .5) * .22, 2.05 + Math.random() * .4, (Math.random() - .5) * .22, .55 + Math.random() * .4, .55); if (Math.random() < seconds * 40) flame((Math.random() - .5) * .5, .2, (Math.random() - .5) * .5, .6, .7); }
+  }
+  const stakeLight = new THREE.PointLight("#ff8a2a", 0, 16, 1.8); scene.add(stakeLight);
   // The way of a blade: a bright slice that fades.
   const slice = new THREE.RingGeometry(1.1, 2.5, 20, 1, -1.1, 2.2), sweeps = Array.from({ length: 4 }, () => { const mesh = add(slice, flat("#ffffff", { transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })); mesh.visible = false; mesh.rotation.x = -Math.PI / 2; return { mesh, t: 0, start(x, z, angle) { this.t = .16; mesh.visible = true; mesh.position.set(x, 1.2, z); mesh.rotation.set(-Math.PI / 2, 0, -angle); } }; });
   let nextLine = 0, nextFlash = 0, nextSweep = 0;
@@ -266,13 +340,13 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   /* Blood on the grass and limbs that fly ---------------------------------------------------------- */
   const fluid = createBlood(renderer, THREE, scene, { small, calm }), blades = small ? null : createGrass(THREE, scene, { map: grass, wide: WIDE, deep: DEEP, wet: fluid.map, wetWide: fluid.wide, wetDeep: fluid.deep, calm });
   let lush = true;
-  let blood = true, mess = 1, figureOn = [];
+  let blood = true, mess = 1; const figureOn = [];
   const loose = [], ballSole = { wet: 0, way: 0 };
   // Whoever stands close gets it on his clothes.
   function gush(x, y, z, count, force, dx, dy, dz, wild) {
     if (!blood) return;
     fluid.gush(x, y, z, Math.round(count * mess), force, dx, dy, dz, wild);
-    if (count > 8) men.forEach((item, i) => { if (figureOn[i] && Math.hypot(item.x - x, item.z - z) < 1.7) item.figure.soak(.28 * mess); });
+    if (count > 8) all().forEach(item => { if (item.on && Math.hypot(item.x - x, item.z - z) < 1.9) item.figure.soak(.34 * mess); });
   }
   // A head that bursts: nothing whole is left of it but the eyes.
   function pop(x, y, z, m) {
@@ -310,25 +384,34 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   function shine(x, y, z, size, long, color) { const item = flashes[nextFlash = (nextFlash + 1) % flashes.length]; Object.assign(item, { t: long, long, size }); item.sprite.material.color.set(color); item.sprite.position.set(x, y, z); item.sprite.visible = true; }
   // Where his barrel ends: what you see of it yourself, or what he holds.
   const mouth = new THREE.Vector3();
-  function muzzleOf(by, long) { if (by === viewer.self && viewer.first) return viewer.muzzle(mouth, long); return men[by].figure.muzzle(mouth, long); }
+  function muzzleOf(by, long) { if (by === viewer.self && viewer.first) return viewer.muzzle(mouth, long); return who(by).figure.muzzle(mouth, long); }
   function shotLine(by, value) {
-    const { gun: number, angle, far, tilt } = shotOf(value), gun = GUNS[number], { kind } = gun, item = men[by], cx = Math.cos(angle), cz = Math.sin(angle), flat = Math.cos(tilt), long = [0, .62, .66, .72, .82, .2, 0, 0, .5, 0][number] || .3;
+    const { gun: number, angle, far, tilt } = shotOf(value), gun = GUNS[number], { kind } = gun, item = who(by), cx = Math.cos(angle), cz = Math.sin(angle), flat = Math.cos(tilt), long = [0, .62, .66, .72, .82, .2, 0, 0, .5, 0][number] || .3; if (!item) return;
     item.recoil = 1; if (by === viewer.self) { viewer.kick = 1; viewer.swing = 0; }
     if (kind === "throw") return;
     if (kind !== "blade") { muzzleOf(by, long); shine(mouth.x, mouth.y, mouth.z, (gun.push > 5 || kind === "rocket" ? 2 : 1.05) * (by === viewer.self && cut === 4 ? .5 : 1), .055, "#ffd08a"); }
     if (gun.stab) {
       if (!far) return;
-      const px = item.x + cx * far, pz = item.z + cz * far, other = men.find((o, k) => k !== by && figureOn[k] && Math.hypot(o.x - px, o.z - pz) < .7);
+      const px = item.x + cx * far, pz = item.z + cz * far, other = all().find(o => o !== item && o.on && Math.hypot(o.x - px, o.z - pz) < .7);
+      item.under = other?.figure.limp() ? 1 : 0;
       if (!other) return;
       // Into the belly and out again: he folds, and it comes out the way the knife went.
       const low = other.figure.limp(), high = low ? .3 : clamp(BARREL + Math.tan(tilt) * far, .4, 2.1);
       other.figure.hit(cx * 9, 0, cz * 9, .16); if (low) other.figure.shove(cx * 1.5 + (Math.random() - .5) * 3, 2.6, cz * 1.5 + (Math.random() - .5) * 3);
       if (blood) other.figure.wound(cx, cz, high / 1.2 - .965, .07);
       other.stuck = .45; other.bleed = Math.max(other.bleed || 0, 5);
-      gush(px - cx * .15, high, pz - cz * .15, 26, 2.6, -cx * .8, .45, -cz * .8, .5); gush(px + cx * .2, high, pz + cz * .2, 10, 3.4, cx, .3, cz, .3); men[by].figure.soak(.6 * mess);
+      gush(px - cx * .15, high, pz - cz * .15, 26, 2.6, -cx * .8, .45, -cz * .8, .5); gush(px + cx * .2, high, pz + cz * .2, 10, 3.4, cx, .3, cz, .3); item.figure.soak(.6 * mess);
       return;
     }
-    if (kind === "blade") { sweeps[nextSweep = (nextSweep + 1) % sweeps.length].start(item.x, item.z, angle); if (far) wound(item.x + cx * far, item.z + cz * far, cx, cz, 5, BARREL + Math.tan(tilt) * far); return; }
+    if (gun.blunt) {
+      const other = far ? all().find(o => o !== item && o.on && Math.hypot(o.x - item.x - cx * far, o.z - item.z - cz * far) < .8) : null; item.under = other?.figure.limp() ? 1 : 0;
+      if (!other) return;
+      const low = other.figure.limp(), high = low ? .3 : clamp(BARREL + Math.tan(tilt) * far + (Math.random() - .3) * .5, .5, 2), heavy = item.under ? 5 : 11;
+      other.figure.hit(cx * heavy, low ? 3 : 1, cz * heavy, (high / 1.2 - .965) * .8); if (low) other.figure.shove((Math.random() - .5) * 3, 3.4, (Math.random() - .5) * 3);
+      if (blood) { other.bleed = Math.max(other.bleed || 0, 4); other.figure.wound(cx, cz, high / 1.2 - .965, .12); other.figure.soak(.5 * mess); item.figure.soak(.35 * mess); gush(item.x + cx * far, high, item.z + cz * far, low ? 30 : 20, low ? 3.4 : 4.2, cx * .7, .7, cz * .7, .7); if (low) { scraps(item.x + cx * far, .3, item.z + cz * far, 4, 3); fluid.splat(item.x + cx * far, item.z + cz * far, .3, .9 * mess, cx, cz, 1.4); } }
+      jolt = Math.max(jolt, by === viewer.self ? .08 : 0); return;
+    }
+    if (kind === "blade") { item.under = far && all().some(o => o !== item && o.on && o.figure.limp() && Math.hypot(o.x - item.x - cx * far, o.z - item.z - cz * far) < .8) ? 1 : 0; sweeps[nextSweep = (nextSweep + 1) % sweeps.length].start(item.x, item.z, angle); if (far) wound(item.x + cx * far, item.z + cz * far, cx, cz, 5, BARREL + Math.tan(tilt) * far); return; }
     if (kind === "rocket") { burst(item.x - cx, 1.5, item.z - cz, 10, 3, ["#fff", "#c9ced8"], 3, .7); jolt = Math.max(jolt, .1); return; }
     // The empty case jumps out to the right.
     if (!calm) { const shell = number === 2 ? SHELLS[1] : SHELLS[0], piece = shell.clone(); piece.position.set(mouth.x - cx * long * .9, mouth.y + .03, mouth.z - cz * long * .9); release(piece, null, [-cz * (2 + Math.random()), 2 + Math.random() * 1.4, cx * (2 + Math.random())]); }
@@ -339,19 +422,21 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     }
     jolt = Math.max(jolt, by === viewer.self || cut !== 4 ? (gun.push > 5 ? .09 : .025) * (cut === 4 ? .35 : 1) : 0);
     const level = away => BARREL + Math.tan(tilt) * away;
-    if (kind === "cone" || gun.through) { men.forEach((other, k) => { const dx = other.x - item.x, dz = other.z - item.z, along = dx * cx + dz * cz, high = level(along); if (k !== by && along > .3 && along < far && high < TALL + .3 && high > -.2 && Math.abs(dx * cz - dz * cx) < .5 + (kind === "cone" ? along * .17 : 0)) wound(other.x, other.z, cx, cz, 8, high); }); return; }
+    if (kind === "cone" || gun.through) { everyone((other, k) => { if (!other.on) return; const dx = other.x - item.x, dz = other.z - item.z, along = dx * cx + dz * cz, high = level(along); if (k !== by && along > .3 && along < far && high < TALL + .3 && high > -.2 && Math.abs(dx * cz - dz * cx) < .5 + (kind === "cone" ? along * .17 : 0)) wound(other.x, other.z, cx, cz, 8, high); }); return; }
     if (far * flat < gun.far - 1 && level(far) > .06) wound(item.x + cx * far, item.z + cz * far, cx, cz, gun.push, level(far));
   }
   const AHEAD = new THREE.Vector3(1, 0, 0), toAt = new THREE.Vector3();
   const SHELLS = [["#c9973a", .009, .045], ["#b0202a", .016, .06]].map(([color, thick, long]) => { const mesh = new THREE.Mesh(new THREE.CylinderGeometry(thick, thick, long, 8), new THREE.MeshStandardMaterial({ color, metalness: .8, roughness: .3, envMap: arsenal.envMap })); mesh.rotation.z = Math.PI / 2; return mesh; });
   // Something hit somebody there, or else the ball: splinters.
   function wound(x, z, cx, cz, force, at = 1.3) {
-    const near = men.find((other, k) => figureOn[k] && Math.hypot(other.x - x, other.z - z) < .8), high = near?.figure.limp() ? .3 : clamp(at, .15, 2.1);
+    const near = all().find(other => other.on && Math.hypot(other.x - x, other.z - z) < .8), high = near?.figure.limp() ? .3 : clamp(at, .15, 2.1);
     if (near) near.figure.hit(cx * force, 0, cz * force, (high / 1.2 - .965) * .8);
     if (near && blood) { near.bleed = Math.max(near.bleed || 0, 3); near.figure.soak(.35 * mess); near.figure.wound(cx, cz, high / 1.2 - .965, .035 + force * .006); near.figure.wound(-cx, -cz, high / 1.2 - .965, .05 + force * .009); gush(x + cx * .15, high, z + cz * .15, 12 + force * 3, 3.2 + force * .5, cx, .22, cz, .32); gush(x - cx * .1, high, z - cz * .1, 5, 1.8, -cx, .4, -cz, .6); if (force > 7) scraps(x, high, z, 2, 2.5); } else if (!near) burst(x, high, z, 4, 2.6, ["#fff", "#ffe9a8", "#111"], 10, .35);
   }
-  function explode(value) {
+  function explode(value, little) {
     const x = Math.floor(value / 1e4) / 10 - 60, z = value % 1e4 / 10 - 60;
+    if (little) { shine(x, 1, z, 6, .26, "#ffe14d"); burst(x, .5, z, 44, 7, ["#ff3b3b", "#ffe14d", "#7fd4ff", "#fff", "#8dff7a"], 7, 1.1); burst(x, .1, z, 12, 4, TURF, 14, .8); for (let i = 0; i < 6; i += 1) flame(x, .3, z, 1.1, .6); jolt = Math.max(jolt, .16); return; }
+    for (let i = 0; i < 18; i += 1) flame(x + (Math.random() - .5) * 2.4, .3 + Math.random(), z + (Math.random() - .5) * 2.4, 1.6 + Math.random(), .7 + Math.random() * .5);
     shine(x, 1.2, z, 13, .32, "#ffb04a"); shine(x, 1.6, z, 8, .5, "#fff2c8");
     burst(x, .4, z, 46, 9, ["#ffb04a", "#ff5a2a", "#fff2c8", "#2a2d33"], 11, .9); burst(x, .1, z, 30, 6, TURF, 14, 1);
     jolt = Math.max(jolt, .5);
@@ -372,7 +457,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   }
   const TURF = ["#3d8f3f", "#2a6a2e", "#6b5a34"];
 
-  let jolt = 0, cheer = 0, view = { x: 0, y: 20, z: 40, tx: 0, ty: 0, tz: 0, fov: 30 }, cut = -1, clock = 0, slowFrames = 0, ratio = 1, width = 1, height = 1, hero = -1, zoom = 1, floppy = 1, soft = 1, names = "near", adapt = true;
+  let frost = 0, jolt = 0, cheer = 0, view = { x: 0, y: 20, z: 40, tx: 0, ty: 0, tz: 0, fov: 30 }, cut = -1, clock = 0, slowFrames = 0, ratio = 1, width = 1, height = 1, hero = -1, zoom = 1, floppy = 1, soft = 1, names = "near", adapt = true;
   const lensGlass = createLens(renderer, THREE);
   // The last seconds of play, to show a goal again.
   let tape = [], taped = 0, replay = null;
@@ -405,20 +490,35 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
 
   // What just happened, for the eye.
   function react(type, by, value, g) {
-    const { x, y, z } = g.ball, m = g.men[by], item = men[by];
+    const { x, y, z } = g.ball, m = by >= 0 ? bodyIn(g, by) : null, item = who(by);
     if (["pass", "lob", "cross", "shot", "blast"].includes(type) && m) { item.kick = 1; item.soft = type === "pass"; if (type === "blast" || type === "shot") burst(x, .05, z, 7, 2.6, TURF); }
     else if (type === "swing" && m) { item.kick = 1; item.soft = false; }
+    else if (type === "fist" && m) { item.kick = 0; item.punch = 1; item.hand = item.hand ? 0 : 1; if (by === viewer.self) jolt = Math.max(jolt, value / 1400); }
+    else if ((type === "boot" || type === "stamp") && item) {
+      const { who: whom, power, fist } = blowOf(value), other = who(whom), o = bodyIn(g, whom); if (!other || !o) return;
+      const dx = other.x - item.x, dz = other.z - item.z, d = Math.hypot(dx, dz) || 1, cx = dx / d, cz = dz / d;
+      if (type === "stamp") { item.kick = 0; item.stomp = 1; other.figure.hit(cx * 2, 4 + power * 3, cz * 2, -.2); other.figure.shove((Math.random() - .5) * 2, 2.2 + power * 3, (Math.random() - .5) * 2); }
+      else { if (fist) { item.kick = 0; item.punch = 1; } else if (power < .3) { item.kick = 0; item.punch = 1; item.hand = item.hand ? 0 : 1; } else item.kick = 1; other.figure.hit(cx * (5 + power * 14), 1 + power * 5, cz * (5 + power * 14), power < .3 || fist ? .5 : .1); }
+      const low = type === "stamp", high = low ? .22 : power < .3 || fist ? 1.75 : 1.15;
+      if (blood) { const px = other.x - cx * .1, pz = other.z - cz * .1; other.figure.wound(cx, cz, high / 1.2 - .965, .07 + power * .1); other.bleed = Math.max(other.bleed || 0, 2 + power * 4); gush(px, high, pz, 8 + power * 40, 2.4 + power * 3.4, cx * .5, .6 + (low ? .5 : 0), cz * .5, .8); if (low) fluid.splat(px, pz, .22 + power * .2, .8 * mess, cx, cz, 1.3); if (power > .5 || o.hp < -60) scraps(px, high, pz, 3 + power * 4, 2.6 + power * 2); item.figure.soak((low ? .5 : .25) * mess); }
+      if (by === viewer.self || whom === viewer.self) jolt = Math.max(jolt, .05 + power * .16);
+    }
+    else if (type === "crack" && item) { item.figure.hit((Math.random() - .5) * 7, 2, (Math.random() - .5) * 7, value > 2 ? -.5 : .2); if (blood) { gush(item.x, value > 2 ? .5 : 1.2, item.z, 12, 2.6, 0, .5, 0, .9); item.bleed = Math.max(item.bleed || 0, 4); } }
+    else if (type === "cannon" && item) { burst(item.x, 1.2, item.z, 10, 4, ["#fff", "#e8e8e4"], 8, .4); jolt = Math.max(jolt, .1); }
+    else if (type === "jump" && item) burst(item.x, .06, item.z, 6, 2, TURF);
+    else if ((type === "stuck" || type === "lit") && item) { item.figure.hit(0, 1, 4, .3); if (type === "stuck" && blood) { item.bleed = 6; item.figure.wound(0, 1, .2, .08); gush(item.x, 1.2, item.z, 20, 3, 0, .6, 0, .8); } else for (let i = 0; i < 5; i += 1) flame(item.x, 1, item.z, .8, .5); }
+    else if (type === "seize" && item) item.rigid = true;
     else if (type === "header" && m) item.nod = 1;
     else if (type === "thrown" && m) { item.kick = 1; item.thrown = .5; }
     else if (type === "post") jolt = Math.max(jolt, .18);
     else if ((type === "slide" || type === "tackle" || type === "knock" || type === "jab") && m) burst(m.x, .08, m.z, 12, 3, TURF);
     else if (type === "gun" && item) { item.aimAt = shotOf(value).tilt; shotLine(by, value); }
-    else if (type === "boom") explode(value);
+    else if (type === "boom" || type === "bang") explode(value, type === "bang");
     else if (type === "dead" && m && blood) { gush(m.x, 1, m.z, 40, 3.6, 0, .8, 0, .8); item.pool = 7; item.bleed = 7; item.figure.soak(1.2 * mess);
       // The heavier the weapon, the more comes out.
-      const open = [0, .2, .8, .35, .3, .25, .75, .9, .9, .7][g.men[value]?.gun || 0] || 0;
+      const open = [.35, .3, .9, .45, .4, .35, .85, 1, 1, .8, .5, .95][(value >= 0 && bodyIn(g, value)?.gun) || 0] || .4;
       if (Math.random() < open * Math.min(3, mess)) for (let n = 0; n < Math.min(4, Math.max(1, mess)); n += 1) fluid.guts(m.x, .95, m.z, m.vx * 1.3, m.vz * 1.3, item.figure.belly); }
-    if (item && (type === "knock" || type === "bump")) { const o = g.men[value], d = o ? Math.hypot(m.x - o.x, m.z - o.z) || 1 : 1; item.figure.hit(o ? (m.x - o.x) / d * 6 : 0, type === "knock" ? 2 : 0, o ? (m.z - o.z) / d * 6 : 0); }
+    if (item && (type === "knock" || type === "bump")) { const o = value >= 0 ? bodyIn(g, value) : null, d = o ? Math.hypot(m.x - o.x, m.z - o.z) || 1 : 1; item.figure.hit(o ? (m.x - o.x) / d * 6 : 0, type === "knock" ? 2 : 0, o ? (m.z - o.z) / d * 6 : 0); }
     if (["shot", "blast", "pass", "lob", "cross", "header"].includes(type)) { const v = Math.hypot(g.ball.vx, g.ball.vz) || 1; Object.assign(dent, { v: dent.v + 2 + v * .16, x: Math.abs(g.ball.vx / v), y: 0, z: Math.abs(g.ball.vz / v) }); } else if (type === "bounce" || type === "post" || type === "save") Object.assign(dent, { v: dent.v + Math.min(6, (type === "bounce" ? value : 9) * .45), x: type === "bounce" ? 0 : 1, y: type === "bounce" ? 1 : 0, z: 0 });
     else if (type === "goal" || type === "scored") {
       const goal = goals[x < 0 ? 0 : 1];
@@ -442,12 +542,12 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
   function fillHands(gun, skin) {
     const key = gun + skin; if (key === handsKey) return; handsKey = key; carry.clear(); viewer.drawn = 0;
     if (!gun) return;
-    const [, , , lx, ly] = HELD[gun], fist = bodies.forearm(false, skin, gun === 7 ? [.8, .6, -.1] : [.82, .5, -.22], [0, .1, -1]); fist.position.set(gun === 7 ? 0 : -.012, gun > 5 && gun !== 8 ? 0 : -.045, 0); carry.add(arsenal.weapon(MODELS[gun]), fist);
-    if (lx !== undefined) { const pistol = gun === 5, blade = gun === 6, top = gun === 3, left = bodies.forearm(true, skin, blade ? [.8, .5, .3] : pistol ? [.8, .42, .42] : top ? [.6, -.2, .7] : [.62, .5, .6], blade || pistol ? [0, .1, 1] : top ? [0, -1, .2] : [0, 1, .25]); left.position.set(pistol ? .012 : lx, pistol ? -.055 : blade ? 0 : top ? ly + .03 : ly - .012, pistol ? -.014 : 0); carry.add(left); }
+    const [, , , lx, ly] = HELD[gun], fist = bodies.forearm(false, skin, gun === 7 ? [.8, .6, -.1] : [.82, .5, -.22], [0, .1, -1]); fist.position.set(gun === 7 ? 0 : -.012, SWUNG.has(gun) ? 0 : -.045, 0); carry.add(arsenal.weapon(MODELS[gun]), fist);
+    if (lx !== undefined) { const pistol = gun === 5, blade = TWO.has(gun), top = gun === 3, left = bodies.forearm(true, skin, blade ? [.8, .5, .3] : pistol ? [.8, .42, .42] : top ? [.6, -.2, .7] : [.62, .5, .6], blade || pistol ? [0, .1, 1] : top ? [0, -1, .2] : [0, 1, .25]); left.position.set(pistol ? .012 : lx, pistol ? -.055 : blade ? 0 : top ? ly + .03 : ly - .012, pistol ? -.014 : 0); carry.add(left); }
     carry.traverse(node => { node.castShadow = false; node.receiveShadow = false; node.frustumCulled = false; if (node.isMesh && node.material.envMap === null) { node.material.envMap = arsenal.envMap; node.material.envMapIntensity = .4; } });
   }
   function moveHands(g, m, seconds) {
-    const gun = m.gun, [x, y, z] = HELD[gun], blade = gun === 6 || gun === 9 || gun === 7, fast = Math.hypot(m.vx, m.vz), k = Math.min(1, seconds * 10);
+    const gun = m.gun, [x, y, z] = HELD[gun], blade = SWUNG.has(gun), fast = Math.hypot(m.vx, m.vz), k = Math.min(1, seconds * 10);
     viewer.kick = Math.max(0, viewer.kick - seconds * (gun === 1 || gun === 3 ? 12 : 5)); viewer.swing = Math.min(1, viewer.swing + seconds * 3.4); viewer.drawn = Math.min(1, viewer.drawn + seconds * 4); viewer.load = m.load ? m.load / GUNS[gun].load : 0; viewer.walk += seconds * (2 + fast * 1.35);
     // The gun lags a little behind when you look around.
     let turned = viewer.yaw - viewer.was[0]; turned = Math.atan2(Math.sin(turned), Math.cos(turned)); viewer.sway[0] = mix(viewer.sway[0], clamp(turned * 1.4, -.09, .09), k); viewer.sway[1] = mix(viewer.sway[1], clamp((viewer.tilt - viewer.was[1]) * 1.4, -.07, .07), k); viewer.was = [viewer.yaw, viewer.tilt];
@@ -455,7 +555,12 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     const [high, deep] = SIGHTS[gun] || [0, 0], hx = mix(x, 0, on), hy = mix(y, -high, on), hz = mix(z, deep, on);
     hands.position.set(hx + Math.cos(viewer.walk) * .012 * move + viewer.sway[0] * .5 * still, hy + Math.abs(Math.sin(viewer.walk)) * -.014 * move - dip * .16 - up * .3 - viewer.sway[1] * .4 * still, hz + (blade ? 0 : kick * (GUNS[gun].push > 5 ? .09 : .035)));
     hands.rotation.set((blade ? 0 : kick * (GUNS[gun].push > 5 ? .26 : .05) * (1 - on * .7)) - dip * .7 - up * .8, 1.5708 + viewer.sway[0] * still, 0, "YXZ");
-    if (gun === 6) { carry.rotation.set(-.5 + s * 1.2, .5 - s * 1.5, 1.05 - s * 1.25); carry.position.set(s * .12, s * .1, -s * .16); }
+    if (TWO.has(gun)) {
+      // From the right, back from the left, and the third time straight down.
+      const combo = men[viewer.self]?.combo || 0, way = combo === 1 ? -1 : 1, t = Math.min(1, viewer.swing * 1.15), wind = t < .22 ? t / .22 : 1, go = clamp((t - .22) / .34, 0, 1), end = clamp((t - .7) / .3, 0, 1), live2 = t < 1 ? 1 - end : 0, e = go * go * (3 - 2 * go);
+      if (combo === 2 || men[viewer.self]?.under) { carry.rotation.set(-.35 * (1 - live2), .5 * (1 - live2), 1.05 + live2 * (wind * .95 - e * 2.35)); carry.position.set(live2 * (e * .2 - wind * .1), live2 * (wind * .3 - e * .42), -live2 * .16); }
+      else { carry.rotation.set((-.5 + live2 * .5) * (1 - live2 * .5), .5 * (1 - live2) + live2 * way * (-1.25 * wind + e * 2.5), 1.05 - live2 * (.62 + e * .28)); carry.position.set(live2 * e * .16, live2 * .06, live2 * (-.16 + way * (.26 * wind - e * .52))); }
+    }
     else if (gun === 9) { carry.rotation.set(0, .25 - s * .3, .35 - s * .42); carry.position.set(s * .3, s * .08, -s * .1); }
     else if (gun === 7) { carry.rotation.set(0, 0, .2 - s * 1.1); carry.position.set(s * .34, s * .2, 0); hands.visible &&= !(viewer.swing > .35 && viewer.swing < .8); }
     else { carry.rotation.set(dip * .5, 0, 0); carry.position.set(0, 0, 0); }
@@ -465,11 +570,12 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     const m = g.men[self], item = men[self], { figure } = item, out = figure.limp() || m.hp <= 0 || m.down > 0 || m.slide > 0, armed = !!m.gun, k = 1 - Math.exp(-seconds * 9), can = viewer.ads && !!SIGHTS[m.gun] && !out && !m.dance && !m.load;
     viewer.aim = clamp(viewer.aim + (can ? seconds : -seconds) * 6.5, 0, 1);
     // Whoever looks down his sights does that through his own eyes, also from over the shoulder.
-    viewer.first = (viewer.view === "first" || viewer.aim > .35) && !out && !m.dance;
+    const riding = g.bus?.t && g.bus.by === self; if (riding) viewer.aim = 0; viewer.first = !riding && (viewer.view === "first" || viewer.aim > .35) && !out && !m.dance;
+    viewer.rush = mix(viewer.rush || 0, m.slap ? 12 : m.slide > 6 ? 10 : (m.run || 0) / 60 * 9, Math.min(1, seconds * 5)); if (!calm && (m.run > 45 || m.slap) && !m.y) jolt = Math.max(jolt, .006 + .004 * Math.abs(Math.sin(clock * 11))); if (item.fell > .5 && !(m.y > .02)) jolt = Math.max(jolt, .07); item.fell = m.y || 0;
     const breath = calm ? 0 : viewer.aim * (m.gun === 4 ? .0022 : .0007), yaw = viewer.yaw + Math.sin(clock * .83) * breath, tilt = viewer.tilt + Math.sin(clock * 1.31) * breath;
     const cp = Math.cos(tilt), dx = Math.cos(yaw) * cp, dy = Math.sin(tilt), dz = Math.sin(yaw) * cp, rx = -Math.sin(yaw), rz = Math.cos(yaw); let base = m.y || 0;
     if (out) { figure.belly(dirAt); base = dirAt.y - 1.35; }
-    viewer.high = mix(viewer.high, viewer.first ? 1.98 : Math.max(.9, base + (armed ? 1.98 : 2.02)), viewer.first ? 1 : k); viewer.pull = mix(viewer.pull, viewer.first ? 0 : armed && !out ? 2.5 - viewer.aim * 1.6 : m.dance ? 4.6 : 4, viewer.first ? 1 : k); viewer.side = mix(viewer.side, viewer.first ? 0 : armed ? .72 : m.dance ? 0 : .8, viewer.first ? 1 : k);
+    viewer.high = mix(viewer.high, viewer.first ? 1.98 : riding ? 3.7 : Math.max(.9, base + (armed ? 1.98 : 2.02)), viewer.first ? 1 : k); viewer.pull = mix(viewer.pull, viewer.first ? 0 : riding ? 10.5 : armed && !out ? 2.5 - viewer.aim * 1.6 : m.dance ? 4.6 : 4, viewer.first ? 1 : k); viewer.side = mix(viewer.side, viewer.first ? 0 : riding ? 0 : armed ? .72 : m.dance ? 0 : .8, viewer.first ? 1 : k);
     const bob = viewer.first && !calm ? Math.sin(viewer.walk * 2) * .02 * Math.min(1, Math.hypot(m.vx, m.vz) / 7) : 0, near = viewer.first ? .16 : 0; if (viewer.first && !armed) viewer.walk += seconds * (2 + Math.hypot(m.vx, m.vz) * 1.35);
     let x = item.x + rx * viewer.side - dx * viewer.pull + Math.cos(yaw) * near, y = viewer.high + (viewer.first ? base : 0) - dy * viewer.pull + bob, z = item.z + rz * viewer.side - dz * viewer.pull + Math.sin(yaw) * near;
     // Never through the grass, a board or the stand.
@@ -477,31 +583,45 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     x = clamp(x, .5 - PITCH.edgeX, PITCH.edgeX - .5); z = clamp(z, .5 - PITCH.edgeZ, PITCH.edgeZ - .5);
     figure.veil(viewer.first ? 19 : 0); viewer.scope = viewer.first && m.gun === 4 && viewer.aim > .85; hands.visible = viewer.first && armed && !viewer.scope;
     if (hands.visible) { fillHands(m.gun, "#" + figure.skin); moveHands(g, m, seconds); }
-    return { x, y, z, tx: x + dx * 10, ty: y + dy * 10, tz: z + dz * 10, fov: viewer.fov = mix(viewer.first ? 72 : armed ? 58 : 62, SIGHTS[m.gun]?.[2] || 60, m.gun === 4 ? (viewer.aim > .85 ? 1 : viewer.aim * .5) : viewer.aim) * (camera.aspect < 1 ? 1.25 : 1) };
+    return { x, y, z, tx: x + dx * 10, ty: y + dy * 10, tz: z + dz * 10, fov: viewer.fov = (calm ? 0 : viewer.rush * (1 - viewer.aim)) + mix(viewer.first ? 72 : armed ? 58 : 62, SIGHTS[m.gun]?.[2] || 60, m.gun === 4 ? (viewer.aim > .85 ? 1 : viewer.aim * .5) : viewer.aim) * (camera.aspect < 1 ? 1.25 : 1) };
   }
   // What the middle of the screen points at: a man, the grass or the far distance, seen from his barrel.
   function sight(g, self) {
     const m = g.men[self]; if (cut !== 4 || !m) return null;
     const p = camera.position, d = camera.getWorldDirection(dirAt), start = Math.hypot(men[self].x - p.x, men[self].z - p.z); let far = d.y < -.001 ? Math.min(70, -p.y / d.y) : 70, over = -1;
-    men.forEach((o, k) => {
-      if (k === self || !figureOn[k] || g.men[k].hp <= 0) return;
-      const low = g.men[k].down || g.men[k].slide, flat = Math.hypot(d.x, d.z) || 1e-4, ox = o.x - p.x, oz = o.z - p.z, along = (ox * d.x + oz * d.z) / flat, off = Math.abs(ox * d.z - oz * d.x) / flat, t = along / flat, y = p.y + d.y * t, base = g.men[k].y || 0;
+    everyone((o, k) => {
+      if (k === self || !o.on || !bodyIn(g, k)) return;
+      const m2 = bodyIn(g, k), low = m2.down || m2.slide || m2.hp <= 0, flat = Math.hypot(d.x, d.z) || 1e-4, ox = o.x - p.x, oz = o.z - p.z, along = (ox * d.x + oz * d.z) / flat, off = Math.abs(ox * d.z - oz * d.x) / flat, t = along / flat, y = p.y + d.y * t, base = m2.y || 0;
       if (along > start + .4 && t < far && off < (low ? .7 : .42) && y > base - .1 && y < base + (low ? .8 : TALL)) { far = t; over = k; }
     });
     const ax = p.x + d.x * far - m.x, ay = p.y + d.y * far - BARREL, az = p.z + d.z * far - m.z, flat = Math.hypot(ax, az);
     return flat < 1.3 ? { angle: viewer.yaw, tilt: viewer.tilt, over } : { angle: Math.atan2(az, ax), tilt: Math.atan2(ay, flat), over };
   }
 
+  // The camera that hangs in the top corner of the net.
+  const netEye = (end, ball) => ({ x: end * (PITCH.x + .32), y: 2.2, z: (ball.z > 0 ? -1 : 1) * (PITCH.goal - .35), tx: ball.x, ty: Math.min(2, ball.y * .7 + .35), tz: ball.z, fov: 58 });
+  // And what it sees right now, on a small screen: only when there is something to see.
+  let monitor = null, screenOf = null, beat = 0, watched = 0; const spy = new THREE.PerspectiveCamera(58, 16 / 9, .08, 260); spy.layers.disable(1);
+  function goalcam(g, seconds, off) {
+    const end = Math.sign(g.ball.x) || 1, on = !!monitor && !off && !document.hidden && (g.phase === PHASE.play && Math.abs(g.ball.x) > PITCH.x - 21 && Math.abs(g.ball.z) < 24 || g.phase === PHASE.goal && watched > 0);
+    watched = on ? Math.max(watched, .1) + seconds : Math.max(0, watched - seconds * 2); monitor?.parentElement?.classList.toggle("is-on", on);
+    if (!on || (beat = (beat + 1) % 3)) return;
+    const w = 256, h = 144, to = netEye(end, g.ball), k = renderer.getPixelRatio(), size = renderer.getSize(new THREE.Vector2()), { shadowMap } = renderer, shadows = shadowMap.autoUpdate;
+    if (size.x < w || size.y < h) return;
+    spy.position.set(to.x, to.y, to.z); spy.lookAt(to.tx, to.ty, to.tz);
+    shadowMap.autoUpdate = false; renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true); renderer.render(scene, spy); renderer.setScissorTest(false); renderer.setViewport(0, 0, size.x, size.y); shadowMap.autoUpdate = shadows;
+    screenOf.drawImage(renderer.domElement, 0, renderer.domElement.height - h * k, w * k, h * k, 0, 0, monitor.width, monitor.height);
+  }
   function lens(g, seat, seconds, again) {
     const portrait = camera.aspect < 1, bx = g.ball.x, bz = g.ball.z;
     let shot = 0, to;
     const penalty = KINDS[g.set.kind] === "penalty" && (g.phase === PHASE.set || g.phase === PHASE.shot || (g.phase === PHASE.stop && g.so.on && g.so.n > 0 && g.left < 24));
     if (again) {
       // Behind the goal, low, following the ball.
-      shot = 3; to = { x: again.end * (PITCH.x + 9), y: 4.4, z: bz * .35 + 7, tx: bx, ty: 1, tz: bz, fov: portrait ? 50 : 32 };
+      if (!again.turn) { shot = 5; to = netEye(again.end, g.ball); } else { shot = 3; to = { x: again.end * (PITCH.x + 9), y: 4.4, z: bz * .35 + 7, tx: bx, ty: 1, tz: bz, fov: portrait ? 50 : 32 }; }
     } else if (g.phase === PHASE.goal && hero >= 0 && !calm) {
       const m = men[hero]; shot = 2; to = { x: m.x + 2, y: 3.4, z: m.z + 11, tx: m.x, ty: 1.35, tz: m.z, fov: portrait ? 44 : 30 };
-    } else if (penalty) {
+    } else if (penalty && !(viewer.view !== "tv" && g.people[seat] && g.men[g.pick[seat]]?.gun)) {
       const d = g.set.dir; shot = 1; to = { x: g.set.x - d * (portrait ? 13 : 9), y: portrait ? 4.6 : 2.9, z: 1.5, tx: d * PITCH.x, ty: portrait ? .8 : 1.2, tz: 0, fov: portrait ? 52 : 36 };
     } else if (viewer.view !== "tv" && g.people[seat] && g.men[g.pick[seat]]?.on) {
       shot = 4; to = ownEyes(g, g.pick[seat], seconds);
@@ -513,7 +633,7 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
       to = { x, y: 15.5 * size, z: z * .8 + 31 * size, tx: x, ty: .3, tz: z * .8 - 1.6, fov: portrait ? 42 : 29 };
     }
     // After a penalty the picture stays until the next one is ready.
-    if (cut === 1 && g.so.on && g.phase === PHASE.stop && g.left >= 24) { shot = 1; to = { ...view }; }
+    if (cut === 1 && shot !== 4 && g.so.on && g.phase === PHASE.stop && g.left >= 24) { shot = 1; to = { ...view }; }
     if (shot !== 4) { viewer.first = viewer.scope = false; viewer.aim = 0; hands.visible = false; men[viewer.self]?.figure.veil(0); }
     south.forEach(item => { item.visible = shot !== 0; });
     const close = shot === 4 ? viewer.first ? .06 : .12 : .3; if (camera.near !== close) camera.near = close;
@@ -523,9 +643,9 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     jolt *= Math.exp(-seconds * 6);
     const wild = calm ? 0 : jolt;
     camera.position.set(view.x + Math.sin(clock * 61) * wild, view.y + Math.sin(clock * 73) * wild, view.z);
-    nearest.length = 0; men.forEach((item, i) => { if (figureOn[i]) nearest.push([Math.hypot(item.x - view.x, view.y - 1, item.z - view.z), i]); }); nearest.sort((a, b) => a[0] - b[0]);
+    nearest.length = 0; everyone((item, i) => { if (item.on) nearest.push([Math.hypot(item.x - view.x, view.y - 1, item.z - view.z), i]); }); nearest.sort((a, b) => a[0] - b[0]);
     // The few closest get the fine body with every finger and lock of hair.
-    nearest.forEach(([d, i], n) => men[i].figure.detail(n < (small ? 1 : 5) && d < (small ? 8 : 14)));
+    nearest.forEach(([d, i], n) => who(i).figure.detail(n < (small ? 1 : 5) && d < (small ? 8 : 14)));
     camera.fov = view.fov;
     camera.lookAt(view.tx, view.ty, view.tz);
     camera.updateProjectionMatrix();
@@ -549,6 +669,8 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
       if (item.cutWas !== m.cut) { item.cutWas = m.cut; item.bleed = 9; }
       if (item.bleed && Math.random() < seconds * 95 * beat) figure.wounds().forEach(p => { const ox = p.x - x, oz = p.z - z, l = Math.hypot(ox, oz) || 1, force = 1.2 + 2.4 * Math.min(1, item.bleed / 5); gush(p.x, p.y, p.z, 3, force, ox / l, 1.1, oz / l, .22); });
     } else { item.cutWas = 0; if (item.bleed && !m.down && Math.random() < seconds * 11) fluid.drop(x + (Math.random() - .5) * .2, .9, z + (Math.random() - .5) * .2, m.vx * .4, 0, m.vz * .4, .007 + Math.random() * .01); }
+    // The dead go on for a long time, slower and slower.
+    if (m.hp <= 0) { item.dead = (item.dead || 0) + seconds; if (!item.pool && Math.random() < seconds * .5 / (1 + item.dead * .08)) item.pool = .5; if (item.dead < 5 && m.y < .1 && Math.random() < seconds * 26 * beat) gush(x, .25, z, 2, 1.4, 0, 1, 0, .5); } else item.dead = 0;
     if (item.pool && y < .2 && (item.ooze = (item.ooze || 0) + seconds) > .1) { item.ooze = 0; fluid.splat(x + (Math.random() - .5) * .3, z + (Math.random() - .5) * .3, .22, .2 * mess); }
     if (flat && y < .25) {
       fluid.smear(x, z, dx, dz, .42);
@@ -563,33 +685,60 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     }
   }
 
+  // Sent off: he walks to the side of the pitch and watches from there, until it is really over.
+  function leaving(item, m, i, seconds) {
+    const { figure } = item, side = (m.z || item.z) > 0 ? 1 : -1, tx = clamp(item.x || m.x, -44, 44), tz = side * (PITCH.z + 2.1), dx = tx - item.x, dz = tz - item.z, d = Math.hypot(dx, dz), v = Math.min(2.6 * seconds, d);
+    item.on = 0; figure.root.visible = item.shadow.visible = true; item.limp = false; item.armed && (item.armed = 0, figure.hold(0, null));
+    if (d > .05) { item.x += dx / d * v; item.z += dz / d * v; }
+    figure.root.position.set(item.x, 0, item.z); const want = d > .3 ? -Math.atan2(dz, dx) : side * Math.PI / 2, turn = Math.atan2(Math.sin(want - figure.root.rotation.y), Math.cos(want - figure.root.rotation.y)); figure.root.rotation.y += turn * Math.min(1, seconds * 5); item.shadow.position.set(item.x, .015, item.z); item.shadow.scale.setScalar(.46);
+    figure.cut(blood ? m.cut || 0 : 0); figure.pose({ seconds, time: clock + i, floppy: calm ? 0 : floppy, jelly: soft, speed: d > .3 ? 2.6 : 0 });
+  }
+  // One body: how it stands, falls, crawls, burns and comes apart.
+  function show(g, item, m, i, [x, y, z], seconds, people) {
+    const { figure } = item, one = i < MEN; item.on = 1; figure.root.visible = item.shadow.visible = true;
+    const moved = seconds > 0 ? Math.min(9.5, Math.hypot(x - item.x, z - item.z) / seconds) : 0;
+    item.x = x; item.z = z;
+    figure.root.position.set(x, 0, z); item.show = mix(item.show || 0, m.dance && viewer.view === "tv" ? 1 : 0, Math.min(1, seconds * 9)); figure.root.rotation.y = -(m.a + Math.atan2(Math.cos(m.a), Math.sin(m.a)) * item.show);
+    item.shadow.position.set(x, .015, z); item.shadow.scale.setScalar(.46);
+    item.kick = Math.max(0, item.kick - seconds * 3.4); item.nod = Math.max(0, item.nod - seconds * 3); item.thrown = Math.max(0, item.thrown - seconds);
+    const keeper = one && isKeeper(i), waits = g.phase === PHASE.set && g.set.by === i, throwing = item.thrown > 0 || (waits && KINDS[g.set.kind] === "throw"), scorer = one && m.hp > 0 && g.phase === PHASE.goal && !keeper && teamOf(i) === g.set.team;
+    const { dead: gone2 = 0 } = item, dead = m.hp <= 0; item.punch = Math.max(0, (item.punch || 0) - seconds * 3.6); item.stomp = Math.max(0, (item.stomp || 0) - seconds * 2.7); const jump = item.nod ? Math.sin(item.nod * 3.14) * .45 : !m.down && !m.slide && Math.hypot(g.ball.x - x, g.ball.z - z) < 1.1 && g.ball.y > 1.95 && g.ball.y < 2.7 ? .3 : 0;
+    const danger = keeper && Math.abs(g.ball.x - x) < 26 && g.hands !== i;
+    if (keeper && m.slide) item.side = (Math.sign(m.vz) || 1) * (Math.cos(m.a) >= 0 ? 1 : -1);
+    // Knocked over: the body falls by itself until he is about to get up.
+    item.fallen = m.down > 0 ? (item.fallen || 0) + seconds : 0;
+    // Not dead yet, and nobody helps him: he crawls over the grass on his belly.
+    const crawl = !calm && !dead && !m.fit && m.down > 60 && m.bleed > 0 && m.hp < 45 && item.fallen > 1.5 && !((m.cut & 3) === 3) && i !== viewer.self ? 1 : 0;
+    item.limp = !calm && !crawl && (dead || m.down > 26 || (item.limp && m.down > 12)); item.recoil = Math.max(0, item.recoil - seconds * (TWO.has(m.gun) ? 3 : SWUNG.has(m.gun) ? 4.2 : 9));
+    const gun = m.gun || 0; if (gun !== item.armed) { item.armed = gun; figure.hold(gun, gun ? m.tool ? broomOf() : gun === POCKET ? pocket() : arsenal.weapon(MODELS[gun]) : null); }
+    figureOn[i] = 1;
+    const off = figure.cut(blood ? m.cut || 0 : 0);
+    if (off.length) { if (!g.film) off.forEach(piece => { if (i === REF && piece.userData.limb === 4) { trophy = piece; release(piece, m); } else if (piece.userData.limb === 4 && Math.random() < .65) pop(piece.position.x, piece.position.y, piece.position.z, m); else release(piece, m); }); if (blood && !g.film) { gush(x, 1.1, z, 34, 4.4, 0, .7, 0, .9); scraps(x, 1, z, 3 * off.length, 2.6); } }
+    if (!g.film) bleed(item, m, i, x, y, z, moved * seconds, seconds);
+    item.stuck = Math.max(0, (item.stuck || 0) - seconds);
+    // Fire, foam, and what is left of him after all that.
+    if (m.burn) { item.burnt = Math.min(1, (item.burnt || 0) + seconds * .22); if (Math.random() < seconds * 38) { const p = figure.points[Math.floor(Math.random() * 14)]; flame(x + p.x * 1.2, p.y * 1.2, z + p.z * 1.2, .55 + Math.random() * .3, .5); } }
+    const pulp = dead ? clamp(-m.hp / 330, 0, 1) : 0, mad = m.fit > 0 && m.fit < 500; if (mad || (dead && item.rigid)) item.foam = 1; else if (!dead) { item.foam = 0; item.rigid = false; }
+    if (blood && dead && !g.film && Math.floor(pulp * 5) > (item.pulp || 0)) { item.pulp = Math.floor(pulp * 5); fluid.guts(x, .3, z, (Math.random() - .5) * 3, (Math.random() - .5) * 3, figure.belly); scraps(x, .3, z, 6, 3.4); gush(x, .3, z, 34, 3.6, 0, 1, 0, 1); } if (!dead) item.pulp = 0;
+    figure.shape({ body: blood ? pulp * .95 : 0, skull: blood ? clamp((-m.hp - 110) / 190, 0, 1) : 0, foam: item.foam || 0, bare: m.bare || 0, hood: m.kind === SORT.thug || (m.kind === SORT.fan && i % 3 === 0) ? 1 : 0, long: one || m.kind === SORT.ref ? 0 : 1, burnt: item.burnt || 0 });
+    if (mad && !calm && Math.random() < seconds * 14) { figure.face(under); burst(under.x, Math.max(.12, under.y), under.z, 2, .8, ["#fff", "#eef2ea"], 7, .5); }
+    // Every now and then all of it jerks: hard at first, and later only a twitch.
+    const beat2 = Math.max(0, Math.sin(clock * 1.9 + i * 1.3) * Math.sin(clock * .83 + i)), spasm = calm ? 0 : mad && m.fit > 60 ? 1.15 : dead && !item.rigid ? beat2 * 1.5 * Math.max(0, 1 - gone2 / 14) : m.down && m.hp < 40 && m.bleed ? beat2 * .7 : m.burn ? .25 : 0;
+    if (g.men && gone2 > 0 && !m.down) item.dead = 0; item.combo = ((m.ammo || 0) + 2) % 3;
+    figure.gore(blood); figure.pose({ eye: item.chat && clock < item.chat.until ? item.chat.to : g.ball, tilt: i === viewer.self && gun ? viewer.tilt : item.aimAt || 0, punch: item.punch, hand: item.hand || 0, kneel: m.kind === SORT.medic && Math.hypot(m.vx, m.vz) < 1 ? 1 : 0, sweep: m.tool && !m.down && Math.hypot(m.vx, m.vz) < 2 ? clock + i * .7 : 0, ninja: m.run > 14 && !m.down && !m.slide && !y ? Math.min(1, (m.run - 14) / 16) : 0, stomp: item.stomp, slap: m.slap || 0, air: !m.down && !m.slide && y > .18 ? 1 : 0, spasm, stiff: item.rigid && (dead || m.fit < 90) ? 1 : 0, crawl, broke: m.broke || 0, combo: item.combo, low: item.under || 0, tired: one && m.fuel < 0 && !m.down ? clamp(-m.fuel / 110, 0, 1) : 0, limp: item.limp, floppy: calm ? 0 : floppy, jelly: soft, dance: m.dance || 0, beat: danceTime(item, m), push: { x: m.vx || 0, y: m.vy || 0, z: m.vz || 0 }, reel: Math.max(m.reel ? Math.min(1, m.reel / 14) : 0, item.stuck * 2.6), weapon: gun === POCKET ? 9 : gun, recoil: item.recoil, reload: m.load && GUNS[gun] ? m.load / GUNS[gun].load : 0, speed: item.speed = mix(item.speed, moved, .25), seconds, time: clock + i, hold: throwing ? 0 : m.hold / HOLD, lift: item.limp ? 0 : y + jump, kick: item.kick, soft: item.soft, head: item.nod, slide: !keeper && m.slide ? 1 : 0, jab: m.jab > 6 ? 1 : 0, down: crawl ? 0 : keeper && m.down && m.down <= 26 && !item.limp && !figure.limp() ? 0 : m.down, dive: keeper && (m.slide || (m.down && m.down <= 26 && !(m.hp <= 0))) ? item.side : 0, joy: scorer ? 1 : 0, throwing: throwing ? 1 : 0, holding: g.hands === i ? 1 : 0, stance: danger && item.speed < 4.5 ? 1 : 0 });
+    if (!one) return;
+    const s = g.pick.findIndex((own, seat) => own === i && g.people[seat]);
+    figure.dress(s >= 0 ? people[s]?.outfit : null);
+  }
+
   // Everybody and the ball at one moment: now, or a picture from the tape.
   function stage(g, at, seconds, people) {
-    g.men.forEach((m, i) => {
-      const item = men[i], { figure } = item, [x, y, z] = at(m, i + 1);
-      figure.root.visible = item.shadow.visible = !!m.on; figureOn[i] = 0;
-      if (!m.on) return;
-      const moved = seconds > 0 ? Math.min(9.5, Math.hypot(x - item.x, z - item.z) / seconds) : 0;
-      item.x = x; item.z = z;
-      figure.root.position.set(x, 0, z); item.show = mix(item.show || 0, m.dance && viewer.view === "tv" ? 1 : 0, Math.min(1, seconds * 9)); figure.root.rotation.y = -(m.a + Math.atan2(Math.cos(m.a), Math.sin(m.a)) * item.show);
-      item.shadow.position.set(x, .015, z); item.shadow.scale.setScalar(.46);
-      item.kick = Math.max(0, item.kick - seconds * 3.4); item.nod = Math.max(0, item.nod - seconds * 3); item.thrown = Math.max(0, item.thrown - seconds);
-      const keeper = isKeeper(i), waits = g.phase === PHASE.set && g.set.by === i, throwing = item.thrown > 0 || (waits && KINDS[g.set.kind] === "throw"), scorer = g.phase === PHASE.goal && !keeper && teamOf(i) === g.set.team;
-      const jump = item.nod ? Math.sin(item.nod * 3.14) * .45 : !m.down && !m.slide && Math.hypot(g.ball.x - x, g.ball.z - z) < 1.1 && g.ball.y > 1.95 && g.ball.y < 2.7 ? .3 : 0;
-      const danger = keeper && Math.abs(g.ball.x - x) < 26 && g.hands !== i;
-      if (keeper && m.slide) item.side = (Math.sign(m.vz) || 1) * (Math.cos(m.a) >= 0 ? 1 : -1);
-      // Knocked over: the body falls by itself until he is about to get up.
-      item.limp = !calm && (m.down > 26 || (item.limp && m.down > 12)); item.recoil = Math.max(0, item.recoil - seconds * (m.gun === 6 || m.gun === 7 || m.gun === 9 ? 4.2 : 9));
-      const gun = m.gun || 0; if (gun !== item.armed) { item.armed = gun; figure.hold(gun, gun ? arsenal.weapon(MODELS[gun]) : null); }
-      figureOn[i] = 1;
-      const off = figure.cut(blood ? m.cut || 0 : 0);
-      if (off.length) { if (!g.film) off.forEach(piece => { if (piece.userData.limb === 4 && Math.random() < .65) pop(piece.position.x, piece.position.y, piece.position.z, m); else release(piece, m); }); if (blood && !g.film) { gush(x, 1.1, z, 34, 4.4, 0, .7, 0, .9); scraps(x, 1, z, 3 * off.length, 2.6); } }
-      if (!g.film) bleed(item, m, i, x, y, z, moved * seconds, seconds);
-      item.stuck = Math.max(0, (item.stuck || 0) - seconds);
-      figure.gore(blood); figure.pose({ eye: g.ball, tilt: i === viewer.self && gun ? viewer.tilt : item.aimAt || 0, limp: item.limp, floppy: calm ? 0 : floppy, jelly: soft, dance: m.dance || 0, beat: danceTime(item, m), push: { x: m.vx || 0, y: m.vy || 0, z: m.vz || 0 }, reel: Math.max(m.reel ? Math.min(1, m.reel / 14) : 0, item.stuck * 2.6), weapon: gun, recoil: item.recoil, reload: m.load && GUNS[gun] ? m.load / GUNS[gun].load : 0, speed: item.speed = mix(item.speed, moved, .25), seconds, time: clock + i, hold: throwing ? 0 : m.hold / HOLD, lift: item.limp ? 0 : y + jump, kick: item.kick, soft: item.soft, head: item.nod, slide: !keeper && m.slide ? 1 : 0, jab: m.jab > 6 ? 1 : 0, down: keeper && m.down && m.down <= 26 && !item.limp && !figure.limp() ? 0 : m.down, dive: keeper && (m.slide || (m.down && m.down <= 26 && !(m.hp <= 0))) ? item.side : 0, joy: scorer ? 1 : 0, throwing: throwing ? 1 : 0, holding: g.hands === i ? 1 : 0, stance: danger && item.speed < 4.5 ? 1 : 0 });
-      const s = g.pick.findIndex((who, seat) => who === i && g.people[seat]);
-      figure.dress(s >= 0 ? people[s]?.outfit : null);
-    });
+    // Whoever sits in the van is not seen: that is no mistake this time.
+    const driver = g.bus?.t ? g.bus.by ?? -1 : -1;
+    g.men.forEach((m, i) => { figureOn[i] = m.on ? 1 : 0; if (m.on) show(g, men[i], m, i, at(m, i + 1), seconds, people), men[i].figure.root.visible = i !== driver, i === driver && (men[i].shadow.visible = false); else leaving(men[i], m, i, seconds); });
+    crew.forEach((item, j) => { if (item && !g.mob?.[j]?.on) { item.on = 0; item.figure.root.visible = item.shadow.visible = false; } });
+    g.mob?.forEach((m, j) => { if (!m.on) return; const item = hire(j, m.kind, g.riot || 1); if (!item.on) { item.figure.cut(0); item.figure.wash(); Object.assign(item, { on: 1, x: m.x, z: m.z, burnt: 0, dead: 0, rigid: false, pool: 0, bleed: 0, limp: false }); } show(g, item, m, MEN + j, at(m, MEN + j + 1), seconds, people); });
+    vanAt(g.bus, seconds); poleAt(g.pole || 0, seconds); if (!g.pole) stakeLight.intensity = 0;
     const [bx, by, bz] = at(g.ball, 0), r = g.ball.r * 1.25;
     ballBody.position.set(bx, Math.max(r, by), bz);
     dent.v += (-dent.at * 520 - dent.v * 11) * Math.min(.03, seconds); dent.at += dent.v * Math.min(.03, seconds);
@@ -608,7 +757,75 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     trailGeometry.attributes.position.needsUpdate = true;
   }
   const axis = new THREE.Vector3(), straight = from => [from.x, from.y, from.z];
-  const film = g => ({ phase: PHASE.play, hands: g.hands, last: g.last, pick: g.pick, people: g.people, set: { ...g.set, by: -1 }, so: g.so, ball: { ...g.ball }, men: g.men.map(m => ({ on: m.on, x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz, a: m.a, hold: m.hold, slide: m.slide, jab: m.jab, down: m.down, reel: m.reel, dance: m.dance, gun: m.gun, load: m.load, hp: m.hp, cut: m.cut })), film: true });
+  const film = g => ({ phase: PHASE.play, hands: g.hands, last: g.last, pick: g.pick, people: g.people, set: { ...g.set, by: -1 }, so: g.so, ball: { ...g.ball }, men: g.men.map(m => ({ on: m.on, x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz, a: m.a, hold: m.hold, slide: m.slide, jab: m.jab, down: m.down, reel: m.reel, dance: m.dance, gun: m.gun, load: m.load, hp: m.hp, cut: m.cut, broke: m.broke, bare: m.bare, slap: m.slap, run: m.run, bleed: m.bleed, burn: m.burn, fit: m.fit, ammo: m.ammo, fuel: m.fuel })), mob: g.mob.map(m => (m.on ? { ...m } : OFF)), bus: { ...g.bus }, pole: g.pole, riot: g.riot, film: true }), OFF = { on: 0 };
+
+  // Everything that flies, burns or drips by itself.
+  function effects(seconds, g) {
+    sweeps.forEach(item => { if (item.t > 0) { item.t -= seconds; item.mesh.material.opacity = Math.max(0, item.t / .16) * .75; item.mesh.visible = item.t > 0; } });
+    if (g) {
+    // The rule of the moment: ice on the grass, or a ball that is about to go off.
+    frost = mix(frost, g.law === 4 ? 1 : 0, Math.min(1, seconds * 2)); ground.material.color.setRGB(1 - frost * .1, 1 + frost * .25, 1 + frost * 1.5);
+    if (g.law === 6) { const hot = 1 - g.fuse / 480; if (Math.random() < seconds * (14 + hot * 60)) flame(g.ball.x, g.ball.y, g.ball.z, .35 + hot * .5, .35); ball.material.emissive.setRGB(.17 + hot * .8 * (.6 + .4 * Math.sin(clock * (6 + hot * 30))), .17, .17); } else ball.material.emissive.setRGB(.17, .17, .17);
+    }
+    tumble(seconds); fluid.update(seconds); burnOn(seconds); rot(seconds);
+    tracers.forEach(line => { if (line.t > 0) { line.t -= seconds; line.mesh.material.opacity = Math.max(0, line.t / .09); line.mesh.visible = line.t > 0; } });
+    flashes.forEach(item => { if (item.t > 0) { item.t -= seconds; const part = Math.max(0, item.t / item.long); item.sprite.visible = part > 0; item.sprite.material.opacity = part; item.sprite.scale.setScalar(item.size * (1.25 - part * .5)); } });
+    for (const goal of goals) ripple(goal, seconds);
+    if (bits.visible = live.some(bit => bit.t > 0)) {
+      live.forEach((bit, i) => {
+        if (bit.t > 0) { bit.t -= seconds; bit.vy = Math.max(-bit.fall * .9, bit.vy - bit.fall * seconds); bit.vx *= 1 - seconds; bit.vz *= 1 - seconds; bit.x += bit.vx * seconds; bit.y = Math.max(.03, bit.y + bit.vy * seconds); bit.z += bit.vz * seconds; place3.position.set(bit.x, bit.y, bit.z); place3.rotation.set(bit.r + bit.t * 6, bit.r, bit.t * 5); place3.scale.setScalar(bit.t > 0 ? bit.s * Math.min(1, bit.t * 3) : 0); } else place3.scale.setScalar(0);
+        place3.updateMatrix(); bits.setMatrixAt(i, place3.matrix);
+      });
+      place3.rotation.set(0, 0, 0);
+      bits.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  /* When it is over: somebody has to clean this up ------------------------------------------------------ */
+  // step(seconds) draws the next picture and tells what is heard and said; done when it is dark.
+  const pocket = () => { const mesh = arsenal.weapon("knife"); mesh.scale.setScalar(.46); return mesh; };
+  let broom = null;
+  const broomOf = () => { broom ||= tailor.build([["cyl", [.016, .016, 1.35], "#caa76a", [.22, 0, 0], [0, 0, 1.5708]], ["box", [.09, .07, .42], "#7a4a24", [.9, 0, 0]], ["box", [.12, .05, .4], "#e2c15a", [.99, 0, 0]]]); return broom.clone(); };
+  function epilogue(g) {
+    // Where most of them lie together. That is where the brooms go.
+    const e = film(g), dead = e.men.filter(m => m.on && m.hp <= 0 && Math.abs(m.x) < 40 && Math.abs(m.z) < 24), close = m => dead.filter(o => Math.hypot(o.x - m.x, o.z - m.z) < 6).length, first = dead.slice().sort((a, b) => close(b) - close(a))[0], x0 = first?.x || 0, z0 = first?.z || 0;
+    const start = () => ({ on: 1, y: 0, vx: 0, vy: 0, vz: 0, a: 0, hold: 0, slide: 0, jab: 0, down: 0, reel: 0, dance: 0, gun: 10, load: 0, hp: 100, cut: 0, broke: 0, bare: 0, slap: 0, bleed: 0, burn: 0, fit: 0, ammo: 0, fuel: 1, kind: 5, tool: 1 });
+    // The living go home. The dead do not.
+    e.men.forEach(m => { if (m.hp > 0) m.away = 1; m.gun = 0; }); e.men = e.men.map(m => (m.away ? { ...m, on: 0 } : m)); e.phase = PHASE.over; e.bus = { t: 0 }; e.hands = -1; e.set = { by: -1, kind: 0, team: 1, dir: 1, x: 0, z: 0 }; e.ball = { ...g.ball, vx: 0, vy: 0, vz: 0 }; e.pick = []; e.people = [];
+    const spots = [[-1.1, -.2], [1.2, -.5], [-.5, -1.7], [.7, 1.3]].map(([x, z]) => [x0 + x, z0 + z]), crewNow = spots.map(([x, z], i) => Object.assign(start(), { x: x - 5.5 - i * .9, z: z - 1.5 + i * .3 })), killer = Object.assign(start(), { on: 0, kind: SORT.thug, tool: 0, gun: 1, ammo: 30, x: x0 + 9, z: z0 + 2.4 });
+    e.mob = Array.from({ length: MOB }, (_, j) => (j < 4 ? crewNow[j] : j === 4 ? killer : OFF)); if (e.pole) e.mob[MOB - 1] = { ...g.mob[MOB - 1] };
+    let t = 0, shots = 0, swept = 0; const SHOTS = [8.4, 9.5, 10.5, 11.6], END = 14.4, told = new Set();
+    south.forEach(item => { item.visible = true; }); hands.visible = false; men.forEach(item => { item.figure.veil(0); if (item.tag) item.tag.visible = false; }); [arrow, bar, aim, guide, landing, arrowhead, target, pointer, sights].forEach(node => { node.visible = false; }); seats.forEach(item => { item.ring.visible = false; }); rockets.concat(bombs).forEach(mesh => { mesh.visible = false; }); for (let i = 0; i < 10; i += 1) junkAt(i, null); replay = null; tape = [];
+    // The living are not walked to the side here: they are simply gone.
+    const hidden = e.men.map((m, i) => (m.on ? -1 : i)).filter(i => i >= 0);
+    return { end: END, step(real) {
+      t += real; const slow = t > 8.1 ? .2 : 1, seconds = real * slow, heard = [], say = []; clock += seconds;
+      const once = (key, at, fn) => { if (t >= at && !told.has(key)) { told.add(key); fn(); } };
+      once("in", .3, () => say.push("in")); once("sweep", 3.4, () => say.push("sweep")); once("odd", 6.4, () => say.push("odd")); once("end", 12.6, () => say.push("end"));
+      crewNow.forEach((m, i) => {
+        if (m.hp <= 0) { m.vy -= 12 * seconds; m.y = Math.max(0, m.y + m.vy * seconds); m.x += m.vx * seconds; m.z += m.vz * seconds; if (!m.y) { m.vx *= Math.exp(-seconds * 5); m.vz *= Math.exp(-seconds * 5); } return; }
+        const dx = spots[i][0] - m.x, dz = spots[i][1] - m.z, d = Math.hypot(dx, dz), v = d > .12 ? Math.min(2.1, d * 3) : 0; m.vx = v ? dx / d * v : 0; m.vz = v ? dz / d * v : 0; m.x += m.vx * seconds; m.z += m.vz * seconds;
+        const want = v > .4 ? Math.atan2(dz, dx) : Math.atan2(z0 - m.z, x0 - m.x) + (i === 2 ? .3 : -.2), item = crew[i]; m.a += Math.atan2(Math.sin(want - m.a), Math.cos(want - m.a)) * Math.min(1, seconds * 6);
+        if (item && v < .4 && t < 8.1) { if (blood) fluid.smear(m.x + Math.cos(m.a) * .75, m.z + Math.sin(m.a) * .75, -Math.sin(m.a) * Math.cos((clock + i * .7) * 4.2) * 1.6 * seconds, Math.cos(m.a) * Math.cos((clock + i * .7) * 4.2) * 1.6 * seconds, .24); if (i === 0 && Math.floor(t * 1.34) !== swept) { swept = Math.floor(t * 1.34); heard.push(["studs"]); } }
+        if (t > 8.1) m.a += Math.atan2(Math.sin(Math.atan2(killer.z - m.z, killer.x - m.x) - m.a), Math.cos(Math.atan2(killer.z - m.z, killer.x - m.x) - m.a)) * Math.min(1, real * 2);
+      });
+      if (t > 7.4) { killer.on = 1; killer.a = Math.atan2(z0 - killer.z, x0 - killer.x); }
+      while (shots < 4 && t >= SHOTS[shots]) {
+        const m = crewNow[shots], item = crew[shots], from = crew[4], dx = m.x - killer.x, dz = m.z - killer.z, d = Math.hypot(dx, dz) || 1, cx = dx / d, cz = dz / d; killer.a = Math.atan2(dz, dx);
+        m.hp = shots === 3 ? -260 : -20; m.down = 900; m.gun = 0; m.vx = cx * 5; m.vz = cz * 5; m.vy = 3.4; m.y = .05; if (shots === 1) m.cut = 1; if (shots === 3) m.cut = 16;
+        if (item) { item.figure.hit(cx * 13, 3, cz * 13, .35); for (let k = 0; k < 3; k += 1) if (blood) item.figure.wound(cx, cz, .1 + k * .2, .11); gush(m.x, 1.4, m.z, 90, 5.2, cx, .5, cz, .5); gush(m.x, 1.3, m.z, 40, 3, -cx, .6, -cz, .6); scraps(m.x, 1.3, m.z, 9, 3.6); if (blood) for (let k = 0; k < 2; k += 1) fluid.guts(m.x, 1, m.z, cx * 3, cz * 3, item.figure.belly); }
+        if (from) { from.recoil = 1; from.figure.muzzle(mouth, .62); shine(mouth.x, mouth.y, mouth.z, 2.2, .05, "#ffd08a"); const line = tracers[nextLine = (nextLine + 1) % LINES]; line.t = .05; line.mesh.visible = true; toAt.set(m.x, 1.4, m.z); line.mesh.position.copy(mouth).lerp(toAt, .5); line.mesh.scale.set(Math.max(.5, mouth.distanceTo(toAt)), .6, .6); line.mesh.quaternion.setFromUnitVectors(AHEAD, toAt.sub(mouth).normalize()); }
+        jolt = .12; heard.push(["sniper"], ["splat"], ["crack"]); shots += 1;
+      }
+      stage(e, straight, seconds, []); hidden.forEach(i => { men[i].figure.root.visible = men[i].shadow.visible = false; }); effects(seconds, null);
+      // Three pictures: they come in, one of them from close by, and then slowly round it.
+      const q = t < 8.1 ? 0 : (t - 8.1) * .16, shot = t < 4.2 ? [x0 - 1 + t * .35, 1.25, z0 + 6.4, x0 - 1.6 + t * .3, .95, z0, 40] : t < 7.4 ? [x0 - 3.1 + (t - 4.2) * .18, 1.3, z0 + 3.7, x0 - .5, .86, z0 - .3, 44] : t < 8.4 ? [killer.x + 1.9, 1.95, killer.z + .9, x0 + 2, 1.15, z0, 40] : [x0 + Math.cos(2.2 + q) * 6.6, 1.15 + q * .9, z0 + Math.sin(2.2 + q) * 6.6, x0, .95, z0, 42];
+      const wild = calm ? 0 : jolt; jolt *= Math.exp(-real * 5); camera.near = .12; camera.position.set(clamp(shot[0], -52, 52) + Math.sin(t * 61) * wild, shot[1], clamp(shot[2], -33, 33)); camera.fov = shot[6] * (camera.aspect < 1 ? 1.4 : 1); camera.lookAt(shot[3], shot[4], shot[5]); camera.updateProjectionMatrix(); cut = -1;
+      crew.forEach((item, i) => { if (item?.on) item.figure.detail(i < 5); }); aimAt.position.set(x0, 0, z0); sun.position.set(x0 - 26, 52, z0 + 30);
+      blades?.draw(lush && ratio > .8, camera.position.x * .4 + x0 * .6, camera.position.z * .4 + z0 * .6, clock); lensGlass.render(scene, camera, clock);
+      return { done: t > END, heard, say, slow: slow < 1, dark: clamp((t - END + 1.1) / 1.1, 0, 1) };
+    } };
+  }
 
   // people: per seat { name, face, outfit } or null.
   // tags: for each of the 22 { name, tag }.
@@ -617,22 +834,24 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     const mineNow = g.people[seat] ? g.pick[seat] : -1; if (viewer.self !== mineNow) { men[viewer.self]?.figure.veil(0); viewer.self = mineNow; }
     Object.assign(viewer, look || { view: "tv" });
     const key = JSON.stringify(people.map(p => p?.outfit?.shirt || null));
-    if (key !== kitKey) { kitKey = key; kits = kitsOf(people); men.forEach((item, i) => item.figure.team(kitOf(i))); }
+    if (key !== kitKey) { kitKey = key; kits = kitsOf(people); men.forEach((item, i) => item.figure.team(kitOf(i))); crew.forEach(item => { if (item) item.key = ""; }); }
     if (g.phase === PHASE.play && (taped += seconds) >= 1 / 40) { taped = 0; tape.push(film(g)); if (tape.length > 170) tape.shift(); }
     if (g.phase === PHASE.set || g.so.on) { tape = []; replay = null; }
     // Four seconds after the goal it is shown once more, a little slower.
     let again = null;
-    if (replay && g.phase === PHASE.goal && g.left < 5.2 * 60 && replay.film.length > 30 && !calm && !g.men[g.pick[seat]]?.gun) {
-      const from = Math.max(0, replay.film.length - 105);
+    if (replay && g.phase === PHASE.goal && g.left < 5.2 * 60 && replay.film.length > 30 && !calm) {
+      // Twice: first through the camera in the net, and then from behind the goal.
+      const from = Math.max(0, replay.film.length - 58);
       replay.at += seconds * 25;
       const n = from + Math.floor(replay.at);
       if (n < replay.film.length) again = { g: replay.film[n], end: replay.end };
-      else if (replay.at < replay.film.length - from + 22) { again = { g: replay.film.at(-1), end: replay.end }; if (!replay.hit) { replay.hit = true; goals[replay.end < 0 ? 0 : 1].t = 1.6; } } else replay = null;
+      else if (replay.at < replay.film.length - from + (replay.turn ? 20 : 8)) { again = { g: replay.film.at(-1), end: replay.end }; if (!replay.hit) { replay.hit = true; goals[replay.end < 0 ? 0 : 1].t = 1.6; } } else if (!replay.turn) { replay.turn = 1; replay.at = 0; replay.hit = false; } else replay = null;
+      if (again && replay) again.turn = replay.turn;
     }
     const at = (from, i) => { const d = drift[i]; return d ? [from.x + d[0], Math.max(0, from.y + d[1]), from.z + d[2]] : [from.x, from.y, from.z]; };
     if (again) stage(again.g, straight, seconds, people); else stage(g, at, seconds, people);
 
-    const plain = !again && cut !== 2;
+    const plain = !again && cut !== 2 && !(g.bus.t && g.bus.by >= 0 && g.bus.by === g.pick[seat]);
     seats.forEach((item, s) => {
       const i = g.people[s] ? g.pick[s] : -1, m = plain && i >= 0 && g.men[i].on ? men[i] : null;
       item.ring.visible = !!m;
@@ -668,27 +887,17 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     if (pointer.visible) { pointer.position.set(mine.x, 0, mine.z); pointer.rotation.y = -(own.hold && point !== null ? point : own.a); }
     sights.visible = plain && !cut && !!own?.gun && !own.down && point !== null;
     if (sights.visible) { const far = Math.min(26, GUNS[own.gun].far); sights.scale.set(far, 1, 1); sights.position.set(mine.x + Math.cos(point) * (far / 2 + 1.4), .06, mine.z + Math.sin(point) * (far / 2 + 1.4)); sights.rotation.set(-Math.PI / 2, 0, -point); }
-    bombs.forEach((mesh, i) => { const bomb = !again && g.rockets[i]?.[8] ? g.rockets[i] : null; mesh.visible = !!bomb; if (bomb) { mesh.position.set(bomb[0], bomb[1], bomb[2]); mesh.rotation.set(clock * 7, 0, clock * 9); } });
-    sweeps.forEach(item => { if (item.t > 0) { item.t -= seconds; item.mesh.material.opacity = Math.max(0, item.t / .16) * .75; item.mesh.visible = item.t > 0; } });
-    tumble(seconds); fluid.update(seconds);
-    tracers.forEach(line => { if (line.t > 0) { line.t -= seconds; line.mesh.material.opacity = Math.max(0, line.t / .09); line.mesh.visible = line.t > 0; } });
-    flashes.forEach(item => { if (item.t > 0) { item.t -= seconds; const part = Math.max(0, item.t / item.long); item.sprite.visible = part > 0; item.sprite.material.opacity = part; item.sprite.scale.setScalar(item.size * (1.25 - part * .5)); } });
+    if (!again) for (let i = 0; i < 10; i += 1) junkAt(i, g.rockets[i]);
+    bombs.forEach((mesh, i) => { const bomb = !again && g.rockets[i]?.[8] === 1 ? g.rockets[i] : null; mesh.visible = !!bomb; if (bomb) { mesh.position.set(bomb[0], bomb[1], bomb[2]); mesh.rotation.set(clock * 7, 0, clock * 9); } });
     rockets.forEach((mesh, i) => { const rocket = again || g.rockets[i]?.[8] ? null : g.rockets[i]; mesh.visible = !!rocket; if (rocket) { mesh.position.set(rocket[0], rocket[1], rocket[2]); mesh.rotation.set(clock * 9, -Math.atan2(rocket[5], rocket[3]), Math.atan2(rocket[4], Math.hypot(rocket[3], rocket[5])), "YZX"); if (!calm) burst(rocket[0], rocket[1], rocket[2], 1, .8, ["#fff", "#c9ced8", "#ffb04a"], .5, .5); } });
 
-    for (const goal of goals) ripple(goal, seconds);
-    if (bits.visible = live.some(bit => bit.t > 0)) {
-      live.forEach((bit, i) => {
-        if (bit.t > 0) { bit.t -= seconds; bit.vy = Math.max(-bit.fall * .9, bit.vy - bit.fall * seconds); bit.vx *= 1 - seconds; bit.vz *= 1 - seconds; bit.x += bit.vx * seconds; bit.y = Math.max(.03, bit.y + bit.vy * seconds); bit.z += bit.vz * seconds; place3.position.set(bit.x, bit.y, bit.z); place3.rotation.set(bit.r + bit.t * 6, bit.r, bit.t * 5); place3.scale.setScalar(bit.t > 0 ? bit.s * Math.min(1, bit.t * 3) : 0); } else place3.scale.setScalar(0);
-        place3.updateMatrix(); bits.setMatrixAt(i, place3.matrix);
-      });
-      place3.rotation.set(0, 0, 0);
-      bits.instanceMatrix.needsUpdate = true;
-    }
+    effects(seconds, again ? null : g);
     cheer = Math.max(0, cheer - seconds);
     fans.forEach((crowd, i) => { crowd.position.y = calm ? 0 : Math.max(0, Math.sin(clock * (cheer ? 8 + i % 3 : 1.6) + i * 1.9)) * (cheer ? .42 : .05); });
 
     lens(again?.g || g, seat, seconds, again);
     blades?.draw(lush && cut === 4 && ratio > .8, camera.position.x + Math.cos(viewer.yaw) * 7, camera.position.z + Math.sin(viewer.yaw) * 7, clock);
+    goalcam(g, seconds, !!again || cut === 1);
     lensGlass.render(scene, camera, clock);
     // A slow computer gets fewer pixels instead of fewer frames, and then no shadows.
     if (!document.hidden && seconds > .028) slowFrames += 1; else slowFrames = Math.max(0, slowFrames - .5);
@@ -703,10 +912,12 @@ export function createField(canvas, THREE, human, { calm = false, look = {} } = 
     camera.updateMatrixWorld();
     ray.setFromCamera(spotAt.set((clientX - box.left) / box.width * 2 - 1, 1 - (clientY - box.top) / box.height * 2), camera);
     if (goalAt) floor.set(axis.set(1, 0, 0), -goalAt); else floor.set(axis.set(0, 1, 0), -high);
-    return ray.ray.intersectPlane(floor, hitAt) ? { x: hitAt.x, z: hitAt.z } : null;
+    return ray.ray.intersectPlane(floor, hitAt) ? { x: hitAt.x, y: hitAt.y, z: hitAt.z } : null;
   }
   return {
-    draw, react, resize, sight, pictures: kinds => arsenal.portraits(kinds || MODELS.slice(1), 250, 130), first: () => viewer.first, scope: () => !!viewer.scope, aiming: () => viewer.aim, lens: () => viewer.fov, setLook, pick, limp: () => men.filter(item => item.figure.limp()).length, shot: () => cut, project, blood: () => ({ ...fluid.state(), loose: loose.length }), kits: () => kits, info: () => renderer.info.render,
+    draw, react, resize, sight, epilogue, van: () => van, monitor(node) { monitor = node; screenOf = node?.getContext("2d") || null; }, skip() { if (replay && replay.at) replay = null; },
+    // Two people talk: they look at each other instead of at the ball.
+    talk(i, j, ms) { const a = who(i), b = who(j); if (!a || !b) return; const until = clock + ms / 1000; a.chat = { to: b.figure.root.position, until }; b.chat = { to: a.figure.root.position, until }; }, pictures: kinds => arsenal.portraits(kinds || MODELS.slice(1, POCKET), 250, 130), first: () => viewer.first, scope: () => !!viewer.scope, aiming: () => viewer.aim, lens: () => viewer.fov, setLook, pick, figuresExtra: () => crew, limp: () => men.filter(item => item.figure.limp()).length, shot: () => cut, project, figures: () => men, mended: () => men.reduce((all, item) => all + item.figure.mended(), 0), blood: () => ({ ...fluid.state(), loose: loose.length }), kits: () => kits, info: () => renderer.info.render,
     free() { watcher.disconnect(); lensGlass.free(); fluid.free(); bodies.free(); arsenal.free(); tailor.free(); scene.traverse(node => { node.geometry?.dispose?.(); const list = node.material ? [node.material].flat() : []; list.forEach(item => { item.map?.dispose?.(); item.dispose(); }); }); renderer.dispose(); renderer.forceContextLoss?.(); }
   };
 }

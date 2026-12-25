@@ -2,7 +2,7 @@
 // has, so they cannot do anything a person could not. Only the browser that runs the match
 // lets them think (see voetbal-net.js); the others keep pressing what a bot pressed last
 // until they hear more.
-import { PITCH, PHASE, KINDS, HOLD, IDLE, MEN, PLACES, ACT, pack, teamOf, isKeeper, dirOf, line, owner, seatOf, passSpeed } from "./voetbal-engine.js?v=editie-14";
+import { PITCH, PHASE, KINDS, HOLD, IDLE, MEN, PLACES, ACT, pack, teamOf, isKeeper, dirOf, line, owner, seatOf, passSpeed, alive } from "./voetbal-engine.js?v=editie-15";
 
 // pace, ticks between thoughts, aim error, tackles, how well they judge a situation
 const LEVELS = [null,
@@ -35,7 +35,7 @@ export function createMinds(random = Math.random) {
       let person = null;
       for (let i = base + 1; i < base + 11; i += 1) {
         const m = g.men[i];
-        if (!m.on) continue;
+        if (!alive(m) || m.fit) continue;
         const at = reach(g, i, skillOf(levels[i]).pace), entry = { i, ...at, t: at.t - (teams[team].chase === i ? .2 : 0) - (g.to === i ? .7 : 0) };
         if (seatOf(g, i) < 0) list.push(entry); else if (!person || at.t < person.t) person = { ...entry, going: m.vx * (at.x - m.x) + m.vz * (at.z - m.z) > 0 || far(m, g.ball) < 3 };
       }
@@ -77,7 +77,7 @@ export function createMinds(random = Math.random) {
     mind.x = d ? dx / d * size : 0; mind.z = d ? dz / d * size : 0;
     mind.sprint = sprint && d > 3;
   }
-  const crowd = (g, foes, x, z) => { let near = 12; for (let f = foes + 1; f < foes + 11; f += 1) { const o = g.men[f]; if (o.on) near = Math.min(near, Math.hypot(o.x - x, o.z - z)); } return near; };
+  const crowd = (g, foes, x, z) => { let near = 12; for (let f = foes + 1; f < foes + 11; f += 1) { const o = g.men[f]; if (alive(o)) near = Math.min(near, Math.hypot(o.x - x, o.z - z)); } return near; };
   // Along the way of a pass: how much sooner the ball is there than the closest opponent, in
   // seconds. Below zero somebody gets in between.
   function margin(g, team, from, x, z, air = false) {
@@ -85,7 +85,7 @@ export function createMinds(random = Math.random) {
     let least = 2;
     for (let f = foes; f < foes + 11; f += 1) {
       const o = g.men[f];
-      if (!o.on || o.down) continue;
+      if (!alive(o) || o.down) continue;
       // Somebody right in front of the foot.
       const ox = o.x - from.x, oz = o.z - from.z, along = (ox * (x - from.x) + oz * (z - from.z)) / (d || 1);
       if (along > .2 && along < 3.2 && Math.abs(ox * (z - from.z) - oz * (x - from.x)) / (d || 1) < .75 + along * .16) least = Math.min(least, air ? -.05 : -.6);
@@ -120,7 +120,7 @@ export function createMinds(random = Math.random) {
     const m = g.men[i], team = teamOf(i), base = baseOf(team), limit = line(g, team), found = [];
     for (let k = base; k < base + 11; k += 1) {
       const o = g.men[k], d = far(m, o);
-      if (k === i || !o.on || o.down || d < 5 || d > 44 || (g.rules.offside && o.x * dir > limit + .1) || (isKeeper(k) && m.x * dir > -18)) continue;
+      if (k === i || !alive(o) || o.down || d < 5 || d > 44 || (g.rules.offside && o.x * dir > limit + .1) || (isKeeper(k) && m.x * dir > -18)) continue;
       const t = d / 13, x = clamp(o.x + o.vx * t, 1 - PITCH.x, PITCH.x - 1), z = clamp(o.z + o.vz * t, 1 - PITCH.z, PITCH.z - 1), running = o.vx * dir > 4.5 && x * dir > o.x * dir;
       const call = o.call > 0 ? .3 : 0, person = seatOf(g, k) >= 0 ? .08 : 0;
       for (const air of d > 17 ? [false, true] : [false]) {
@@ -139,7 +139,7 @@ export function createMinds(random = Math.random) {
     let blocked = 0;
     for (let f = foes + 1; f < foes + 11; f += 1) {
       const o = g.men[f], part = ((o.x - m.x) * (dir * PITCH.x - m.x) - (o.z - m.z) * m.z) / (away * away);
-      if (o.on && part > 0 && part < 1 && Math.hypot(m.x + (dir * PITCH.x - m.x) * part - o.x, m.z * (1 - part) - o.z) < .9 + part * 1.2) blocked += 1;
+      if (alive(o) && part > 0 && part < 1 && Math.hypot(m.x + (dir * PITCH.x - m.x) * part - o.x, m.z * (1 - part) - o.z) < .9 + part * 1.2) blocked += 1;
     }
     return clamp(seen * .85 * Math.exp(-away * .028), 0, .8) * (blocked ? .45 ** blocked : 1);
   }
@@ -157,7 +157,7 @@ export function createMinds(random = Math.random) {
     // Out wide and deep: bring it in front of the goal.
     const wide = m.x * dir > PITCH.x - 19 && Math.abs(m.z) > 12;
     if (wide && random() < (close < 3 ? .5 : .16)) {
-      const box = g.men.filter((o, k) => teamOf(k) === team && k !== i && o.on && o.x * dir > PITCH.x - 18 && Math.abs(o.z) < 12).length;
+      const box = g.men.filter((o, k) => teamOf(k) === team && k !== i && alive(o) && o.x * dir > PITCH.x - 18 && Math.abs(o.z) < 12).length;
       if (box) { press(mind, ACT.lob, .45, Math.atan2(-m.z, dir * (PITCH.x - 8) - m.x)); return; }
     }
     const list = passes(g, i, dir, skill), best = list[0], give = o => press(mind, o.air ? ACT.lob : ACT.pass, o.air ? clamp((o.d - 16) / 32, .05, 1) : clamp((o.d - 10) / 34, .04, .9), o.angle + (random() - .5) * skill.error);
@@ -170,7 +170,7 @@ export function createMinds(random = Math.random) {
       const q = (dir > 0 ? 0 : Math.PI) + k * .5, dx = Math.cos(q), dz = Math.sin(q), x = m.x + dx * 6, z = m.z + dz * 6;
       if (Math.abs(z) > PITCH.z - 1 || Math.abs(x) > PITCH.x - 1) continue;
       let space = 14;
-      for (let f = foes + 1; f < foes + 11; f += 1) { const o = g.men[f], ox = o.x + o.vx * .3 - m.x, oz = o.z + o.vz * .3 - m.z, along = ox * dx + oz * dz; if (o.on && !o.down && along > -.5 && along < 14 && Math.abs(ox * dz - oz * dx) < 1.2 + along * .32) space = Math.min(space, Math.max(0, along)); }
+      for (let f = foes + 1; f < foes + 11; f += 1) { const o = g.men[f], ox = o.x + o.vx * .3 - m.x, oz = o.z + o.vz * .3 - m.z, along = ox * dx + oz * dz; if (alive(o) && !o.down && along > -.5 && along < 14 && Math.abs(ox * dz - oz * dx) < 1.2 + along * .32) space = Math.min(space, Math.max(0, along)); }
       const value = worthAt(x, z, dir) + space * .02 - (space < 3 ? .12 : 0);
       if (value > most) { most = value; run = { q, space, value }; }
     }
@@ -241,7 +241,7 @@ export function createMinds(random = Math.random) {
       // Everybody else holds the shape, and the defence stands with whoever comes into it.
       if (i % 11 < 8) {
         let near = i % 11 < 5 ? 11 : 7, mark = null;
-        for (let f = foes + 1; f < foes + 11; f += 1) { const o = g.men[f], gap = Math.hypot(o.x - at.x, o.z - at.z) - (o.x * -dir > 20 ? 4 : 0); if (o.on && f !== holder && gap < near) { near = gap; mark = o; } }
+        for (let f = foes + 1; f < foes + 11; f += 1) { const o = g.men[f], gap = Math.hypot(o.x - at.x, o.z - at.z) - (o.x * -dir > 20 ? 4 : 0); if (alive(o) && f !== holder && gap < near) { near = gap; mark = o; } }
         if (mark && mark.x * dir < 6) { const part = mark.x * dir < -PITCH.x + 24 ? .85 : .35; at.x += (mark.x + (goalX - mark.x) * .07 - at.x) * part; at.z += (mark.z * .94 - at.z) * part; }
       }
       const gap = Math.hypot(at.x - m.x, at.z - m.z);
@@ -270,7 +270,7 @@ export function createMinds(random = Math.random) {
     const men = Array(MEN).fill(IDLE);
     for (let i = 0; i < MEN; i += 1) {
       const m = g.men[i], mind = minds[i], level = levels[i], skill = skillOf(level), plan = level === 5 ? plans[teamOf(i)] : null;
-      if (!m.on || seatOf(g, i) >= 0) { mind.act = null; continue; }
+      if (!alive(m) || seatOf(g, i) >= 0) { mind.act = null; continue; }
       const mine = g.phase === PHASE.set && g.set.by === i;
       if ((isKeeper(i) && !mine) || m.down) { mind.act = null; continue; }
       if (mind.act) {
