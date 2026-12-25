@@ -1,15 +1,15 @@
 // Draws the football match in 3D: the stadium, the footballers, the ball and the replay of a
 // goal. Knows nothing about rules; it shows what the engine says.
-import { PITCH, PHASE, KINDS, MEN, MOB, SORT, REF, thugAt, LAWS, HOLD, ACT, GUNS, BARREL, TALL, shotOf, teamOf, isKeeper, taking, preview, drawn, flicked, heft, lodged, EYE, POCKET, skyAt, blowOf, planeX, CART, cartAt, BUILT, fatOf } from "./voetbal-engine.js?v=editie-27";
-import { createTailor } from "./speler.js?v=editie-27";
-import { createBodies } from "./lijf.js?v=editie-27";
-import { createArsenal } from "./wapens.js?v=editie-27";
-import { lookOf } from "./cosmetica.js?v=editie-27";
-import { createBlood } from "./voetbal-bloed.js?v=editie-27";
-import { createGrass } from "./voetbal-gras.js?v=editie-27";
-import { createLens } from "./voetbal-shader.js?v=editie-27";
-import { createChaos } from "./voetbal-chaos.js?v=editie-27";
-import { createFilth } from "./voetbal-vies.js?v=editie-27";
+import { PITCH, PHASE, KINDS, MEN, MOB, SORT, REF, thugAt, LAWS, HOLD, ACT, GUNS, BARREL, TALL, shotOf, teamOf, isKeeper, taking, preview, drawn, flicked, heft, lodged, EYE, POCKET, skyAt, blowOf, planeX, CART, cartAt, BUILT, fatOf } from "./voetbal-engine.js?v=editie-28";
+import { createTailor } from "./speler.js?v=editie-28";
+import { createBodies } from "./lijf.js?v=editie-28";
+import { createArsenal } from "./wapens.js?v=editie-28";
+import { lookOf } from "./cosmetica.js?v=editie-28";
+import { createBlood } from "./voetbal-bloed.js?v=editie-28";
+import { createGrass } from "./voetbal-gras.js?v=editie-28";
+import { createLens } from "./voetbal-shader.js?v=editie-28";
+import { createChaos } from "./voetbal-chaos.js?v=editie-28";
+import { createFilth } from "./voetbal-vies.js?v=editie-28";
 
 const WHITE = "#f7f5ee";
 // Home, away, and what the away team wears when the two look too much alike.

@@ -54,10 +54,11 @@ html[data-cut=left]::view-transition-old(root) { animation-name: en-cut-away-lef
 
 /* 3. Rooms: the same paper, cut differently ------------------------------------- */
 #rewards-view { --art: url("../assets/art/rewards.svg"); --stamp: var(--w-rewards); --ghost: var(--g-rewards); }
+#football-view { --art: url("../assets/art/voetbal.svg"); --stamp: var(--w-football); --ghost: var(--g-football); }
 #house-view { --art: url("../assets/art/house.svg"); --stamp: var(--w-house); --ghost: var(--g-house); }
 #games-view { --art: url("../assets/art/games.svg"); --stamp: var(--w-games); --ghost: var(--g-games); }
-:root { --w-games: "SPEELGOED"; --g-games: "ERETITEL OF NIETS"; --w-rewards: "GRATIS!"; --g-rewards: "ALLES OF NIETS"; --w-house: "ALL-IN!"; --g-house: "DUBBEL OF KWIJT"; }
-:root:lang(en) { --w-games: "FAIR GAME"; --g-games: "GLORY OR NOTHING"; --w-rewards: "FOR FREE!"; --g-rewards: "ALL OR NOTHING"; --w-house: "ALL IN!"; --g-house: "DOUBLE OR BUST"; }
+:root { --w-games: "SPEELGOED"; --g-games: "ERETITEL OF NIETS"; --w-rewards: "GRATIS!"; --g-rewards: "ALLES OF NIETS"; --w-house: "ALL-IN!"; --g-house: "DUBBEL OF KWIJT"; --w-football: "AFTRAP!"; --g-football: "SCHOPPEN OF LOPEN"; }
+:root:lang(en) { --w-games: "FAIR GAME"; --g-games: "GLORY OR NOTHING"; --w-rewards: "FOR FREE!"; --g-rewards: "ALL OR NOTHING"; --w-house: "ALL IN!"; --g-house: "DOUBLE OR BUST"; --w-football: "KICK-OFF!"; --g-football: "KICK IT OR LEG IT"; }
 
 @media (min-width: 651px) {
   /* Radio and map: mirrored, the picture speaks first */
@@ -73,11 +74,11 @@ html[data-cut=left]::view-transition-old(root) { animation-name: en-cut-away-lef
   .view:not(.hidden) .radio-disc, #map-view:not(.hidden) .hero-orb { animation: en-art-left .34s cubic-bezier(.1, .9, .3, 1.1) .1s backwards; }
 }
 /* Watchroom and map: printed in negative, for a dark room */
-:is(#watchroom-view, #map-view, #house-view) .hero { color: #fff; --muted: #fff; }
-:is(#watchroom-view, #map-view, #house-view) .hero > div:first-of-type::before { background: var(--ink); }
-:is(#watchroom-view, #map-view, #house-view) .mast { color: #fff; border-color: #fff; }
-:is(#watchroom-view, #map-view, #house-view) .hero p.muted { color: #fff; }
-:is(#watchroom-view, #map-view, #house-view) .hero .eyebrow { background: var(--accent); }
+:is(#watchroom-view, #map-view, #house-view, #football-view) .hero { color: #fff; --muted: #fff; }
+:is(#watchroom-view, #map-view, #house-view, #football-view) .hero > div:first-of-type::before { background: var(--ink); }
+:is(#watchroom-view, #map-view, #house-view, #football-view) .mast { color: #fff; border-color: #fff; }
+:is(#watchroom-view, #map-view, #house-view, #football-view) .hero p.muted { color: #fff; }
+:is(#watchroom-view, #map-view, #house-view, #football-view) .hero .eyebrow { background: var(--accent); }
 /* Community and games: the paper itself is red, the field behind it black */
 :is(#people-view, #games-view, #rewards-view) .hero { color: #fff; }
 :is(#people-view, #games-view, #rewards-view) .hero::before { background: radial-gradient(circle, rgba(246, 243, 236, .9) 22%, transparent 25%) 0 0 / 11px 11px, var(--ink); }
@@ -99,6 +100,7 @@ body[data-view=radio] { --slab: polygon(0 0, 38% 0, 74% 100%, 60% 100%, 0 46%); 
 body[data-view=watchroom] { --slab: polygon(0 34%, 100% 12%, 100% 58%, 100% 58%, 0 86%); }
 body[data-view=games] { --slab: polygon(34% 0, 62% 0, 48% 100%, 48% 100%, 12% 100%); }
 body[data-view=rewards] { --slab: polygon(0 0, 30% 0, 100% 74%, 100% 100%, 82% 100%); }
+body[data-view=football] { --slab: polygon(0 58%, 26% 0, 52% 0, 100% 78%, 100% 100%, 0 100%); }
 body[data-view=house] { --slab: polygon(58% 0, 100% 0, 70% 100%, 70% 100%, 0 100%); }
 body[data-view=people] { --slab: polygon(100% 0, 100% 0, 100% 100%, 20% 100%, 20% 100%); }
 body[data-view=playlists] { --slab: polygon(0 0, 100% 0, 100% 30%, 100% 30%, 0 66%); }

@@ -26,7 +26,7 @@ export function createLedger() {
   return {
     clear() { list = []; cuts = new Map(); counts = {}; }, add, counts: () => counts, list: () => list,
     // Limbs do not come by as an event: compare what everybody still has.
-    watch(g, name, minute) { g.men.forEach((m, i) => { const was = cuts.get(i) || 0; if (m.cut !== was) { cuts.set(i, m.cut); for (const bit of [1, 2, 4, 8, 16]) if (m.cut & bit && !(was & bit)) add("limb", { limb: bit, victim: name(i), minute }); } }); }
+    watch(g, name, minute) { g.men.forEach((m, i) => { const was = cuts.get(i) || 0; if (m.cut !== was) { cuts.set(i, m.cut); for (const bit of [1, 2, 4, 8, 16]) if (m.cut & bit && !(was & bit)) add("limb", { limb: bit, victim: name(i), who: i, minute }); } }); }
   };
 }
 
@@ -77,3 +77,19 @@ export function writePaper(ledger, { teams, score, date = new Date() }) {
   if (top) side.append(p(t(`Meest gezocht: ${top} (${most})`, `Most wanted: ${top} (${most})`), "sv-krant-gezocht")); side.append(p(say(any(ADS)), "sv-krant-ad")); paper.append(side);
   return paper;
 }
+
+// A paper that Gemini wrote, out of the archive. It says [3] for the man on place 3 and [T1] for a team.
+export function printPaper(paper) {
+  const sheet = paper.body?.[english() ? "en" : "nl"] || paper.body?.nl; if (!sheet) return el("p", "", t("Deze krant is nog niet gedrukt.", "This paper has not been printed yet."));
+  const teams = { T1: paper.club1 || "Archief FC", T2: paper.club2 || "Sporting Noord" }, fill = text => String(text || "").replace(/\[(T[12]|\d{1,2})\]/g, (all, key) => teams[key] || paper.names?.[Number(key)] || t("iemand", "somebody"));
+  const node = el("article", "sv-krant k-raw"), p = (text, className) => el("p", className, text), top = el("header"), body = el("div", "sv-krant-tekst"), side = el("aside", "sv-krant-kant"), date = new Date(paper.at);
+  top.append(p(fill(sheet.name), "sv-krant-naam"), p(`${date.toLocaleDateString(english() ? "en-GB" : "nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · ${t("Editie", "Edition")} ${paper.nr}${paper.kind === "match" ? ` · ${teams.T1} ${paper.s1}–${paper.s2} ${teams.T2}${paper.p1 + paper.p2 ? ` (${paper.p1}–${paper.p2})` : ""}` : ""}`, "sv-krant-dag"));
+  body.append(p(fill(sheet.lead), "sv-krant-lead"));
+  sheet.parts.forEach(([head, text], i) => { if (head) body.append(el("h4", "", fill(head))); body.append(p(fill(text))); if (!i && sheet.quote?.[0]) { const quote = el("blockquote"); quote.append(p(fill(sheet.quote[0])), el("cite", "", fill(sheet.quote[1]))); body.append(quote); } });
+  const n = paper.facts?.counts || {}, rows = [["dead", "Doden", "Dead"], ["grave", "Voorgoed dood", "Dead for good"], ["revived", "Gereanimeerd", "Revived"], ["crack", "Botbreuken", "Broken bones"], ["limb", "Losse ledematen", "Loose limbs"], ["cuffed", "Aangehouden", "Arrested"], ["kaboom", "Ontploft", "Exploded"], ["beg", "Gesmeekt om genade", "Begged for mercy"]].filter(([key]) => n[key]);
+  if (rows.length) { const table = el("dl"); rows.forEach(([key, nl, en]) => table.append(el("dt", "", t(nl, en)), el("dd", "", String(n[key])))); side.append(el("h4", "", t("Aangifteregister", "Charge sheet")), table); }
+  if (sheet.weather) side.append(p(fill(sheet.weather), "sv-krant-gezocht")); (sheet.small || []).forEach(text => side.append(p(fill(text), "sv-krant-ad")));
+  node.append(top, el("h3", "", fill(sheet.head)), body, side); return node;
+}
+// Only the names in a headline, for the list.
+export const headOf = paper => { const sheet = paper[english() ? "en" : "nl"] || paper.nl || {}, teams = { T1: paper.club1 || "Archief FC", T2: paper.club2 || "Sporting Noord" }, fill = text => String(text || "").replace(/\[(T[12]|\d{1,2})\]/g, (all, key) => teams[key] || paper.names?.[Number(key)] || "?"); return { name: fill(sheet.name), head: fill(sheet.head) }; };

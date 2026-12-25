@@ -1,20 +1,21 @@
 // Football: the full-screen stage. The room, the controls, the score bar and the 3D field
 // come together here. Rules live in voetbal-engine.js, the network in voetbal-net.js.
-import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack as press, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner, robbable, drawn, lodged, TOSS, flicked, heft, inReach, AWAY, SIREN, BUILT, craneAt } from "./voetbal-engine.js?v=editie-27";
-import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-27";
-import { createField } from "./voetbal-veld.js?v=editie-27";
-import { loadThree } from "./speler.js?v=editie-27";
-import { loadBodies } from "./lijf.js?v=editie-27";
-import { outfitOf } from "./outfits.js?v=editie-27";
-import { who, portrait } from "./room.js?v=editie-27";
-import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-27";
-import { noise } from "./noise.js?v=editie-27";
-import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-27";
-import { createLedger, writePaper } from "./voetbal-krant.js?v=editie-27";
-import { createOddities, ODD, STARS } from "./voetbal-gek.js?v=editie-27";
-import { crest, clubs as allClubs } from "./clubs.js?v=editie-27";
-import { createPockets } from "./voetbal-zakken.js?v=editie-27";
-import { graphics, createPace, keep } from "./voetbal-apparaat.js?v=editie-27";
+import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack as press, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner, robbable, drawn, lodged, TOSS, flicked, heft, inReach, AWAY, SIREN, BUILT, craneAt } from "./voetbal-engine.js?v=editie-28";
+import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-28";
+import { createField } from "./voetbal-veld.js?v=editie-28";
+import { loadThree } from "./speler.js?v=editie-28";
+import { loadBodies } from "./lijf.js?v=editie-28";
+import { outfitOf } from "./outfits.js?v=editie-28";
+import { who, portrait } from "./room.js?v=editie-28";
+import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-28";
+import { noise } from "./noise.js?v=editie-28";
+import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-28";
+import { createLedger, writePaper, printPaper } from "./voetbal-krant.js?v=editie-28";
+import { HOUSE, NAMES, rosterOf } from "./voetbal-namen.js?v=editie-28";
+import { createOddities, ODD } from "./voetbal-gek.js?v=editie-28";
+import { crest, clubs as allClubs } from "./clubs.js?v=editie-28";
+import { createPockets } from "./voetbal-zakken.js?v=editie-28";
+import { graphics, createPace, keep } from "./voetbal-apparaat.js?v=editie-28";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
@@ -30,9 +31,7 @@ const tell = detail => window.dispatchEvent(new CustomEvent("archive:game-note",
 const SONGS = [["Heartbeat-Heartbreak", 135, 0, -13.8], ["DAgostino---LAmour", 241, 0, -10.4], ["mEpsyvKCV3k", 278, 0, -17.7], ["Rhythm-Is-A-Dancer", 222, 0, -11.1], ["JQl-xfER3RU", 268, 0, -11.7], ["BURN-THIS-SHIT-DOWN-House-Remix", 192, 0, -9.2], ["Hollow-Purple", 232, 0, -10.9], ["Persona-4---Specialist", 139, 0, -14.7], ["Better-Off-Alone", 175, 0, -10.9], ["ночь.mp3", 142, 240, -17.0], ["Xsy9K2pDxNQ", 165, 0, -10.5], ["r2dbCHxKLJ0", 208, 0, -12.0], ["Stereo-love", 184, 0, -11.5], ["FEN-Tavatli-Techno", 209, 0, -8.6], ["Soviet-connections", 171, 0, -12.2], ["Boom-boom-boom-boom", 171, 0, -10.1], ["Organ Version", 310, 0, -16.8], ["You-Could-Be-The-One", 141, 0, -10.2], ["Lamour-Toujours-x-Hardtekk", 145, 0, -6.2], ["cachalot", 120, 0, -7.1], ["Free-Your-Mind", 201, 0, -9.8], ["Rhythm-Of-The-Night", 267, 0, -17.2], ["49I8Q2o5mVs", 150, 0, -11.4], ["Modjo", 221, 0, -10.3], ["FEN-CHASE-B", 276, 0, -10.4], ["Do-To-Me-House", 145, 0, -12.8], ["Pax-Grand-Theft-Auto", 112, 0, -11.9], ["Nightcore---18-English", 175, 0, -8.1], ["DJ Gollum", 207, 0, -11.7]];
 
 // What the two sides are called. A club brings its own name.
-const HOUSE = [null, "Archief FC", "Sporting Noord"], TEAMS = [...HOUSE], SHORT = [null, "ARC", "SPN"];
-const NAMES = ["Van Dalen", "Bakker", "De Wit", "Mulder", "Janssen", "Visser", "Hendriks", "El Amrani", "Vermeer", "Okafor", "Smit",
-  "Brouwer", "Kuipers", "Van Leeuwen", "Dekker", "Postma", "Yildiz", "Hoekstra", "Maas", "Silva", "Verhoeven", "Mensah"];
+const TEAMS = [null, HOUSE[1].name, HOUSE[2].name], SHORT = [null, HOUSE[1].short, HOUSE[2].short];
 const ROLES = [["Keeper", "Goalkeeper"], ["Linksback", "Left back"], ["Verdediger", "Centre back"], ["Verdediger", "Centre back"], ["Rechtsback", "Right back"], ["Middenvelder", "Midfielder"], ["Middenvelder", "Midfielder"], ["Middenvelder", "Midfielder"], ["Linksbuiten", "Left winger"], ["Spits", "Striker"], ["Rechtsbuiten", "Right winger"]];
 const RULES = [
   { key: "plain", label: "Stijl", options: [[0, "Chaos"], [1, "Gewoon"]] },
@@ -40,12 +39,13 @@ const RULES = [
   { key: "minutes", label: "Speeltijd", options: [[2, "2 min"], [4, "4 min"], [6, "6 min"], [10, "10 min"]] },
   { key: "ref", label: "Overtredingen", options: [[0, "Uit"], [1, "Normaal"], [2, "Streng"]] },
   { key: "fill1", label: "Niveau thuis", options: [] }, { key: "fill2", label: "Niveau uit", options: [] },
+  { key: "tv", label: "Voetbalzender", options: [[0, "Alleen als iedereen erbij mag"], [1, "Altijd te zien"]] },
   { key: "extra", label: "Buitenspel", many: true, options: [["offside", "Aan"]] },
   { key: "chaos", label: "Gekke dingen", many: true, options: ODD }
 ];
 const FILLS = [[1, "Makkelijk"], [2, "Normaal"], [3, "Goed"], [4, "Top"], [5, "GEM"], [6, "Gemengd"]];
 RULES.forEach(rule => { if (rule.key.startsWith("fill")) rule.options = FILLS; });
-const STANDARD = { plain: false, mode: "both", minutes: 4, ref: 1, offside: true, ...Object.fromEntries(ODD.map(([key]) => [key, true])) }, KEEP = Object.keys(STANDARD);
+const STANDARD = { plain: false, tv: false, mode: "both", minutes: 4, ref: 1, offside: true, ...Object.fromEntries(ODD.map(([key]) => [key, true])) }, KEEP = Object.keys(STANDARD);
 const SAVED = "ha-voetbal";
 const stored = () => { try { return JSON.parse(localStorage.getItem(SAVED)) || {}; } catch { return {}; } };
 export const saved = () => { const data = stored(), rules = { ...STANDARD }; KEEP.forEach(key => { if (data.rules?.[key] !== undefined) rules[key] = data.rules[key]; }); if (rules.ref > 2) rules.ref = 1; return { rules, fill: Array.isArray(data.fill) && data.fill.length === 2 ? data.fill : [2, 2], see: ["open", "club", "code"].includes(data.see) ? data.see : "open", spot: data.spot >= 1 && data.spot <= 10 ? data.spot : 9 }; };
@@ -199,8 +199,6 @@ function hushed() { banners = []; clearTimeout(bannerTimer); clearTimeout(lineTi
 
 /* Who is who ------------------------------------------------------------------------------------- */
 const seatAt = (g, i) => g.pick.findIndex((man, s) => man === i && g.people[s]);
-// The names a club gave its players go first, then the members who are not here. ranked: who gets a member.
-const RANKED = [9, 8, 10, 6, 5, 7, 2, 3, 1, 4];
 let roster = [...NAMES];
 function nameOf(i, g) {
   if (i < 0) return "";
@@ -208,11 +206,9 @@ function nameOf(i, g) {
   return (s >= 0 && people[s]?.name) || roster[i];
 }
 function teamUp(view) {
-  const here = new Set(people.filter(Boolean).map(person => person.name)); roster = [...NAMES];
-  if (view.rules.stars) for (const i in STARS) roster[i] = STARS[i];
+  roster = rosterOf(view.clubs, { stars: view.rules.stars, here: new Set(people.filter(Boolean).map(person => person.name)) });
   [1, 2].forEach(team => {
-    const club = view.clubs?.[team - 1], first = (team - 1) * 11; TEAMS[team] = club?.name || HOUSE[team]; SHORT[team] = club?.short || ["", "ARC", "SPN"][team];
-    if (club) { club.squad?.filter(name => !here.has(name)).forEach((name, k) => { if (RANKED[k]) roster[first + RANKED[k]] = name; }); club.names?.forEach((name, k) => { if (name && k < 11) roster[first + k] = name; }); }
+    const club = view.clubs?.[team - 1]; TEAMS[team] = club?.name || HOUSE[team].name; SHORT[team] = club?.short || HOUSE[team].short;
     stage.querySelectorAll(".sv-names, .sv-final").forEach(box => { box.querySelectorAll("strong")[team - 1].textContent = TEAMS[team]; });
     stage.querySelectorAll(".sv-side b")[team - 1].textContent = SHORT[team];
   });
@@ -645,6 +641,28 @@ function read(g) {
 let roar = 0, warned = 0, dying = -1, faint = 0;
 const LAW = [null, ["Doelpunten tellen dubbel", "Goals count double"], ["Reuzenbal", "Giant ball"], ["Maanzwaartekracht", "Moon gravity"], ["IJsvloer", "Ice rink"], ["Corner is strafschop", "A corner is a penalty"], ["Hete bal: hij ontploft", "Hot ball: it blows up"]];
 const ledger = createLedger();
+// The same in numbers, for the newspaper: minute, what, who, by whom, with which weapon.
+let story = [];
+function chronicle(type, by, value, g) {
+  if (by < 0 || by >= MEN || !["dead", "revived", "grave", "kaboom", "cuffed", "goal", "own", "red"].includes(type)) return;
+  const own = type === "goal" && teamOf(by) !== value; story.push([Math.max(1, minute(g)), own ? "own" : type, by, type === "dead" || type === "revived" ? (value >= -2 && value < MEN && value !== by ? value : -1) : -1, type === "dead" && value >= 0 ? Math.min(13, bodyOf(g, value)?.gun || 0) : 0]);
+}
+// What is worth telling: first what happens least.
+const WORTH = { kaboom: 5, grave: 4, revived: 4, cuffed: 3, red: 3, limb: 2, dead: 2, goal: 1, own: 4 };
+function factsOf(view) {
+  const g = net.game(), all = [...story, ...ledger.list().filter(item => item.kind === "limb").map(item => [item.minute, "limb", item.who, -1, 0])], told = all.sort((a, b) => WORTH[b[1]] - WORTH[a[1]]).slice(0, 14).sort((a, b) => a[0] - b[0]);
+  return { round: view.round, counts: ledger.counts(), told, names: Array.from({ length: MEN }, (_, i) => nameOf(i, g)) };
+}
+// Gemini writes the paper while you look at the score; until then there is the one from this browser.
+async function printing(view, id) {
+  const { supabase } = app(), body = { room: view.id, facts: factsOf(view) }, waits = view.runs ? [0, 9000, 14000, 20000] : [9000, 9000, 14000];
+  for (const [n, ms] of waits.entries()) {
+    await wait(ms); if (id !== session || net?.view().round !== view.round || net.view().status !== "done") return;
+    if (view.runs || n) await supabase.functions.invoke("voetbal-krant", { body }).catch(() => {});
+    const { data } = await supabase.rpc("voetbal_paper", { p_room: view.id, p_round: view.round }); if (id !== session || net?.view().round !== view.round || net.view().status !== "done") return;
+    if (data?.body) { $("sv-paper").replaceChildren(printPaper(data)); return; }
+  }
+}
 const voices = createVoices($("sv-says"), { duck: noise.duck, allowed: () => noise.isOn() && !window.ArchiveSound?.isMuted(), place: i => { const g = net?.game(); if (!g || !field || !playing() || i < 0) return null; const m = bodyOf(g, i); return m?.on ? field.project(m.x, (m.down || m.hp <= 0 ? .75 : 2.25) + (m.y || 0), m.z) : null; } });
 // Everything that has nothing to do with football: what you hear, who screams, and what the paper writes about it.
 function chaos(type, by, value, g, me) {
@@ -1055,7 +1073,7 @@ async function show(view, id) {
   if (view.status === "lobby") { if (fresh) { cancelAnimationFrame(loop); hushed(); screen("lobby"); } lobby(view); return; }
   if (view.status === "live") {
     if (view.paused) { if (!["pause", "settings"].includes(stage.dataset.screen)) { cancelAnimationFrame(loop); screen("pause"); } if (stage.dataset.screen === "pause") paintMenu(view); return; }
-    if (fresh) { heardGem = 0; written = []; begged = -1e9; asked = { key: "", at: -1e9 }; legend = ""; roar = 0; tags = []; Object.assign(cupboard, { open: false, gun: 0, typed: [], kills: 0, lock: -1, dance: 0 }); hushed(); ledger.clear(); fits.clear(); dying = -1; dried.replaceChildren(); voices.choose(settings.look.voices); voices.open(true); await play(id, true); } else if (stage.dataset.screen === "pause") {
+    if (fresh) { heardGem = 0; written = []; begged = -1e9; asked = { key: "", at: -1e9 }; legend = ""; roar = 0; tags = []; Object.assign(cupboard, { open: false, gun: 0, typed: [], kills: 0, lock: -1, dance: 0 }); hushed(); ledger.clear(); story = []; fits.clear(); dying = -1; dried.replaceChildren(); voices.choose(settings.look.voices); voices.open(true); await play(id, true); } else if (stage.dataset.screen === "pause") {
       // With others the menu stays open and the match goes on behind it. When they leave, it waits for you.
       if (view.humans === 1) { if (menu) { menu = false; net.pause(true); } else await play(id); return; }
       if (!menu) { menu = true; last = performance.now(); cancelAnimationFrame(loop); loop = requestAnimationFrame(tick); } paintMenu(view);
@@ -1123,7 +1141,7 @@ async function finish(view, id) {
   cancelAnimationFrame(loop);
   hushed();
   const g = net.game();
-  $("sv-paper").replaceChildren(writePaper(ledger, { teams: [TEAMS[1], TEAMS[2]], score: `${view.s1} – ${view.s2}` }));
+  $("sv-paper").replaceChildren(writePaper(ledger, { teams: [TEAMS[1], TEAMS[2]], score: `${view.s1} – ${view.s2}` })); if (view.rules.mode !== "pens") printing(view, id);
   $("sv-title").textContent = view.draw ? say2("Gelijkspel", "A draw") : view.won ? say2("Gewonnen", "You won") : say2("Verloren", "You lost");
   stage.classList.toggle("is-won", !!view.won);
   $("sv-final").textContent = `${view.s1} – ${view.s2}`;
@@ -1184,7 +1202,7 @@ function listClubs(view) {
 const run = promise => Promise.resolve(promise).then(() => {}, () => tell("Geen verbinding. Probeer het opnieuw."));
 function send(see = net.view().see) {
   const picked = key => form.querySelector(`[name="sv-${key}"]:checked`)?.value, odds = Object.fromEntries([...form.querySelectorAll('[name="sv-chaos"]')].map(input => [input.value, input.checked]));
-  const rules = { plain: picked("plain") === "1", mode: picked("mode"), minutes: Number(picked("minutes")), ref: Number(picked("ref")), offside: form.querySelector('[name="sv-extra"]').checked, ...odds }, fill = [Number(picked("fill1")), Number(picked("fill2"))];
+  const rules = { plain: picked("plain") === "1", tv: picked("tv") === "1", mode: picked("mode"), minutes: Number(picked("minutes")), ref: Number(picked("ref")), offside: form.querySelector('[name="sv-extra"]').checked, ...odds }, fill = [Number(picked("fill1")), Number(picked("fill2"))];
   remember({ rules, fill, see });
   run(net?.setup(rules, fill, picks.map(select => select.value || null), see));
 }
@@ -1248,7 +1266,7 @@ function lobby(view) {
     button.title = `${role}${looks ? `: ${looks.name}` : ""}`; button.setAttribute("aria-label", `${TEAMS[team]}, ${button.title}`);
   });
   paintPeople($("sv-people"), view, place => `${say2(...ROLES[place.spot])} · ${TEAMS[place.team]}`);
-  const values = { ...view.rules, plain: Number(!!view.rules.plain), fill1: view.fill[0], fill2: view.fill[1] };
+  const values = { ...view.rules, plain: Number(!!view.rules.plain), tv: Number(!!view.rules.tv), fill1: view.fill[0], fill2: view.fill[1] };
   form.querySelectorAll("input").forEach(input => { const key = input.name.slice(3); if (key === "chaos") input.disabled = !!view.rules.plain && !!ODD.find(([id]) => id === input.value)?.[2]; input.checked = key === "extra" || key === "chaos" ? !!view.rules[input.value] : String(values[key]) === input.value; });
   form.querySelectorAll("fieldset").forEach(set => { set.disabled = !view.host; });
   $("sv-start").classList.toggle("hidden", !view.host);
@@ -1260,7 +1278,7 @@ function enter(first, id) {
   const mine = createFootball({
     supabase: app().supabase, me: app().getUser().id,
     onState: view => { if (id === session) show(view, id); },
-    onEvent: event => { if (id === session && net) react(event); },
+    onEvent: event => { if (id !== session || !net) return; if (event.game) chronicle(event.type, event.by, event.value, event.game); react(event); },
     onTalk: hear,
     onGone: why => { if (id !== session) return; tell(why === "removed" ? "Je bent uit de wedstrijd gehaald." : "Deze kamer bestaat niet meer."); close(); }
   });

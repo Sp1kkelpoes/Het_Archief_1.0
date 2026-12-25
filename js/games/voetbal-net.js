@@ -2,8 +2,8 @@
 // everybody presses, lets the bots think, and tells the others how things stand a few times
 // a second. The others work ahead with the same engine, so your own man reacts at once, and
 // slide gently to what the runner says. When the runner leaves, the next one simply goes on.
-import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, lineup, copy, step, freeze, thaw, valid, pressed, minute, seatTeam } from "./voetbal-engine.js?v=editie-27";
-import { createMinds } from "./voetbal-bots.js?v=editie-27";
+import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, lineup, copy, step, freeze, thaw, valid, pressed, minute, seatTeam } from "./voetbal-engine.js?v=editie-28";
+import { createMinds } from "./voetbal-bots.js?v=editie-28";
 
 const TICK = 1000 / RATE;
 // Realtime allows a limited number of messages a second, so more people means fewer each.
@@ -18,7 +18,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
   let game = null, think = null, levels = [], round = 0;
   let input = IDLE, sentInput = -1, sentAt = 0, heard = Array(SEATS).fill(IDLE), toldAt = 0, seenEvents = 0;
   let clock = 0, lastWord = 0, log = [], reported = "", toldEnd = 0, paused = false;
-  let main = null, own = null, others = new Map(), beatTimer = 0, worker = null;
+  let main = null, own = null, air = null, airAt = 0, others = new Map(), beatTimer = 0, worker = null;
   let keptAt = 0, fresh = false; // fresh: in a match that goes on, without having heard yet how it stands
   let drift = [];             // how far every man and the ball still are from the truth
   const queue = Array.from({ length: SEATS }, () => []), waited = Array(SEATS).fill(0);
@@ -53,7 +53,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
     const place = next.users.indexOf(me) + 1;
     if (!place) { onGone("removed"); return; }
     const before = state;
-    if (!("code" in next)) next.code = before?.code;
+    if (!("code" in next)) next.code = before?.code; if (!("viewers" in next)) next.viewers = before?.viewers || 0;
     state = next;
     seat = place;
     // Nobody has to wait for a pause that belonged to one person.
@@ -115,7 +115,15 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
   function unwire() {
     if (own) supabase.removeChannel(own.channel);
     for (const { channel } of others.values()) supabase.removeChannel(channel);
-    own = null; others.clear();
+    own = null; others.clear(); offAir();
+  }
+  // Whoever watches gets the match on a channel of its own, slowly: every message counts for each of them.
+  function offAir() { if (air) supabase.removeChannel(air.channel); air = null; }
+  function broadcast(time) {
+    if (!running() || !state.viewers) { offAir(); return; }
+    const name = topic("tv"); if (air?.name !== name) { offAir(); air = { name, channel: join("tv") }; }
+    const gap = paused ? 2200 : Math.max(420, (state.viewers + 1) * (count() > 3 ? 65 : 35));
+    if (time - airAt >= gap) { airAt = time; air.channel.send({ type: "broadcast", event: "m", payload: { g: freeze(game), p: paused ? 1 : 0 } }); }
   }
   const send = payload => own?.channel.send({ type: "broadcast", event: "m", payload });
 
@@ -191,7 +199,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
   function advance() {
     if (!game || closed || state.status !== "live") return;
     const time = now();
-    if (paused) { clock = time; return; }
+    if (paused) { clock = time; broadcast(time); return; }
     if (running()) {
       let steps = Math.min(90, Math.floor((time - clock) / TICK));
       if (steps <= 0) return;
@@ -204,6 +212,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
         collect(game);
       }
       report(); if (time - keptAt > 4000) keep();
+      broadcast(time);
       if (count() > 1 && time - toldAt >= pace(count())) { toldAt = time; send({ g: freeze(game) }); }
     } else {
       // Not further than a second without news: then everything stands still.
@@ -224,7 +233,8 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
     try {
       const url = URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 40)"], { type: "text/javascript" }));
       worker = new Worker(url);
-      worker.onmessage = () => { if (document.hidden) advance(); };
+      // Also when the window is there but covered: then the browser draws nothing either.
+      worker.onmessage = () => { if (document.hidden || now() - clock > 260) advance(); };
       URL.revokeObjectURL(url);
     } catch { worker = null; }
   }

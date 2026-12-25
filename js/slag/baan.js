@@ -1,7 +1,7 @@
 // Turns any song into something to play. Nothing is written down by hand: hear() listens to the sound
 // itself (beat, hits, pitch, how long a tone lasts) and chart() lays notes on lanes for one level.
 // The same sound and level always give the same chart. No page needed: runs in a worker and in Node.
-import { analyse, onsets, sharpen, RATE, SIZE, HOP, FRAMES } from "../kist/maat.js?v=editie-27";
+import { analyse, onsets, sharpen, RATE, SIZE, HOP, FRAMES } from "../kist/maat.js?v=editie-28";
 
 // rate: notes a second in a loud part. gap: the least time between two notes, jack: on the same lane.
 // off: what a note between the beats costs, on [half a beat, a quarter]. pair: how many are two at once.

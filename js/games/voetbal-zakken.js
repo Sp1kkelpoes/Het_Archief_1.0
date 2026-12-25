@@ -1,8 +1,8 @@
 // What you do with your own body on the pitch, for the screen: bringing somebody round on the beat of a
 // song, the wheel at the start, heart and sugar, the ride with the taxi, and what is in your pockets.
 // The engine decides; this shows it and passes on what you press.
-import { ORDER, BEATS, FAULTS, beatOf, HEAT } from "./voetbal-leven.js?v=editie-27";
-import { MATEN, STIL } from "../kist/maten.js?v=editie-27";
+import { ORDER, BEATS, FAULTS, beatOf, HEAT } from "./voetbal-leven.js?v=editie-28";
+import { MATEN, STIL } from "../kist/maten.js?v=editie-28";
 
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");

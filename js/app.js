@@ -202,11 +202,11 @@ function setView(view) {
   } catch (error) { console.warn("Audio-tab synchronisatie:", error); }
   updateRadioVolume();
   window.dispatchEvent(new CustomEvent("archive:audio-owner-changed"));
-  ["library", "radio", "watchroom", "games", "rewards", "house", "people", "playlists", "map", "community-music", "admin"].forEach(name => {
+  ["library", "radio", "watchroom", "games", "football", "rewards", "house", "people", "playlists", "map", "community-music", "admin"].forEach(name => {
     const section = $(`${name}-view`);
     if (section) section.classList.toggle("hidden", name !== view);
   });
-  $("page-label").textContent = ({library:"MUZIEK",radio:"GEZAMENLIJKE RADIO",watchroom:"WATCHROOM",games:"GAMES",rewards:"REWARDS",house:"HOUSE GAMES",people:"COMMUNITY",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK",admin:"ADMIN PANEL"})[view] || "HET ARCHIEF";
+  $("page-label").textContent = ({library:"MUZIEK",radio:"GEZAMENLIJKE RADIO",watchroom:"WATCHROOM",games:"GAMES",football:"VOETBAL",rewards:"REWARDS",house:"HOUSE GAMES",people:"COMMUNITY",playlists:"PLAYLISTS",map:"KAART","community-music":"COMMUNITY MUZIEK",admin:"ADMIN PANEL"})[view] || "HET ARCHIEF";
   document.querySelectorAll(".nav-link[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   if (view === "people") loadPeople();
   if (view === "admin") loadAdminUsers();

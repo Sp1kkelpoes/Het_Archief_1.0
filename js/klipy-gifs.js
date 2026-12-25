@@ -1,7 +1,7 @@
 const $gif=id=>document.getElementById(id);
 const modal=$gif("klipy-gif-modal");
 let context="chat",page=1,query="",busy=false,debounce=null,activeMusicPath=null;
-function openPicker(next,extra={}){context=next;activeMusicPath=extra.path||null;page=1;query="";$gif("klipy-gif-search").value="";$gif("klipy-gif-title").textContent=next==="chat"?"GIF in chat sturen":next==="avatar"?"GIF als profielfoto":next==="music-cover"?"GIF als muziekcover":"GIF als banner";modal.classList.remove("hidden");document.body.classList.add("klipy-picker-open");load(true);setTimeout(()=>$gif("klipy-gif-search").focus(),40);}
+function openPicker(next,extra={}){context=next;activeMusicPath=extra.path||null;page=1;query="";$gif("klipy-gif-search").value="";$gif("klipy-gif-title").textContent=next==="chat"?"GIF in chat sturen":next==="avatar"?"GIF als profielfoto":next==="music-cover"?"GIF als muziekcover":next==="club"?"GIF voor je club":"GIF als banner";modal.classList.remove("hidden");document.body.classList.add("klipy-picker-open");load(true);setTimeout(()=>$gif("klipy-gif-search").focus(),40);}
 function closePicker(){modal.classList.add("hidden");document.body.classList.remove("klipy-picker-open");}
 function mediaUrl(value){
  if(Array.isArray(value))return mediaUrl(value[0]);
@@ -73,7 +73,7 @@ async function selectGif(url){
  closePicker();
 }
 $gif("chat-gif-open").addEventListener("click",()=>openPicker("chat"));
-window.addEventListener("archive:klipy-open",event=>{const detail=event.detail||{};if(detail.context==="music-cover"&&detail.path)openPicker("music-cover",detail);});
+window.addEventListener("archive:klipy-open",event=>{const detail=event.detail||{};if(detail.context==="music-cover"&&detail.path)openPicker("music-cover",detail);if(detail.context==="club")openPicker("club");});
 $gif("avatar-gif-open").addEventListener("click",()=>openPicker("avatar"));
 $gif("banner-gif-open").addEventListener("click",()=>openPicker("banner"));
 $gif("klipy-gif-close").addEventListener("click",closePicker);

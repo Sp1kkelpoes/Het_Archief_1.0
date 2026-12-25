@@ -107,6 +107,17 @@ alter table public.voetbal_rooms enable row level security;
 alter table public.voetbal_results enable row level security;
 revoke all on public.voetbal_rooms, public.voetbal_results from public, anon, authenticated;
 
+-- Who is watching. A match that nobody watches is not sent anywhere.
+create table if not exists public.voetbal_viewers (
+  room uuid not null references public.voetbal_rooms(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  seen timestamptz not null default now(),
+  primary key (room, user_id)
+);
+create index if not exists voetbal_viewers_user on public.voetbal_viewers (user_id);
+alter table public.voetbal_viewers enable row level security;
+revoke all on public.voetbal_viewers from public, anon, authenticated;
+
 /* Small helpers ----------------------------------------------------------------- */
 -- Whatever a browser sends, only known choices are kept.
 create or replace function public.voetbal__rules(p jsonb) returns jsonb
@@ -125,6 +136,8 @@ language sql immutable set search_path = '' as $$
     'cartel', coalesce(p->>'cartel' <> 'false', true), 'asthma', coalesce(p->>'asthma' <> 'false', true), 'runs', coalesce(p->>'runs' <> 'false', true), 'nuke', coalesce(p->>'nuke' <> 'false', true), 'bomb', coalesce(p->>'bomb' <> 'false', true), 'drones', coalesce(p->>'drones' <> 'false', true), 'pack', coalesce(p->>'pack' <> 'false', true), 'data', coalesce(p->>'data' <> 'false', true), 'bees', coalesce(p->>'bees' <> 'false', true), 'stars', coalesce(p->>'stars' <> 'false', true), 'hang', coalesce(p->>'hang' <> 'false', true), 'booze', coalesce(p->>'booze' <> 'false', true),
     -- Dead for good unless somebody brings him round, the riot police, the wheel with the one red slice, a round in the pub.
     'forever', coalesce(p->>'forever' <> 'false', true), 'police', coalesce(p->>'police' <> 'false', true), 'sugar', coalesce(p->>'sugar' <> 'false', true), 'pub', coalesce(p->>'pub' <> 'false', true),
+    -- On the football channel, also when the room is not open. Without this nobody finds a closed match.
+    'tv', coalesce(p->>'tv' = 'true', false),
     -- Football without the circus: no weapons, no van, no odd rules.
     'plain', coalesce(p->>'plain' = 'true', false))
 $$;
@@ -181,9 +194,11 @@ language sql volatile set search_path = '' as $$
     'away', (select jsonb_agg(r.users[i] is not null and coalesce(r.seen[i], r.created_at) < now() - interval '9 seconds' order by i) from generate_series(1, 8) i),
     'now', public.duel__now())
 $$;
+create or replace function public.voetbal__viewers(p_room uuid) returns integer
+language sql stable set search_path = '' as $$ select count(*)::int from public.voetbal_viewers v where v.room = p_room and v.seen > now() - interval '25 seconds' $$;
 -- The code is only given to someone who asks as a member, never broadcast.
 create or replace function public.voetbal__answer(r public.voetbal_rooms) returns jsonb
-language sql volatile set search_path = '' as $$ select public.voetbal__state(r) || jsonb_build_object('code', r.code) $$;
+language sql volatile set search_path = '' as $$ select public.voetbal__state(r) || jsonb_build_object('code', r.code, 'viewers', public.voetbal__viewers(r.id)) $$;
 
 create or replace function public.voetbal__save(r public.voetbal_rooms) returns void
 language sql volatile set search_path = '' as $$
@@ -753,14 +768,54 @@ begin
   return true;
 end $$;
 
+/* The football channel ------------------------------------------------------------------------------ */
+-- A match can be watched when anybody could find it anyway, or when the host put it on the channel.
+create or replace function public.voetbal__watchable(r public.voetbal_rooms, p_user uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select r.status = 'live' and p_user is not null and not p_user = any(r.banned) and not r.users @> array[p_user]
+    and (r.is_open or coalesce(r.rules->>'tv' = 'true', false) or (r.for_club and public.voetbal__club_of(p_user) = public.voetbal__club_of(r.host)))
+$$;
+create or replace function public.voetbal_channel() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) from (
+    select d.id, d.minute, d.s1, d.s2, d.p1, d.p2, coalesce(d.rules->>'plain' = 'true', false) as plain, public.voetbal__viewers(d.id) as viewers,
+      public.voetbal__club_card(d.club1, false) as club1, public.voetbal__club_card(d.club2, false) as club2,
+      (select jsonb_agg(p.username order by i) from generate_series(1, 8) i join public.profiles p on p.id = d.users[i]) as players
+    from public.voetbal_rooms d cross join (select public.duel__me() as id) me
+    where public.voetbal__watchable(d, me.id) and (select max(s) from unnest(d.seen) s) > now() - interval '30 seconds'
+    order by viewers desc, d.started_at desc limit 12) x
+$$;
+-- Called every few seconds by whoever watches. Twelve at a time, because everything is sent to each of them.
+create or replace function public.voetbal_watch(p_room uuid) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me uuid := public.duel__me(); r public.voetbal_rooms;
+begin
+  select * into r from public.voetbal_rooms d where d.id = p_room;
+  if r.id is null or not (public.voetbal__watchable(r, me) or (r.status = 'done' and exists (select 1 from public.voetbal_viewers v where v.room = r.id and v.user_id = me))) then
+    delete from public.voetbal_viewers where room = p_room and user_id = me;
+    return jsonb_build_object('error', 'not_found');
+  end if;
+  delete from public.voetbal_viewers where (user_id = me and room <> p_room) or (room = p_room and user_id <> me and seen < now() - interval '1 minute');
+  if not exists (select 1 from public.voetbal_viewers v where v.room = p_room and v.user_id = me) and public.voetbal__viewers(p_room) >= 12 then return jsonb_build_object('error', 'full'); end if;
+  insert into public.voetbal_viewers (room, user_id) values (p_room, me) on conflict (room, user_id) do update set seen = now();
+  return public.voetbal__state(r) || jsonb_build_object('viewers', public.voetbal__viewers(p_room), 'people', (select jsonb_agg((select p.username from public.profiles p where p.id = r.users[i]) order by i) from generate_series(1, 8) i));
+end $$;
+create or replace function public.voetbal_unwatch() returns void
+language sql volatile security definer set search_path = '' as $$ delete from public.voetbal_viewers where user_id = public.duel__me() $$;
+
 /* Realtime ---------------------------------------------------------------------------------------- */
 -- voetbal:<room> is the database speaking. voetbal:<room>:<round>:<seat> is one player
--- speaking, and nobody else: so nobody can play for somebody else.
+-- speaking, and nobody else: so nobody can play for somebody else. voetbal:<room>:<round>:tv is the match
+-- for who watches it, sent by the one who runs it.
 create or replace function public.voetbal_may_join(p_topic text, p_send boolean) returns boolean
 language plpgsql stable security definer set search_path = '' as $$
-declare part text[] := regexp_match(coalesce(p_topic, ''), '^voetbal:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?::(\d{1,6}):([1-8]))?$');
+declare part text[] := regexp_match(coalesce(p_topic, ''), '^voetbal:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?::(\d{1,6}):([1-8]|tv))?$');
 begin
   if part is null or (p_send and part[3] is null) then return false; end if;
+  if part[3] = 'tv' then
+    return exists (select 1 from public.voetbal_rooms d where d.id = part[1]::uuid and d.round = part[2]::int and (d.users[d.runner] = auth.uid() or (not p_send and public.voetbal__watchable(d, auth.uid())
+      and exists (select 1 from public.voetbal_viewers v where v.room = d.id and v.user_id = auth.uid() and v.seen > now() - interval '1 minute'))));
+  end if;
   return exists (select 1 from public.voetbal_rooms d where d.id = part[1]::uuid and d.users @> array[auth.uid()]
     and (part[2] is null or d.round = part[2]::int) and (not p_send or d.users[part[3]::int] = auth.uid()));
 end $$;

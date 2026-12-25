@@ -27,7 +27,8 @@ export function crest(club) {
 }
 
 /* What the database says ------------------------------------------------------------------------ */
-let data = null, asking = null, changed = () => {};
+let data = null, asking = null, paintAgain = () => {};
+const changed = () => { paintAgain(); window.dispatchEvent(new Event("archive:clubs-changed")); };
 async function call(name, args) {
   const { data: answer, error } = await app().supabase.rpc(name, args);
   if (error || !answer) { console.warn("Clubs:", error); return "failed"; }
@@ -93,7 +94,7 @@ export function createClubs(box, { play, tell }) {
     const list = el("ol", "club-table");
     list.append(...data.list.map((club, i) => {
       const row = el("li", club.id === data.mine?.id ? "is-mine" : ""), words = el("div"), buttons = el("div", "club-buttons");
-      words.append(el("strong", "k-raw", club.name), el("small", "", `${club.people} ${Number(club.people) === 1 ? t("lid", "member") : t("leden", "members")} · ${club.won}–${club.drawn}–${club.lost}`));
+      words.append(button(club.name, "club-name k-raw", () => window.dispatchEvent(new CustomEvent("archive:club-open", { detail: club.id }))), el("small", "", `${club.people} ${Number(club.people) === 1 ? t("lid", "member") : t("leden", "members")} · ${club.won}–${club.drawn}–${club.lost}`));
       if (!data.mine && club.open) buttons.append(button("Aansluiten", "secondary", node => run(node, "voetbal_club_join", { p_club: club.id }, "Welkom bij de club.")));
       if (club.id !== data.mine?.id) buttons.append(button("Speel tegen", "secondary", async node => { node.disabled = true; await play({ clubs: [data.mine?.id || null, club.id], start: true }); node.disabled = false; }));
       if (data.boss && club.id !== data.mine?.id) buttons.append(button("Opheffen", "rm-small", async node => { if (await ask("Deze club voorgoed verwijderen?", { yes: "Verwijderen" })) run(node, "voetbal_club_remove", { p_club: club.id }); }));
@@ -116,6 +117,6 @@ export function createClubs(box, { play, tell }) {
     if (data.list.length) parts.push(table()); else parts.push(el("p", "club-none", "Er zijn nog geen clubs. Begin de eerste."));
     box.replaceChildren(...parts);
   }
-  changed = paint; if (data) paint();
+  paintAgain = paint; if (data) paint();
   return { load: () => load().catch(error => console.warn("Clubs:", error)), rival: () => (data ? rival(data.mine?.id) : null) };
 }

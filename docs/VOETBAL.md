@@ -142,3 +142,11 @@ Niet getest: het geluid op het gehoor, een echte telefoon, meer dan twee mensen 
 ## Terug het veld in
 
 `voetbal_rooms.known` onthoudt wie wegviel en op welke plek. Een wedstrijd blijft 40 minuten staan, een kleedkamer 3. Wie de wedstrijd draait bewaart hem elke 4 seconden in `sessionStorage`, dus verversen kost niets.
+
+## Naast het veld (editie-28)
+
+De pagina Voetbal (`football-view`, `js/games/voetbal-pagina.js`) heeft tabs. SQL: `supabase/voetbal-huis.sql`, na `voetbal.sql`.
+
+- **Club** (`voetbal-club.js`): banner, clubfoto, motto, verhaal en een muur met hooguit 60 foto's of GIFs. De eigenaar wijzigt de pagina, elk lid hangt iets op. Alleen adressen van Klipy of uit je eigen map in `chat-images`.
+- **Voetbalzender** (`voetbal-zender.js`): kijken naar een lopende wedstrijd. Wie de wedstrijd draait stuurt hem ongeveer twee keer per seconde naar `voetbal:<kamer>:<ronde>:tv`, en alleen als er iemand kijkt (`voetbal_viewers`, hooguit 12). De kijker rekent zelf verder met dezelfde engine. Te zien: open kamers, clubkamers voor clubgenoten, en kamers met de regel `tv`. Speelt er niemand, dan speelt de computer in je eigen browser tegen zichzelf.
+- **Kranten** (`voetbal_papers`): na elke wedstrijd schrijft Gemini een krant via `voetbal-krant`. Gemini krijgt alleen aantallen en nummers en schrijft `[3]` voor de man op plek 3; de pagina vult de naam in. Hooguit vier pogingen. Tot die er is staat de krant uit deze browser er. Lezen: wie meedeed, clubgenoten, en iedereen als de wedstrijd open was of op de zender stond.

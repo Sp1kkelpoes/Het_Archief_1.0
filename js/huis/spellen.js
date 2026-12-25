@@ -2,10 +2,10 @@
 // only asks and turns the answer into a show. Every game gives the page the same things:
 // stage and options (what to put where), actions (its buttons), copy(info) to take over
 // somebody's settings, resume(view) for a game that was still running, and hide().
-import { TABLES, RISKS, LEVELS, towerTimes, mineTimes, upgradeChance, hand } from "./regels.js?v=editie-27";
-import { TOWER } from "./eerlijk.js?v=editie-27";
-import { ITEMS, ITEM } from "../games/cosmetica.js?v=editie-27";
-import { el, card, nameOf, amount } from "../kist/show.js?v=editie-27";
+import { TABLES, RISKS, LEVELS, towerTimes, mineTimes, upgradeChance, hand } from "./regels.js?v=editie-28";
+import { TOWER } from "./eerlijk.js?v=editie-28";
+import { ITEMS, ITEM } from "../games/cosmetica.js?v=editie-28";
+import { el, card, nameOf, amount } from "../kist/show.js?v=editie-28";
 
 const wait = ms => new Promise(done => setTimeout(done, ms));
 const NAMES = { laag: "Laag", midden: "Midden", hoog: "Hoog", makkelijk: "Makkelijk", gewoon: "Normaal", moeilijk: "Moeilijk", expert: "Expert", meester: "Meester" };
