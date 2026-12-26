@@ -1,22 +1,22 @@
 // Football: the full-screen stage. The room, the controls, the score bar and the 3D field
 // come together here. Rules live in voetbal-engine.js, the network in voetbal-net.js.
-import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack as press, shotOf, dirOf, teamOf, isKeeper, taking, minute, elapsed, owner, robbable, drawn, lodged, TOSS, flicked, heft, inReach, AWAY, SIREN, BUILT, craneAt } from "./voetbal-engine.js?v=editie-32";
-import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-32";
-import { createField } from "./voetbal-veld.js?v=editie-32";
-import { loadThree } from "./speler.js?v=editie-32";
-import { loadBodies } from "./lijf.js?v=editie-32";
-import { outfitOf } from "./outfits.js?v=editie-32";
-import { who, portrait } from "./room.js?v=editie-32";
-import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-32";
-import { COMPS, roundName } from "./voetbal-bond.js?v=editie-32";
-import { noise } from "./noise.js?v=editie-32";
-import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-32";
-import { createLedger, writePaper, printPaper } from "./voetbal-krant.js?v=editie-32";
-import { HOUSE, NAMES, rosterOf } from "./voetbal-namen.js?v=editie-32";
-import { createOddities, ODD } from "./voetbal-gek.js?v=editie-32";
-import { crest, clubs as allClubs } from "./clubs.js?v=editie-32";
-import { createPockets } from "./voetbal-zakken.js?v=editie-32";
-import { graphics, createPace, keep } from "./voetbal-apparaat.js?v=editie-32";
+import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack as press, shotOf, dirOf, teamOf, isKeeper, taking, minute, elapsed, owner, robbable, drawn, lodged, TOSS, flicked, heft, inReach, AWAY, SIREN, BUILT, craneAt } from "./voetbal-engine.js?v=editie-33";
+import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-33";
+import { createField } from "./voetbal-veld.js?v=editie-33";
+import { loadThree } from "./speler.js?v=editie-33";
+import { loadBodies } from "./lijf.js?v=editie-33";
+import { outfitOf } from "./outfits.js?v=editie-33";
+import { who, portrait } from "./room.js?v=editie-33";
+import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-33";
+import { COMPS, roundName } from "./voetbal-bond.js?v=editie-33";
+import { noise } from "./noise.js?v=editie-33";
+import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-33";
+import { createLedger, writePaper, printPaper } from "./voetbal-krant.js?v=editie-33";
+import { HOUSE, NAMES, rosterOf } from "./voetbal-namen.js?v=editie-33";
+import { createOddities, ODD } from "./voetbal-gek.js?v=editie-33";
+import { crest, clubs as allClubs } from "./clubs.js?v=editie-33";
+import { createPockets } from "./voetbal-zakken.js?v=editie-33";
+import { graphics, createPace, keep } from "./voetbal-apparaat.js?v=editie-33";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";

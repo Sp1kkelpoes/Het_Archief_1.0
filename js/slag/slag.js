@@ -1,11 +1,11 @@
 // SLAGWERK: play along with any song from the library. js/slag/baan.js makes the notes, regels.js keeps
 // the score, podium.js draws; here is everything around it: choosing, sound, keys, pause and the result.
-import { chart, atSpeed, secondOf, LEVELS } from "./baan.js?v=editie-32";
-import { createRun, STARS, PERFECT } from "./regels.js?v=editie-32";
-import { createStage } from "./podium.js?v=editie-32";
-import { CIJFERS } from "./cijfers.js?v=editie-32";
-import { library } from "../kist/dans.js?v=editie-32";
-import { DANCE } from "../games/lijf.js?v=editie-32";
+import { chart, atSpeed, secondOf, LEVELS } from "./baan.js?v=editie-33";
+import { createRun, STARS, PERFECT } from "./regels.js?v=editie-33";
+import { createStage } from "./podium.js?v=editie-33";
+import { CIJFERS } from "./cijfers.js?v=editie-33";
+import { library } from "../kist/dans.js?v=editie-33";
+import { DANCE } from "../games/lijf.js?v=editie-33";
 
 const english = () => window.ArchiveI18n?.getLanguage() === "en", T = (nl, en) => (english() ? en : nl), $ = id => document.getElementById(id), app = () => window.ArchiveApp;
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });
@@ -105,7 +105,7 @@ async function prepare(item) {
   const found = { item, buffer, heards: [], ratings: [], split: false, plain: false }, able = ctx.sampleRate === SR && buffer.duration < 900;
   try {
     await new Promise((done, failed) => {
-      const own = worker = new Worker(new URL("./werker.js?v=editie-32", import.meta.url), { type: "module" });
+      const own = worker = new Worker(new URL("./werker.js?v=editie-33", import.meta.url), { type: "module" });
       own.onerror = event => { if (worker === own) worker = null; failed(new Error(event.message || "worker")); };
       own.onmessage = ({ data: said }) => {
         if (worker !== own) return; if (said.kind === "sound") { arrived(said); return; } if (said.kind === "error") { console.warn("Slagwerk, werker:", said.error); found.plain = true; failed(new Error(said.error)); if (ready === found) paintSong(); return; }
@@ -115,7 +115,7 @@ async function prepare(item) {
       };
       const left = able ? buffer.getChannelData(0).slice() : null, right = able ? buffer.getChannelData(Math.min(1, buffer.numberOfChannels - 1)).slice() : null; own.postMessage({ job: "song", mono, left, right, shares }, able ? [left.buffer, right.buffer] : []);
     });
-  } catch (error) { console.warn("Slagwerk, werker:", error); const { hear, chart: lay } = await import("./baan.js?v=editie-32"), heard = hear(mono); found.heards[0] = heard; found.ratings[0] = heard && LEVELS.map((_, l) => lay(heard, l).rating); found.plain = true; }
+  } catch (error) { console.warn("Slagwerk, werker:", error); const { hear, chart: lay } = await import("./baan.js?v=editie-33"), heard = hear(mono); found.heards[0] = heard; found.ratings[0] = heard && LEVELS.map((_, l) => lay(heard, l).rating); found.plain = true; }
   return found;
 }
 async function choose(item) {
@@ -311,7 +311,7 @@ window.addEventListener("archive:language-changed", () => { if (open && screen =
 /* Going in and out ---------------------------------------------------------------------------------------------------------- */
 let outfit = {};
 async function bringDoll() {
-  try { const [{ createDoll }, { outfitOf }] = await Promise.all([import("../kist/pop.js?v=editie-32"), import("../games/outfits.js?v=editie-32")]); if (!open) return; doll ||= await createDoll($("sl-doll"), $("sl-says"), { safe: true }); const user = app()?.getUser()?.id; if (user) { const now = outfitOf(user, next => { outfit = next || {}; doll.dress(outfit); }); outfit = now || {}; } doll.dress(outfit); const me = app()?.getProfile?.(); doll.portrait(me?.avatar_url, me?.avatar_position); doll.follow(lead); doll.run(open && (screen === "play" || screen === "done")); }
+  try { const [{ createDoll }, { outfitOf }] = await Promise.all([import("../kist/pop.js?v=editie-33"), import("../games/outfits.js?v=editie-33")]); if (!open) return; doll ||= await createDoll($("sl-doll"), $("sl-says"), { safe: true }); const user = app()?.getUser()?.id; if (user) { const now = outfitOf(user, next => { outfit = next || {}; doll.dress(outfit); }); outfit = now || {}; } doll.dress(outfit); const me = app()?.getProfile?.(); doll.portrait(me?.avatar_url, me?.avatar_position); doll.follow(lead); doll.run(open && (screen === "play" || screen === "done")); }
   catch (error) { console.warn("Slagwerk, danser:", error); }
 }
 export const isOpen = () => open;

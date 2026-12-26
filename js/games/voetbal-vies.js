@@ -1,8 +1,8 @@
 // What a body leaves on the grass that is not blood, and what comes along with it: heaps and puddles,
 // the scooter, the taxi that is wide enough, the officers' helmets and shields, a stone for whoever stays
 // dead, and the bang at the end of a sweet tooth. Only draws; what happens is decided in the engine.
-import { MEN, SORT } from "./voetbal-engine.js?v=editie-32";
-import { GONE } from "./voetbal-leven.js?v=editie-32";
+import { MEN, SORT } from "./voetbal-engine.js?v=editie-33";
+import { GONE } from "./voetbal-leven.js?v=editie-33";
 
 const some = (i, k = 1) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 // The kinds of the fluid on the grass: thin and yellow, thick and brown, and both at once.

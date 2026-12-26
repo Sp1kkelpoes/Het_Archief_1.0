@@ -1,6 +1,6 @@
 // Rain, tips and levels: the part of the credits that lives in the chat. This also listens to
 // the line "huis" for the whole site and passes what it hears on as archive:huis.
-import { el, amount } from "../kist/show.js?v=editie-32";
+import { el, amount } from "../kist/show.js?v=editie-33";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;
