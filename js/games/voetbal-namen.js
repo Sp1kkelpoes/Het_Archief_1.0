@@ -1,5 +1,5 @@
 // Who is called what on the pitch. The same names in the match, on the channel and in the papers.
-import { STARS } from "./voetbal-gek.js?v=editie-31";
+import { STARS } from "./voetbal-gek.js?v=editie-32";
 
 export const HOUSE = [null, { name: "Archief FC", short: "ARC", pattern: "stripes", c1: "#c8102e", c2: "#a80c25" }, { name: "Sporting Noord", short: "SPN", pattern: "panel", c1: "#f4f4f1", c2: "#1b2a4a" }];
 export const NAMES = ["Van Dalen", "Bakker", "De Wit", "Mulder", "Janssen", "Visser", "Hendriks", "El Amrani", "Vermeer", "Okafor", "Smit",

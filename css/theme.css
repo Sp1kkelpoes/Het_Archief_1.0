@@ -586,30 +586,30 @@ body.ha-radio-on #radio-progress { animation: ha-stripes .8s linear infinite; }
 }
 
 /* 18. Icon family ---------------------------------------------------------- */
-[data-ico="vernieuwen"] { --ico: url("../assets/icons/vernieuwen.svg?v=editie-31"); }
-[data-ico="instellingen"] { --ico: url("../assets/icons/instellingen.svg?v=editie-31"); }
-[data-ico="volledig-scherm"] { --ico: url("../assets/icons/volledig-scherm.svg?v=editie-31"); }
-[data-ico="next"] { --ico: url("../assets/icons/next.svg?v=editie-31"); }
-[data-ico="plus"] { --ico: url("../assets/icons/plus.svg?v=editie-31"); }
-[data-ico="play"] { --ico: url("../assets/icons/play.svg?v=editie-31"); }
-[data-ico="uploaden"] { --ico: url("../assets/icons/uploaden.svg?v=editie-31"); }
-[data-ico="bewerken"] { --ico: url("../assets/icons/bewerken.svg?v=editie-31"); }
-[data-ico="afbeelding"] { --ico: url("../assets/icons/afbeelding.svg?v=editie-31"); }
-[data-ico="sluiten"] { --ico: url("../assets/icons/sluiten.svg?v=editie-31"); }
-[data-ico="album"] { --ico: url("../assets/icons/album.svg?v=editie-31"); }
-[data-ico="watch-room"] { --ico: url("../assets/icons/watch-room.svg?v=editie-31"); }
-[data-ico="admin"] { --ico: url("../assets/icons/admin.svg?v=editie-31"); }
-[data-ico="community"] { --ico: url("../assets/icons/community.svg?v=editie-31"); }
-[data-ico="gezamenlijke-radio"] { --ico: url("../assets/icons/gezamenlijke-radio.svg?v=editie-31"); }
-[data-ico="zoeken"] { --ico: url("../assets/icons/zoeken.svg?v=editie-31"); }
-[data-ico="shuffle"] { --ico: url("../assets/icons/shuffle.svg?v=editie-31"); }
-[data-ico="succes"] { --ico: url("../assets/icons/succes.svg?v=editie-31"); }
-[data-ico="reactie"] { --ico: url("../assets/icons/reactie.svg?v=editie-31"); }
-[data-ico="verwijderen"] { --ico: url("../assets/icons/verwijderen.svg?v=editie-31"); }
-[data-ico="pijltje-omhoog"] { --ico: url("../assets/icons/pijltje-omhoog.svg?v=editie-31"); }
-[data-ico="pijltje-omlaag"] { --ico: url("../assets/icons/pijltje-omlaag.svg?v=editie-31"); }
-[data-ico="uitloggen"] { --ico: url("../assets/icons/uitloggen.svg?v=editie-31"); }
-[data-ico="muziekbibliotheek"] { --ico: url("../assets/icons/muziekbibliotheek.svg?v=editie-31"); }
+[data-ico="vernieuwen"] { --ico: url("../assets/icons/vernieuwen.svg?v=editie-32"); }
+[data-ico="instellingen"] { --ico: url("../assets/icons/instellingen.svg?v=editie-32"); }
+[data-ico="volledig-scherm"] { --ico: url("../assets/icons/volledig-scherm.svg?v=editie-32"); }
+[data-ico="next"] { --ico: url("../assets/icons/next.svg?v=editie-32"); }
+[data-ico="plus"] { --ico: url("../assets/icons/plus.svg?v=editie-32"); }
+[data-ico="play"] { --ico: url("../assets/icons/play.svg?v=editie-32"); }
+[data-ico="uploaden"] { --ico: url("../assets/icons/uploaden.svg?v=editie-32"); }
+[data-ico="bewerken"] { --ico: url("../assets/icons/bewerken.svg?v=editie-32"); }
+[data-ico="afbeelding"] { --ico: url("../assets/icons/afbeelding.svg?v=editie-32"); }
+[data-ico="sluiten"] { --ico: url("../assets/icons/sluiten.svg?v=editie-32"); }
+[data-ico="album"] { --ico: url("../assets/icons/album.svg?v=editie-32"); }
+[data-ico="watch-room"] { --ico: url("../assets/icons/watch-room.svg?v=editie-32"); }
+[data-ico="admin"] { --ico: url("../assets/icons/admin.svg?v=editie-32"); }
+[data-ico="community"] { --ico: url("../assets/icons/community.svg?v=editie-32"); }
+[data-ico="gezamenlijke-radio"] { --ico: url("../assets/icons/gezamenlijke-radio.svg?v=editie-32"); }
+[data-ico="zoeken"] { --ico: url("../assets/icons/zoeken.svg?v=editie-32"); }
+[data-ico="shuffle"] { --ico: url("../assets/icons/shuffle.svg?v=editie-32"); }
+[data-ico="succes"] { --ico: url("../assets/icons/succes.svg?v=editie-32"); }
+[data-ico="reactie"] { --ico: url("../assets/icons/reactie.svg?v=editie-32"); }
+[data-ico="verwijderen"] { --ico: url("../assets/icons/verwijderen.svg?v=editie-32"); }
+[data-ico="pijltje-omhoog"] { --ico: url("../assets/icons/pijltje-omhoog.svg?v=editie-32"); }
+[data-ico="pijltje-omlaag"] { --ico: url("../assets/icons/pijltje-omlaag.svg?v=editie-32"); }
+[data-ico="uitloggen"] { --ico: url("../assets/icons/uitloggen.svg?v=editie-32"); }
+[data-ico="muziekbibliotheek"] { --ico: url("../assets/icons/muziekbibliotheek.svg?v=editie-32"); }
 [data-ico]::before,
 .message-action::before,
 .modal-close::before, .chat-close-button::before, #chat-reply-cancel::before {
@@ -635,15 +635,15 @@ body.ha-radio-on #radio-progress { animation: ha-stripes .8s linear infinite; }
 }
 .message-action, .modal-close, .chat-close-button, #chat-reply-cancel, .personal-player-toggle { font-size: 0 !important; }
 .message-action::before, .modal-close::before, .chat-close-button::before, #chat-reply-cancel::before { width: 14px; height: 14px; margin: 0; }
-.message-action { --ico: url("../assets/icons/reactie.svg?v=editie-31"); }
-.message-action.message-delete { --ico: url("../assets/icons/verwijderen.svg?v=editie-31"); }
-.modal-close, .chat-close-button, #chat-reply-cancel { --ico: url("../assets/icons/sluiten.svg?v=editie-31"); }
+.message-action { --ico: url("../assets/icons/reactie.svg?v=editie-32"); }
+.message-action.message-delete { --ico: url("../assets/icons/verwijderen.svg?v=editie-32"); }
+.modal-close, .chat-close-button, #chat-reply-cancel { --ico: url("../assets/icons/sluiten.svg?v=editie-32"); }
 .personal-player-toggle::before {
   content: ""; width: 16px; height: 16px; background: currentColor;
-  --ico: url("../assets/icons/pijltje-omhoog.svg?v=editie-31");
+  --ico: url("../assets/icons/pijltje-omhoog.svg?v=editie-32");
   -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
 }
-.personal-player-toggle[aria-expanded="true"]::before { --ico: url("../assets/icons/pijltje-omlaag.svg?v=editie-31"); }
+.personal-player-toggle[aria-expanded="true"]::before { --ico: url("../assets/icons/pijltje-omlaag.svg?v=editie-32"); }
 .notification-bell { stroke: none !important; fill: currentColor !important; }
 .brand-logo { width: 190px !important; }
 @media (max-width: 900px) { .brand-logo { width: 142px !important; } }

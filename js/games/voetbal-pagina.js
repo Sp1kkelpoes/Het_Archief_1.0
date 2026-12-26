@@ -1,12 +1,12 @@
 // The page Football off the pitch: your club, the competitions, the channel and every newspaper. A loose match starts in Games.
-import { isOpen as isPlaying, playFixture } from "./voetbal.js?v=editie-31";
-import { isOpen as isGaming } from "./tegenslag.js?v=editie-31";
-import { league } from "./games.js?v=editie-31";
-import { clubs } from "./clubs.js?v=editie-31";
-import { createClubPage } from "./voetbal-club.js?v=editie-31";
-import { createBond } from "./voetbal-bond.js?v=editie-31";
-import { createChannel } from "./voetbal-zender.js?v=editie-31";
-import { printPaper, headOf } from "./voetbal-krant.js?v=editie-31";
+import { isOpen as isPlaying, playFixture } from "./voetbal.js?v=editie-32";
+import { isOpen as isGaming } from "./tegenslag.js?v=editie-32";
+import { league } from "./games.js?v=editie-32";
+import { clubs } from "./clubs.js?v=editie-32";
+import { createClubPage } from "./voetbal-club.js?v=editie-32";
+import { createBond } from "./voetbal-bond.js?v=editie-32";
+import { createChannel } from "./voetbal-zender.js?v=editie-32";
+import { printPaper, headOf } from "./voetbal-krant.js?v=editie-32";
 
 const $ = id => document.getElementById(id), app = () => window.ArchiveApp, english = () => window.ArchiveI18n?.getLanguage() === "en", t = (nl, en) => (english() ? en : nl);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });

@@ -8,7 +8,7 @@
 //   vocals  in the middle between left and right, and different from the bars around it
 //   lead    everything that is left: it repeats, or it sits to the side
 // The shares always add up to one, so all parts together are exactly the song again.
-import { secondOf } from "./baan.js?v=editie-31";
+import { secondOf } from "./baan.js?v=editie-32";
 
 export const SR = 44100, SIZE = 4096, STEP = 1024, HALF = SIZE / 2, PARTS = 5;          // parts: 0 everything, 1 vocals, 2 drums, 3 bass, 4 lead
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -104,8 +104,15 @@ export function thin(left, right, split) {
   return out;
 }
 
-/* Playing it: the part you play and the rest, in pieces, at any speed --------------------------------------- */
+/* Playing it: the part you play and the rest, in pieces, at any speed. Like a record: faster is also higher. - */
 // next(length) gives [part left, part right, rest left, rest right], one after the other from the start on.
+const TAPS = 32, PLACES = 320;
+// What a sound is between two samples, and without the pitches that a faster song would push out of hearing.
+function between(speed) {
+  const table = new Float32Array(PLACES * TAPS), cut = Math.min(1, .95 / speed);
+  for (let p = 0; p < PLACES; p += 1) { let sum = 0; for (let j = 0; j < TAPS; j += 1) { const x = j - TAPS / 2 + 1 - p / PLACES, y = Math.PI * cut * x, v = (Math.abs(y) < 1e-9 ? 1 : Math.sin(y) / y) * Math.cos(Math.PI * x / TAPS) ** 2; table[p * TAPS + j] = v; sum += v; } for (let j = 0; j < TAPS; j += 1) table[p * TAPS + j] /= sum; }
+  return table;
+}
 export function stream(left, right, split, part, speed = 1, from = 0) {
   const RING = 1 << 16, MASK = RING - 1, pl = new Float32Array(RING), pr = new Float32Array(RING), n = left.length; let made = 0, frame = Math.max(0, Math.floor(from / STEP) - 4), first = frame;
   made = Math.max(0, frame * STEP - HALF);
@@ -122,22 +129,17 @@ export function stream(left, right, split, part, speed = 1, from = 0) {
     }
   }
   const taken = [0, 0, 0, 0]; function look(at) { if (at < 0 || at >= n) { taken.fill(0); return; } const a = pl[at & MASK], b = pr[at & MASK]; taken[0] = a; taken[1] = b; taken[2] = left[at] - a; taken[3] = right[at] - b; }
-  let at = from; const WIN = 1764, LAP = WIN / 2, WAY = 440, over = [0, 1, 2, 3].map(() => new Float32Array(LAP)), ready = [0, 1, 2, 3].map(() => new Float32Array(LAP)); let left2 = 0, lap = 0, went = null; const wave = new Float64Array(LAP); for (let i = 0; i < LAP; i += 1) wave[i] = .5 - .5 * Math.cos(Math.PI * (i + .5) / LAP);
-  const mono = i => (i >= 0 && i < n ? left[i] + right[i] : 0);
-  // Slower or faster with the same pitch: short pieces laid over each other where they fit best.
-  function piece() {
-    const want = Math.round(from + (lap + 1) * LAP * speed - LAP); let best = want, most = -1e9;
-    if (went !== null && want < n) { const next = went + LAP; for (const [step, low, high] of [[8, -WAY, WAY], [1, -8, 8]]) { const middle2 = step === 8 ? want : best; most = -1e9; for (let d = low; d <= high; d += step) { let same = 0, own = 1e-6; for (let i = 0; i < LAP; i += 6) { const v = mono(middle2 + d + i); same += v * mono(next + i); own += v * v; } const score = same / Math.sqrt(own) - Math.abs(middle2 + d - want) * 1e-5; if (score > most) { most = score; best = middle2 + d; } } } }
-    grow(best + WIN); for (let i = 0; i < LAP; i += 1) { look(best + i); for (let c = 0; c < 4; c += 1) ready[c][i] = went === null ? taken[c] : over[c][i] * (1 - wave[i]) + taken[c] * wave[i]; }
-    for (let i = 0; i < LAP; i += 1) { look(best + LAP + i); for (let c = 0; c < 4; c += 1) over[c][i] = taken[c]; }
-    went = best; lap += 1; left2 = LAP;
-  }
+  const straight = Math.abs(speed - 1) < .001, table = straight ? null : between(speed); let told = 0;
   return {
     next(length) {
-      const out = [0, 1, 2, 3].map(() => new Float32Array(length)), end = from + (n - from) / speed;
-      if (Math.abs(speed - 1) < .001) { for (let i = 0; i < length; i += 1024) { grow(at + 1024); for (let j = i; j < Math.min(length, i + 1024); j += 1, at += 1) { look(at); for (let c = 0; c < 4; c += 1) out[c][j] = taken[c]; } } }
-      else for (let i = 0; i < length; i += 1) { if (!left2) piece(); const j = LAP - left2; for (let c = 0; c < 4; c += 1) out[c][i] = ready[c][j]; left2 -= 1; at += 1; }
-      return { sound: out, over: at >= end };
+      const out = [0, 1, 2, 3].map(() => new Float32Array(length));
+      for (let i = 0; i < length; i += 1, told += 1) {
+        if (straight) { const at = from + told; if (at >= made) grow(at + 1024); look(at); for (let c = 0; c < 4; c += 1) out[c][i] = taken[c]; continue; }
+        const at = from + told * speed; let whole = Math.floor(at), place = Math.round((at - whole) * PLACES); if (place === PLACES) { place = 0; whole += 1; } if (whole + TAPS >= made) grow(whole + 1024);
+        let a = 0, b = 0, c = 0, d = 0; for (let j = 0, k = whole - TAPS / 2 + 1, w = place * TAPS; j < TAPS; j += 1, k += 1, w += 1) { if (k < 0 || k >= n) continue; const v = table[w], m = k & MASK; a += pl[m] * v; b += pr[m] * v; c += left[k] * v; d += right[k] * v; }
+        out[0][i] = a; out[1][i] = b; out[2][i] = c - a; out[3][i] = d - b;
+      }
+      return { sound: out, over: from + told * speed >= n };
     }
   };
 }

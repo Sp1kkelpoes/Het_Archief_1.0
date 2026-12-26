@@ -6,7 +6,7 @@
 // 11-21 team 2; 0 and 11 keep the goal. Seats are people: 0-3 play for team 1, 4-7 for
 // team 2. A person is one footballer for the whole match (g.pick); the others think for
 // themselves (voetbal-bots.js). Only a shootout is different: there you take turns.
-import { createLife } from "./voetbal-leven.js?v=editie-31";
+import { createLife } from "./voetbal-leven.js?v=editie-32";
 export const RATE = 60;
 const DT = 1 / RATE;
 export const PITCH = { x: 50, z: 32, goal: 3.66, bar: 2.44, depth: 2.1, box: 16, boxZ: 19.5, small: 5.5, smallZ: 9.2, spot: 11, ring: 9.15, edgeX: 56, edgeZ: 37 };

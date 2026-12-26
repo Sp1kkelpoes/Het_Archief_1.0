@@ -8,7 +8,8 @@ Ritmespel op de Games-pagina. Je speelt mee met elk nummer uit de bibliotheek; d
 - Binnen 40 ms is perfect (36 punten), daarbuiten goed (30). Een staart levert punten zolang je vasthoudt, een blauwe pijl is op tijd loslaten.
 - Na 10, 20 en 30 op rij telt alles 2, 3 en 4 keer. Een heel gouden stuk raken geeft vanzelf acht tellen dubbele punten.
 - **Delen:** speel alles, zang, drums, bas of lead. Mis je een noot, dan valt dat geluid weg tot je weer raakt. De nummers uit de bibliotheek zijn vooraf gescheiden met Demucs (zie onder). Een gloednieuw nummer ontleedt de browser zelf (`delen.js`), minder schoon, tot Demucs het gehad heeft.
-- **Tempo:** 0,5 tot 2 keer, met dezelfde toonhoogte. Onder 1 is oefenen en telt niet mee; erboven gaan de punten keer het tempo.
+- **Tempo:** 0,5 tot 2 keer, zoals een plaat: sneller klinkt ook hoger. Onder 1 is oefenen en telt niet mee; erboven gaan de punten keer het tempo.
+- **Trackspeed:** 0,5 tot 3 keer. Alleen hoe snel de noten op je afkomen; muziek, noten en punten blijven gelijk. Ook in het pauzescherm te veranderen.
 - **Pauze:** alles staat echt stil en gaat na 3-2-1 op hetzelfde punt verder.
 - Nul tot vijf sterren, plus goud. Speel je slecht, dan loopt de zaal leeg. Bij een lege zaal komt de knokploeg (niet bij rustige beelden, bloed uit, of een nummer uit `STIL` in `js/kist/maten.js`).
 - Klinkt het niet gelijk (bluetooth): *Toetsen en vertraging* > *Meet mijn vertraging*.

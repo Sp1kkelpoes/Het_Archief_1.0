@@ -2,8 +2,8 @@
 // everybody presses, lets the bots think, and tells the others how things stand a few times
 // a second. The others work ahead with the same engine, so your own man reacts at once, and
 // slide gently to what the runner says. When the runner leaves, the next one simply goes on.
-import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, lineup, copy, step, freeze, thaw, valid, pressed, minute, seatTeam, HALVES } from "./voetbal-engine.js?v=editie-31";
-import { createMinds } from "./voetbal-bots.js?v=editie-31";
+import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, lineup, copy, step, freeze, thaw, valid, pressed, minute, seatTeam, HALVES } from "./voetbal-engine.js?v=editie-32";
+import { createMinds } from "./voetbal-bots.js?v=editie-32";
 
 const TICK = 1000 / RATE;
 // Realtime allows a limited number of messages a second, so more people means fewer each.
