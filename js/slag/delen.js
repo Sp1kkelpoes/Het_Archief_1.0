@@ -7,7 +7,7 @@
 //   vocals  in the middle between left and right, and different from the bars around it
 //   lead    everything that is left: it repeats, or it sits to the side
 // The shares always add up to one, so all parts together are exactly the song again.
-import { secondOf } from "./baan.js?v=editie-29";
+import { secondOf } from "./baan.js?v=editie-30";
 
 export const SR = 44100, SIZE = 4096, STEP = 1024, HALF = SIZE / 2, PARTS = 5;          // parts: 0 everything, 1 vocals, 2 drums, 3 bass, 4 lead
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

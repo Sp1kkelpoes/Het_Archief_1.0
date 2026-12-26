@@ -1,11 +1,11 @@
 // The doll in the wardrobe. It is your own footballer: it dances, laughs when you tickle it, comes apart
 // when you saw at it, and now and then a few hooligans drop by. It always grows back.
-import { open, shoot, PLAIN } from "./plaatjes.js?v=editie-29";
-import { kitsOf } from "../games/voetbal-veld.js?v=editie-29";
-import { createBlood } from "../games/voetbal-bloed.js?v=editie-29";
-import { createArsenal } from "../games/wapens.js?v=editie-29";
-import { DANCE } from "../games/lijf.js?v=editie-29";
-import { settings } from "../games/voetbal-instel.js?v=editie-29";
+import { open, shoot, PLAIN } from "./plaatjes.js?v=editie-30";
+import { kitsOf } from "../games/voetbal-veld.js?v=editie-30";
+import { createBlood } from "../games/voetbal-bloed.js?v=editie-30";
+import { createArsenal } from "../games/wapens.js?v=editie-30";
+import { DANCE } from "../games/lijf.js?v=editie-30";
+import { settings } from "../games/voetbal-instel.js?v=editie-30";
 
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
 const sound = (name, options) => window.ArchiveSound?.play(name, { force: true, ...options });

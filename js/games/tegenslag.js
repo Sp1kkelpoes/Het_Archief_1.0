@@ -1,16 +1,16 @@
 // TEGENSLAG: the full-screen stage. Runs the endless mode and the games in a room.
 // The players of the site keep running, but silently: the game has its own music.
-import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-29";
-import { createArena, createControls } from "./arena.js?v=editie-29";
-import { createParty } from "./party.js?v=editie-29";
-import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-29";
-import { noise } from "./noise.js?v=editie-29";
-import { createHype } from "./hype.js?v=editie-29";
-import { CARDS, WARNING, createHand, createCurses, createMash } from "./sabotage.js?v=editie-29";
-import { GEM, createGem, isGem } from "./gem.js?v=editie-29";
-import { createTalk, chance } from "./talk.js?v=editie-29";
-import { lookOf } from "./cosmetica.js?v=editie-29";
-import { outfitOf } from "./outfits.js?v=editie-29";
+import { FIELD, RATE, CHARGE, LIVES, createEndless, createRecorder } from "./tegenslag-engine.js?v=editie-30";
+import { createArena, createControls } from "./arena.js?v=editie-30";
+import { createParty } from "./party.js?v=editie-30";
+import { createRoom, savedRoom, who, portrait } from "./room.js?v=editie-30";
+import { noise } from "./noise.js?v=editie-30";
+import { createHype } from "./hype.js?v=editie-30";
+import { CARDS, WARNING, createHand, createCurses, createMash } from "./sabotage.js?v=editie-30";
+import { GEM, createGem, isGem } from "./gem.js?v=editie-30";
+import { createTalk, chance } from "./talk.js?v=editie-30";
+import { lookOf } from "./cosmetica.js?v=editie-30";
+import { outfitOf } from "./outfits.js?v=editie-30";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;
@@ -226,7 +226,7 @@ function mascotOf(outfit) {
   if (!id) return null;
   if (!mascots.has(id)) {
     mascots.set(id, null);
-    import("../kist/plaatjes.js?v=editie-29").then(({ picture }) => picture(id)).then(url => { if (!url) return; const image = new Image(); image.onload = () => mascots.set(id, image); image.src = url; }).catch(error => console.warn("Mascotte:", error));
+    import("../kist/plaatjes.js?v=editie-30").then(({ picture }) => picture(id)).then(url => { if (!url) return; const image = new Image(); image.onload = () => mascots.set(id, image); image.src = url; }).catch(error => console.warn("Mascotte:", error));
   }
   return mascots.get(id);
 }

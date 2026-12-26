@@ -3,7 +3,7 @@
 // goes through skin and points anywhere, closes both sides, and what is loose falls off.
 // No screen and no 3D library in here: this file can be tested on its own.
 let data = null;
-export const loadBody = () => (data ||= fetch("js/games/pop.bin?v=editie-29").then(answer => { if (!answer.ok) throw new Error(`pop.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpackBody).catch(error => { data = null; throw error; }));
+export const loadBody = () => (data ||= fetch("js/games/pop.bin?v=editie-30").then(answer => { if (!answer.ok) throw new Error(`pop.bin ${answer.status}`); return answer.arrayBuffer(); }).then(unpackBody).catch(error => { data = null; throw error; }));
 export function unpackBody(buffer) {
   const long = new DataView(buffer).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, long)).trim()), from = 4 + long;
   const take = (Kind, [at, size]) => new Kind(buffer.slice(from + at, from + at + size * Kind.BYTES_PER_ELEMENT)), metres = list => Float32Array.from(take(Int16Array, list), v => v / 25000);

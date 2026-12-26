@@ -17,6 +17,7 @@ let personalIndex = -1, libraryInterval = null;
 let playlistQueue = null;
 let starting = false, seeking = false, advancingRadio = false;
 let admissionInterval = null, siteAdmissionGranted = false;
+let heldPlayers = null;  // the trailer is playing: what was on before it, waits here
 let gameAudio = false;   // TEGENSLAG is open and plays its own music
 let radioMuted = false, radioNormalVolume = 0.8, watchroomActive = false;
 let radioServerOffsetMs = 0, radioSyncTimer = null, radioLoadSequence = 0;
@@ -921,6 +922,7 @@ function syncRadioPosition(force=false) {
     advanceRadio();
     return;
   }
+  if(heldPlayers) return;
   const drift=expected-radioAudio.currentTime;
   // Small differences are harmless; larger ones accumulate after buffering,
   // background-tab throttling, or a late page refresh.
@@ -2122,6 +2124,20 @@ window.ArchiveApp = {
   serverNow: () => Date.now() + radioServerOffsetMs,
   // Silences the players of the site while a game is open; they keep running.
   setGameAudio: active => { gameAudio = active; updateRadioVolume(); },
+  // Really stops both players while the trailer is on, and afterwards only starts what was playing.
+  holdPlayers: active => {
+    if (active) {
+      if (heldPlayers) return;
+      heldPlayers = { personal: !personalAudio.paused, radio: !radioAudio.paused };
+      personalAudio.pause(); radioAudio.pause();
+    } else if (heldPlayers) {
+      const before = heldPlayers;
+      heldPlayers = null;
+      if (before.radio) syncRadioPosition(true); // the shared radio went on: join it where it is now
+      if (before.personal) personalAudio.play().catch(() => {});
+      updateRadioVolume();
+    }
+  },
   playSongByPath: path => {
     const index = songs.findIndex(song => song.path === path);
     if (index < 0) return false;
