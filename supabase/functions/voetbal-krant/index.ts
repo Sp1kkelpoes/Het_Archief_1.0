@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { answer, question, SYSTEM } from "./write.js";
+import { answer, bondQuestion, BOND, question, SYSTEM } from "./write.js";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -27,9 +27,10 @@ Deno.serve(async (req) => {
     const { data: { user }, error: authError } = await admin.auth.getUser(token);
     if (authError || !user) return json({ error: "not_signed_in" }, 401);
 
-    const { room, facts: seen } = await req.json().catch(() => ({}));
-    if (typeof room !== "string" || !UUID.test(room)) return json({ error: "invalid" }, 400);
-    const { data: facts, error } = await admin.rpc("voetbal__paper_ask", { p_room: room, p_user: user.id, p: seen && typeof seen === "object" ? seen : {} });
+    const { room, facts: seen, bond } = await req.json().catch(() => ({}));
+    // The daily paper of the federation: the database knows by itself what happened yesterday.
+    if (bond !== true && (typeof room !== "string" || !UUID.test(room))) return json({ error: "invalid" }, 400);
+    const { data: facts, error } = bond === true ? await admin.rpc("voetbal__bond_paper_ask", { p_user: user.id }) : await admin.rpc("voetbal__paper_ask", { p_room: room, p_user: user.id, p: seen && typeof seen === "object" ? seen : {} });
     if (error) throw error;
     if (!facts) return json({ ok: false });
 
@@ -38,8 +39,8 @@ Deno.serve(async (req) => {
       headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
       signal: AbortSignal.timeout(40000),
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: [{ role: "user", parts: [{ text: question(facts) }] }],
+        systemInstruction: { parts: [{ text: facts.kind === "bond" ? BOND : SYSTEM }] },
+        contents: [{ role: "user", parts: [{ text: facts.kind === "bond" ? bondQuestion(facts) : question(facts) }] }],
         generationConfig: { temperature: 1.2, topP: 0.96, maxOutputTokens: 6000, responseMimeType: "application/json" },
       }),
     });

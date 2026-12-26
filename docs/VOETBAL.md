@@ -150,3 +150,14 @@ De pagina Voetbal (`football-view`, `js/games/voetbal-pagina.js`) heeft tabs. SQ
 - **Club** (`voetbal-club.js`): banner, clubfoto, motto, verhaal en een muur met hooguit 60 foto's of GIFs. De eigenaar wijzigt de pagina, elk lid hangt iets op. Alleen adressen van Klipy of uit je eigen map in `chat-images`.
 - **Voetbalzender** (`voetbal-zender.js`): kijken naar een lopende wedstrijd. Wie de wedstrijd draait stuurt hem ongeveer twee keer per seconde naar `voetbal:<kamer>:<ronde>:tv`, en alleen als er iemand kijkt (`voetbal_viewers`, hooguit 12). De kijker rekent zelf verder met dezelfde engine. Te zien: open kamers, clubkamers voor clubgenoten, en kamers met de regel `tv`. Speelt er niemand, dan speelt de computer in je eigen browser tegen zichzelf.
 - **Kranten** (`voetbal_papers`): na elke wedstrijd schrijft Gemini een krant via `voetbal-krant`. Gemini krijgt alleen aantallen en nummers en schrijft `[3]` voor de man op plek 3; de pagina vult de naam in. Hooguit vier pogingen. Tot die er is staat de krant uit deze browser er. Lezen: wie meedeed, clubgenoten, en iedereen als de wedstrijd open was of op de zender stond.
+
+## De bond (editie-29)
+
+SQL: `supabase/voetbal-bond.sql`, na `voetbal-huis.sql`. Pagina: tab **Competities** (`js/games/voetbal-bond.js`).
+
+- **Opzet** naar het Nederlandse betaald voetbal van 2025/26: Eredivizie (18 clubs, 34 rondes, nummer 17 en 18 omlaag, 16 naar de play-offs), Keukenkampoen Divisie (20 clubs, 38 rondes, twee omhoog, vier periodes, Jong-teams nooit omhoog), Bendebeker (een wedstrijd, verlenging, strafschoppen) en play-offs. Volgorde: punten, doelsaldo, doelpunten, onderling resultaat, kaarten. Vereenvoudigd: play-offs zijn losse wedstrijden, en schorsingen na gele kaarten ontbreken.
+- **Kalender**: een ronde per dag, 44 dagen, dan een nieuw seizoen. Er is geen klokje op de server: wie de pagina als eerste opent, zet alles op nu (`voetbal__bond_tick`, achter een advisory lock). Wat niemand speelde, speelt de computer.
+- **Meedoen**: de eigenaar schrijft de club in en neemt de laagste computerclub van de tweede divisie over, met de punten. De wedstrijd van vandaag opent een kamer met vaste clubs en regels (`voetbal_rooms.fixture`, `cards`). Alleen mensen van die twee clubs komen erin. Weglopen is 0 – 3.
+- **Besluiten**: elke dag een absurd besluit. Nummer 1 tot en met 9 veranderen echt regels (`voetbal__decree`). De teksten staan in `voetbal-bond.js` en, voor Gemini, in `voetbal-krant/write.js`: houd die gelijk. Soms kost het een club een of twee punten.
+- **Bondskrant**: elke dag een, soort `bond` in `voetbal_papers`, via dezelfde functie `voetbal-krant` met `{ bond: true }`. Alle clubs en namen zijn verzonnen; Gemini krijgt alleen nummers.
+- **Verlenging** (`overtime` in de regels): na een gelijkspel in `both` twee keer een kwartier, minuut 91 tot en met 120.

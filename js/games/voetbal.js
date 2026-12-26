@@ -1,21 +1,22 @@
 // Football: the full-screen stage. The room, the controls, the score bar and the 3D field
 // come together here. Rules live in voetbal-engine.js, the network in voetbal-net.js.
-import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack as press, shotOf, dirOf, teamOf, isKeeper, taking, minute, owner, robbable, drawn, lodged, TOSS, flicked, heft, inReach, AWAY, SIREN, BUILT, craneAt } from "./voetbal-engine.js?v=editie-28";
-import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-28";
-import { createField } from "./voetbal-veld.js?v=editie-28";
-import { loadThree } from "./speler.js?v=editie-28";
-import { loadBodies } from "./lijf.js?v=editie-28";
-import { outfitOf } from "./outfits.js?v=editie-28";
-import { who, portrait } from "./room.js?v=editie-28";
-import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-28";
-import { noise } from "./noise.js?v=editie-28";
-import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-28";
-import { createLedger, writePaper, printPaper } from "./voetbal-krant.js?v=editie-28";
-import { HOUSE, NAMES, rosterOf } from "./voetbal-namen.js?v=editie-28";
-import { createOddities, ODD } from "./voetbal-gek.js?v=editie-28";
-import { crest, clubs as allClubs } from "./clubs.js?v=editie-28";
-import { createPockets } from "./voetbal-zakken.js?v=editie-28";
-import { graphics, createPace, keep } from "./voetbal-apparaat.js?v=editie-28";
+import { PHASE, KINDS, MEN, EYE, POCKET, LOADS, OVERHEAD, skyAt, blowOf, planeX, LAWS, SORT, bodyOf, PLACES, PITCH, FUEL, RATE, STAT, GUNS, pack as press, shotOf, dirOf, teamOf, isKeeper, taking, minute, elapsed, owner, robbable, drawn, lodged, TOSS, flicked, heft, inReach, AWAY, SIREN, BUILT, craneAt } from "./voetbal-engine.js?v=editie-29";
+import { createFootball, levelsOf } from "./voetbal-net.js?v=editie-29";
+import { createField } from "./voetbal-veld.js?v=editie-29";
+import { loadThree } from "./speler.js?v=editie-29";
+import { loadBodies } from "./lijf.js?v=editie-29";
+import { outfitOf } from "./outfits.js?v=editie-29";
+import { who, portrait } from "./room.js?v=editie-29";
+import { settings, paintSettings, stopAsking, isListening, codeOf, actionsOf, keyName, nameOfKey, ARMS, DANCES, nextLook, say } from "./voetbal-instel.js?v=editie-29";
+import { COMPS, roundName } from "./voetbal-bond.js?v=editie-29";
+import { noise } from "./noise.js?v=editie-29";
+import { createVoices, ownScene } from "./voetbal-stem.js?v=editie-29";
+import { createLedger, writePaper, printPaper } from "./voetbal-krant.js?v=editie-29";
+import { HOUSE, NAMES, rosterOf } from "./voetbal-namen.js?v=editie-29";
+import { createOddities, ODD } from "./voetbal-gek.js?v=editie-29";
+import { crest, clubs as allClubs } from "./clubs.js?v=editie-29";
+import { createPockets } from "./voetbal-zakken.js?v=editie-29";
+import { graphics, createPace, keep } from "./voetbal-apparaat.js?v=editie-29";
 
 const app = () => window.ArchiveApp;
 const english = () => window.ArchiveI18n?.getLanguage() === "en";
@@ -40,12 +41,12 @@ const RULES = [
   { key: "ref", label: "Overtredingen", options: [[0, "Uit"], [1, "Normaal"], [2, "Streng"]] },
   { key: "fill1", label: "Niveau thuis", options: [] }, { key: "fill2", label: "Niveau uit", options: [] },
   { key: "tv", label: "Voetbalzender", options: [[0, "Alleen als iedereen erbij mag"], [1, "Altijd te zien"]] },
-  { key: "extra", label: "Buitenspel", many: true, options: [["offside", "Aan"]] },
+  { key: "extra", label: "Spelregels", many: true, options: [["offside", "Buitenspel"], ["overtime", "Verlenging bij gelijk"]] },
   { key: "chaos", label: "Gekke dingen", many: true, options: ODD }
 ];
 const FILLS = [[1, "Makkelijk"], [2, "Normaal"], [3, "Goed"], [4, "Top"], [5, "GEM"], [6, "Gemengd"]];
 RULES.forEach(rule => { if (rule.key.startsWith("fill")) rule.options = FILLS; });
-const STANDARD = { plain: false, tv: false, mode: "both", minutes: 4, ref: 1, offside: true, ...Object.fromEntries(ODD.map(([key]) => [key, true])) }, KEEP = Object.keys(STANDARD);
+const STANDARD = { plain: false, tv: false, overtime: false, mode: "both", minutes: 4, ref: 1, offside: true, ...Object.fromEntries(ODD.map(([key]) => [key, true])) }, KEEP = Object.keys(STANDARD);
 const SAVED = "ha-voetbal";
 const stored = () => { try { return JSON.parse(localStorage.getItem(SAVED)) || {}; } catch { return {}; } };
 export const saved = () => { const data = stored(), rules = { ...STANDARD }; KEEP.forEach(key => { if (data.rules?.[key] !== undefined) rules[key] = data.rules[key]; }); if (rules.ref > 2) rules.ref = 1; return { rules, fill: Array.isArray(data.fill) && data.fill.length === 2 ? data.fill : [2, 2], see: ["open", "club", "code"].includes(data.see) ? data.see : "open", spot: data.spot >= 1 && data.spot <= 10 ? data.spot : 9 }; };
@@ -213,8 +214,10 @@ function teamUp(view) {
     stage.querySelectorAll(".sv-side b")[team - 1].textContent = SHORT[team];
   });
   field?.setClubs(view.clubs);
-  const [home, away] = view.clubs || []; for (const [side, club, plain] of [["home", home, "#c8102e"], ["away", away, "#f4f4f1"]]) {
-    const color = club?.c1 || plain, n = parseInt(color.slice(1), 16), light = (n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114 > 150;
+  // Two shirts that look alike: the visitors turn theirs round, as they do on the pitch.
+  const [home, away] = view.clubs || [], parts = color => [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)), here = home?.c1 || "#c8102e", there = away?.c1 || "#f4f4f1", alike = away && Math.hypot(...parts(here).map((n, i) => n - parts(there)[i])) < 95;
+  for (const [side, color] of [["home", here], ["away", alike ? away.c2 : there]]) {
+    const n = parseInt(color.slice(1), 16), light = (n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114 > 150;
     $("sv-board").style.setProperty(`--${side}`, color); $("sv-board").style.setProperty(`--${side}-ink`, light ? "#111725" : "#fff");
   }
 }
@@ -850,8 +853,8 @@ function react({ type, by, value, game: g }) {
     sound("crowd"); roar = 1;
     banner({ title: own ? say2("Eigen doelpunt", "Own goal") : say2("Doelpunt", "Goal"), more: `${how ? `${how}, ` : ""}${fast} ${say2("km/u", "km/h")} · ${name} ${time} · ${TEAMS[value]}`, kind: "goal", team: value, long: true });
   } else if (type === "scored" || type === "missed") { sound(type === "scored" ? "crowd" : "ooh"); roar = .8; banner({ title: type === "scored" ? say2("Raak", "Scored") : say2("Gemist", "Missed"), more: `${name} · ${TEAMS[value]}`, team: value }); }
-  else if (type === "half") { sound("whistle", { long: true }); banner({ title: say2("Rust", "Half time"), more: `${TEAMS[1]} ${g.s1} – ${g.s2} ${TEAMS[2]}`, long: true }); }
-  else if (type === "draw") { sound("whistle", { long: true }); banner({ title: say2("Gelijkspel", "All square"), more: say2("Strafschoppen beslissen", "Penalties will decide"), long: true }); }
+  else if (type === "half") { sound("whistle", { long: true }); banner({ title: g.half > 2 ? say2("Wisselen van kant", "Change ends") : say2("Rust", "Half time"), more: `${TEAMS[1]} ${g.s1} – ${g.s2} ${TEAMS[2]}`, long: true }); }
+  else if (type === "draw") { sound("whistle", { long: true }); banner({ title: say2("Gelijkspel", "All square"), more: g.half === 2 && g.rules.overtime ? say2("Verlenging: twee keer een kwartier", "Extra time: two quarters of an hour") : say2("Strafschoppen beslissen", "Penalties will decide"), long: true }); }
   else if (type === "shootout") banner({ title: say2("Strafschoppen", "Penalty shoot-out"), more: say2("Om de beurt schieten en keepen", "Take turns to shoot and to save") });
   else if (type === "over") { sound("whistle", { long: true }); roar = .8; banner({ title: say2("Einde wedstrijd", "Full time"), more: `${TEAMS[1]} ${g.s1} – ${g.s2} ${TEAMS[2]}`, long: true }); }
 }
@@ -984,7 +987,7 @@ function paintRadar(g, me) {
 }
 function clockOf(g) {
   if (g.so.on) return say2("STRAF", "PENS");
-  const part = 1 - g.clock / (g.rules.minutes * 30 * RATE), all = Math.floor(((g.half - 1) + Math.min(1, part)) * 45 * 60);
+  const all = Math.floor(elapsed(g) * 60);
   return `${String(Math.floor(all / 60)).padStart(2, "0")}:${String(all % 60).padStart(2, "0")}`;
 }
 // Where the match is on the page. Asking the browser costs a layout, so not in every frame.
@@ -1168,8 +1171,8 @@ function result(view) {
   const mine = view.seats[view.seat - 1], quote = view.gem?.nl && view.gem.n > heardGem ? `GEM: ${say2(view.gem.nl, view.gem.en)}` : "";
   $("sv-again").disabled = mine.again;
   $("sv-again").textContent = mine.again ? say2("Wachten op de rest…", "Waiting for the others…") : say2("Nog een keer", "Play again");
-  $("sv-change").classList.toggle("hidden", !view.host);
-  $("sv-after").textContent = !mine.again && view.seats.some(place => place.again) ? say2("Er wil iemand nog een keer!", "Somebody wants another match!") : quote;
+  $("sv-change").classList.toggle("hidden", !view.host || !!view.match); $("sv-again").classList.toggle("hidden", !!view.match);
+  $("sv-after").textContent = !mine.again && view.seats.some(place => place.again) ? say2("Er wil iemand nog een keer!", "Somebody wants another match!") : quote || (view.match ? say2(`Deze uitslag telt voor de ${say2(...COMPS[view.match.comp])}.`, `This result counts for the ${say2(...COMPS[view.match.comp])}.`) : "");
 }
 
 /* The room --------------------------------------------------------------------------------------------- */
@@ -1202,7 +1205,7 @@ function listClubs(view) {
 const run = promise => Promise.resolve(promise).then(() => {}, () => tell("Geen verbinding. Probeer het opnieuw."));
 function send(see = net.view().see) {
   const picked = key => form.querySelector(`[name="sv-${key}"]:checked`)?.value, odds = Object.fromEntries([...form.querySelectorAll('[name="sv-chaos"]')].map(input => [input.value, input.checked]));
-  const rules = { plain: picked("plain") === "1", tv: picked("tv") === "1", mode: picked("mode"), minutes: Number(picked("minutes")), ref: Number(picked("ref")), offside: form.querySelector('[name="sv-extra"]').checked, ...odds }, fill = [Number(picked("fill1")), Number(picked("fill2"))];
+  const rules = { plain: picked("plain") === "1", tv: picked("tv") === "1", mode: picked("mode"), minutes: Number(picked("minutes")), ref: Number(picked("ref")), ...Object.fromEntries(["offside", "overtime"].map(key => [key, form.querySelector(`[name="sv-extra"][value="${key}"]`).checked])), ...odds }, fill = [Number(picked("fill1")), Number(picked("fill2"))];
   remember({ rules, fill, see });
   run(net?.setup(rules, fill, picks.map(select => select.value || null), see));
 }
@@ -1216,6 +1219,7 @@ stage.querySelectorAll(".sv-see").forEach((box, k) => {
 });
 function paintDoor(view) {
   const club = allClubs.mine(); if (club === undefined) allClubs.load().then(() => { if (net) paintDoor(net.view()); }, () => {});
+  stage.querySelectorAll(".sv-see").forEach(node => node.classList.toggle("hidden", !!view.match));
   stage.querySelectorAll(".sv-code").forEach(node => { node.textContent = view.code || ""; });
   stage.querySelectorAll(".sv-see input").forEach(input => { input.checked = input.value === view.see; input.disabled = !view.host || input.value === "club" && !club; });
   stage.querySelectorAll("[data-call]").forEach(node => node.classList.toggle("hidden", !view.host || !club));
@@ -1237,11 +1241,11 @@ function paintPeople(box, view, more) {
 function paintMenu(view) {
   paintDoor(view); paintPeople($("sv-crowd"), view, place => `${say2(...ROLES[place.spot])} · ${TEAMS[place.team]}`);
   $("sv-menu-title").textContent = view.humans > 1 ? "Menu" : say2("Pauze", "Paused");
-  $("sv-switch").textContent = say2(`Naar ${TEAMS[3 - view.team]}`, `Go to ${TEAMS[3 - view.team]}`); $("sv-switch").disabled = view.seats.filter(place => place.user && place.team !== view.team).length >= 4;
+  $("sv-switch").textContent = say2(`Naar ${TEAMS[3 - view.team]}`, `Go to ${TEAMS[3 - view.team]}`); $("sv-switch").classList.toggle("hidden", !!view.match); $("sv-switch").disabled = view.seats.filter(place => place.user && place.team !== view.team).length >= 4;
 }
 $("sv-reset").addEventListener("click", () => { renew = performance.now() + 400; resume(); });
 $("sv-switch").addEventListener("click", event => { const button = event.currentTarget; button.disabled = true; run(net?.side(3 - net.view().team).then(() => { eyes.half = ""; resume(); })); });
-$("sv-start").addEventListener("click", event => { const button = event.currentTarget; button.disabled = true; run(net?.begin()).finally(() => { button.disabled = false; }); });
+$("sv-start").addEventListener("click", event => { const button = event.currentTarget; button.disabled = true; run(net?.begin().then(data => { if (data?.error === "too_late") tell(say2("Te laat: deze wedstrijd was van gisteren.", "Too late: this match was yesterday's.")); })).finally(() => { button.disabled = false; }); });
 async function sit(team, spot) {
   remember({ spot });
   if (net.view().team !== team) await net.side(team);
@@ -1256,7 +1260,7 @@ board.append(...Array.from({ length: 22 }, (_, i) => {
   return button;
 }));
 function lobby(view) {
-  paintDoor(view); listClubs(view);
+  paintDoor(view); if (!view.match) listClubs(view); form.classList.toggle("hidden", !!view.match);
   [...board.children].forEach((button, i) => {
     const team = teamOf(i), place = view.seats.find(item => item.user && item.team === team && item.spot === i % 11), full = view.team !== team && view.seats.filter(item => item.user && item.team === team).length >= 4;
     const looks = place && people[place.seat - 1], role = say2(...ROLES[i % 11]);
@@ -1270,7 +1274,7 @@ function lobby(view) {
   form.querySelectorAll("input").forEach(input => { const key = input.name.slice(3); if (key === "chaos") input.disabled = !!view.rules.plain && !!ODD.find(([id]) => id === input.value)?.[2]; input.checked = key === "extra" || key === "chaos" ? !!view.rules[input.value] : String(values[key]) === input.value; });
   form.querySelectorAll("fieldset").forEach(set => { set.disabled = !view.host; });
   $("sv-start").classList.toggle("hidden", !view.host);
-  $("sv-note").textContent = view.host ? say2("Deel de code: tot acht mensen kunnen meedoen. De computer speelt de rest.", "Share the code: up to eight people can play. The computer plays the others.") : say2("Wachten tot de maker van de kamer aftrapt.", "Waiting for the host to kick off.");
+  $("sv-note").textContent = view.match ? `${say2(...COMPS[view.match.comp])}, ${roundName(view.match.comp, view.match.round).toLowerCase()}. ${say2("De bond bepaalt de regels, en weglopen is 0 – 3.", "The federation sets the rules, and walking off makes it 0 – 3.")}` : view.host ? say2("Deel de code: tot acht mensen kunnen meedoen. De computer speelt de rest.", "Share the code: up to eight people can play. The computer plays the others.") : say2("Wachten tot de maker van de kamer aftrapt.", "Waiting for the host to kick off.");
 }
 function enter(first, id) {
   // The field is fetched while everybody is still choosing.
@@ -1298,6 +1302,15 @@ export async function openPitch(change = {}) {
 }
 export async function joinPitch(args) {
   const { data, error } = await app().supabase.rpc("voetbal_join", args);
+  if (error || !data) return "failed";
+  if (data.error) return data.error;
+  enter(data, open());
+  return null;
+}
+
+// Today's match of your club in the competition. Its rules and teams are fixed.
+export async function playFixture(id) {
+  const { data, error } = await app().supabase.rpc("voetbal_fixture_play", { p_fixture: id });
   if (error || !data) return "failed";
   if (data.error) return data.error;
   enter(data, open());
@@ -1333,8 +1346,8 @@ function askPause() {
 }
 async function leave() {
   const view = net?.view();
-  if (view?.status === "live" && view.humans > 1) {
-    const question = "Weet je het zeker? De computer neemt je plek over.";
+  if (view?.status === "live" && (view.humans > 1 || view.match)) {
+    const question = view.match && view.humans === 1 ? say2("Weet je het zeker? Weglopen is 0 – 3 verlies.", "Are you sure? Walking off is a 0 – 3 defeat.") : "Weet je het zeker? De computer neemt je plek over.";
     const sure = window.ArchiveDialog?.ask ? await window.ArchiveDialog.ask(question, { yes: "Stoppen", no: "Doorspelen" }) : window.confirm(question);
     if (!sure) return;
   }

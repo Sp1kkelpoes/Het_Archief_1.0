@@ -38,6 +38,11 @@ create table if not exists public.voetbal_rooms (
 alter table public.voetbal_rooms add column if not exists spots smallint[] not null default array[9, 6, 8, 10, 9, 6, 8, 10]::smallint[];
 -- Who fell out of the match, or walked off by accident, and which seat was theirs: they may come back to it.
 alter table public.voetbal_rooms add column if not exists known jsonb not null default '{}';
+-- A match of the federation: which one, and how both teams look: [home, away, { comp, round }]. Then nobody
+-- chooses clubs or rules, only people of those two clubs come in, and it is played once.
+alter table public.voetbal_rooms add column if not exists fixture uuid;
+alter table public.voetbal_rooms add column if not exists cards jsonb;
+create index if not exists voetbal_rooms_fixture on public.voetbal_rooms (fixture) where fixture is not null;
 create unique index if not exists voetbal_rooms_code on public.voetbal_rooms (code);
 create index if not exists voetbal_rooms_users on public.voetbal_rooms using gin (users);
 create index if not exists voetbal_rooms_host on public.voetbal_rooms (host);
@@ -127,6 +132,8 @@ language sql immutable set search_path = '' as $$
     'minutes', case when p->>'minutes' in ('2', '4', '6', '10') then (p->>'minutes')::int else 4 end,
     'ref', case when p->>'ref' in ('0', '1', '2') then (p->>'ref')::int else 1 end,
     'offside', coalesce(p->>'offside' <> 'false', true),
+    -- Two times a quarter of an hour after a draw, before the penalties.
+    'overtime', coalesce(p->>'overtime' = 'true', false),
     -- The van, the stands, the rules nobody asked for, and people who just drop.
     'bus', coalesce(p->>'bus' <> 'false', true), 'riot', coalesce(p->>'riot' <> 'false', true),
     'laws', coalesce(p->>'laws' <> 'false', true), 'fits', coalesce(p->>'fits' <> 'false', true), 'front', coalesce(p->>'front' <> 'false', true),
@@ -161,7 +168,7 @@ $$;
 create or replace function public.voetbal__see(inout r public.voetbal_rooms, p_see text)
 language plpgsql stable set search_path = '' as $$
 begin
-  r.is_open := coalesce(p_see = 'open', false);
+  r.is_open := coalesce(p_see = 'open', false) and r.fixture is null;
   r.for_club := coalesce(p_see = 'club', false) and public.voetbal__club_of(r.host) is not null;
 end $$;
 -- Two different clubs that exist, or nobody in particular.
@@ -187,7 +194,7 @@ end $$;
 create or replace function public.voetbal__state(r public.voetbal_rooms) returns jsonb
 language sql volatile set search_path = '' as $$
   select jsonb_build_object('id', r.id, 'open', r.is_open, 'see', case when r.is_open then 'open' when r.for_club then 'club' else 'code' end,
-    'clubs', jsonb_build_array(public.voetbal__club_card(r.club1, true), public.voetbal__club_card(r.club2, true)), 'status', r.status, 'host', r.host, 'rules', r.rules,
+    'clubs', case when r.cards is null then jsonb_build_array(public.voetbal__club_card(r.club1, true), public.voetbal__club_card(r.club2, true)) else jsonb_build_array(r.cards->0, r.cards->1) end, 'match', r.cards->2, 'status', r.status, 'host', r.host, 'rules', r.rules,
     'users', to_jsonb(r.users), 'again', to_jsonb(r.again), 'fill', to_jsonb(r.fill), 'spots', to_jsonb(r.spots), 'runner', r.runner, 'round', r.round, 'seed', r.seed,
     's1', r.s1, 's2', r.s2, 'p1', r.p1, 'p2', r.p2, 'minute', r.minute, 'winner', r.winner, 'log', r.log,
     'gem', case when 5 = any(r.fill) or 6 = any(r.fill) then r.gem - 'key' - 'at' end,
@@ -327,14 +334,15 @@ begin
   end if;
   if r.id is null or public.voetbal__gone(r) then return jsonb_build_object('error', 'not_found'); end if;
   seat := public.voetbal__seat(r, me);
+  if seat is null and r.fixture is not null and (club is null or club not in (coalesce(r.club1, r.fixture), coalesce(r.club2, r.fixture))) then return jsonb_build_object('error', 'not_your_match'); end if;
   if seat is null then
     -- Sent away is only undone by the host, who can give out the new code.
     if p_room is not null and me = any(r.banned) then return jsonb_build_object('error', 'removed'); end if;
     -- The team somebody asks for, or that of your own club. Otherwise the one with the fewest
     -- people; friends usually want to play each other.
     -- Whoever was in it before gets that team back, and that seat when it is still free.
-    side := case when p_team in (1, 2) then p_team when r.known ? me::text then ((r.known->>me::text)::int - 1) / 4 + 1 when club = r.club1 then 1 when club = r.club2 then 2 when r.for_club and not r.is_open then (public.voetbal__seat(r, r.host) - 1) / 4 + 1 end;
-    select i into seat from generate_series(1, 8) i where r.users[i] is null
+    side := case when r.fixture is not null then case when club = r.club1 then 1 else 2 end when p_team in (1, 2) then p_team when r.known ? me::text then ((r.known->>me::text)::int - 1) / 4 + 1 when club = r.club1 then 1 when club = r.club2 then 2 when r.for_club and not r.is_open then (public.voetbal__seat(r, r.host) - 1) / 4 + 1 end;
+    select i into seat from generate_series(1, 8) i where r.users[i] is null and (r.fixture is null or (i - 1) / 4 + 1 = side)
       order by (i - 1) / 4 + 1 is distinct from side, (select count(u) from unnest(r.users[(i - 1) / 4 * 4 + 1:(i - 1) / 4 * 4 + 4]) u), i desc limit 1;
     if seat is null then return jsonb_build_object('error', 'full'); end if;
     select ((seat - 1) / 4) * 4 + min(k) into seat from generate_series(1, 4) k where r.users[((seat - 1) / 4) * 4 + k] is null;
@@ -354,7 +362,7 @@ language plpgsql volatile security definer set search_path = '' as $$
 declare r public.voetbal_rooms; seat integer; target integer;
 begin
   r := public.voetbal__mine(p_room); seat := public.voetbal__seat(r, public.duel__me());
-  if r.status in ('lobby', 'live') and p_team in (1, 2) and (seat - 1) / 4 + 1 <> p_team then
+  if r.status in ('lobby', 'live') and r.fixture is null and p_team in (1, 2) and (seat - 1) / 4 + 1 <> p_team then
     select min(i) into target from generate_series(p_team * 4 - 3, p_team * 4) i where r.users[i] is null;
     if target is not null then r.spots[target] := public.voetbal__place(r, target, r.spots[seat]); r.users[target] := r.users[seat]; r.seen[target] := now(); r.users[seat] := null; r.seen[seat] := null; r.again[target] := false;
       if r.runner = seat then r.runner := target; end if; end if;
@@ -394,7 +402,7 @@ language plpgsql volatile security definer set search_path = '' as $$
 declare r public.voetbal_rooms;
 begin
   r := public.voetbal__hosted(p_room);
-  if r.status = 'lobby' then
+  if r.status = 'lobby' and r.fixture is null then
     r.rules := public.voetbal__rules(p_rules);
     r.fill := array[greatest(1, least(6, coalesce(p_fill[1], 2))), greatest(1, least(6, coalesce(p_fill[2], 2)))]::smallint[];
     r := public.voetbal__clubs(r, p_clubs); r := public.voetbal__see(r, coalesce(p_see, case when p_open then 'open' end));
@@ -436,6 +444,7 @@ language plpgsql volatile security definer set search_path = '' as $$
 declare r public.voetbal_rooms;
 begin
   r := public.voetbal__hosted(p_room);
+  if r.status = 'lobby' and r.fixture is not null and not public.voetbal__fixture_begin(r) then return public.voetbal__answer(r) || jsonb_build_object('error', 'too_late'); end if;
   if r.status = 'lobby' then
     for i in 1..8 loop if r.users[i] is not null and r.seen[i] < now() - interval '15 seconds' then r := public.voetbal__drop(r, i); end if; end loop;
     r := public.voetbal__begin(r);
@@ -497,9 +506,10 @@ begin
     r.winner := case when a + c * .01 > b + d * .01 then 1 when b + d * .01 > a + c * .01 then 2 else 0 end;
     insert into public.voetbal_results (room, round, users, fill, mode, s1, s2, p1, p2, winner, log, spots, club1, club2, name1, name2, real1, real2)
       values (r.id, r.round, r.users, r.fill, r.rules->>'mode', a, b, c, d, r.winner, moments, r.spots, r.club1, r.club2,
-        (select name from public.voetbal_clubs where id = r.club1), (select name from public.voetbal_clubs where id = r.club2),
+        coalesce(r.cards->0->>'name', (select name from public.voetbal_clubs where id = r.club1)), coalesce(r.cards->1->>'name', (select name from public.voetbal_clubs where id = r.club2)),
         exists (select 1 from public.voetbal_club_members m where m.club_id = r.club1 and m.user_id = any(r.users[1:4])),
         exists (select 1 from public.voetbal_club_members m where m.club_id = r.club2 and m.user_id = any(r.users[5:8]))) on conflict (room, round) do nothing;
+    if r.fixture is not null then perform public.voetbal__fixture_done(r); end if;
   end if;
   perform public.voetbal__save(r);
   return public.voetbal__tell(r);
@@ -510,7 +520,7 @@ language plpgsql volatile security definer set search_path = '' as $$
 declare r public.voetbal_rooms; everyone boolean;
 begin
   r := public.voetbal__mine(p_room);
-  if r.status = 'done' then
+  if r.status = 'done' and r.fixture is null then
     r.again[public.voetbal__seat(r, public.duel__me())] := true;
     select bool_and(r.again[i]) into everyone from generate_series(1, 8) i where r.users[i] is not null;
     if everyone then r := public.voetbal__begin(r); end if;
@@ -524,7 +534,7 @@ language plpgsql volatile security definer set search_path = '' as $$
 declare r public.voetbal_rooms;
 begin
   r := public.voetbal__hosted(p_room);
-  if r.status = 'done' then r.status := 'lobby'; r.again := array_fill(false, array[8]); end if;
+  if r.status = 'done' and r.fixture is null then r.status := 'lobby'; r.again := array_fill(false, array[8]); end if;
   perform public.voetbal__save(r);
   return public.voetbal__tell(r);
 end $$;
@@ -779,7 +789,7 @@ create or replace function public.voetbal_channel() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) from (
     select d.id, d.minute, d.s1, d.s2, d.p1, d.p2, coalesce(d.rules->>'plain' = 'true', false) as plain, public.voetbal__viewers(d.id) as viewers,
-      public.voetbal__club_card(d.club1, false) as club1, public.voetbal__club_card(d.club2, false) as club2,
+      coalesce(d.cards->0, public.voetbal__club_card(d.club1, false)) as club1, coalesce(d.cards->1, public.voetbal__club_card(d.club2, false)) as club2,
       (select jsonb_agg(p.username order by i) from generate_series(1, 8) i join public.profiles p on p.id = d.users[i]) as players
     from public.voetbal_rooms d cross join (select public.duel__me() as id) me
     where public.voetbal__watchable(d, me.id) and (select max(s) from unnest(d.seen) s) > now() - interval '30 seconds'

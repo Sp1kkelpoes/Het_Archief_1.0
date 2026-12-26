@@ -131,7 +131,7 @@ begin
     if r.users[r.runner] is distinct from p_user and r.ended_at > now() - interval '12 seconds' then return null; end if;
     insert into public.voetbal_papers (room, round, users, is_open, club1, club2, name1, name2, s1, s2, p1, p2, facts, names)
       values (r.id, r.round, array_remove(r.users, null), r.is_open or coalesce(r.rules->>'tv' = 'true', false), r.club1, r.club2,
-        (select name from public.voetbal_clubs where id = r.club1), (select name from public.voetbal_clubs where id = r.club2), r.s1, r.s2, r.p1, r.p2, public.voetbal__facts(p),
+        coalesce(r.cards->0->>'name', (select name from public.voetbal_clubs where id = r.club1)), coalesce(r.cards->1->>'name', (select name from public.voetbal_clubs where id = r.club2)), r.s1, r.s2, r.p1, r.p2, public.voetbal__facts(p),
         coalesce((select jsonb_agg(public.voetbal__clean(p->'names'->>i, 20) order by i) from generate_series(0, 21) i where jsonb_typeof(p->'names') = 'array'), '[]'::jsonb))
       on conflict do nothing returning * into w;
     if w.id is null then return null; end if;

@@ -759,7 +759,7 @@ body.ha-radio-on #radio-cover { transform: rotate(-6deg); animation: ed-bop-lg 1
   .hero, .radio-hero { flex-direction: column; align-items: stretch !important; padding: 56px 20px 18px 22px !important; min-height: 0; margin: 6px 0 24px !important; }
   .hero h1, .radio-hero h1, #radio-view h1, #community-music-view h1 { --cut: clamp(44px, 15.5cqw, 74px); }
   .hero > div:first-of-type::before, .radio-hero > div:first-of-type::before { left: -22px; right: -20px; top: -56px; bottom: -34px; clip-path: polygon(0 1.5%, 100% 0, 100% 80%, 0 100%); }
-  .hero-orb, .radio-disc, #watchroom-view .hero-orb { align-self: flex-end; width: 66cqw; height: 40cqw; margin: -4px 0 0; scale: 1.1; }
+  .hero-orb, .radio-disc, #watchroom-view .hero-orb { align-self: flex-end; width: 66cqw; height: 40cqw; margin: 14px 0 0; scale: 1.1; transform-origin: 50% 100%; }
   .hero::after, .radio-hero::after { inset: auto auto 20px 14px; font-size: 19px; border-width: 3px; padding: 3px 11px 5px; }
   .hero > div:first-of-type, .radio-hero > div:first-of-type { flex: none; width: 100%; }
   .mast { left: 14px; right: 14px; top: 14px; width: auto; }
@@ -809,3 +809,8 @@ body.ha-radio-on #radio-cover { transform: rotate(-6deg); animation: ed-bop-lg 1
   .auth-card .cut-title { margin-left: -26px; }
   .auth-card h1 { --cut: 54px; }
 }
+
+/* The queue, and how busy it is -------------------------------------------------------------- */
+.capacity-screen { min-height: 100vh; min-height: 100dvh; }
+.capacity-place { display: inline-block; margin: 0 0 14px; padding: 6px 18px 9px; background: var(--accent); color: #fff; font: 400 clamp(24px, 4.4vw, 34px)/1.1 var(--f-stamp); font-size-adjust: none; font-variant-numeric: lining-nums; rotate: -1.4deg; } .capacity-place.hidden { display: none; }
+.busy-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin: 0 0 26px; padding: 18px 22px; background: var(--ink); color: #fff; } .busy-panel :is(h2, p) { margin: 0; } .busy-panel #busy-now { font-size: 20px; font-weight: 800; font-variant-numeric: lining-nums; } .busy-panel form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .busy-panel form.hidden { display: none; } .busy-panel label { font-size: 17px; font-weight: 700; } .busy-panel input { width: 92px; margin-left: 8px; padding: 7px 10px; font-size: 18px; font-weight: 800; } .busy-panel .muted { flex: 1 1 100%; color: #ddd8cd; font-size: 16px; }

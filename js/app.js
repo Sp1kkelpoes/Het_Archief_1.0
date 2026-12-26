@@ -134,13 +134,26 @@ function setAvatar(url) {
   });
 }
 
+// Vol? Dan sta je in de rij. De pagina vraagt zelf steeds of je aan de beurt bent.
+let waitingTimer = null;
+function stopWaiting() { clearTimeout(waitingTimer); waitingTimer = null; }
+function waitForTurn() {
+  stopWaiting();
+  waitingTimer = setTimeout(async () => {
+    if (!user || siteAdmissionGranted) return;
+    if (await checkSiteAdmission()) start(); else waitForTurn();
+  }, 6000);
+}
+
 function showApp() {
+  stopWaiting();
   $("capacity-screen")?.classList.add("hidden");
   $("auth-screen").classList.add("hidden");
   $("app").classList.remove("hidden");
 }
 
 function showAuth() {
+  stopWaiting();
   $("capacity-screen")?.classList.add("hidden");
   $("app").classList.add("hidden");
   $("auth-screen").classList.remove("hidden");
@@ -157,11 +170,17 @@ async function checkSiteAdmission() {
   const {data,error} = await supabase.rpc("archive_admit_user");
   if (error) {
     console.error("Toegang controleren:", error);
+    // Wie al binnen is, gaat niet naar buiten door een haperende verbinding.
+    if (siteAdmissionGranted) return true;
+    $("capacity-place").classList.add("hidden");
     showCapacityBlocked("We kunnen je toegang momenteel niet controleren. Probeer het over een paar seconden opnieuw.");
     return false;
   }
   if (!data?.allowed) {
-    showCapacityBlocked(`Het Archief is momenteel vol (${data?.online ?? 50}/${data?.limit ?? 50} gebruikers). Zodra iemand vertrekt, komt er automatisch een plek vrij.`);
+    const place = Number(data?.place) || 0, english = window.ArchiveI18n?.getLanguage() === "en";
+    $("capacity-place").classList.toggle("hidden", !place);
+    $("capacity-place").textContent = english ? `You are number ${place} in the queue` : `Je bent nummer ${place} in de rij`;
+    showCapacityBlocked(english ? `All ${data?.limit ?? ""} places are taken. Keep this page open: you come in by yourself when it is your turn.` : `Alle ${data?.limit ?? ""} plekken zijn bezet. Laat deze pagina open: je komt vanzelf binnen als je aan de beurt bent.`);
     return false;
   }
   siteAdmissionGranted = true;
@@ -182,6 +201,7 @@ function startAdmissionHeartbeat() {
       channel = null; presenceChannel = null;
       personalAudio.pause(); radioAudio.pause();
       if (libraryInterval) { clearInterval(libraryInterval); libraryInterval = null; }
+      waitForTurn();
     }
   }, 20000);
 }
@@ -377,6 +397,8 @@ $("password-form").addEventListener("submit", async e => {
 
 document.querySelectorAll("#logout-btn, #logout-btn-mobile").forEach(button => button.addEventListener("click", async () => {
   try { await supabase.rpc("archive_release_user"); } catch (e) { console.warn("Sessie vrijgeven:", e); }
+  // Je plek is meteen vrij voor de volgende.
+  await supabase.rpc("archive_leave_site").then(() => {}, () => {});
   await supabase.auth.signOut();
 }));
 
@@ -1785,9 +1807,19 @@ async function loadAdminUsers(){
   $("admin-status").textContent="Gebruikers laden...";
   const {data,error}=await supabase.from("profiles").select("id,public_id,username,bio,avatar_url,banner_url,avatar_position,banner_position,profile_tags,profile_tag_colors,profile_tag_styles,role").order("username",{ascending:true}).limit(500);
   if(error){$("admin-status").textContent="Laden mislukt: "+error.message;return;}
-  adminUsersCache.splice(0,adminUsersCache.length,...(data||[]));renderAdminUsers();
+  adminUsersCache.splice(0,adminUsersCache.length,...(data||[]));renderAdminUsers();loadSiteBusy();
   $("admin-status").textContent=adminUsersCache.length+" gebruikers";
 }
+// Hoe druk is het, en hoeveel mensen mogen er tegelijk binnen. Alleen de owner past het aantal aan.
+async function loadSiteBusy(limit=null){
+  const {data,error}=await supabase.rpc("archive_site_busy",limit?{p_limit:limit}:{});
+  if(error||!data){$("busy-now").textContent=error?.message||"Laden mislukt.";return;}
+  const english=window.ArchiveI18n?.getLanguage()==="en";
+  $("busy-now").textContent=english?`${data.online} of ${data.limit} inside, ${data.waiting} in the queue`:`${data.online} van ${data.limit} binnen, ${data.waiting} in de rij`;
+  $("busy-limit").value=data.limit;$("busy-form").classList.toggle("hidden",!data.owner);
+  if(limit)toast(english?"Maximum saved.":"Maximum opgeslagen.");
+}
+$("busy-form")?.addEventListener("submit",event=>{event.preventDefault();const value=Math.round(Number($("busy-limit").value));if(value>=2&&value<=180)loadSiteBusy(value);});
 function renderAdminUsers(){
   const q=$("admin-search").value.trim().toLowerCase(),list=$("admin-user-list");list.replaceChildren();
   const rows=adminUsersCache.filter(p=>[p.username,p.public_id,p.bio,p.role,...(p.profile_tags||[])].some(value=>String(value||"").toLowerCase().includes(q.replace(/^#/,""))));
@@ -2048,7 +2080,7 @@ async function start(sessionHint = null) {
     user=session?.user||null;
     if(!user){showAuth();return;}
     const admitted = await checkSiteAdmission();
-    if (!admitted) return;
+    if (!admitted) { waitForTurn(); return; }
     showApp();
     // Gezamenlijke radio is alleen de starttab bij de eerste app-load of na opnieuw inloggen.
     // Auth-tokenverversingen mogen de tab die de gebruiker open heeft niet resetten.

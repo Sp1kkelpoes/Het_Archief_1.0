@@ -6,7 +6,7 @@
 // 11-21 team 2; 0 and 11 keep the goal. Seats are people: 0-3 play for team 1, 4-7 for
 // team 2. A person is one footballer for the whole match (g.pick); the others think for
 // themselves (voetbal-bots.js). Only a shootout is different: there you take turns.
-import { createLife } from "./voetbal-leven.js?v=editie-28";
+import { createLife } from "./voetbal-leven.js?v=editie-29";
 export const RATE = 60;
 const DT = 1 / RATE;
 export const PITCH = { x: 50, z: 32, goal: 3.66, bar: 2.44, depth: 2.1, box: 16, boxZ: 19.5, small: 5.5, smallZ: 9.2, spot: 11, ring: 9.15, edgeX: 56, edgeZ: 37 };
@@ -140,11 +140,11 @@ export const alive = m => !!m && m.on > 0 && m.hp > 0 && !m.gone;
 // mode: "match", "pens" (only penalties) or "both" (penalties when it ends in a draw).
 // people: which of the eight seats is a person, spots: who they are (1-10).
 // ref: 0 never whistles for a foul, 1 normal, 2 strict.
-export function createMatch({ seed = 1, people = [1, 0, 0, 0, 0, 0, 0, 0], spots = [...SPOTS, ...SPOTS], minutes = 4, mode = "both", offside = true, ref = 1, plain = false, bus = false, riot = plain, laws = false, fits = plain, front = false, shade = false, drop = false, brawl = riot, snap = riot, streak = riot, guns = true, sky = guns, cartel = false, asthma = false, runs = false, nuke = false, bomb = false, drones = false, pack = false, data = false, bees = false, stars = false, hang = false, booze = false, forever = false, police = false, sugar = false, pub = false } = {}) {
+export function createMatch({ seed = 1, people = [1, 0, 0, 0, 0, 0, 0, 0], spots = [...SPOTS, ...SPOTS], minutes = 4, mode = "both", offside = true, ref = 1, plain = false, bus = false, riot = plain, laws = false, fits = plain, front = false, shade = false, drop = false, brawl = riot, snap = riot, streak = riot, guns = true, sky = guns, cartel = false, asthma = false, runs = false, nuke = false, bomb = false, drones = false, pack = false, data = false, bees = false, stars = false, hang = false, booze = false, forever = false, police = false, sugar = false, pub = false, overtime = false } = {}) {
   const g = {
     // plain: football without the circus. No weapons, no van, no laws of its own. People still drop dead.
     // Everything odd has a switch of its own.
-    rules: { minutes, mode, offside, ref, bus, riot, laws, fits, front, shade, drop, brawl, snap, streak, guns, sky, cartel, asthma, runs, nuke, bomb, drones, pack, data, bees, stars, hang, booze, forever, police, sugar, pub, plain, ...(plain ? { bus: false, laws: false, front: false, shade: false, drop: false, guns: false, sky: false } : {}) },
+    rules: { minutes, mode, offside, ref, bus, riot, laws, fits, front, shade, drop, brawl, snap, streak, guns, sky, cartel, asthma, runs, nuke, bomb, drones, pack, data, bees, stars, hang, booze, forever, police, sugar, pub, overtime, plain, ...(plain ? { bus: false, laws: false, front: false, shade: false, drop: false, guns: false, sky: false } : {}) },
     tick: 0, phase: PHASE.stop, left: 0, clock: Math.round(minutes * 30 * RATE), half: 1, s1: 0, s2: 0,
     rng: seed >>> 0 || 1, last: -1, prev: -1, hands: -1, to: -1, flags: 0, aimed: 0, count: 0, first: 0,
     ball: { x: 0, y: SIZE, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, r: SIZE },
@@ -208,12 +208,15 @@ function happen(g, type, by = -1, value = 0) {
 }
 const count = (g, team, what, by = 1) => { if (!g.so.on) g.stat[(team - 1) * STAT.length + STAT.indexOf(what)] += by; };
 // The direction this team attacks in. In a shootout everybody shoots at the same goal.
-export const dirOf = (g, team) => (g.so.on ? (team === g.set.team ? 1 : -1) : (team === 1) === (g.half === 1) ? 1 : -1);
+export const dirOf = (g, team) => (g.so.on ? (team === g.set.team ? 1 : -1) : (team === 1) === (g.half % 2 === 1) ? 1 : -1);
 export const seatOf = (g, i) => g.pick.findIndex((who, s) => who === i && g.people[s]);
 // Who has the ball at his feet, or -1 when nobody does.
 export const owner = g => (g.hands >= 0 ? g.hands : g.last >= 0 && !g.men[g.last].down && Math.hypot(g.men[g.last].x - g.ball.x, g.men[g.last].z - g.ball.z) < 2.2 && g.ball.y < 1.6 ? g.last : -1);
 // Minutes as on television.
-export const minute = g => (g.half === 1 ? 0 : 45) + Math.min(45, Math.floor((1 - g.clock / (g.rules.minutes * 30 * RATE)) * 45) + 1);
+// Two halves, and when the rules say so two short ones after a draw. How many minutes into the match, not rounded.
+export const HALVES = [0, 45, 90, 105];
+export const elapsed = g => { const long = g.half > 2 ? 15 : 45; return HALVES[g.half - 1] + clamp(long - g.clock * 45 / (g.rules.minutes * 30 * RATE), 0, long); };
+export const minute = g => Math.min(HALVES[g.half] ?? 120, Math.floor(elapsed(g)) + 1);
 
 /* Who is who ------------------------------------------------------------------------------ */
 function nearest(g, team, x, z, skip = () => false) {
@@ -2035,7 +2038,7 @@ export function step(g, seats, men) {
   else if (g.phase === PHASE.goal && --g.left <= 0) {
     halt(g, 0, 3 - g.set.team, 0, 0, .1);
   } else if (g.phase === PHASE.half && --g.left <= 0) {
-    if (g.half === 1) { g.half = 2; g.clock = Math.round(g.rules.minutes * 30 * RATE); halt(g, 0, 3 - g.first, 0, 0, .1); } else shootout(g);
+    if (g.half % 2 || (g.half === 2 && g.rules.overtime)) { g.half += 1; g.clock = Math.round(g.rules.minutes * 30 * RATE / (g.half > 2 ? 3 : 1)); halt(g, 0, g.half % 2 ? g.first : 3 - g.first, 0, 0, .1); } else shootout(g);
   } else if (g.phase === PHASE.set && --g.left <= 0) {
     // Nobody moves: then it just goes. A person keeps it at his feet, nobody passes for him.
     const i = g.set.by, keepers = isKeeper(i);
@@ -2089,7 +2092,7 @@ export function step(g, seats, men) {
   // The whistle waits a moment while somebody is about to score.
   else if (Math.abs(ball.x) < 32 || (g.left = g.hands < 0 ? g.left + 1 : 0) > 5 * RATE) {
     g.phase = PHASE.half; g.left = 4 * RATE;
-    if (g.half === 1) happen(g, "half"); else if (g.rules.mode === "both" && g.s1 === g.s2) happen(g, "draw"); else finish(g);
+    if (g.half % 2) happen(g, "half"); else if (g.rules.mode === "both" && g.s1 === g.s2) happen(g, "draw"); else finish(g);
   }
 }
 // One team is gone. The rest of the match is not played: three goals more for whoever still stands.

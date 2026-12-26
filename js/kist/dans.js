@@ -1,9 +1,9 @@
 // Press play in the wardrobe, and your own player dances on the beat of a song from the library.
 // Only you hear it, and as long as it plays everything else on the site is silent for you.
-import { DANCE } from "../games/lijf.js?v=editie-28";
-import { settings } from "../games/voetbal-instel.js?v=editie-28";
-import { beatAt, listenTo } from "./maat.js?v=editie-28";
-import { MATEN, STIL } from "./maten.js?v=editie-28";
+import { DANCE } from "../games/lijf.js?v=editie-29";
+import { settings } from "../games/voetbal-instel.js?v=editie-29";
+import { beatAt, listenTo } from "./maat.js?v=editie-29";
+import { MATEN, STIL } from "./maten.js?v=editie-29";
 
 const VOLUME = .75, calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 export const STYLES = [["mix", "Alles"], ["step", "Stap"], ["roof", "Dak eraf"], ["kick", "Schop"], ["wave", "Golf"], ["spin", "Helikopter"], ["fit", "Spasme + schuim"], ["heart", "Hartaanval"], ["gore", "Gore"], ["knife", "Botermes"]];

@@ -1,11 +1,12 @@
-// The page Football off the pitch: your club, the channel and every newspaper. Playing itself starts in Games.
-import { isOpen as isPlaying } from "./voetbal.js?v=editie-28";
-import { isOpen as isGaming } from "./tegenslag.js?v=editie-28";
-import { league } from "./games.js?v=editie-28";
-import { clubs } from "./clubs.js?v=editie-28";
-import { createClubPage } from "./voetbal-club.js?v=editie-28";
-import { createChannel } from "./voetbal-zender.js?v=editie-28";
-import { printPaper, headOf } from "./voetbal-krant.js?v=editie-28";
+// The page Football off the pitch: your club, the competitions, the channel and every newspaper. A loose match starts in Games.
+import { isOpen as isPlaying, playFixture } from "./voetbal.js?v=editie-29";
+import { isOpen as isGaming } from "./tegenslag.js?v=editie-29";
+import { league } from "./games.js?v=editie-29";
+import { clubs } from "./clubs.js?v=editie-29";
+import { createClubPage } from "./voetbal-club.js?v=editie-29";
+import { createBond } from "./voetbal-bond.js?v=editie-29";
+import { createChannel } from "./voetbal-zender.js?v=editie-29";
+import { printPaper, headOf } from "./voetbal-krant.js?v=editie-29";
 
 const $ = id => document.getElementById(id), app = () => window.ArchiveApp, english = () => window.ArchiveI18n?.getLanguage() === "en", t = (nl, en) => (english() ? en : nl);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });
@@ -28,8 +29,11 @@ window.addEventListener("archive:clubs-changed", () => { if (active && now === "
 
 /* The channel -------------------------------------------------------------------------------------- */
 let channel = null;
-function watch() { channel ||= createChannel($("vh-zender"), { tell, busy: () => isPlaying() || isGaming() }); clubs.load().catch(() => {}).then(() => { if (active && now === "zender" && !isPlaying() && !isGaming()) channel.play({ clubs: () => [...(clubs.known() || [])] }); }); }
-window.addEventListener("archive:game-closed", () => { if (active && now === "zender") watch(); });
+function watch() { channel ||= createChannel($("vh-zender"), { tell, busy: () => isPlaying() || isGaming() }); clubs.load().catch(() => {}).then(() => { if (active && now === "zender" && !isPlaying() && !isGaming()) channel.play({ clubs: () => [...(clubs.known() || []), ...bond.clubs().filter(club => !club.club)] }); }); }
+window.addEventListener("archive:game-closed", () => { if (active && now === "zender") watch(); if (active && now === "bond") bond.load(); });
+
+/* The federation -------------------------------------------------------------------------------------- */
+const bond = createBond($("vh-bond"), { tell, play: playFixture, read: () => choose("kranten") });
 
 /* The newspapers ------------------------------------------------------------------------------------- */
 let papers = [], more = false, reading = 0;
@@ -55,7 +59,7 @@ function fold() { reading += 1; $("krant-lezen").classList.add("hidden"); $("kra
 $("krant-dicht").addEventListener("click", fold); $("kranten-meer").addEventListener("click", async event => { const node = event.currentTarget; node.disabled = true; await loadPapers(true); node.disabled = false; });
 
 /* Tabs --------------------------------------------------------------------------------------------------- */
-const OPEN = { club: () => { league.load(); showClub(); }, zender: watch, kranten: () => { fold(); loadPapers(); } };
+const OPEN = { club: () => { league.load(); showClub(); }, bond: () => bond.load(), zender: watch, kranten: () => { fold(); loadPapers(); } };
 function choose(tab) {
   if (now === "zender" && tab !== "zender") channel?.stop(); now = tab;
   tabs.forEach(node => { const mine = node.dataset.tab === tab; node.setAttribute("aria-selected", String(mine)); node.tabIndex = mine ? 0 : -1; $(`vh-${node.dataset.tab}`).classList.toggle("hidden", !mine); });

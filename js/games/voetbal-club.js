@@ -1,6 +1,6 @@
 // The page of a club: banner, badge, motto, story, members and a wall of photos and GIFs. The rules about
 // who may change what are in supabase/voetbal-huis.sql; this draws it and asks.
-import { crest } from "./clubs.js?v=editie-28";
+import { crest } from "./clubs.js?v=editie-29";
 
 const app = () => window.ArchiveApp, english = () => window.ArchiveI18n?.getLanguage() === "en", t = (nl, en) => (english() ? en : nl);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });

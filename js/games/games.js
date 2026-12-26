@@ -1,9 +1,9 @@
 // The Games section: scores, starting a mode, invitations and the strip on profiles.
 // A new game gets its own <article class="game-feature" data-game="…"> in index.html,
 // its own module next to tegenslag.js, and a `game` value in the table game_records.
-import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-28";
-import { openPitch, joinPitch, setClosed as setLeft, isOpen as isPlaying, saved as footballSaved, remember as footballKeep } from "./voetbal.js?v=editie-28";
-import { createClubs, crest, clubs } from "./clubs.js?v=editie-28";
+import { playEndless, findDuel, openRoom, joinRoom, setClosed, isOpen } from "./tegenslag.js?v=editie-29";
+import { openPitch, joinPitch, setClosed as setLeft, isOpen as isPlaying, saved as footballSaved, remember as footballKeep } from "./voetbal.js?v=editie-29";
+import { createClubs, crest, clubs } from "./clubs.js?v=editie-29";
 
 const $ = id => document.getElementById(id);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });
@@ -197,11 +197,11 @@ async function enterPitch(button, args) {
 // The dissecting room is heavy: it only comes in when somebody asks for it.
 $("slagwerk-open").addEventListener("click", async event => {
   const button = event.currentTarget; if (button.disabled) return; button.disabled = true;
-  try { const { openStage, whenClosed } = await import("../slag/slag.js?v=editie-28"); whenClosed(() => { if (active) loadBoards(); }); openStage(); } catch (error) { console.error(error); toast("Slagwerk laadt niet. Controleer je verbinding en probeer het nog eens."); } finally { button.disabled = false; }
+  try { const { openStage, whenClosed } = await import("../slag/slag.js?v=editie-29"); whenClosed(() => { if (active) loadBoards(); }); openStage(); } catch (error) { console.error(error); toast("Slagwerk laadt niet. Controleer je verbinding en probeer het nog eens."); } finally { button.disabled = false; }
 });
 $("snijzaal-open").addEventListener("click", async event => {
   const button = event.currentTarget; if (button.disabled) return; button.disabled = true;
-  try { const { openRoom: openTheatre } = await import("./snijzaal.js?v=editie-28"); openTheatre(); } catch (error) { console.error(error); toast("De snijzaal laadt niet. Controleer je verbinding en probeer het nog eens."); } finally { button.disabled = false; }
+  try { const { openRoom: openTheatre } = await import("./snijzaal.js?v=editie-29"); openTheatre(); } catch (error) { console.error(error); toast("De snijzaal laadt niet. Controleer je verbinding en probeer het nog eens."); } finally { button.disabled = false; }
 });
 
 const PITCHES = { "football-room": {}, "football-now": { start: true, rules: { mode: "both", plain: false }, fill: [2, 2] }, "football-plain": { start: true, rules: { mode: "both", plain: true, ref: 1 }, fill: [2, 2] }, "football-gem": { start: true, rules: { mode: "both" }, fill: [2, 5] }, "football-pens": { start: true, rules: { mode: "pens" }, fill: [2, 2] } };

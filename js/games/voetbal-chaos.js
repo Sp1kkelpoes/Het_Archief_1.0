@@ -1,7 +1,7 @@
 // Everything that has no business being on a football pitch: the pick-up of the cartel, cranes and
 // a data centre, drones, bees, a bomb or two, and the pub where one stand used to be. Only draws;
 // what happens is decided in the engine. Nothing is made before the first time it is needed.
-import { PITCH, MEN, SIREN, BUILT, AWAY, craneAt, droneAt, barAt, robot } from "./voetbal-engine.js?v=editie-28";
+import { PITCH, MEN, SIREN, BUILT, AWAY, craneAt, droneAt, barAt, robot } from "./voetbal-engine.js?v=editie-29";
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value)), some = (i, k = 1) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 

@@ -12,7 +12,7 @@ export const beatOf = m => ({ good: m.beat % 16, bad: Math.floor(m.beat / 16) })
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
 export function createLife({ PHASE, PITCH, MEN, MOB, REF, SORT, FUEL, alive, teamOf, isKeeper, seatOf, bodyOf, thugAt, robot, minute, happen, chance, spread, die, knock, hurt, push, crack, ail, enter, run, roam, letGo, holderOf, bail, closeSky, taking }) {
-  const late = g => (g.so.on ? 91 + g.so.n : minute(g)), long = (g, minutes) => Math.round(g.rules.minutes * 30 * RATE * minutes / 45);
+  const late = g => (g.so.on ? (g.half > 2 ? 121 : 91) + g.so.n : minute(g)), long = (g, minutes) => Math.round(g.rules.minutes * 30 * RATE * minutes / 45);
   const fat = (g, m) => (m.sugar ? clamp((late(g) - m.sugar + 1) / 70, 0, 1) : 0);
   const free = (g, i) => { const m = g.men[i]; return alive(m) && !m.down && !m.fit && !m.chute && !m.hung && !m.rise && !m.out && !m.cpr && g.bus.by !== i && g.skyBy !== i && !robot(g, i); };
 

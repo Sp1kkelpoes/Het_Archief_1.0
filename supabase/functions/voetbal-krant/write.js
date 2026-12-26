@@ -44,3 +44,41 @@ export function answer(text) {
   const fine = sheet => sheet && typeof sheet.head === "string" && typeof sheet.lead === "string" && Array.isArray(sheet.parts) && sheet.parts.length > 0;
   return fine(found?.nl) ? { nl: found.nl, en: fine(found.en) ? found.en : found.nl } : null;
 }
+
+/* The daily paper of the federation ------------------------------------------------------------------------ */
+const NAMES = /Namen: schrijf .*\n/, EVENTS = /- Gebruik alleen de gebeurtenissen .*\n/;
+export const BOND = SYSTEM.replace("Ze schrijven over een wedstrijd uit een absurd, overdreven computerspel waarin voetbal totaal uit de hand loopt.", "Dit is hun officiële bondsblad, dat verboden is en toch elke dag verschijnt. Het gaat over hun eigen competities in een absurd, overdreven computerspel: uitslagen, standen, en de besluiten die ze vannacht hebben genomen.")
+  .replace(EVENTS, "- Gebruik alleen de uitslagen, het besluit en de puntenaftrek die je krijgt. Verzin geen andere uitslagen. Vergaderingen, getuigen en theorieën verzin je er wel bij.\n- Verdedig het besluit van vandaag alsof het volkomen logisch is, met bewijs dat nergens op slaat.\n")
+  .replace(NAMES, "Namen: schrijf voor een club het nummer tussen haken, zoals [7], precies zoals je het krijgt. Verder gebruik je nooit een naam van een club of iemand. Een getuige is \"de penningmeester\" of \"de man die de lijnen trekt\".\n");
+// The same as on the page (js/games/voetbal-bond.js), in the same order.
+export const DECREES = [
+  "Buitenspel bestaat vandaag niet. De lijnen luisteren mee.",
+  "De scheidsrechter is streng. Hij heeft slecht geslapen en weet door wie.",
+  "Er is geen scheidsrechter. Hij is gezien bij een fontein.",
+  "Wapens blijven thuis. De bond telt de kogels, en het klopt niet.",
+  "Vandaag alleen gewoon voetbal. We willen zien wie daar nerveus van wordt.",
+  "Een wedstrijd duurt 2 minuten. De klok wordt achtervolgd.",
+  "Een wedstrijd duurt 6 minuten. Er is tijd over van vorig jaar.",
+  "Geen atoombommen en geen bombal. Ze zijn bij de stomerij.",
+  "De knokploeg krijgt geen bus. Die staat bewijs te zijn.",
+  "Het getal elf is geschorst. Een elftal telt vanaf nu gewoon door.",
+  "Thee in de rust mag alleen nog linksom geroerd worden.",
+  "Cornervlaggen melden zich om acht uur op kantoor.",
+  "Wie de bal te lang aankijkt, moet dat schriftelijk uitleggen.",
+  "Het gras is verdachte. Niet mee praten.",
+  "Scheenbeschermers beschermen vanaf vandaag de bond.",
+  "De wind heeft een contract getekend en speelt voor niemand."
+];
+export const REASONS = [
+  "hun mascotte keek terug",
+  "de lijnen waren te recht",
+  "er lag een sinaasappel op kantoor",
+  "ze hadden het vermoedelijk van plan",
+  "de kantine rook naar voorkennis",
+  "hun bus parkeerde symmetrisch"
+];
+const COMPS = { ere: "Eredivizie", kkd: "Keukenkampoen Divisie", beker: "beker", po: "play-offs" };
+export function bondQuestion(facts) {
+  const lines = (facts.played || []).map(([comp, round, home, away, s1, s2, p1, p2, how]) => `- ${COMPS[comp]}, ronde ${round}: [${home}] tegen [${away}] werd ${s1} – ${s2}${p1 + p2 ? `, na strafschoppen ${p1} – ${p2}` : ""}${how === 3 ? `, omdat [${home}] van het veld wegliep` : how === 4 ? `, omdat [${away}] van het veld wegliep` : how === 1 ? ", met echte mensen op het veld" : ""}`);
+  return [`Editie ${facts.nr}, speeldag ${facts.day}. Het besluit van die dag: "${DECREES[facts.decree - 1] || DECREES[0]}"`, Number.isInteger(facts.victim) ? `Puntenaftrek: [${facts.victim}] verloor ${facts.points} ${facts.points === 1 ? "punt" : "punten"}, want ${REASONS[facts.reason - 1] || REASONS[0]}.` : "", lines.length ? `Uitslagen:\n${lines.join("\n")}` : "Er is niet gespeeld. De bond ontkent dat.", `Bovenaan in de Eredivizie staat [${facts.first}], onderaan [${facts.last}].`, `Toevalsgetal voor de theorie van vandaag: ${facts.nr * 7919 % 997}.`].filter(Boolean).join("\n");
+}

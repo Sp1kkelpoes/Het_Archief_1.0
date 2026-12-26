@@ -2,8 +2,8 @@
 // everybody presses, lets the bots think, and tells the others how things stand a few times
 // a second. The others work ahead with the same engine, so your own man reacts at once, and
 // slide gently to what the runner says. When the runner leaves, the next one simply goes on.
-import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, lineup, copy, step, freeze, thaw, valid, pressed, minute, seatTeam } from "./voetbal-engine.js?v=editie-28";
-import { createMinds } from "./voetbal-bots.js?v=editie-28";
+import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, lineup, copy, step, freeze, thaw, valid, pressed, minute, seatTeam, HALVES } from "./voetbal-engine.js?v=editie-29";
+import { createMinds } from "./voetbal-bots.js?v=editie-29";
 
 const TICK = 1000 / RATE;
 // Realtime allows a limited number of messages a second, so more people means fewer each.
@@ -91,8 +91,8 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
       }
     } catch { /* then the other way */ }
     if (!(state.minute > 0) || state.rules.mode === "pens") return;
-    game.s1 = state.s1; game.s2 = state.s2; log = (state.log || []).slice(); if (state.minute > 45) { game.half = 2; lineup(game); }
-    game.clock = Math.max(60, Math.round(game.rules.minutes * 30 * RATE * (1 - (Math.min(90, state.minute) - (state.minute > 45 ? 45 : 0)) / 45)));
+    game.s1 = state.s1; game.s2 = state.s2; log = (state.log || []).slice(); const at = Math.min(119, state.minute); game.half = at > 105 ? 4 : at > 90 ? 3 : at > 45 ? 2 : 1; if (game.half > 1) lineup(game);
+    game.clock = Math.max(60, Math.round(game.rules.minutes * 30 * RATE / 45 * (HALVES[game.half] ?? 120) - game.rules.minutes * 30 * RATE / 45 * at));
   }
 
   /* Channels ------------------------------------------------------------------------------- */
@@ -162,7 +162,7 @@ export function createFootball({ supabase, me, onState, onEvent, onGone, onTalk 
     }
   }
   function note(from, type, by, value) {
-    const at = from.so.on ? 90 : minute(from);
+    const at = from.so.on ? (from.half > 2 ? 120 : 90) : minute(from);
     if (type === "goal") log.push([at, by >= 0 && (by < 11 ? 1 : 2) !== value ? "own" : "goal", by, value]);
     else if (type === "yellow" || type === "red") log.push([at, type, by, value]);
     else if (type === "penalty") log.push([at, type, by, value]);

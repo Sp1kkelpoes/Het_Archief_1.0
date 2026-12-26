@@ -1,8 +1,8 @@
 // Listens to a song away from the page, so nothing on screen stutters meanwhile. One song at a time:
 //   { job: "song", mono, left, right }  → { kind: "heard", heard, ratings }, then { kind: "part", part, heard, ratings } four times
 //   { job: "play", id, part, speed, from, length }, { job: "more", id }  → { kind: "sound", id, sound, over }
-import { hear, chart, LEVELS } from "./baan.js?v=editie-28";
-import { apart, thin, stream } from "./delen.js?v=editie-28";
+import { hear, chart, LEVELS } from "./baan.js?v=editie-29";
+import { apart, thin, stream } from "./delen.js?v=editie-29";
 const ratings = heard => heard && LEVELS.map((_, level) => chart(heard, level).rating);
 let left = null, right = null, split = null, playing = null;
 function tell(id, length) { if (playing?.id !== id) return; const { sound, over } = playing.stream.next(length); postMessage({ kind: "sound", id, sound, over }, sound.map(row => row.buffer)); }
