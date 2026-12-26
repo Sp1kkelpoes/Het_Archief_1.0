@@ -1,12 +1,12 @@
 // The Rewards page: daily credits, boxes, wardrobe and battles. Credits are play money and
 // live in the database (supabase/kist.sql); this page only asks and shows.
-import { ITEMS, ITEM, RARITY, SLOTS, FOOTBALL, PONG } from "../games/cosmetica.js?v=editie-30";
-import { forget } from "../games/outfits.js?v=editie-30";
-import { looksOf, boxName, boxArt, contents, define } from "./boxen.js?v=editie-30";
-import { image, paintPong } from "./plaatjes.js?v=editie-30";
-import { createDoll } from "./pop.js?v=editie-30";
-import * as dance from "./dans.js?v=editie-30";
-import { el, card, nameOf, rarityOf, amount, showBox, showBattle, setBoxes, setClosed, setLoan, partOf, isOpen, note, modeNames, formatOf, PROBLEMS } from "./show.js?v=editie-30";
+import { ITEMS, ITEM, RARITY, SLOTS, FOOTBALL, PONG } from "../games/cosmetica.js?v=editie-31";
+import { forget } from "../games/outfits.js?v=editie-31";
+import { looksOf, boxName, boxArt, contents, define } from "./boxen.js?v=editie-31";
+import { image, paintPong } from "./plaatjes.js?v=editie-31";
+import { createDoll } from "./pop.js?v=editie-31";
+import * as dance from "./dans.js?v=editie-31";
+import { el, card, nameOf, rarityOf, amount, showBox, showBattle, setBoxes, setClosed, setLoan, partOf, isOpen, note, modeNames, formatOf, PROBLEMS } from "./show.js?v=editie-31";
 
 const $ = id => document.getElementById(id);
 const app = () => window.ArchiveApp;

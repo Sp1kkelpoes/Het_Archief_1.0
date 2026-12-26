@@ -1,6 +1,6 @@
 // The federation on the page: two tables, the cup, the play-offs, today's decree and the match your club has to
 // play today. Everything is decided in supabase/voetbal-bond.sql; this only draws it and asks.
-import { crest } from "./clubs.js?v=editie-30";
+import { crest } from "./clubs.js?v=editie-31";
 
 const app = () => window.ArchiveApp, english = () => window.ArchiveI18n?.getLanguage() === "en", t = (nl, en) => (english() ? en : nl), say = pair => (english() ? pair[1] : pair[0]);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });

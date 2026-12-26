@@ -1,11 +1,11 @@
 // SLAGWERK: play along with any song from the library. js/slag/baan.js makes the notes, regels.js keeps
 // the score, podium.js draws; here is everything around it: choosing, sound, keys, pause and the result.
-import { chart, atSpeed, secondOf, LEVELS } from "./baan.js?v=editie-30";
-import { createRun, STARS, PERFECT } from "./regels.js?v=editie-30";
-import { createStage } from "./podium.js?v=editie-30";
-import { CIJFERS } from "./cijfers.js?v=editie-30";
-import { library } from "../kist/dans.js?v=editie-30";
-import { DANCE } from "../games/lijf.js?v=editie-30";
+import { chart, atSpeed, secondOf, LEVELS } from "./baan.js?v=editie-31";
+import { createRun, STARS, PERFECT } from "./regels.js?v=editie-31";
+import { createStage } from "./podium.js?v=editie-31";
+import { CIJFERS } from "./cijfers.js?v=editie-31";
+import { library } from "../kist/dans.js?v=editie-31";
+import { DANCE } from "../games/lijf.js?v=editie-31";
 
 const english = () => window.ArchiveI18n?.getLanguage() === "en", T = (nl, en) => (english() ? en : nl), $ = id => document.getElementById(id), app = () => window.ArchiveApp;
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });
@@ -83,6 +83,16 @@ const ratingsOf = (item, p = part) => rated(item)?.[p] || null, slot = (l = leve
 // What it is at the tempo you chose: only to be known once the song is here.
 let known = null; const nowRatings = () => { const heard = ready?.heards?.[part]; if (Math.abs(tempo - 1) < .001 || !heard) return ratingsOf(song) || (heard ? ready.ratings[part] : null); if (known?.heard !== heard || known.tempo !== tempo) known = { heard, tempo, list: LEVELS.map((_, l) => atSpeed(chart(heard, l), tempo).rating) }; return known.list; };
 const playable = () => !!ready?.heards?.[part] && (ready.split || ready.plain);
+// What Demucs found in this very file (tools/delen.py), if there is anything: named after the file itself.
+let shareList = null;
+async function sharesOf(data) {
+  try {
+    const { GITHUB_OWNER: owner, GITHUB_REPO: repo, GITHUB_BRANCH: branch } = window.ARCHIVE_CONFIG, base = `https://raw.githubusercontent.com/${owner}/${repo}/${branch || "main"}/_delen/`, soon = AbortSignal.timeout(8000);
+    const name = [...new Uint8Array(await crypto.subtle.digest("SHA-256", data))].slice(0, 8).map(v => v.toString(16).padStart(2, "0")).join("");
+    shareList ||= await fetch(base + "lijst.json", { signal: soon }).then(answer => (answer.ok ? answer.json() : null)); if (!shareList?.includes(name)) return null;
+    const answer = await fetch(`${base}${name}.gz`, { signal: soon }); return answer.ok ? await answer.arrayBuffer() : null;
+  } catch { return null; }
+}
 // Fetch, decode, listen, take apart. The worker holds one song at a time and starts anew with every other.
 async function prepare(item) {
   const stop = new AbortController(); loading = { item, stop, part: 0, step: "load" }; worker?.terminate(); worker = null;
@@ -90,22 +100,22 @@ async function prepare(item) {
   const size = Number(answer.headers.get("content-length")) || 0, reader = answer.body.getReader(), parts = []; let got = 0;
   for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; if (size) { mineNow.part = got / size; progress(); } }
   const data = new Uint8Array(got); let at = 0; for (const piece of parts) { data.set(piece, at); at += piece.length; }
-  mineNow.step = "listen"; progress(); const buffer = await audio().decodeAudioData(data.buffer); if (loading !== mineNow) return null;
+  mineNow.step = "listen"; progress(); const shares = await sharesOf(data); if (loading !== mineNow) return null; const buffer = await audio().decodeAudioData(data.buffer); if (loading !== mineNow) return null;
   const small = new OfflineAudioContext(1, Math.max(1, Math.ceil(buffer.duration * 11025)), 11025), source = small.createBufferSource(); source.buffer = buffer; source.connect(small.destination); source.start(); const mono = (await small.startRendering()).getChannelData(0).slice(); if (loading !== mineNow) return null;
   const found = { item, buffer, heards: [], ratings: [], split: false, plain: false }, able = ctx.sampleRate === SR && buffer.duration < 900;
   try {
     await new Promise((done, failed) => {
-      const own = worker = new Worker(new URL("./werker.js?v=editie-30", import.meta.url), { type: "module" });
+      const own = worker = new Worker(new URL("./werker.js?v=editie-31", import.meta.url), { type: "module" });
       own.onerror = event => { if (worker === own) worker = null; failed(new Error(event.message || "worker")); };
       own.onmessage = ({ data: said }) => {
         if (worker !== own) return; if (said.kind === "sound") { arrived(said); return; } if (said.kind === "error") { console.warn("Slagwerk, werker:", said.error); found.plain = true; failed(new Error(said.error)); if (ready === found) paintSong(); return; }
         if (said.kind === "heard") { found.heards[0] = said.heard; found.ratings[0] = said.ratings; found.plain = !able; done(); }
-        if (said.kind === "apart") { found.split = true; if (ready === found) { paintSong(); if (screen === "pick" && !part && tempo !== 1) taste(); } }
+        if (said.kind === "apart") { found.split = true; found.clean = said.clean; if (ready === found) { paintSong(); if (screen === "pick" && !part && tempo !== 1) taste(); } }
         if (said.kind === "part") { found.heards[said.part] = said.heard; found.ratings[said.part] = said.ratings || 0; if (said.part === 4 && !CIJFERS[fileOf(item.path)]) { keep.ratings[item.path] = found.ratings; store(); } if (ready === found && screen === "pick") { paintSong(); if (said.part === part) taste(); } }
       };
-      const left = able ? buffer.getChannelData(0).slice() : null, right = able ? buffer.getChannelData(Math.min(1, buffer.numberOfChannels - 1)).slice() : null; own.postMessage({ job: "song", mono, left, right }, able ? [left.buffer, right.buffer] : []);
+      const left = able ? buffer.getChannelData(0).slice() : null, right = able ? buffer.getChannelData(Math.min(1, buffer.numberOfChannels - 1)).slice() : null; own.postMessage({ job: "song", mono, left, right, shares }, able ? [left.buffer, right.buffer] : []);
     });
-  } catch (error) { console.warn("Slagwerk, werker:", error); const { hear, chart: lay } = await import("./baan.js?v=editie-30"), heard = hear(mono); found.heards[0] = heard; found.ratings[0] = heard && LEVELS.map((_, l) => lay(heard, l).rating); found.plain = true; }
+  } catch (error) { console.warn("Slagwerk, werker:", error); const { hear, chart: lay } = await import("./baan.js?v=editie-31"), heard = hear(mono); found.heards[0] = heard; found.ratings[0] = heard && LEVELS.map((_, l) => lay(heard, l).rating); found.plain = true; }
   return found;
 }
 async function choose(item) {
@@ -294,7 +304,7 @@ window.addEventListener("archive:language-changed", () => { if (open && screen =
 /* Going in and out ---------------------------------------------------------------------------------------------------------- */
 let outfit = {};
 async function bringDoll() {
-  try { const [{ createDoll }, { outfitOf }] = await Promise.all([import("../kist/pop.js?v=editie-30"), import("../games/outfits.js?v=editie-30")]); if (!open) return; doll ||= await createDoll($("sl-doll"), $("sl-says"), { safe: true }); const user = app()?.getUser()?.id; if (user) { const now = outfitOf(user, next => { outfit = next || {}; doll.dress(outfit); }); outfit = now || {}; } doll.dress(outfit); const me = app()?.getProfile?.(); doll.portrait(me?.avatar_url, me?.avatar_position); doll.follow(lead); doll.run(open && (screen === "play" || screen === "done")); }
+  try { const [{ createDoll }, { outfitOf }] = await Promise.all([import("../kist/pop.js?v=editie-31"), import("../games/outfits.js?v=editie-31")]); if (!open) return; doll ||= await createDoll($("sl-doll"), $("sl-says"), { safe: true }); const user = app()?.getUser()?.id; if (user) { const now = outfitOf(user, next => { outfit = next || {}; doll.dress(outfit); }); outfit = now || {}; } doll.dress(outfit); const me = app()?.getProfile?.(); doll.portrait(me?.avatar_url, me?.avatar_position); doll.follow(lead); doll.run(open && (screen === "play" || screen === "done")); }
   catch (error) { console.warn("Slagwerk, danser:", error); }
 }
 export const isOpen = () => open;

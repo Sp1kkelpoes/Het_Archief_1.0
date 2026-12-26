@@ -1,19 +1,19 @@
 // The football channel: watch a match that others are playing. The one who runs that match sends it a few
 // times a second; this browser fills in what happens in between with the same engine, and only looks.
 // When nobody plays, two teams of the computer play here, in this browser alone.
-import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, step, thaw, minute, teamOf, bodyOf } from "./voetbal-engine.js?v=editie-30";
-import { createMinds } from "./voetbal-bots.js?v=editie-30";
-import { createField } from "./voetbal-veld.js?v=editie-30";
-import { loadThree } from "./speler.js?v=editie-30";
-import { loadBodies } from "./lijf.js?v=editie-30";
-import { settings } from "./voetbal-instel.js?v=editie-30";
-import { graphics } from "./voetbal-apparaat.js?v=editie-30";
-import { HOUSE, rosterOf } from "./voetbal-namen.js?v=editie-30";
-import { ODD } from "./voetbal-gek.js?v=editie-30";
-import { noise } from "./noise.js?v=editie-30";
-import { who } from "./room.js?v=editie-30";
-import { outfitOf } from "./outfits.js?v=editie-30";
-import { crest } from "./clubs.js?v=editie-30";
+import { RATE, PHASE, IDLE, SEATS, MEN, createMatch, step, thaw, minute, teamOf, bodyOf } from "./voetbal-engine.js?v=editie-31";
+import { createMinds } from "./voetbal-bots.js?v=editie-31";
+import { createField } from "./voetbal-veld.js?v=editie-31";
+import { loadThree } from "./speler.js?v=editie-31";
+import { loadBodies } from "./lijf.js?v=editie-31";
+import { settings } from "./voetbal-instel.js?v=editie-31";
+import { graphics } from "./voetbal-apparaat.js?v=editie-31";
+import { HOUSE, rosterOf } from "./voetbal-namen.js?v=editie-31";
+import { ODD } from "./voetbal-gek.js?v=editie-31";
+import { noise } from "./noise.js?v=editie-31";
+import { who } from "./room.js?v=editie-31";
+import { outfitOf } from "./outfits.js?v=editie-31";
+import { crest } from "./clubs.js?v=editie-31";
 
 const app = () => window.ArchiveApp, english = () => window.ArchiveI18n?.getLanguage() === "en", t = (nl, en) => (english() ? en : nl);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className: className || "", textContent: text ?? "" });

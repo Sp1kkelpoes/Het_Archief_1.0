@@ -7,7 +7,7 @@ Ritmespel op de Games-pagina. Je speelt mee met elk nummer uit de bibliotheek; d
 - Vier banen: `Q` `W` `O` `P`. Meester heeft er vijf: `Q` `W` `E` `O` `P`. Alles is te veranderen. Op een telefoon tik je op de banen.
 - Binnen 40 ms is perfect (36 punten), daarbuiten goed (30). Een staart levert punten zolang je vasthoudt, een blauwe pijl is op tijd loslaten.
 - Na 10, 20 en 30 op rij telt alles 2, 3 en 4 keer. Een heel gouden stuk raken geeft vanzelf acht tellen dubbele punten.
-- **Delen:** speel alles, zang, drums, bas of lead. Mis je een noot, dan valt dat geluid weg tot je weer raakt. De browser ontleedt het nummer zelf (`delen.js`), zonder AI-model; de delen zijn dus duidelijk te horen maar niet zo schoon als losse studiosporen.
+- **Delen:** speel alles, zang, drums, bas of lead. Mis je een noot, dan valt dat geluid weg tot je weer raakt. De nummers uit de bibliotheek zijn vooraf gescheiden met Demucs (zie onder). Een gloednieuw nummer ontleedt de browser zelf (`delen.js`), minder schoon, tot Demucs het gehad heeft.
 - **Tempo:** 0,5 tot 2 keer, met dezelfde toonhoogte. Onder 1 is oefenen en telt niet mee; erboven gaan de punten keer het tempo.
 - **Pauze:** alles staat echt stil en gaat na 3-2-1 op hetzelfde punt verder.
 - Nul tot vijf sterren, plus goud. Speel je slecht, dan loopt de zaal leeg. Bij een lege zaal komt de knokploeg (niet bij rustige beelden, bloed uit, of een nummer uit `STIL` in `js/kist/maten.js`).
@@ -27,6 +27,14 @@ Ritmespel op de Games-pagina. Je speelt mee met elk nummer uit de bibliotheek; d
 | `css/slag.css` | Vormgeving |
 | `supabase/slagwerk.sql` | Ranglijst per nummer, deel en niveau, en de meeste sterren |
 | `supabase/ranglijst.sql` | De ranglijsten op de Games-pagina: voetbal, Slagwerk, House Games |
+
+## Demucs
+
+- De site krijgt geen model en geen extra geluid. Per nummer staat in `_delen/` één klein bestand (gemiddeld een halve MB) dat per stukje tijd en toonhoogte zegt hoeveel daarvan zang, drums en bas is. De browser past dat toe op het nummer dat hij toch al laadt.
+- Nieuwe uploads doet GitHub zelf: `.github/workflows/delen.yml`. Met de hand kan ook: zie boven in `tools/delen.py`.
+- Een bestand heet naar de inhoud van het nummer (SHA-256), dus een andere titel maakt niet uit.
+- GitHub Pages slaat mappen met een liggend streepje over. De browser haalt de bestanden uit de repository, net als de muziek, dus ze tellen niet mee voor de grens van 1 GB van de site.
+- Nummers langer dan een kwartier worden overgeslagen.
 
 ## Ranglijst
 

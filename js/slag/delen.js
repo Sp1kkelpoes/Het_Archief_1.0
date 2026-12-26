@@ -1,5 +1,6 @@
-// Takes a song apart: vocals, drums, bass and lead, from the sound alone. No model and nothing to fetch,
-// so it works at once for every song, also for one that was added a minute ago.
+// Takes a song apart: vocals, drums, bass and lead. Demucs did that beforehand for the songs of the library;
+// given() reads what it found. For a song that was added a minute ago apart() does it from the sound alone:
+// no model and nothing to fetch, but less clean.
 //
 // Every slice of sound is split into some 280 bands, and every band is shared out over the four parts:
 //   drums   wide and short: loud in many bands together, gone again in the next slices
@@ -7,7 +8,7 @@
 //   vocals  in the middle between left and right, and different from the bars around it
 //   lead    everything that is left: it repeats, or it sits to the side
 // The shares always add up to one, so all parts together are exactly the song again.
-import { secondOf } from "./baan.js?v=editie-30";
+import { secondOf } from "./baan.js?v=editie-31";
 
 export const SR = 44100, SIZE = 4096, STEP = 1024, HALF = SIZE / 2, PARTS = 5;          // parts: 0 everything, 1 vocals, 2 drums, 3 bass, 4 lead
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -73,6 +74,17 @@ export function apart(left, right, marks) {
   // Drums stay sharp, so the lead takes up what no longer adds to one.
   for (let j = 0; j < share.length; j += 4) share[j + 3] = clamp(255 - share[j] - share[j + 1] - share[j + 2], 0, 255);
   return { frames, share, perBeat };
+}
+// The shares that Demucs worked out beforehand (tools/delen.py), unpacked. Half as many slices, seven steps loud.
+// → the same as apart(), or null when the file does not belong to this song.
+export function given(bytes, length) {
+  const look = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), rows = look.getUint32(4, true), steps = look.getUint8(10), every = look.getUint8(11), frames = Math.floor(length / STEP) + 1;
+  if (look.getUint32(0) !== 0x48414431 || look.getUint16(8, true) !== BANDS || bytes.length !== 12 + rows * BANDS * 3 || Math.abs(rows * every - frames) > 8) return null;
+  const share = new Uint8Array(frames * BANDS * 4), loud = Uint8Array.from({ length: 16 }, (_, v) => Math.min(255, Math.round((v / steps) ** 2 * 255)));
+  let at = 12;
+  for (let part = 0; part < 3; part += 1) for (let b = 0; b < BANDS; b += 1) { let level = 0; for (let r = 0; r < rows; r += 1) { level = level + bytes[at++] & 15; for (let i = r * every; i < Math.min(frames, (r + 1) * every); i += 1) share[(i * BANDS + b) * 4 + part] = loud[level]; } }
+  for (let j = 0; j < share.length; j += 4) { const sum = share[j] + share[j + 1] + share[j + 2]; if (sum > 255) { share[j] = share[j] * 255 / sum; share[j + 1] = share[j + 1] * 255 / sum; share[j + 2] = share[j + 2] * 255 / sum; } share[j + 3] = 255 - share[j] - share[j + 1] - share[j + 2]; }
+  return { frames, share };
 }
 const gain = new Float64Array(BANDS);
 function weigh(split, i, part) { const { share } = split; let at = i * BANDS * 4; for (let b = 0; b < BANDS; b += 1, at += 4) gain[b] = (part === 0 ? share[at] + share[at + 3] : share[at + part - 1]) / 255; }
