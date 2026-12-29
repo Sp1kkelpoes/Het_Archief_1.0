@@ -7,6 +7,7 @@ DeepState is een eigen, klein taalmodel (GPT-2-vorm, zelf getraind). Hij draait 
 ## Aan en uit
 
 - **Aan:** dubbelklik `archief.bat` in de map van DeepState en laat het venster open. Gekker: `archief.bat 1.4`.
+- **Vanzelf:** een snelkoppeling in de opstartmap van Windows (`Win+R`, `shell:startup`) start hem geminimaliseerd na het inloggen. Niet meer willen: verwijder daar "DeepState - Het Archief".
 - **Uit:** sluit het venster of zet de pc uit. Binnen 25 seconden weigert de database nieuwe vragen; open pagina's tonen het binnen 45 seconden, of meteen als iemand `@` typt.
 - Staat hij uit, dan staat er **niet beschikbaar** en blijft de vraag in het invoervak staan.
 
