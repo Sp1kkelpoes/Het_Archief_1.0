@@ -509,6 +509,10 @@ body.ha-radio-on #radio-cover { transform: rotate(-6deg); animation: ed-bop-lg 1
 .chat-form::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); clip-path: polygon(0 12px, 100% 0, 100% 100%, 0 100%); }
 .chat-form textarea, .chat-form textarea:focus { width: 100%; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 0; }
 .chat-input-meta { color: var(--grey) !important; }
+.deepstate-panel { display: grid; grid-template-columns: auto minmax(0, 1fr) 96px; align-items: center; gap: 4px 12px; margin: 8px 0 2px; padding: 8px 12px; background: var(--accent); color: #fff; clip-path: polygon(0 4px, 100% 0, calc(100% - 5px) 100%, 4px calc(100% - 3px)); }
+.deepstate-panel label, .deepstate-panel output { font: 400 17px/1.1 var(--f-stamp); font-size-adjust: none; text-transform: uppercase; color: #fff; }
+.deepstate-panel output { text-align: right; white-space: nowrap; }
+.deepstate-panel input[type=range] { width: 100%; min-width: 0; height: 32px; margin: 0; --fill: #fff; --rail: var(--ink); }
 .chat-form .upload-button { border-radius: 0; border: 2px solid #fff; background: var(--ink); color: #fff; transform: skewX(-9deg); }
 .chat-replying:not(.hidden), .chat-mention-picker { background: #fff !important; color: var(--ink) !important; border: 0 !important; border-radius: 0 !important; border-left: 7px solid var(--accent) !important; }
 .chat-mention-option { color: var(--ink); }

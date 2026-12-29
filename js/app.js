@@ -1033,6 +1033,7 @@ function updateChatCounter() {
   const length=$("chat-input").value.length;
   $("chat-counter").textContent=`${length} / 1500`;
   $("chat-counter").classList.toggle("limit-reached",length>=1500);
+  toggleDeepstatePanel($("chat-input").value);
 }
 
 let gemBusy=false, lastGemRequestAt=0;
@@ -1053,6 +1054,31 @@ function deepstateKind(){return deepstateOnline?"BESCHIKBAAR":"NIET BESCHIKBAAR"
 setInterval(()=>{if(!document.hidden)checkDeepstate();},45000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkDeepstate();});
 
+// Twee schuiven die verschijnen zodra je hem aanroept: hoe gek, en hoeveel hij lult.
+const DEEP_EFFORT=["low","medium","high","ultra","max","persistent"];
+const DEEP_TEMP=[[0.5,"SAAI"],[1.1,"NORMAAL"],[1.5,"GEK"],[1.8,"HEEL GEK"],[9,"KWIJT"]];
+const deepTemp=$("deepstate-temp"),deepEffort=$("deepstate-effort");
+function showDeepstateSettings(){
+  const temp=Number(deepTemp.value),effort=DEEP_EFFORT[deepEffort.value].toUpperCase(),word=DEEP_TEMP.find(([top])=>temp<top)[1];
+  $("deepstate-temp-word").textContent=word;
+  $("deepstate-effort-word").textContent=effort;
+  [deepTemp,deepEffort].forEach(slider=>slider.style.setProperty("--p",(slider.value-slider.min)/(slider.max-slider.min)*100+"%"));
+  deepTemp.setAttribute("aria-valuetext",word);deepEffort.setAttribute("aria-valuetext",effort);
+}
+try{
+  const saved=JSON.parse(localStorage.getItem("archive-deepstate"))||{};
+  if(saved.temp>=0.1&&saved.temp<=2)deepTemp.value=saved.temp;
+  if(DEEP_EFFORT.includes(saved.effort))deepEffort.value=DEEP_EFFORT.indexOf(saved.effort);
+}catch{}
+[deepTemp,deepEffort].forEach(slider=>slider.addEventListener("input",()=>{
+  showDeepstateSettings();
+  try{localStorage.setItem("archive-deepstate",JSON.stringify({temp:Number(deepTemp.value),effort:DEEP_EFFORT[deepEffort.value]}));}catch{}
+}));
+showDeepstateSettings();
+function toggleDeepstatePanel(text){
+  $("deepstate-panel").classList.toggle("hidden",!/^\/deepstate(?=\s|$)|(^|\s)@deepstate(?=$|\s|[.,!?])/i.test(text));
+}
+
 function stopDeepstateWait(){
   clearTimeout(deepstateWait);deepstateWait=0;
   $("deepstate-status")?.remove();
@@ -1071,7 +1097,7 @@ async function askDeepstate(content,prompt){
   deepstateBusy=true;
   try{
     // De database plaatst de vraag in de chat en zet hem klaar voor de pc.
-    const {data,error}=await supabase.rpc("deepstate_ask",{p_content:content,p_prompt:prompt});
+    const {data,error}=await supabase.rpc("deepstate_ask",{p_content:content,p_prompt:prompt,p_temp:Number(deepTemp.value),p_effort:DEEP_EFFORT[deepEffort.value]});
     if(error)return toast(error.message);
     if(!data){toast(DEEPSTATE_OFF);checkDeepstate();return;}
     $("chat-input").value="";

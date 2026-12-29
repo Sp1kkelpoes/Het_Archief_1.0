@@ -22,6 +22,8 @@ create table if not exists public.deepstate_jobs (
   user_id uuid not null references public.profiles(id) on delete cascade,
   message_id bigint references public.messages(id) on delete cascade,
   prompt text not null,
+  temp real not null default 0.9,
+  effort text not null default 'medium',
   created_at timestamptz not null default now(),
   claimed_at timestamptz
 );
@@ -42,7 +44,9 @@ $$;
 
 -- Vraag stellen. Plaatst de vraag in de chat en zet hem klaar voor de pc.
 -- Geeft false als de pc uit staat; dan wordt er niets geplaatst.
-create or replace function public.deepstate_ask(p_content text, p_prompt text)
+-- p_temp = gekheid (0,1 tot 2), p_effort = hoeveel hij lult.
+create or replace function public.deepstate_ask(
+  p_content text, p_prompt text, p_temp real default 0.9, p_effort text default 'medium')
 returns boolean language plpgsql security definer set search_path to ''
 as $$
 declare
@@ -62,7 +66,11 @@ begin
   if not public.deepstate_online() then return false; end if;
 
   insert into public.messages(user_id, content) values (me, p_content) returning id into msg;
-  insert into public.deepstate_jobs(user_id, message_id, prompt) values (me, msg, p_prompt);
+  insert into public.deepstate_jobs(user_id, message_id, prompt, temp, effort) values (
+    me, msg, p_prompt,
+    case when p_temp between 0.1 and 2 then p_temp else 0.9 end,
+    case when p_effort in ('low', 'medium', 'high', 'ultra', 'max', 'persistent') then p_effort else 'medium' end
+  );
   return true;
 end;
 $$;
@@ -96,7 +104,7 @@ begin
     order by id for update skip locked limit 1
   ) returning * into job;
   if job.id is null then return null; end if;
-  return jsonb_build_object('id', job.id, 'prompt', job.prompt);
+  return jsonb_build_object('id', job.id, 'prompt', job.prompt, 'temp', job.temp, 'effort', job.effort);
 end;
 $$;
 
@@ -125,11 +133,11 @@ begin
 end;
 $$;
 
-revoke execute on function public.deepstate_online(), public.deepstate_ask(text, text),
+revoke execute on function public.deepstate_online(), public.deepstate_ask(text, text, real, text),
   public.deepstate__check(text), public.deepstate_claim(text),
   public.deepstate_answer(text, bigint, text), public.deepstate_bye(text)
   from public, anon, authenticated;
-grant execute on function public.deepstate_online(), public.deepstate_ask(text, text) to authenticated;
+grant execute on function public.deepstate_online(), public.deepstate_ask(text, text, real, text) to authenticated;
 -- De pc heeft geen account en komt binnen als anon; zonder de sleutel doen deze niets.
 grant execute on function public.deepstate_claim(text), public.deepstate_answer(text, bigint, text),
   public.deepstate_bye(text) to anon;
