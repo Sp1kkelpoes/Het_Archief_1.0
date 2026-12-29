@@ -31,7 +31,7 @@ De pc belt altijd zelf naar buiten. Er staat geen poort open en het adres van de
 - Er is geen vragenlimiet. Vragen worden een voor een beantwoord; na 2 minuten vervallen ze.
 - Alleen ingelogde gebruikers kunnen vragen stellen. Wie gemute is niet.
 - Hij ziet alleen de vraag zelf, niet de rest van de chat.
-- Links, mailadressen en telefoonnummers haalt `archief.py` uit de antwoorden. @-namen blijven staan (keuze van de eigenaar): noemt hij een bestaande gebruiker, dan krijgt die een melding.
+- Telefoonnummers haalt `archief.py` uit de antwoorden. Links, mailadressen en @-namen blijven staan (keuze van de eigenaar): noemt hij een bestaande gebruiker, dan krijgt die een melding.
 
 ## Sleutel
 
