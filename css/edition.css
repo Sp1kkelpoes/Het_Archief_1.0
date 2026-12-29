@@ -504,11 +504,16 @@ body.ha-radio-on #radio-cover { transform: rotate(-6deg); animation: ed-bop-lg 1
 .message-reply-preview { border: 0 !important; border-left: 5px solid var(--accent) !important; border-radius: 0; background: var(--ink-3) !important; color: #fff; }
 .chat-message.is-own .message-reply-preview { background: #dedad0 !important; color: var(--ink); }
 .message-image { border-radius: 0; box-shadow: 0 0 0 3px #fff, 6px 6px 0 3px var(--accent); }
-.chat-form { background: var(--ink) !important; border: 0 !important; padding: 22px 14px 14px !important; clip-path: polygon(0 12px, 100% 0, 100% 100%, 0 100%); }
+/* the slanted edge sits on ::before: a clip on the form itself would cut off the @ list above it */
+.chat-form { background: none !important; border: 0 !important; padding: 22px 14px 14px !important; position: relative; z-index: 2; }
+.chat-form::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); clip-path: polygon(0 12px, 100% 0, 100% 100%, 0 100%); }
 .chat-form textarea, .chat-form textarea:focus { width: 100%; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 0; }
 .chat-input-meta { color: var(--grey) !important; }
 .chat-form .upload-button { border-radius: 0; border: 2px solid #fff; background: var(--ink); color: #fff; transform: skewX(-9deg); }
 .chat-replying:not(.hidden), .chat-mention-picker { background: #fff !important; color: var(--ink) !important; border: 0 !important; border-radius: 0 !important; border-left: 7px solid var(--accent) !important; }
+.chat-mention-option { color: var(--ink); }
+.chat-mention-option small { color: #56524a; font-size: 11px; }
+.chat-mention-option.active small, .chat-mention-option:hover small { color: #fff; }
 .chat-mention-option.active, .chat-mention-option:hover { background: var(--accent) !important; color: #fff !important; }
 .chat-panel .empty-state { background: none !important; color: #fff; }
 .chat-panel .empty-state::before { content: none; }

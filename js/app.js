@@ -48,6 +48,13 @@ function updateRadioVolume() {
 const gemAvatar = "data:image/svg+xml," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><defs><linearGradient id="g"><stop stop-color="#4285f4"/><stop offset="1" stop-color="#9b59b6"/></linearGradient></defs><rect width="80" height="80" rx="40" fill="#172333"/><circle cx="40" cy="40" r="31" fill="url(#g)"/><text x="40" y="52" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="35" fill="white">G</text></svg>`
 );
+// DeepState draait op de pc van de eigenaar; uitleg in docs/DEEPSTATE.md.
+const deepstateAvatar = "data:image/svg+xml," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#e5000f"/><path fill="#050505" d="M39 5 77 72 3 68z"/><path fill="#f6f3ec" d="M17 50 39 35l25 13-23 14z"/><path fill="#050505" d="m33 38 16 1 2 17-15 3-7-10z"/><path fill="#e5000f" d="m37 44 8 0 1 8-8 1z"/></svg>`
+);
+const botOf = m => !m.is_gem ? null : m.bot === "deepstate"
+  ? {name:"DEEPSTATE",alt:"DeepState",avatar:deepstateAvatar}
+  : {name:"GEM — DE WAARHEIDSMACHINE",alt:"GEM",avatar:gemAvatar};
 const fallbackAvatar = "data:image/svg+xml," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" rx="40" fill="#2a2639"/><text x="40" y="52" text-anchor="middle" font-size="38" fill="#ff2a4d">☺</text></svg>`
 );
@@ -1030,6 +1037,50 @@ function updateChatCounter() {
 
 let gemBusy=false, lastGemRequestAt=0;
 
+const DEEPSTATE_OFF="DeepState is niet beschikbaar: de pc waar hij op draait staat uit.";
+let deepstateOnline=null, deepstateBusy=false, deepstateWait=0;
+
+async function checkDeepstate(){
+  if(!user)return;
+  const {data,error}=await supabase.rpc("deepstate_online");
+  const online=!error&&data===true;
+  $("deepstate-state").textContent=online?"voor DeepState.":"voor DeepState (niet beschikbaar).";
+  if(online===deepstateOnline)return;
+  deepstateOnline=online;
+  document.querySelectorAll(".deepstate-kind").forEach(node=>{node.textContent=deepstateKind();});
+}
+function deepstateKind(){return deepstateOnline?"BESCHIKBAAR":"NIET BESCHIKBAAR";}
+setInterval(()=>{if(!document.hidden)checkDeepstate();},45000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkDeepstate();});
+
+function stopDeepstateWait(){
+  clearTimeout(deepstateWait);deepstateWait=0;
+  $("deepstate-status")?.remove();
+}
+function startDeepstateWait(){
+  stopDeepstateWait();
+  const status=document.createElement("div");
+  status.id="deepstate-status";status.className="gem-status";status.setAttribute("role","status");
+  status.textContent="DeepState verzint iets";
+  $("chat-form").append(status);
+  deepstateWait=setTimeout(()=>{stopDeepstateWait();toast("DeepState geeft geen antwoord. Misschien ging de pc net uit.");checkDeepstate();},45000);
+}
+
+async function askDeepstate(content,prompt){
+  if(deepstateBusy)return;
+  deepstateBusy=true;
+  try{
+    // De database plaatst de vraag in de chat en zet hem klaar voor de pc.
+    const {data,error}=await supabase.rpc("deepstate_ask",{p_content:content,p_prompt:prompt});
+    if(error)return toast(error.message);
+    if(!data){toast(DEEPSTATE_OFF);checkDeepstate();return;}
+    $("chat-input").value="";
+    updateChatCounter();
+    startDeepstateWait();
+    await loadMessages();
+  }finally{deepstateBusy=false;}
+}
+
 async function sendMessage(e) {
   e.preventDefault();
   const muteUntil=await getMyChatMute();
@@ -1047,6 +1098,16 @@ async function sendMessage(e) {
 
   const slashGem=/^\/gem(?:\s|$)/i.test(content);
   const atGem=/(^|\s)@gem(?=$|\s|[.,!?])/i.test(content);
+  const slashDeep=/^\/deepstate(?:\s|$)/i.test(content);
+  const deepAt=content.search(/(^|\s)@deepstate(?=$|\s|[.,!?])/i);
+  const gemAt=content.search(/(^|\s)@gem(?=$|\s|[.,!?])/i);
+  // Staan ze er allebei in, dan antwoordt wie het eerst genoemd is.
+  if(slashDeep||(!slashGem&&deepAt>=0&&(gemAt<0||deepAt<gemAt))){
+    if(file)return toast("DeepState kan geen afbeeldingen zien.");
+    const prompt=(slashDeep?content.replace(/^\/deepstate\s*/i,""):content.replace(/(^|\s)@deepstate(?=$|\s|[.,!?])/ig,"$1")).trim();
+    if(!prompt)return toast("Typ na @deepstate of /deepstate ook je vraag.");
+    return askDeepstate(slashDeep?prompt:content,prompt);
+  }
   if(slashGem||atGem) {
     if(file)return toast("Voeg geen afbeelding toe aan een /gem-opdracht.");
     const prompt=(slashGem?content.replace(/^\/gem\s*/i,""):content.replace(/(^|\s)@gem(?=$|\s|[.,!?])/ig,"$1")).trim();
@@ -1287,16 +1348,17 @@ function renderMentionSuggestions(query){
   const q=query.toLowerCase();
   mentionMatches=[
     {id:"gem",username:"gem",kind:"gem"},
-    ...(mentionCandidates||[]).filter(p=>p.username.toLowerCase()!=="gem")
-  ].filter(p=>p.kind==="gem"?(!q||"gem".startsWith(q)):p.username.toLowerCase().startsWith(q));
+    {id:"deepstate",username:"deepstate",kind:"deepstate"},
+    ...(mentionCandidates||[]).filter(p=>!["gem","deepstate"].includes(p.username.toLowerCase()))
+  ].filter(p=>p.username.toLowerCase().startsWith(q));
   if(!mentionMatches.length){hideMentionSuggestions();return;}
   picker.replaceChildren();
   mentionMatches.forEach((person,index)=>{
     const option=document.createElement("button");option.type="button";option.className="chat-mention-option"+(index===mentionActiveIndex?" active":"");
     option.setAttribute("role","option");option.setAttribute("aria-selected",String(index===mentionActiveIndex));
-    const avatar=person.kind==="gem"?document.createElement("span"):document.createElement("img");avatar.className="chat-mention-option-avatar";if(person.kind==="gem"){avatar.textContent="✦";}else{avatar.src=person.avatar_url||fallbackAvatar;avatar.alt="";avatar.loading="lazy";}
+    const avatar=person.kind==="gem"?document.createElement("span"):document.createElement("img");avatar.className="chat-mention-option-avatar";if(person.kind==="gem"){avatar.textContent="✦";}else{avatar.src=person.kind==="deepstate"?deepstateAvatar:(person.avatar_url||fallbackAvatar);avatar.alt="";avatar.loading="lazy";}
     const label=document.createElement("span");label.className="chat-mention-option-label";label.textContent="@"+person.username;
-    const type=document.createElement("small");type.textContent=person.kind==="gem"?"GEMINI":"GEBRUIKER";
+    const type=document.createElement("small");type.textContent=person.kind==="gem"?"GEMINI":person.kind==="deepstate"?deepstateKind():"GEBRUIKER";if(person.kind==="deepstate")type.className="deepstate-kind";
     option.append(avatar,label,type);
     option.addEventListener("click",event=>{event.preventDefault();selectMention(index);});
     picker.append(option);
@@ -1309,6 +1371,7 @@ async function updateMentionSuggestions(){
   const input=$("chat-input"),before=input.value.slice(0,input.selectionStart);
   const match=before.match(/(^|\s)@([^\n]{0,24})$/);
   if(!match){hideMentionSuggestions();return;}
+  if($("chat-mention-picker")?.classList.contains("hidden"))checkDeepstate();
   await getMentionCandidates();
   const current=$("chat-input").value.slice(0,$("chat-input").selectionStart).match(/(^|\s)@([^\n]{0,24})$/);
   if(!current)return;
@@ -1415,8 +1478,10 @@ function addMessage(m) {
   avatarWrap.className="chat-avatar-wrap";
   const img=document.createElement("img");
   img.className="avatar";
-  img.src=m.is_gem?gemAvatar:(m.profiles?.avatar_url||fallbackAvatar);
-  img.alt=m.is_gem?"GEM":"Profielfoto";
+  const bot=botOf(m);
+  if(m.bot==="deepstate"&&m.user_id===user?.id&&deepstateWait)stopDeepstateWait();
+  img.src=bot?bot.avatar:(m.profiles?.avatar_url||fallbackAvatar);
+  img.alt=bot?bot.alt:"Profielfoto";
   if(!m.is_gem){
     img.classList.add("clickable-avatar");
     img.title="Bekijk profiel";
@@ -1433,7 +1498,7 @@ function addMessage(m) {
     name.className="chat-profile-link";
     name.addEventListener("click",()=>showPublicProfile(m.user_id));
   } else name.className="gem-name";
-  name.textContent=m.is_gem?"GEM — DE WAARHEIDSMACHINE":(m.profiles?.username||"Archiefgebruiker");
+  name.textContent=bot?bot.name:(m.profiles?.username||"Archiefgebruiker");
   identity.append(name);
   if(!m.is_gem){addRoleBadge(identity,m.profiles?.role);addProfileTags(identity,m.profiles?.profile_tags,m.profiles?.profile_tag_colors,m.profiles?.profile_tag_styles);}
   const time=document.createElement("time");
@@ -1506,7 +1571,7 @@ async function refreshChatProfile(userId){
 }
 
 async function loadMessages() {
-  const {data,error}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,is_gem,reply_to_message_id,profiles(username,avatar_url,role,profile_tags,profile_tag_colors,profile_tag_styles)").order("created_at",{ascending:false}).limit(100);
+  const {data,error}=await supabase.from("messages").select("id,user_id,content,image_url,created_at,is_gem,bot,reply_to_message_id,profiles(username,avatar_url,role,profile_tags,profile_tag_colors,profile_tag_styles)").order("created_at",{ascending:false}).limit(100);
   if(error){
     console.error("Chat ophalen mislukt:",error);
     if(!$("chat-messages").querySelector(".chat-message")){
@@ -2093,6 +2158,7 @@ async function start(sessionHint = null) {
     startAdmissionHeartbeat();
     await getProfile();
     await getMentionCandidates();
+    checkDeepstate();
     await Promise.all([loadLibrary(),loadMessages(),loadRadioState(),getMyChatMute()]);
     subscribe();
     window.dispatchEvent(new Event("archive:ready"));
